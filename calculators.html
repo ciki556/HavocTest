@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Brotein | Calculators</title>
+    <meta name="description" content="Brotein calculators for BMI and calorie intake, built for fitness progress and meal planning." />
+    <link rel="icon" type="image/x-icon" href="broteinico.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d0d0d;
+            --panel: #151515;
+            --panel-alt: #1b1b1b;
+            --text: #f3f3f1;
+            --muted: #b2b2ad;
+            --line: rgba(255, 255, 255, 0.1);
+            --chip: rgba(255, 255, 255, 0.06);
+            --accent: #f3f3f1;
+            --success: #d7f4d0;
+            --warning: #f6d7a3;
+            --danger: #f4b0a6;
+        }
+
+        * { box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            margin: 0;
+            font-family: "Inter", sans-serif;
+            background:
+                radial-gradient(circle at top, rgba(255,255,255,0.12), transparent 28%),
+                linear-gradient(180deg, #070707 0%, var(--bg) 26%, #101010 100%);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(120deg, rgba(255,255,255,0.08), transparent 24%, transparent 75%, rgba(255,255,255,0.04));
+            mix-blend-mode: screen;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .page-shell {
+            width: min(1180px, calc(100% - 24px));
+            max-width: 1180px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            backdrop-filter: blur(16px);
+            background: rgba(13, 13, 13, 0.7);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .nav {
+            height: 76px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            min-width: 0;
+        }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .account-wrap {
+            position: relative;
+            padding-bottom: 14px;
+            margin-bottom: -14px;
+        }
+
+        .account-trigger {
+            width: 38px;
+            height: 38px;
+            border: 1px solid var(--line);
+            border-radius: 50%;
+            background: rgba(255,255,255,0.03);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            padding: 0;
+        }
+
+        .account-trigger:hover {
+            background: rgba(255,255,255,0.08);
+        }
+
+        .account-trigger svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        .account-menu {
+            position: absolute;
+            top: calc(100% + 10px);
+            left: 50%;
+            transform: translateX(-50%) translateY(6px);
+            opacity: 0;
+            pointer-events: none;
+            width: 190px;
+            background: rgba(18,18,18,0.98);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 12px;
+            box-shadow: 0 14px 28px rgba(0,0,0,0.28);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            transition-delay: 0.08s;
+        }
+
+        .account-wrap:hover .account-menu,
+        .account-wrap:focus-within .account-menu,
+        .account-wrap.is-open .account-menu {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .account-name {
+            font-size: 0.78rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .account-name.premium-user {
+            background: linear-gradient(135deg, #facc15, #f59e0b, #f97316);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .account-menu .menu-btn {
+            width: 100%;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.04);
+            color: var(--text);
+            border-radius: 999px;
+            padding: 10px 12px;
+            font: inherit;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        .account-menu .upgrade-btn {
+            display: none;
+            margin-top: 10px;
+            background: linear-gradient(135deg, #facc15, #f59e0b, #f97316);
+            border-color: rgba(251,191,36,0.6);
+            color: #1b1208;
+            box-shadow: 0 10px 20px rgba(249,115,22,0.18);
+        }
+
+        .account-menu .logout-btn {
+            display: none;
+            margin-top: 10px;
+        }
+
+        .brand-logo {
+            display: block;
+            width: 110px;
+            height: auto;
+            object-fit: contain;
+            filter: brightness(1.05);
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            font-size: 0.8rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .nav-cta {
+            border: 1px solid rgba(255,255,255,0.18);
+            padding: 12px 18px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 6px 18px rgba(0,0,0,0.18);
+        }
+
+        .nav-cta:hover {
+            background: var(--text);
+            color: var(--bg);
+        }
+
+        main {
+            padding: 64px 0 90px;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 34px;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+            font-size: 0.7rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--muted);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+        }
+
+        .eyebrow::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            background: var(--text);
+            border-radius: 50%;
+        }
+
+        h1 {
+            margin: 22px auto 18px;
+            font-size: clamp(2.8rem, 6vw, 6rem);
+            line-height: 0.95;
+            letter-spacing: -0.08em;
+            max-width: 760px;
+        }
+
+        .subtext {
+            max-width: 680px;
+            margin: 0 auto;
+            color: var(--muted);
+            font-size: 1.05rem;
+            line-height: 1.7;
+        }
+
+        .calculator-layout {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 24px;
+            margin-top: 40px;
+        }
+
+        .panel {
+            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+            border: 1px solid var(--line);
+            border-radius: 28px;
+            padding: 26px 22px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 12px 30px rgba(0,0,0,0.12);
+        }
+
+        .panel h2 {
+            margin: 0 0 18px;
+            font-size: clamp(1.5rem, 2vw, 2.1rem);
+            letter-spacing: -0.05em;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .field.full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 0.75rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        input, select, button {
+            font: inherit;
+        }
+
+        input, select {
+            width: 100%;
+            border-radius: 14px;
+            border: 1px solid var(--line);
+            background: rgba(255,255,255,0.04);
+            color: var(--text);
+            padding: 14px 14px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            color-scheme: dark;
+            font-size: 16px;
+        }
+
+        select {
+            appearance: none;
+            background-image:
+                linear-gradient(45deg, transparent 50%, var(--text) 50%),
+                linear-gradient(135deg, var(--text) 50%, transparent 50%);
+            background-position: calc(100% - 18px) calc(50% - 2px), calc(100% - 12px) calc(50% - 2px);
+            background-size: 6px 6px, 6px 6px;
+            background-repeat: no-repeat;
+            padding-right: 36px;
+        }
+
+        select option {
+            background: #171717;
+            color: var(--text);
+        }
+
+        input:focus, select:focus {
+            border-color: rgba(255,255,255,0.28);
+            box-shadow: 0 0 0 3px rgba(255,255,255,0.06);
+        }
+
+        .button-row {
+            display: flex;
+            justify-content: flex-start;
+            margin-top: 20px;
+        }
+
+        .calc-button {
+            border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 999px;
+            background: var(--text);
+            color: var(--bg);
+            padding: 14px 24px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .calc-button:hover {
+            transform: translateY(-1px);
+        }
+
+        .result-box {
+            margin-top: 22px;
+            padding: 20px 18px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+        }
+
+        .result-box h3 {
+            margin: 0 0 14px;
+            font-size: 0.82rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .big-result {
+            font-size: clamp(2rem, 3vw, 3rem);
+            font-weight: 800;
+            letter-spacing: -0.06em;
+            line-height: 1;
+            margin-bottom: 12px;
+        }
+
+        .result-copy {
+            margin-top: 12px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .protein-target {
+            display: block;
+            margin-top: 14px;
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: -0.03em;
+        }
+
+        .mini-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+            margin-top: 18px;
+        }
+
+        .mini-card {
+            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 18px 16px;
+        }
+
+        .mini-card .label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--muted);
+            font-size: 0.7rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .mini-card .value {
+            font-size: clamp(1.3rem, 2vw, 2rem);
+            font-weight: 700;
+            letter-spacing: -0.05em;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--line);
+            font-size: 0.7rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            margin: 0 0 12px;
+        }
+
+        .status-pill.healthy {
+            color: #8afaa0;
+            border-color: #8afaa0;
+            background: rgba(138, 250, 160, 0.08);
+        }
+
+        .status-pill.overweight {
+            color: #ff6a6a;
+            border-color: #ff6a6a;
+            background: rgba(255, 106, 106, 0.08);
+        }
+
+        .bmi-meter {
+            margin-top: 18px;
+            padding-top: 8px;
+        }
+
+        .bmi-scale {
+            position: relative;
+            height: 22px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: linear-gradient(
+                90deg,
+                rgba(255, 161, 92, 0.85) 0%,
+                rgba(255, 210, 110, 0.85) 18%,
+                rgba(120, 233, 168, 0.9) 38%,
+                rgba(120, 233, 168, 0.9) 52%,
+                rgba(255, 133, 133, 0.9) 72%,
+                rgba(255, 91, 91, 0.95) 100%
+            );
+            overflow: hidden;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+        }
+
+        .bmi-scale::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 38%;
+            width: 2px;
+            background: rgba(255,255,255,0.9);
+            box-shadow: 0 0 0 1px rgba(0,0,0,0.2);
+        }
+
+        .bmi-scale::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 72%;
+            width: 2px;
+            background: rgba(255,255,255,0.9);
+            box-shadow: 0 0 0 1px rgba(0,0,0,0.2);
+        }
+
+        .bmi-marker {
+            position: absolute;
+            top: -3px;
+            left: 0%;
+            width: 0;
+            height: 0;
+            transform: translateX(-50%);
+            transition: left 0.25s ease;
+        }
+
+        .bmi-marker::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 12px;
+            height: 12px;
+            background: var(--text);
+            border: 2px solid var(--bg);
+            border-radius: 50%;
+            box-shadow: 0 0 0 2px rgba(255,255,255,0.18);
+        }
+
+        .bmi-marker::after {
+            content: "";
+            position: absolute;
+            left: 4px;
+            top: 12px;
+            width: 2px;
+            height: 18px;
+            background: var(--text);
+            border-radius: 999px;
+        }
+
+        .bmi-scale-labels {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            margin-top: 8px;
+            font-size: 0.62rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .bmi-scale-labels span {
+            display: flex;
+            justify-content: center;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 30px;
+        }
+
+        .footer-links a {
+            color: var(--muted);
+            font-size: 0.8rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        @media (max-width: 980px) {
+            .page-shell {
+                width: min(100%, calc(100% - 18px));
+            }
+
+            .nav-links {
+                gap: 16px;
+                font-size: 0.72rem;
+            }
+
+            .calculator-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 720px) {
+            .nav {
+                gap: 12px;
+                flex-wrap: wrap;
+            }
+
+            .nav-left {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .nav-cta {
+                margin-left: auto;
+            }
+
+            .nav-links {
+                display: none;
+            }
+
+            .nav-cta {
+                padding: 10px 14px;
+                font-size: 0.68rem;
+            }
+
+            .brand-logo {
+                width: 104px;
+            }
+
+            .form-grid,
+            .mini-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .page-shell {
+                width: min(100%, calc(100% - 18px));
+            }
+
+            .hero {
+                text-align: left;
+            }
+
+            .account-trigger {
+                width: 34px;
+                height: 34px;
+            }
+
+            .account-menu {
+                width: 170px;
+            }
+
+            .brand-logo {
+                width: 92px;
+            }
+
+            .nav-cta {
+                padding: 9px 12px;
+                font-size: 0.62rem;
+                letter-spacing: 0.06em;
+            }
+
+            .subtext {
+                margin: 0;
+                text-align: left;
+            }
+
+            .button-row {
+                justify-content: stretch;
+            }
+
+            .calc-button {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .page-shell {
+                width: min(100%, calc(100% - 18px));
+            }
+
+            main {
+                padding-top: 32px;
+            }
+
+            .panel,
+            .result-box {
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+
+            .hero {
+                margin-bottom: 20px;
+            }
+
+            .subtext {
+                font-size: 0.95rem;
+                line-height: 1.6;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="page-shell nav">
+            <div class="nav-left">
+                <div class="account-wrap">
+                    <button class="account-trigger" type="button" aria-label="Account menu">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
+                    </button>
+                    <div class="account-menu">
+                        <div class="account-name" id="accountName">Guest</div>
+                        <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
+                        <button class="menu-btn login-btn" type="button">Log in</button>
+                        <button class="menu-btn logout-btn" type="button">Log out</button>
+                    </div>
+                </div>
+
+                <a href="index.html" class="brand" aria-label="Brotein home">
+                    <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
+                </a>
+            </div>
+
+            <nav class="nav-links" aria-label="Main navigation">
+                <a href="index.html">Home</a>
+                <a href="calculators.html">Calculators</a>
+                <a href="plan.html">Plans</a>
+                <a href="contact.html">Contact</a>
+            </nav>
+
+            <a href="plan.html" class="nav-cta">Workout Plan</a>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <section class="hero">
+            <div class="eyebrow">Fitness tools</div>
+            <h1>Body stats that actually matter.</h1>
+            <p class="subtext">Track your body composition, set realistic nutrition targets, and decide whether you need to cut, bulk, or maintain without the fluff.</p>
+        </section>
+
+        <section class="calculator-layout">
+            <div class="panel">
+                <h2>BMI calculator</h2>
+                <form id="bmiForm">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="bmiGender">Gender</label>
+                            <select id="bmiGender" name="gender">
+                                <option value="male" selected>Male</option>
+                                <option value="female">Female</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="bmiAge">Age</label>
+                            <input id="bmiAge" name="age" type="number" min="0" max="100" value="0" required />
+                        </div>
+                        <div class="field">
+                            <label for="bmiWeight">Weight</label>
+                            <input id="bmiWeight" name="weight" type="number" min="0" step="0.1" value="0" required />
+                        </div>
+                        <div class="field">
+                            <label for="bmiWeightUnit">Weight unit</label>
+                            <select id="bmiWeightUnit">
+                                <option value="kg" selected>Kgs</option>
+                                <option value="lbs">Lbs</option>
+                            </select>
+                        </div>
+                        <div class="field full">
+                            <label for="bmiHeight">Height (cm)</label>
+                            <input id="bmiHeight" name="height" type="number" min="0" max="250" step="0.1" value="0" required />
+                        </div>
+                    </div>
+
+                    <div class="button-row">
+                        <button type="submit" class="calc-button">Calculate BMI</button>
+                    </div>
+                </form>
+
+                <div class="result-box">
+                    <h3>BMI result</h3>
+                    <div id="bmiResult" class="big-result">24.9</div>
+                    <div id="bmiStatus" class="status-pill">Healthy range</div>
+                    <div id="bmiSummary" class="result-copy">You’re in a solid range for most gym-goers. Keep your training and nutrition consistent.</div>
+
+                    <div class="bmi-meter" aria-label="BMI gauge">
+                        <div class="bmi-scale" aria-hidden="true">
+                            <div id="bmiMarker" class="bmi-marker"></div>
+                        </div>
+                        <div class="bmi-scale-labels">
+                            <span>0</span>
+                            <span>18.5</span>
+                            <span>25</span>
+                            <span>30</span>
+                            <span>40+</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Calorie intake calculator</h2>
+                <form id="calorieForm">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="calGender">Gender</label>
+                            <select id="calGender">
+                                <option value="male" selected>Male</option>
+                                <option value="female">Female</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="calAge">Age</label>
+                            <input id="calAge" type="number" min="0" max="100" value="0" required />
+                        </div>
+                        <div class="field">
+                            <label for="calWeight">Weight</label>
+                            <input id="calWeight" type="number" min="0" step="0.1" value="0" required />
+                        </div>
+                        <div class="field">
+                            <label for="calWeightUnit">Weight unit</label>
+                            <select id="calWeightUnit">
+                                <option value="kg" selected>Kgs</option>
+                                <option value="lbs">Lbs</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="calHeight">Height (cm)</label>
+                            <input id="calHeight" type="number" min="0" max="250" step="0.1" value="0" required />
+                        </div>
+                        <div class="field">
+                            <label for="calWorkout">Workout frequency</label>
+                            <select id="calWorkout">
+                                <option value="1.2">None / very low</option>
+                                <option value="1.375">1–2x / week</option>
+                                <option value="1.55" selected>3–4x / week</option>
+                                <option value="1.725">5–6x / week</option>
+                                <option value="1.9">7x+ / week</option>
+                            </select>
+                        </div>
+                        <div class="field full">
+                            <label for="calGoal">Goal</label>
+                            <select id="calGoal">
+                                <option value="loss">Weight loss</option>
+                                <option value="maintain" selected>Maintain</option>
+                                <option value="gain">Weight gain</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="button-row">
+                        <button type="submit" class="calc-button">Calculate calories</button>
+                    </div>
+                </form>
+
+                <div class="result-box">
+                    <h3>Daily intake</h3>
+                    <div id="calorieTarget" class="big-result">0 kcal</div>
+                    <div id="calorieHeadline" class="status-pill">Maintain</div>
+                    <div id="calorieSummary" class="result-copy">Your maintenance target will appear here once you enter your body stats.</div>
+                    <div id="proteinSummary" class="protein-target">Protein target: 0 g/day</div>
+                </div>
+
+                <div class="mini-grid">
+                    <div class="mini-card">
+                        <span class="label">Weight loss</span>
+                        <span id="lossValue" class="value">0 kcal</span>
+                    </div>
+                    <div class="mini-card">
+                        <span class="label">Maintain</span>
+                        <span id="maintainValue" class="value">0 kcal</span>
+                    </div>
+                    <div class="mini-card">
+                        <span class="label">Weight gain</span>
+                        <span id="gainValue" class="value">0 kcal</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="footer-links">
+            <a href="index.html">Back to home</a>
+            <a href="plan.html" target="_blank" rel="noreferrer">Workout plan</a>
+        </div>
+    </main>
+
+    <script>
+        function convertWeightToKg(weight, unit) {
+            return unit === 'lbs' ? weight / 2.20462 : weight;
+        }
+
+        function calculateBMI(weightKg, heightCm) {
+            const heightM = heightCm / 100;
+            return weightKg / (heightM * heightM);
+        }
+
+        function bmiCategory(bmi) {
+            if (bmi < 18.5) return { label: 'Underweight', summary: 'You are below the usual healthy range for your height. Consider a small calorie surplus and more strength-focused fuel.' };
+            if (bmi < 25) return { label: 'Healthy range', summary: 'You’re in a solid range for most gym-goers. Keep your training and nutrition consistent.' };
+            if (bmi < 30) return { label: 'Overweight', summary: 'You are above the healthy range. A slight calorie deficit, higher protein, and steady cardio can help.' };
+            return { label: 'Obesity', summary: 'This BMI sits in the higher range. Prioritize sustainable fat loss, strength work, and consistent recovery.' };
+        }
+
+        function calculateCalories(age, weight, height, activityMultiplier, goal, gender) {
+            if (!Number.isFinite(age) || !Number.isFinite(weight) || !Number.isFinite(height) || weight <= 0 || height <= 0) {
+                return {
+                    maintenance: 0,
+                    targetCalories: 0,
+                    lossCalories: 0,
+                    maintainCalories: 0,
+                    gainCalories: 0,
+                    goalLabel: 'Maintain'
+                };
+            }
+
+            const sexAdjustment = gender === 'female' ? -161 : 5;
+            const bmr = (10 * weight) + (6.25 * height) - (5 * age) + sexAdjustment;
+            const maintenance = Math.max(0, bmr * activityMultiplier);
+
+            const goalConfig = {
+                loss: { multiplier: 0.8, label: 'Weight loss' },
+                maintain: { multiplier: 1, label: 'Maintain' },
+                gain: { multiplier: 1.15, label: 'Weight gain' }
+            };
+
+            const goalData = goalConfig[goal] || goalConfig.maintain;
+            const targetCalories = Math.round(maintenance * goalData.multiplier);
+            const lossCalories = Math.round(maintenance * 0.8);
+            const maintainCalories = Math.round(maintenance);
+            const gainCalories = Math.round(maintenance * 1.15);
+
+            return {
+                maintenance,
+                targetCalories,
+                lossCalories,
+                maintainCalories,
+                gainCalories,
+                goalLabel: goalData.label
+            };
+        }
+
+        function calculateProteinTarget(weightKg, goal) {
+            if (!Number.isFinite(weightKg) || weightKg <= 0) {
+                return 0;
+            }
+
+            const goalMap = {
+                loss: 1.8,
+                maintain: 1.8,
+                gain: 2.2
+            };
+            const gramsPerKg = goalMap[goal] || 1.8;
+            return Math.round(weightKg * gramsPerKg);
+        }
+
+        function formatCalories(value) {
+            return `${new Intl.NumberFormat('en-US').format(value)} kcal`;
+        }
+
+        function updateBMI() {
+            const age = Number(document.getElementById('bmiAge').value || 0);
+            const weight = Number(document.getElementById('bmiWeight').value || 0);
+            const weightUnit = document.getElementById('bmiWeightUnit').value || 'kg';
+            const height = Number(document.getElementById('bmiHeight').value || 0);
+            const marker = document.getElementById('bmiMarker');
+
+            if (!weight || !height || weight <= 0 || height <= 0) {
+                document.getElementById('bmiResult').textContent = '0.0';
+                document.getElementById('bmiStatus').textContent = 'Enter values';
+                document.getElementById('bmiStatus').classList.remove('healthy', 'overweight');
+                if (marker) marker.style.left = '0%';
+                return;
+            }
+
+            const weightKg = convertWeightToKg(weight, weightUnit);
+            const bmi = calculateBMI(weightKg, height);
+            const info = bmiCategory(bmi);
+            const statusEl = document.getElementById('bmiStatus');
+            const maxBmiForScale = 40;
+            const pct = Math.min(Math.max((bmi / maxBmiForScale) * 100, 0), 100);
+
+            statusEl.textContent = info.label;
+            statusEl.classList.remove('healthy', 'overweight');
+
+            if (info.label === 'Healthy range') {
+                statusEl.classList.add('healthy');
+            } else if (info.label === 'Overweight' || info.label === 'Obesity') {
+                statusEl.classList.add('overweight');
+            }
+
+            if (marker) marker.style.left = `${pct}%`;
+
+            document.getElementById('bmiResult').textContent = bmi.toFixed(1);
+            document.getElementById('bmiSummary').textContent = info.summary;
+        }
+
+        function updateCalories() {
+            const age = Number(document.getElementById('calAge').value || 0);
+            const weight = Number(document.getElementById('calWeight').value || 0);
+            const weightUnit = document.getElementById('calWeightUnit').value || 'kg';
+            const height = Number(document.getElementById('calHeight').value || 0);
+            const activity = Number(document.getElementById('calWorkout').value || 1.55);
+            const goal = document.getElementById('calGoal').value || 'maintain';
+            const gender = document.getElementById('calGender').value || 'male';
+
+            if (!weight || !height || !age || weight <= 0 || height <= 0 || age <= 0) {
+                document.getElementById('calorieTarget').textContent = '0 kcal';
+                document.getElementById('calorieHeadline').textContent = 'Maintain';
+                document.getElementById('calorieSummary').textContent = 'Your maintenance target will appear here once you enter your body stats.';
+                document.getElementById('proteinSummary').textContent = 'Protein target: 0 g/day';
+                document.getElementById('lossValue').textContent = '0 kcal';
+                document.getElementById('maintainValue').textContent = '0 kcal';
+                document.getElementById('gainValue').textContent = '0 kcal';
+                return;
+            }
+
+            const weightKg = convertWeightToKg(weight, weightUnit);
+            const results = calculateCalories(age, weightKg, height, activity, goal, gender);
+            const proteinTarget = calculateProteinTarget(weightKg, goal);
+
+            document.getElementById('calorieTarget').textContent = formatCalories(results.targetCalories);
+            document.getElementById('calorieHeadline').textContent = results.goalLabel;
+            document.getElementById('calorieSummary').textContent = `Your ${results.goalLabel.toLowerCase()} target is ${formatCalories(results.targetCalories)} per day based on your gender, bodyweight, age, height, and training frequency.`;
+            document.getElementById('proteinSummary').textContent = `Protein target: ${new Intl.NumberFormat('en-US').format(proteinTarget)} g/day`;
+            document.getElementById('lossValue').textContent = formatCalories(results.lossCalories);
+            document.getElementById('maintainValue').textContent = formatCalories(results.maintainCalories);
+            document.getElementById('gainValue').textContent = formatCalories(results.gainCalories);
+        }
+
+        const CURRENT_USER_KEY = 'brotein_current_user';
+
+        function getCurrentUser() {
+            try {
+                const user = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
+                return user && user.loggedIn ? user : null;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function updateAccountMenu() {
+            const user = getCurrentUser();
+            const nameEl = document.getElementById('accountName');
+            const loginBtn = document.querySelector('.login-btn');
+            const logoutBtn = document.querySelector('.logout-btn');
+            const upgradeBtn = document.querySelector('.upgrade-btn');
+
+            if (!nameEl || !loginBtn || !logoutBtn) return;
+
+            const isGuest = !!user && user.guest === true;
+            const packageName = (user && user.package) ? String(user.package).toUpperCase() : 'FREE';
+            const isPremium = packageName === 'PREMIUM';
+            nameEl.classList.toggle('premium-user', isPremium);
+
+            if (isGuest) {
+                nameEl.textContent = 'Guest';
+                loginBtn.textContent = 'LOG IN';
+                loginBtn.style.display = 'block';
+                logoutBtn.style.display = 'none';
+                if (upgradeBtn) {
+                    upgradeBtn.style.display = 'none';
+                }
+                return;
+            }
+
+            if (user) {
+                const displayName = user.name || 'User';
+                nameEl.textContent = displayName;
+                loginBtn.textContent = 'Log in';
+                loginBtn.style.display = 'none';
+                logoutBtn.style.display = 'block';
+                if (upgradeBtn) {
+                    upgradeBtn.style.display = isPremium ? 'none' : 'block';
+                }
+            } else {
+                nameEl.textContent = 'Guest';
+                loginBtn.textContent = 'LOG IN';
+                loginBtn.style.display = 'block';
+                logoutBtn.style.display = 'none';
+                if (upgradeBtn) {
+                    upgradeBtn.style.display = 'none';
+                }
+            }
+        }
+
+        document.querySelector('.login-btn')?.addEventListener('click', function () {
+            window.location.href = 'login.html';
+        });
+
+        document.querySelector('.upgrade-btn')?.addEventListener('click', function () {
+            window.location.href = 'login.html?upgrade=1';
+        });
+
+        document.querySelector('.logout-btn')?.addEventListener('click', function () {
+            localStorage.removeItem(CURRENT_USER_KEY);
+            window.location.reload();
+        });
+
+        document.querySelector('.account-trigger')?.addEventListener('click', function (event) {
+            const accountWrap = this.closest('.account-wrap');
+            if (!accountWrap) return;
+            accountWrap.classList.toggle('is-open');
+            event.stopPropagation();
+        });
+
+        document.addEventListener('click', function (event) {
+            const accountWrap = document.querySelector('.account-wrap');
+            if (accountWrap && !accountWrap.contains(event.target)) {
+                accountWrap.classList.remove('is-open');
+            }
+        });
+
+        document.getElementById('bmiForm').addEventListener('submit', function (event) {
+            event.preventDefault();
+            updateBMI();
+        });
+
+        document.getElementById('calorieForm').addEventListener('submit', function (event) {
+            event.preventDefault();
+            updateCalories();
+        });
+
+        ['bmiGender', 'bmiAge', 'bmiWeight', 'bmiWeightUnit', 'bmiHeight'].forEach((id) => {
+            document.getElementById(id).addEventListener('input', updateBMI);
+            document.getElementById(id).addEventListener('change', updateBMI);
+        });
+
+        ['calGender', 'calAge', 'calWeight', 'calWeightUnit', 'calHeight', 'calWorkout', 'calGoal'].forEach((id) => {
+            document.getElementById(id).addEventListener('input', updateCalories);
+            document.getElementById(id).addEventListener('change', updateCalories);
+        });
+
+        updateBMI();
+        updateCalories();
+        updateAccountMenu();
+    </script>
+</body>
+</html>
