@@ -334,7 +334,8 @@
             box-shadow: 0 0 0 3px rgba(255,255,255,0.06);
         }
 
-        .generate-button {
+        .generate-button,
+        .profile-form .calc-button {
             margin-top: 18px;
             display: inline-flex;
             align-items: center;
@@ -354,11 +355,13 @@
             transition: transform 0.2s ease, opacity 0.2s ease;
         }
 
-        .generate-button:hover:not(:disabled) {
+        .generate-button:hover:not(:disabled),
+        .profile-form .calc-button:hover {
             transform: translateY(-1px);
         }
 
-        .generate-button:disabled {
+        .generate-button:disabled,
+        .profile-form .calc-button:disabled {
             opacity: 0.75;
             cursor: wait;
         }
@@ -577,6 +580,34 @@
             letter-spacing: -0.05em;
         }
 
+        .profile-form {
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 1px solid var(--line);
+        }
+
+        .profile-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .profile-form .field {
+            display: grid;
+            gap: 8px;
+        }
+
+        .profile-form .field.full {
+            grid-column: 1 / -1;
+        }
+
+        .profile-form label {
+            font-size: 0.7rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
         .detail-list {
             display: grid;
             gap: 14px;
@@ -751,6 +782,41 @@
                     <div><dt>Package</dt><dd><span id="profilePackage" class="package-tag"></span></dd></div>
                     <div><dt>Member since</dt><dd id="profileJoined"></dd></div>
                 </dl>
+
+                <form id="profileForm" class="profile-form" style="margin-top: 22px;">
+                    <h3 style="margin: 0 0 14px; font-size: 1.1rem; letter-spacing: -0.03em;">Personal information</h3>
+                    <div class="profile-form-grid">
+                        <div class="field">
+                            <label for="profileWeight">Weight</label>
+                            <input id="profileWeight" name="profileWeight" type="number" min="0" step="0.1" placeholder="0" />
+                        </div>
+                        <div class="field">
+                            <label for="profileWeightUnit">Weight unit</label>
+                            <select id="profileWeightUnit" name="profileWeightUnit">
+                                <option value="kg">Kgs</option>
+                                <option value="lbs">Lbs</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="profileHeight">Height (cm)</label>
+                            <input id="profileHeight" name="profileHeight" type="number" min="0" step="0.1" placeholder="0" />
+                        </div>
+                        <div class="field">
+                            <label for="profileAge">Age</label>
+                            <input id="profileAge" name="profileAge" type="number" min="0" max="120" placeholder="0" />
+                        </div>
+                        <div class="field full">
+                            <label for="profileGender">Gender</label>
+                            <select id="profileGender" name="profileGender">
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="button-row" style="margin-top: 18px;">
+                        <button type="submit" class="calc-button">Save profile</button>
+                    </div>
+                </form>
             </section>
 
             <section class="profile-panel" aria-labelledby="plan-heading">
@@ -789,6 +855,10 @@
         const db = window.broteinSupabase;
         let savedPlan = null;
 
+        function normalizePackageName(value) {
+            return String(value || 'FREE').toUpperCase();
+        }
+
         function getCurrentUser() {
             try {
                 const user = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
@@ -798,8 +868,136 @@
             }
         }
 
-        function updateAccountMenu() {
+        async function syncCurrentUserFromProfile() {
             const user = getCurrentUser();
+            if (!user || user.guest || !db) return user;
+
+            const { data: { session } } = await db.auth.getSession();
+            if (!session) return user;
+
+            const { data: profile } = await db
+                .from('profiles')
+                .select('name, email, package, is_admin, weight, weight_unit, height, age, gender')
+                .eq('id', session.user.id)
+                .maybeSingle();
+
+            const nextUser = {
+                ...user,
+                name: profile?.name || user.name || 'User',
+                email: profile?.email || user.email || session.user.email,
+                package: normalizePackageName(profile?.package || user.package || 'FREE'),
+                isAdmin: Boolean(profile?.is_admin),
+                profile: {
+                    ...(user.profile || {}),
+                    weight: profile?.weight ?? user.profile?.weight ?? '',
+                    weightUnit: profile?.weight_unit ?? user.profile?.weightUnit ?? 'kg',
+                    height: profile?.height ?? user.profile?.height ?? '',
+                    age: profile?.age ?? user.profile?.age ?? '',
+                    gender: profile?.gender ?? user.profile?.gender ?? 'male'
+                },
+                guest: false,
+                loggedIn: true
+            };
+
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(nextUser));
+            return nextUser;
+        }
+
+        function getProfileFromUser() {
+            try {
+                const user = getCurrentUser();
+                return user && user.profile ? user.profile : {};
+            } catch (error) {
+                return {};
+            }
+        }
+
+        function saveProfileToUser(profile) {
+            const currentUser = getCurrentUser();
+            if (!currentUser) return;
+
+            const updatedUser = {
+                ...currentUser,
+                profile: {
+                    ...(currentUser.profile || {}),
+                    ...profile
+                }
+            };
+
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(updatedUser));
+
+            const users = JSON.parse(localStorage.getItem('brotein_users') || '[]');
+            const index = users.findIndex((user) => (user.email || '').toLowerCase() === (currentUser.email || '').toLowerCase());
+            if (index >= 0) {
+                users[index].profile = updatedUser.profile;
+                localStorage.setItem('brotein_users', JSON.stringify(users));
+            }
+
+            return updatedUser.profile;
+        }
+
+        async function saveProfileToDatabase(profile) {
+            if (!db) return;
+
+            const { data: { session } } = await db.auth.getSession();
+            if (!session) return;
+
+            const profilePayload = {
+                weight: profile.weight === '' || profile.weight === null || typeof profile.weight === 'undefined' ? null : Number(profile.weight),
+                weight_unit: profile.weightUnit || 'kg',
+                height: profile.height === '' || profile.height === null || typeof profile.height === 'undefined' ? null : Number(profile.height),
+                age: profile.age === '' || profile.age === null || typeof profile.age === 'undefined' ? null : Number(profile.age),
+                gender: profile.gender || null
+            };
+
+            const { error } = await db.from('profiles').update(profilePayload).eq('id', session.user.id);
+            if (error) {
+                console.error('Could not save profile to database:', error.message);
+                throw error;
+            }
+        }
+
+        function fillProfileFormFromUser() {
+            const profile = getProfileFromUser();
+            document.getElementById('profileWeight').value = profile.weight ?? '';
+            document.getElementById('profileWeightUnit').value = profile.weightUnit || 'kg';
+            document.getElementById('profileHeight').value = profile.height ?? '';
+            document.getElementById('profileAge').value = profile.age ?? '';
+            document.getElementById('profileGender').value = profile.gender || 'male';
+        }
+
+        document.getElementById('profileForm')?.addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            const currentUser = getCurrentUser();
+            if (!currentUser) {
+                showProfileMessage('Log in to save your personal info.');
+                return;
+            }
+
+            const formData = {
+                weight: document.getElementById('profileWeight').value,
+                weightUnit: document.getElementById('profileWeightUnit').value,
+                height: document.getElementById('profileHeight').value,
+                age: document.getElementById('profileAge').value,
+                gender: document.getElementById('profileGender').value
+            };
+
+            const updatedProfile = saveProfileToUser(formData);
+
+            try {
+                if (updatedProfile) {
+                    await saveProfileToDatabase(updatedProfile);
+                }
+                setPlanStatus('Profile saved successfully.', 'success');
+                window.location.reload();
+            } catch (error) {
+                setPlanStatus('Profile saved locally, but the database update failed.', 'error');
+            }
+        });
+
+        async function updateAccountMenu() {
+            const user = await syncCurrentUserFromProfile();
             const nameEl = document.getElementById('accountName');
             const loginBtn = document.querySelector('.login-btn');
             const logoutBtn = document.querySelector('.logout-btn');
@@ -811,7 +1009,7 @@
             if (profileBtn) profileBtn.style.display = user && !user.guest ? 'block' : 'none';
 
             const isGuest = !!user && user.guest === true;
-            const packageName = (user && user.package) ? String(user.package).toUpperCase() : 'FREE';
+            const packageName = normalizePackageName(user?.package);
             const isPremium = packageName === 'PREMIUM';
             nameEl.classList.toggle('premium-user', isPremium);
 
@@ -955,11 +1153,29 @@
             }
 
             const [{ data: profile }, { data: plan, error: planError }] = await Promise.all([
-                db.from('profiles').select('name, email, package, created_at').eq('id', session.user.id).maybeSingle(),
+                db.from('profiles').select('name, email, package, created_at, weight, weight_unit, height, age, gender').eq('id', session.user.id).maybeSingle(),
                 db.from('workout_plans').select('*').eq('user_id', session.user.id).maybeSingle()
             ]);
 
-            const packageName = String(profile?.package || 'FREE').toUpperCase();
+            const loadedProfile = {
+                weight: profile?.weight ?? '',
+                weightUnit: profile?.weight_unit ?? 'kg',
+                height: profile?.height ?? '',
+                age: profile?.age ?? '',
+                gender: profile?.gender ?? 'male'
+            };
+
+            const currentUser = getCurrentUser();
+            if (currentUser) {
+                const packageName = normalizePackageName(profile?.package || currentUser.package || 'FREE');
+                localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({
+                    ...currentUser,
+                    package: packageName,
+                    profile: loadedProfile
+                }));
+            }
+
+            const packageName = normalizePackageName(profile?.package || 'FREE');
             document.getElementById('profileName').textContent = profile?.name || session.user.user_metadata?.name || 'User';
             document.getElementById('profileEmail').textContent = profile?.email || session.user.email;
             const packageEl = document.getElementById('profilePackage');
@@ -1029,6 +1245,10 @@
         });
 
         updateAccountMenu();
+        syncCurrentUserFromProfile().finally(() => {
+            updateAccountMenu();
+            fillProfileFormFromUser();
+        });
         loadProfile();
     </script>
 </body>

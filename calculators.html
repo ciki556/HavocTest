@@ -969,6 +969,56 @@
             return `${new Intl.NumberFormat('en-US').format(value)} kcal`;
         }
 
+        function getSavedProfile() {
+            try {
+                const user = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
+                return user && user.profile ? user.profile : {};
+            } catch (error) {
+                return {};
+            }
+        }
+
+        function applySavedProfileToCalculators() {
+            const profile = getSavedProfile();
+            const user = getCurrentUser();
+
+            if (!profile || Object.keys(profile).length === 0) {
+                if (!user && document.getElementById('bmiAge')) {
+                    document.getElementById('bmiAge').value = '0';
+                    document.getElementById('bmiWeight').value = '0';
+                    document.getElementById('bmiHeight').value = '0';
+                    document.getElementById('calAge').value = '0';
+                    document.getElementById('calWeight').value = '0';
+                    document.getElementById('calHeight').value = '0';
+                }
+                return;
+            }
+
+            if (profile.gender) {
+                document.getElementById('bmiGender').value = profile.gender;
+                document.getElementById('calGender').value = profile.gender;
+            }
+            if (typeof profile.age !== 'undefined') {
+                document.getElementById('bmiAge').value = profile.age;
+                document.getElementById('calAge').value = profile.age;
+            }
+            if (typeof profile.weight !== 'undefined') {
+                document.getElementById('bmiWeight').value = profile.weight;
+                document.getElementById('calWeight').value = profile.weight;
+            }
+            if (profile.weightUnit) {
+                document.getElementById('bmiWeightUnit').value = profile.weightUnit;
+                document.getElementById('calWeightUnit').value = profile.weightUnit;
+            }
+            if (typeof profile.height !== 'undefined') {
+                document.getElementById('bmiHeight').value = profile.height;
+                document.getElementById('calHeight').value = profile.height;
+            }
+
+            updateBMI();
+            updateCalories();
+        }
+
         function updateBMI() {
             const age = Number(document.getElementById('bmiAge').value || 0);
             const weight = Number(document.getElementById('bmiWeight').value || 0);
@@ -1040,6 +1090,11 @@
         }
 
         const CURRENT_USER_KEY = 'brotein_current_user';
+        const db = window.broteinSupabase;
+
+        function normalizePackageName(value) {
+            return String(value || 'FREE').toUpperCase();
+        }
 
         function getCurrentUser() {
             try {
@@ -1048,6 +1103,33 @@
             } catch (error) {
                 return null;
             }
+        }
+
+        async function syncCurrentUserFromProfile() {
+            const user = getCurrentUser();
+            if (!user || user.guest || !db) return user;
+
+            const { data: { session } } = await db.auth.getSession();
+            if (!session) return user;
+
+            const { data: profile } = await db
+                .from('profiles')
+                .select('name, email, package, is_admin')
+                .eq('id', session.user.id)
+                .maybeSingle();
+
+            const nextUser = {
+                ...user,
+                name: profile?.name || user.name || 'User',
+                email: profile?.email || user.email || session.user.email,
+                package: normalizePackageName(profile?.package || user.package || 'FREE'),
+                isAdmin: Boolean(profile?.is_admin),
+                guest: false,
+                loggedIn: true
+            };
+
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(nextUser));
+            return nextUser;
         }
 
         function updateAccountMenu() {
@@ -1063,7 +1145,7 @@
             if (profileBtn) profileBtn.style.display = user && !user.guest ? 'block' : 'none';
 
             const isGuest = !!user && user.guest === true;
-            const packageName = (user && user.package) ? String(user.package).toUpperCase() : 'FREE';
+            const packageName = normalizePackageName(user?.package);
             const isPremium = packageName === 'PREMIUM';
             nameEl.classList.toggle('premium-user', isPremium);
 
@@ -1130,6 +1212,8 @@
             }
         });
 
+        syncCurrentUserFromProfile().finally(() => updateAccountMenu());
+
         document.getElementById('bmiForm').addEventListener('submit', function (event) {
             event.preventDefault();
             updateBMI();
@@ -1153,6 +1237,7 @@
         updateBMI();
         updateCalories();
         updateAccountMenu();
+        applySavedProfileToCalculators();
     </script>
 </body>
 </html>

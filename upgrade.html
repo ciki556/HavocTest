@@ -491,6 +491,10 @@
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
 
+        function normalizePackageName(value) {
+            return String(value || 'FREE').toUpperCase();
+        }
+
         function getCurrentUser() {
             try {
                 const user = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
@@ -498,6 +502,34 @@
             } catch (error) {
                 return null;
             }
+        }
+
+        async function syncCurrentUserFromProfile() {
+            const user = getCurrentUser();
+            if (!user || user.guest || !db) return user;
+
+            const { data: { session } } = await db.auth.getSession();
+            if (!session) return user;
+
+            const { data: profile } = await db
+                .from('profiles')
+                .select('name, email, package, is_admin')
+                .eq('id', session.user.id)
+                .maybeSingle();
+
+            const nextUser = {
+                ...user,
+                name: profile?.name || user.name || 'User',
+                email: profile?.email || user.email || session.user.email,
+                package: normalizePackageName(profile?.package || user.package || 'FREE'),
+                isAdmin: Boolean(profile?.is_admin),
+                guest: false,
+                loggedIn: true,
+                profile: user.profile || {}
+            };
+
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(nextUser));
+            return nextUser;
         }
 
         function setStatus(message, type = '') {
@@ -540,21 +572,34 @@
                 return;
             }
 
-            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({ ...currentUser, package: 'PREMIUM' }));
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({
+                ...currentUser,
+                package: 'PREMIUM',
+                profile: currentUser.profile || {}
+            }));
+
+            if (db) {
+                const { data: { session } } = await db.auth.getSession();
+                if (session) {
+                    await db.from('profiles').update({ package: 'PREMIUM' }).eq('id', session.user.id);
+                }
+            }
             setStatus('Premium activated successfully.', 'success');
             setTimeout(() => {
                 window.location.href = 'index.html';
             }, 600);
         });
 
-        const user = getCurrentUser();
-        if (!user || user.guest) {
-            setStatus('Log in with an account to upgrade.', 'error');
-            disableUpgrade();
-        } else if (String(user.package || 'FREE').toUpperCase() !== 'FREE') {
-            setStatus('You are already on the premium plan.', 'error');
-            disableUpgrade();
-        }
+        syncCurrentUserFromProfile().finally(() => {
+            const user = getCurrentUser();
+            if (!user || user.guest) {
+                setStatus('Log in with an account to upgrade.', 'error');
+                disableUpgrade();
+            } else if (normalizePackageName(user.package) !== 'FREE') {
+                setStatus('You are already on the premium plan.', 'error');
+                disableUpgrade();
+            }
+        });
     </script>
 </body>
 </html>

@@ -684,6 +684,35 @@
     <script src="supabase-client.js"></script>
     <script src="plan-builder.js"></script>
     <script>
+        function getSavedProfile() {
+            try {
+                const user = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
+                return user && user.profile ? user.profile : {};
+            } catch (error) {
+                return {};
+            }
+        }
+
+        function applySavedProfileToPlan() {
+            const user = getCurrentUser();
+            const profile = getSavedProfile();
+
+            if (user && user.name) {
+                const nameInput = document.getElementById('name');
+                if (nameInput && !nameInput.value) nameInput.value = user.name;
+            }
+
+            if (profile.gender) document.getElementById('gender').value = profile.gender;
+            if (typeof profile.weight !== 'undefined') document.getElementById('weight').value = profile.weight;
+            if (profile.weightUnit) document.getElementById('weightUnit').value = profile.weightUnit;
+            if (typeof profile.height !== 'undefined') document.getElementById('height').value = profile.height;
+            if (typeof profile.age !== 'undefined') document.getElementById('age').value = profile.age;
+            if (typeof profile.days !== 'undefined') document.getElementById('days').value = profile.days;
+            if (profile.goal) document.getElementById('goal').value = profile.goal;
+
+            updateGenerateButtonState();
+        }
+
         function setPlanStatus(message, type = '') {
             const statusEl = document.getElementById('planStatus');
             if (!statusEl) return;
@@ -692,8 +721,27 @@
             if (type) statusEl.classList.add(type);
         }
 
-        function isPremiumAccount() {
+        async function isPremiumAccount() {
             const user = getCurrentUser();
+            if (!user || user.guest) return false;
+
+            if (window.broteinSupabase) {
+                const { data: { session } } = await window.broteinSupabase.auth.getSession();
+                if (session) {
+                    const { data: profile } = await window.broteinSupabase
+                        .from('profiles')
+                        .select('package')
+                        .eq('id', session.user.id)
+                        .maybeSingle();
+
+                    const packageName = String(profile?.package || user.package || 'FREE').toUpperCase();
+                    if (packageName !== String(user.package || 'FREE').toUpperCase()) {
+                        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({ ...user, package: packageName }));
+                    }
+                    return packageName === 'PREMIUM';
+                }
+            }
+
             return String(user?.package || 'FREE').toUpperCase() === 'PREMIUM';
         }
 
@@ -706,12 +754,12 @@
             return weight > 0 && height > 0 && days > 0 && goal !== '';
         }
 
-        function updateGenerateButtonState() {
+        async function updateGenerateButtonState() {
             const button = document.querySelector('.generate-button');
             if (!button) return;
 
             const hasInputs = canGeneratePlan();
-            const isPremium = isPremiumAccount();
+            const isPremium = await isPremiumAccount();
             const allowed = hasInputs && isPremium && !hasSavedPlan;
 
             button.disabled = !allowed;
@@ -745,7 +793,7 @@
         }
 
         async function generatePdf() {
-            if (!isPremiumAccount()) {
+            if (!(await isPremiumAccount())) {
                 setPlanStatus('Premium access required. Unlock the full plan for only 0.99$.', 'error');
                 updateGenerateButtonState();
                 return;
@@ -828,7 +876,39 @@
         }
 
         const CURRENT_USER_KEY = 'brotein_current_user';
+        const db = window.broteinSupabase;
         let hasSavedPlan = false;
+
+        function normalizePackageName(value) {
+            return String(value || 'FREE').toUpperCase();
+        }
+
+        async function syncCurrentUserFromProfile() {
+            const user = getCurrentUser();
+            if (!user || user.guest || !db) return user;
+
+            const { data: { session } } = await db.auth.getSession();
+            if (!session) return user;
+
+            const { data: profile } = await db
+                .from('profiles')
+                .select('name, email, package, is_admin')
+                .eq('id', session.user.id)
+                .maybeSingle();
+
+            const nextUser = {
+                ...user,
+                name: profile?.name || user.name || 'User',
+                email: profile?.email || user.email || session.user.email,
+                package: normalizePackageName(profile?.package || user.package || 'FREE'),
+                isAdmin: Boolean(profile?.is_admin),
+                guest: false,
+                loggedIn: true
+            };
+
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(nextUser));
+            return nextUser;
+        }
 
         async function checkSavedPlan() {
             const db = window.broteinSupabase;
@@ -848,8 +928,24 @@
             }
         }
 
-        function updateAccountMenu() {
-            const user = getCurrentUser();
+        async function updateAccountMenu() {
+            const currentUser = getCurrentUser();
+            const user = currentUser && !currentUser.guest && window.broteinSupabase
+                ? await (async () => {
+                    const { data: { session } } = await window.broteinSupabase.auth.getSession();
+                    if (!session) return currentUser;
+                    const { data: profile } = await window.broteinSupabase
+                        .from('profiles')
+                        .select('package')
+                        .eq('id', session.user.id)
+                        .maybeSingle();
+                    const packageName = String(profile?.package || currentUser.package || 'FREE').toUpperCase();
+                    const nextUser = { ...currentUser, package: packageName };
+                    localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(nextUser));
+                    return nextUser;
+                })()
+                : currentUser;
+
             const nameEl = document.getElementById('accountName');
             const loginBtn = document.querySelector('.login-btn');
             const logoutBtn = document.querySelector('.logout-btn');
@@ -861,7 +957,7 @@
             if (profileBtn) profileBtn.style.display = user && !user.guest ? 'block' : 'none';
 
             const isGuest = !!user && user.guest === true;
-            const packageName = (user && user.package) ? String(user.package).toUpperCase() : 'FREE';
+            const packageName = normalizePackageName(user?.package);
             const isPremium = packageName === 'PREMIUM';
             nameEl.classList.toggle('premium-user', isPremium);
 
@@ -961,6 +1057,11 @@
 
         updateGenerateButtonState();
         updateAccountMenu();
+        syncCurrentUserFromProfile().finally(() => {
+            updateAccountMenu();
+            updateGenerateButtonState();
+        });
+        applySavedProfileToPlan();
         checkSavedPlan();
     </script>
 </body>

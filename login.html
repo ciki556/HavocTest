@@ -748,14 +748,32 @@
         async function saveCurrentUser(authUser) {
             const { data: profile } = await db
                 .from('profiles')
-                .select('name, package, is_admin')
+                .select('name, package, is_admin, weight, weight_unit, height, age, gender')
                 .eq('id', authUser.id)
                 .maybeSingle();
+
+            const existingUser = (() => {
+                try {
+                    const raw = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
+                    return raw && raw.loggedIn ? raw : {};
+                } catch (error) {
+                    return {};
+                }
+            })();
+
+            const savedProfile = {
+                weight: profile?.weight ?? existingUser.profile?.weight ?? '',
+                weightUnit: profile?.weight_unit ?? existingUser.profile?.weightUnit ?? 'kg',
+                height: profile?.height ?? existingUser.profile?.height ?? '',
+                age: profile?.age ?? existingUser.profile?.age ?? '',
+                gender: profile?.gender ?? existingUser.profile?.gender ?? 'male'
+            };
 
             localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({
                 name: profile?.name || authUser.user_metadata?.name || 'User',
                 email: authUser.email,
-                package: profile?.package || 'FREE',
+                package: profile?.package || existingUser.package || 'FREE',
+                profile: savedProfile,
                 isAdmin: Boolean(profile?.is_admin),
                 guest: false,
                 loggedIn: true
@@ -872,6 +890,7 @@
                 name: 'Guest',
                 email: 'guest@brotein.com',
                 package: 'FREE',
+                profile: {},
                 guest: true,
                 loggedIn: true
             }));
