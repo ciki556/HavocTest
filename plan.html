@@ -673,6 +673,8 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
     <script>
         function convertWeightToKg(weight, unit) {
             return unit === 'lbs' ? weight / 2.20462 : weight;
@@ -1100,7 +1102,8 @@
 
         document.querySelector('.logout-btn')?.addEventListener('click', function () {
             localStorage.removeItem(CURRENT_USER_KEY);
-            window.location.reload();
+            const signOut = window.broteinSupabase ? window.broteinSupabase.auth.signOut() : Promise.resolve();
+            signOut.finally(() => window.location.reload());
         });
 
         document.querySelector('.account-trigger')?.addEventListener('click', function (event) {
