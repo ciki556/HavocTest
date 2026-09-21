@@ -195,6 +195,11 @@
             margin-top: 10px;
         }
 
+        .account-menu .profile-btn {
+            display: none;
+            margin-top: 10px;
+        }
+
         .brand-logo {
             display: block;
             width: 110px;
@@ -545,6 +550,7 @@
                     </button>
                     <div class="account-menu">
                         <div class="account-name" id="accountName">Guest</div>
+                        <button class="menu-btn profile-btn" type="button">Profile</button>
                         <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
                         <button class="menu-btn login-btn" type="button">Log in</button>
                         <button class="menu-btn logout-btn" type="button">Log out</button>
@@ -655,6 +661,9 @@
 
             if (!nameEl || !loginBtn || !logoutBtn) return;
 
+            const profileBtn = document.querySelector('.profile-btn');
+            if (profileBtn) profileBtn.style.display = user && !user.guest ? 'block' : 'none';
+
             const isGuest = !!user && user.guest === true;
             const packageName = (user && user.package) ? String(user.package).toUpperCase() : 'FREE';
             const isPremium = packageName === 'PREMIUM';
@@ -693,6 +702,10 @@
 
         document.querySelector('.login-btn')?.addEventListener('click', function () {
             window.location.href = 'login.html';
+        });
+
+        document.querySelector('.profile-btn')?.addEventListener('click', function () {
+            window.location.href = 'profile.html';
         });
 
         document.querySelector('.upgrade-btn')?.addEventListener('click', function () {

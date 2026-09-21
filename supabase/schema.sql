@@ -102,5 +102,45 @@ $$;
 revoke execute on function public.upgrade_to_premium() from public, anon;
 grant execute on function public.upgrade_to_premium() to authenticated;
 
+-- Saved workout plans: one per user (unique user_id). To make a new plan the
+-- user deletes the old one first. Only the inputs are stored; the site rebuilds
+-- the full plan and PDF from them with plan-builder.js.
+create table if not exists public.workout_plans (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null unique references auth.users (id) on delete cascade,
+    name text not null default '',
+    gender text not null check (gender in ('male', 'female')),
+    weight_kg numeric not null check (weight_kg > 0),
+    height_cm numeric not null check (height_cm > 0),
+    age integer not null check (age >= 0),
+    days integer not null check (days between 1 and 7),
+    goal text not null check (goal in ('loss', 'maintain', 'gain', 'muscle')),
+    created_at timestamptz not null default now()
+);
+
+alter table public.workout_plans enable row level security;
+
+drop policy if exists "Users read own plan" on public.workout_plans;
+create policy "Users read own plan"
+    on public.workout_plans for select
+    using (auth.uid() = user_id);
+
+-- Generating plans is a Premium feature.
+drop policy if exists "Premium users create own plan" on public.workout_plans;
+create policy "Premium users create own plan"
+    on public.workout_plans for insert
+    with check (
+        auth.uid() = user_id
+        and exists (
+            select 1 from public.profiles
+            where id = auth.uid() and package = 'PREMIUM'
+        )
+    );
+
+drop policy if exists "Users delete own plan" on public.workout_plans;
+create policy "Users delete own plan"
+    on public.workout_plans for delete
+    using (auth.uid() = user_id);
+
 -- To make yourself an admin, register on the site first, then run:
 --   update public.profiles set is_admin = true where email = 'you@example.com';
