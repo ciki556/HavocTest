@@ -131,7 +131,7 @@
             position: absolute;
             top: calc(100% + 10px);
             left: 50%;
-            transform: translateX(-50%) translateY(6px);
+            transform: translateX(calc(-50% + var(--menu-shift, 0px))) translateY(6px);
             opacity: 0;
             pointer-events: none;
             width: 190px;
@@ -149,7 +149,7 @@
         .account-wrap.is-open .account-menu {
             opacity: 1;
             pointer-events: auto;
-            transform: translateX(-50%) translateY(0);
+            transform: translateX(calc(-50% + var(--menu-shift, 0px))) translateY(0);
         }
 
         .account-name {
@@ -198,6 +198,11 @@
         }
 
         .account-menu .profile-btn {
+            display: none;
+            margin-top: 10px;
+        }
+
+        .account-menu .admin-btn {
             display: none;
             margin-top: 10px;
         }
@@ -741,6 +746,7 @@
                     <div class="account-menu">
                         <div class="account-name" id="accountName">Guest</div>
                         <button class="menu-btn profile-btn" type="button">Profile</button>
+                        <button class="menu-btn admin-btn" type="button">Admin panel</button>
                         <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
                         <button class="menu-btn login-btn" type="button">Log in</button>
                         <button class="menu-btn logout-btn" type="button">Log out</button>
@@ -776,13 +782,13 @@
                 <p class="subtext">Brotein: your gymbro for memes, workouts, and no-excuse gains.</p>
 
                 <div class="social-row" aria-label="Social media links">
-                    <a href="#" class="social-button youtube" aria-label="YouTube">
+                    <a href="https://www.youtube.com/@brotein-eu" target="_blank" rel="noopener noreferrer" class="social-button youtube" aria-label="YouTube">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3.1 3.1 0 0 0-2.2-2.2C19.5 3.4 12 3.4 12 3.4s-7.5 0-9.3.6A3.1 3.1 0 0 0 .5 6.2 32.7 32.7 0 0 0 0 12a32.7 32.7 0 0 0 .5 5.8 3.1 3.1 0 0 0 2.2 2.2c1.8.6 9.3.6 9.3.6s7.5 0 9.3-.6a3.1 3.1 0 0 0 2.2-2.2A32.7 32.7 0 0 0 24 12a32.7 32.7 0 0 0-.5-5.8ZM9.8 15.5V8.5l6.2 3.5-6.2 3.5Z"/></svg>
                     </a>
-                    <a href="#" class="social-button tiktok" aria-label="TikTok">
+                    <a href="https://www.tiktok.com/@brotein.gg" target="_blank" rel="noopener noreferrer" class="social-button tiktok" aria-label="TikTok">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 3.1c.4 1.4 1.3 2.5 2.6 3.3v2.6a6.7 6.7 0 0 1-2.6-.7v6.9A5.5 5.5 0 1 1 11 9.2v2.7a3 3 0 1 0 2.2 2.9V3.1h3.2Zm.6 9.4a3.1 3.1 0 1 1-3.1-3.1v2.6a.5.5 0 0 0 .5.5h2.6Z"/></svg>
                     </a>
-                    <a href="#" class="social-button instagram" aria-label="Instagram">
+                    <a href="https://www.instagram.com/brotein.eu/" target="_blank" rel="noopener noreferrer" class="social-button instagram" aria-label="Instagram">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2Zm0 2A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 16.5 4h-9Zm9.3 1.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>
                     </a>
                 </div>
@@ -930,6 +936,10 @@
             const profileBtn = document.querySelector('.profile-btn');
             if (profileBtn) profileBtn.style.display = user && !user.guest ? 'block' : 'none';
 
+            // Only a shortcut: admin.html checks admin rights with Supabase itself.
+            const adminBtn = document.querySelector('.admin-btn');
+            if (adminBtn) adminBtn.style.display = user && !user.guest && user.isAdmin ? 'block' : 'none';
+
             const isGuest = !!user && user.guest === true;
             const packageName = normalizePackageName(user?.package);
             const isPremium = packageName === 'PREMIUM';
@@ -970,6 +980,10 @@
             window.location.href = 'login.html';
         });
 
+        document.querySelector('.admin-btn')?.addEventListener('click', function () {
+            window.location.href = 'admin.html';
+        });
+
         document.querySelector('.profile-btn')?.addEventListener('click', function () {
             window.location.href = 'profile.html';
         });
@@ -984,13 +998,34 @@
             signOut.finally(() => window.location.reload());
         });
 
+        // Keep the menu centred under the icon, nudging it only when it would go off-screen.
+        function keepAccountMenuOnScreen() {
+            const wrap = document.querySelector('.account-wrap');
+            const menu = document.querySelector('.account-menu');
+            if (!wrap || !menu) return;
+            // Measured from the wrapper, not the menu, so the menu's slide-in animation doesn't skew it.
+            const wrapRect = wrap.getBoundingClientRect();
+            const left = wrapRect.left + wrapRect.width / 2 - menu.offsetWidth / 2;
+            const right = left + menu.offsetWidth;
+            const gap = 8;
+            let shift = 0;
+            if (left < gap) shift = gap - left;
+            else if (right > window.innerWidth - gap) shift = window.innerWidth - gap - right;
+            menu.style.setProperty('--menu-shift', `${shift}px`);
+        }
+
+        keepAccountMenuOnScreen();
+        window.addEventListener('resize', keepAccountMenuOnScreen);
+
+        const accountMenuWrap = document.querySelector('.account-wrap');
+
+        // Hovering or clicking the profile icon opens the menu; it stays open until you click somewhere else.
+        accountMenuWrap?.addEventListener('mouseenter', function () {
+            accountMenuWrap.classList.add('is-open');
+        });
+
         document.querySelector('.account-trigger')?.addEventListener('click', function (event) {
-            const accountWrap = this.closest('.account-wrap');
-            if (!accountWrap) return;
-            const isOpen = accountWrap.classList.toggle('is-open');
-            if (isOpen) {
-                accountWrap.querySelector('.account-menu')?.focus();
-            }
+            accountMenuWrap?.classList.add('is-open');
             event.stopPropagation();
         });
 

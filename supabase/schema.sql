@@ -142,5 +142,24 @@ create policy "Users delete own plan"
     on public.workout_plans for delete
     using (auth.uid() = user_id);
 
+-- Personal info users fill in on profile.html; used to prefill the calculators and plan form.
+alter table public.profiles add column if not exists weight numeric check (weight >= 0);
+alter table public.profiles add column if not exists weight_unit text not null default 'kg' check (weight_unit in ('kg', 'lbs'));
+alter table public.profiles add column if not exists height numeric check (height >= 0);
+alter table public.profiles add column if not exists age integer check (age >= 0 and age <= 120);
+alter table public.profiles add column if not exists gender text check (gender in ('male', 'female'));
+
+-- Users may update only these personal columns on their own row, never
+-- package or is_admin (those change only through the functions above or by
+-- hand in the dashboard).
+revoke update on public.profiles from anon, authenticated;
+grant update (weight, weight_unit, height, age, gender) on public.profiles to authenticated;
+
+drop policy if exists "Users update own personal info" on public.profiles;
+create policy "Users update own personal info"
+    on public.profiles for update
+    using (auth.uid() = id)
+    with check (auth.uid() = id);
+
 -- To make yourself an admin, register on the site first, then run:
 --   update public.profiles set is_admin = true where email = 'you@example.com';

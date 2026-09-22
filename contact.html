@@ -129,7 +129,7 @@
             position: absolute;
             top: calc(100% + 10px);
             left: 50%;
-            transform: translateX(-50%) translateY(6px);
+            transform: translateX(calc(-50% + var(--menu-shift, 0px))) translateY(6px);
             opacity: 0;
             pointer-events: none;
             width: 190px;
@@ -147,7 +147,7 @@
         .account-wrap.is-open .account-menu {
             opacity: 1;
             pointer-events: auto;
-            transform: translateX(-50%) translateY(0);
+            transform: translateX(calc(-50% + var(--menu-shift, 0px))) translateY(0);
         }
 
         .account-name {
@@ -196,6 +196,11 @@
         }
 
         .account-menu .profile-btn {
+            display: none;
+            margin-top: 10px;
+        }
+
+        .account-menu .admin-btn {
             display: none;
             margin-top: 10px;
         }
@@ -551,6 +556,7 @@
                     <div class="account-menu">
                         <div class="account-name" id="accountName">Guest</div>
                         <button class="menu-btn profile-btn" type="button">Profile</button>
+                        <button class="menu-btn admin-btn" type="button">Admin panel</button>
                         <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
                         <button class="menu-btn login-btn" type="button">Log in</button>
                         <button class="menu-btn logout-btn" type="button">Log out</button>
@@ -696,6 +702,10 @@
             const profileBtn = document.querySelector('.profile-btn');
             if (profileBtn) profileBtn.style.display = user && !user.guest ? 'block' : 'none';
 
+            // Only a shortcut: admin.html checks admin rights with Supabase itself.
+            const adminBtn = document.querySelector('.admin-btn');
+            if (adminBtn) adminBtn.style.display = user && !user.guest && user.isAdmin ? 'block' : 'none';
+
             const isGuest = !!user && user.guest === true;
             const packageName = normalizePackageName(user?.package);
             const isPremium = packageName === 'PREMIUM';
@@ -736,6 +746,10 @@
             window.location.href = 'login.html';
         });
 
+        document.querySelector('.admin-btn')?.addEventListener('click', function () {
+            window.location.href = 'admin.html';
+        });
+
         document.querySelector('.profile-btn')?.addEventListener('click', function () {
             window.location.href = 'profile.html';
         });
@@ -750,10 +764,34 @@
             signOut.finally(() => window.location.reload());
         });
 
+        // Keep the menu centred under the icon, nudging it only when it would go off-screen.
+        function keepAccountMenuOnScreen() {
+            const wrap = document.querySelector('.account-wrap');
+            const menu = document.querySelector('.account-menu');
+            if (!wrap || !menu) return;
+            // Measured from the wrapper, not the menu, so the menu's slide-in animation doesn't skew it.
+            const wrapRect = wrap.getBoundingClientRect();
+            const left = wrapRect.left + wrapRect.width / 2 - menu.offsetWidth / 2;
+            const right = left + menu.offsetWidth;
+            const gap = 8;
+            let shift = 0;
+            if (left < gap) shift = gap - left;
+            else if (right > window.innerWidth - gap) shift = window.innerWidth - gap - right;
+            menu.style.setProperty('--menu-shift', `${shift}px`);
+        }
+
+        keepAccountMenuOnScreen();
+        window.addEventListener('resize', keepAccountMenuOnScreen);
+
+        const accountMenuWrap = document.querySelector('.account-wrap');
+
+        // Hovering or clicking the profile icon opens the menu; it stays open until you click somewhere else.
+        accountMenuWrap?.addEventListener('mouseenter', function () {
+            accountMenuWrap.classList.add('is-open');
+        });
+
         document.querySelector('.account-trigger')?.addEventListener('click', function (event) {
-            const accountWrap = this.closest('.account-wrap');
-            if (!accountWrap) return;
-            accountWrap.classList.toggle('is-open');
+            accountMenuWrap?.classList.add('is-open');
             event.stopPropagation();
         });
 
