@@ -357,7 +357,7 @@
         resultsLayer.clearLayers();
 
         L.circleMarker([origin.lat, origin.lon], {
-            radius: 8, color: '#f3f3f1', weight: 3, fillColor: '#0d0d0d', fillOpacity: 1
+            radius: 8, color: '#fafafa', weight: 3, fillColor: '#000000', fillOpacity: 1
         }).bindPopup(origin.isUser ? 'You are here' : origin.label).addTo(resultsLayer);
 
         countEl.textContent = gyms.length ? `${gyms.length} gym${gyms.length === 1 ? '' : 's'} found` : '';
@@ -377,9 +377,9 @@
             const isClosed = gym.today.status === 'closed';
             const marker = L.circleMarker([gym.lat, gym.lon], {
                 radius: 8,
-                color: isClosed ? '#6b6b66' : '#f97316',
+                color: isClosed ? '#6b6b66' : '#8fb81f',
                 weight: 2,
-                fillColor: isClosed ? '#8a8a85' : '#facc15',
+                fillColor: isClosed ? '#8a8a85' : '#c5f23f',
                 fillOpacity: isClosed ? 0.7 : 0.95
             }).bindPopup(popupContent(gym)).addTo(resultsLayer);
             bounds.push([gym.lat, gym.lon]);

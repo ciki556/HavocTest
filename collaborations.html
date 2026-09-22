@@ -11,11 +11,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #0d0d0d;
-            --panel: #151515;
-            --panel-alt: #1b1b1b;
-            --text: #f3f3f1;
-            --muted: #b2b2ad;
+            --bg: #000000;
+            --panel: #0f0f0f;
+            --panel-alt: #151515;
+            --text: #fafafa;
+            --muted: #a3a3a3;
             --line: rgba(255, 255, 255, 0.1);
             --chip: rgba(255, 255, 255, 0.06);
         }
@@ -31,7 +31,7 @@
             font-family: "Inter", sans-serif;
             background:
                 radial-gradient(circle at top, rgba(255,255,255,0.12), transparent 28%),
-                linear-gradient(180deg, #070707 0%, var(--bg) 26%, #101010 100%);
+                linear-gradient(180deg, #000000 0%, var(--bg) 26%, #000000 100%);
             color: var(--text);
             position: relative;
             overflow-x: hidden;
@@ -68,7 +68,7 @@
             top: 0;
             z-index: 10;
             backdrop-filter: blur(16px);
-            background: rgba(13, 13, 13, 0.7);
+            background: rgba(0, 0, 0, 0.8);
             border-bottom: 1px solid var(--line);
         }
 
@@ -135,7 +135,7 @@
             opacity: 0;
             pointer-events: none;
             width: 190px;
-            background: rgba(18,18,18,0.98);
+            background: rgba(15,15,15,0.98);
             border: 1px solid var(--line);
             border-radius: 16px;
             padding: 12px;
@@ -162,7 +162,7 @@
         }
 
         .account-name.premium-user {
-            background: linear-gradient(135deg, #facc15, #f59e0b, #f97316);
+            background: linear-gradient(135deg, #d4f85e, #b9e82e);
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
@@ -186,10 +186,10 @@
         .account-menu .upgrade-btn {
             display: none;
             margin-top: 10px;
-            background: linear-gradient(135deg, #facc15, #f59e0b, #f97316);
-            border-color: rgba(251,191,36,0.6);
-            color: #1b1208;
-            box-shadow: 0 10px 20px rgba(249,115,22,0.18);
+            background: linear-gradient(135deg, #d4f85e, #b9e82e);
+            border-color: rgba(197,242,63,0.48);
+            color: #0a0a0a;
+            box-shadow: 0 10px 20px rgba(197,242,63,0.09);
         }
 
         .account-menu .logout-btn {
@@ -735,8 +735,10 @@
         }
     </style>
     <link rel="stylesheet" href="nav-menu.css" />
+    <link rel="stylesheet" href="theme.css" />
 </head>
 <body>
+    <div class="site-glow" aria-hidden="true"></div>
     <header>
         <div class="page-shell nav">
             <div class="nav-left">
@@ -785,7 +787,7 @@
                 <a href="contact.html">Contact</a>
             </nav>
 
-            <a href="plan.html" class="nav-cta">Workout Plan</a>
+            <a href="plan.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.5h6.5L9 22l10-12h-6.5L13.5 2Z"/></svg>Workout Plan</a>
         </div>
     </header>
 

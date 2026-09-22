@@ -11,11 +11,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #0d0d0d;
-            --panel: #151515;
-            --panel-alt: #1b1b1b;
-            --text: #f3f3f1;
-            --muted: #b2b2ad;
+            --bg: #000000;
+            --panel: #0f0f0f;
+            --panel-alt: #151515;
+            --text: #fafafa;
+            --muted: #a3a3a3;
             --line: rgba(255, 255, 255, 0.1);
             --chip: rgba(255, 255, 255, 0.06);
         }
@@ -31,7 +31,7 @@
             font-family: "Inter", sans-serif;
             background:
                 radial-gradient(circle at top, rgba(255,255,255,0.12), transparent 28%),
-                linear-gradient(180deg, #070707 0%, var(--bg) 26%, #101010 100%);
+                linear-gradient(180deg, #000000 0%, var(--bg) 26%, #000000 100%);
             color: var(--text);
             position: relative;
             overflow-x: hidden;
@@ -68,7 +68,7 @@
             top: 0;
             z-index: 10;
             backdrop-filter: blur(16px);
-            background: rgba(13, 13, 13, 0.7);
+            background: rgba(0, 0, 0, 0.8);
             border-bottom: 1px solid var(--line);
         }
 
@@ -135,7 +135,7 @@
             opacity: 0;
             pointer-events: none;
             width: 190px;
-            background: rgba(18,18,18,0.98);
+            background: rgba(15,15,15,0.98);
             border: 1px solid var(--line);
             border-radius: 16px;
             padding: 12px;
@@ -162,7 +162,7 @@
         }
 
         .account-name.premium-user {
-            background: linear-gradient(135deg, #facc15, #f59e0b, #f97316);
+            background: linear-gradient(135deg, #d4f85e, #b9e82e);
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
@@ -186,10 +186,10 @@
         .account-menu .upgrade-btn {
             display: none;
             margin-top: 10px;
-            background: linear-gradient(135deg, #facc15, #f59e0b, #f97316);
-            border-color: rgba(251,191,36,0.6);
-            color: #1b1208;
-            box-shadow: 0 10px 20px rgba(249,115,22,0.18);
+            background: linear-gradient(135deg, #d4f85e, #b9e82e);
+            border-color: rgba(197,242,63,0.48);
+            color: #0a0a0a;
+            box-shadow: 0 10px 20px rgba(197,242,63,0.09);
         }
 
         .account-menu .logout-btn {
@@ -765,16 +765,16 @@
         }
 
         .button.gold {
-            background: linear-gradient(135deg, #facc15, #f59e0b, #f97316);
-            border-color: rgba(251,191,36,0.6);
-            color: #1b1208;
-            box-shadow: 0 10px 24px rgba(249,115,22,0.22);
+            background: linear-gradient(135deg, #d4f85e, #b9e82e);
+            border-color: rgba(197,242,63,0.48);
+            color: #0a0a0a;
+            box-shadow: 0 10px 24px rgba(197,242,63,0.11);
         }
 
         .button.dark {
-            background: #0d0d0d;
-            color: #f3f3f1;
-            border-color: #0d0d0d;
+            background: #000000;
+            color: #fafafa;
+            border-color: #000000;
             white-space: nowrap;
         }
 
@@ -789,9 +789,9 @@
         }
 
         .feature-card .gold-label {
-            background: linear-gradient(135deg, #facc15, #f59e0b, #f97316);
-            border-color: rgba(251,191,36,0.6);
-            color: #1b1208;
+            background: linear-gradient(135deg, #d4f85e, #b9e82e);
+            border-color: rgba(197,242,63,0.48);
+            color: #0a0a0a;
         }
 
         .card-link {
@@ -840,9 +840,9 @@
             gap: 20px;
             padding: 30px 34px;
             border-radius: 32px;
-            background: linear-gradient(135deg, #facc15, #f59e0b, #f97316);
-            color: #1b1208;
-            box-shadow: 0 18px 40px rgba(249,115,22,0.18);
+            background: linear-gradient(135deg, #d4f85e, #b9e82e);
+            color: #0a0a0a;
+            box-shadow: 0 18px 40px rgba(197,242,63,0.09);
         }
 
         .premium-block h2 {
@@ -878,8 +878,201 @@
                 padding: 24px 20px;
             }
         }
+        /* ---- Hero card: black card with grainy glow rising from the bottom ---- */
+        .hero {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            width: calc(100vw - 40px);
+            margin: 12px 0 0 calc(50% - 50vw + 20px);
+            min-height: calc(100vh - 110px);
+            padding: 80px 20px 140px;
+            border-radius: 28px;
+            background: #000000;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+        }
+
+        .hero-inner {
+            position: relative;
+            z-index: 3;
+            max-width: 860px;
+            margin: 0 auto;
+        }
+
+        .hero-glow {
+            position: absolute;
+            inset: -5%;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse 22% 10% at 40% 96%, rgba(215,228,255,0.55), transparent 70%),
+                radial-gradient(ellipse 18% 9% at 70% 98%, rgba(215,228,255,0.5), transparent 70%),
+                radial-gradient(ellipse 58% 13% at 24% 87%, rgba(232,96,60,0.9), transparent 70%),
+                radial-gradient(ellipse 58% 13% at 78% 85%, rgba(232,96,60,0.85), transparent 70%),
+                radial-gradient(ellipse 34% 50% at 5% 72%, rgba(255,158,150,0.7), transparent 70%),
+                radial-gradient(ellipse 34% 50% at 95% 70%, rgba(255,158,150,0.65), transparent 70%),
+                radial-gradient(ellipse 60% 30% at 28% 106%, rgba(58,108,138,0.7), transparent 72%),
+                radial-gradient(ellipse 95% 42% at 50% 112%, rgba(30,58,98,0.95), transparent 75%),
+                #000000;
+            filter: blur(10px) saturate(1.1);
+            animation: heroDrift 16s ease-in-out infinite alternate;
+        }
+
+        /* Black dome in the middle, so the glow curves up the sides. */
+        .hero-glow::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse 47% 64% at 50% 36%, #000000 82%, rgba(0,0,0,0.7) 92%, transparent 100%);
+        }
+
+        .hero-grain {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            opacity: 0.32;
+            mix-blend-mode: overlay;
+            pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        .hero-stars {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .hero-stars span {
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            background:
+                linear-gradient(90deg, transparent 47%, rgba(255,255,255,0.95) 50%, transparent 53%),
+                linear-gradient(0deg, transparent 47%, rgba(255,255,255,0.95) 50%, transparent 53%);
+            -webkit-mask: radial-gradient(circle, #000 15%, transparent 68%);
+            mask: radial-gradient(circle, #000 15%, transparent 68%);
+            animation: heroTwinkle 3.2s ease-in-out infinite;
+        }
+
+        .hero-stars span:nth-child(1) { left: 37%; top: 80%; }
+        .hero-stars span:nth-child(2) { left: 81%; top: 83%; width: 34px; height: 34px; animation-delay: 0.8s; }
+        .hero-stars span:nth-child(3) { left: 42%; top: 93%; width: 18px; height: 18px; animation-delay: 1.6s; }
+        .hero-stars span:nth-child(4) { left: 66%; top: 95%; width: 30px; height: 30px; animation-delay: 0.4s; }
+        .hero-stars span:nth-child(5) { left: 49%; top: 86%; width: 14px; height: 14px; animation-delay: 2.1s; }
+        .hero-stars span:nth-child(6) { left: 18%; top: 96%; width: 16px; height: 16px; animation-delay: 1.2s; }
+
+        @keyframes heroDrift {
+            from { transform: translate3d(-1.5%, 0, 0) scale(1); }
+            to { transform: translate3d(1.5%, -2%, 0) scale(1.04); }
+        }
+
+        @keyframes heroTwinkle {
+            0%, 100% { opacity: 0.35; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .hero-glow,
+            .hero-stars span {
+                animation: none;
+            }
+        }
+
+        .hero-heading {
+            font-size: clamp(2.4rem, 5.4vw, 4.6rem);
+            font-weight: 600;
+            line-height: 1.05;
+            letter-spacing: -0.03em;
+            padding-bottom: 0;
+            background: none;
+            -webkit-background-clip: border-box;
+            background-clip: border-box;
+            color: #ffffff;
+        }
+
+        .hero-eyebrow {
+            margin: 24px 0 6px;
+            padding: 8px 18px;
+            background: #151515;
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: none;
+            color: #fafafa;
+            font-size: 0.9rem;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+
+        .hero-eyebrow::before {
+            display: none;
+        }
+
+        .hero .subtext {
+            max-width: 640px;
+            margin-left: auto;
+            margin-right: auto;
+            color: #a3a3a3;
+            font-size: 1.05rem;
+            line-height: 1.6;
+        }
+
+        .hero-actions {
+            margin-top: 36px;
+        }
+
+        /* Pill buttons in normal case, like the header button. */
+        .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 15px 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: 0;
+            text-transform: none;
+            box-shadow: none;
+        }
+
+        .button.gold {
+            background: var(--accent, #c5f23f);
+            border-color: var(--accent, #c5f23f);
+            color: #0a0a0a;
+        }
+
+        .button.gold:hover {
+            filter: brightness(1.08);
+        }
+
+        .button.secondary {
+            background: #151515;
+            border-color: rgba(255,255,255,0.1);
+            color: #ffffff;
+        }
+
+        .hero-note {
+            color: #a3a3a3;
+        }
+
+        @media (max-width: 820px) {
+            .hero {
+                width: calc(100vw - 20px);
+                margin-left: calc(50% - 50vw + 10px);
+                min-height: auto;
+                padding: 56px 16px 110px;
+                border-radius: 22px;
+            }
+
+            .hero-glow::after {
+                background: radial-gradient(ellipse 60% 62% at 50% 34%, #000000 80%, rgba(0,0,0,0.7) 92%, transparent 100%);
+            }
+
+            .button {
+                width: 100%;
+            }
+        }
     </style>
     <link rel="stylesheet" href="nav-menu.css" />
+    <link rel="stylesheet" href="theme.css" />
 </head>
 <body>
     <header>
@@ -930,20 +1123,23 @@
                 <a href="contact.html">Contact</a>
             </nav>
 
-            <a href="plan.html" class="nav-cta">Workout Plan</a>
+            <a href="plan.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.5h6.5L9 22l10-12h-6.5L13.5 2Z"/></svg>Workout Plan</a>
         </div>
     </header>
 
     <main id="top" class="page-shell">
         <section class="hero" aria-labelledby="hero-title">
+            <div class="hero-glow" aria-hidden="true"></div>
+            <div class="hero-grain" aria-hidden="true"></div>
+            <div class="hero-stars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
             <div class="hero-inner">
                 <h1 id="hero-title" class="hero-heading">Less thinking.<br>More lifting.</h1>
                 <div class="eyebrow hero-eyebrow">Your online gymbro</div>
                 <p class="subtext">Free fitness calculators, a workout plan built around your body, and a profile that remembers your stats.</p>
 
                 <div class="hero-actions">
-                    <a href="plan.html" class="button gold">Get your workout plan</a>
-                    <a href="gym-finder.html" class="button secondary">Find a gym nearby</a>
+                    <a href="plan.html" class="button gold"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.5h6.5L9 22l10-12h-6.5L13.5 2Z"/></svg>Get your workout plan</a>
+                    <a href="gym-finder.html" class="button secondary"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>Find a gym nearby</a>
                 </div>
 
                 <p class="hero-note" id="heroNote">New here? <a href="login.html">Create a free account</a> and your stats are saved for next time.</p>

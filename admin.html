@@ -7,13 +7,13 @@
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <style>
         :root {
-            --bg: #0d0d0d;
-            --panel: #151515;
+            --bg: #000000;
+            --panel: #0f0f0f;
             --line: rgba(255,255,255,0.1);
-            --text: #f3f3f1;
-            --muted: #b2b2ad;
-            --danger: #ff9b9b;
-            --success: #d9f99d;
+            --text: #fafafa;
+            --muted: #a3a3a3;
+            --danger: #ff6b6b;
+            --success: #c5f23f;
         }
 
         * { box-sizing: border-box; }
@@ -21,7 +21,7 @@
         body {
             margin: 0;
             font-family: Arial, sans-serif;
-            background: linear-gradient(180deg, #070707 0%, var(--bg) 26%, #101010 100%);
+            background: linear-gradient(180deg, #000000 0%, var(--bg) 26%, #000000 100%);
             color: var(--text);
             overflow-x: hidden;
             -webkit-text-size-adjust: 100%;
@@ -183,8 +183,10 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="theme.css" />
 </head>
 <body>
+    <div class="site-glow" aria-hidden="true"></div>
     <div class="page-shell">
         <div class="topbar">
             <h1>Admin</h1>

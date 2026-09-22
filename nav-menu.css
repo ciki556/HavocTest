@@ -21,7 +21,7 @@
 
 .tools-trigger:hover,
 .tools-menu.is-open .tools-trigger {
-    color: var(--text, #f3f3f1);
+    color: var(--text, #fafafa);
 }
 
 .tools-trigger svg {
@@ -68,7 +68,7 @@
     gap: 12px;
     padding: 10px;
     border-radius: 12px;
-    color: var(--text, #f3f3f1);
+    color: var(--text, #fafafa);
     text-transform: none;
     letter-spacing: normal;
     text-decoration: none;
@@ -93,8 +93,8 @@
     align-items: center;
     justify-content: center;
     border-radius: 12px;
-    background: linear-gradient(135deg, #facc15, #f59e0b, #f97316);
-    color: #1b1208;
+    background: linear-gradient(135deg, #d4f85e, #b9e82e);
+    color: #0a0a0a;
 }
 
 .tools-icon svg {
@@ -115,5 +115,5 @@
 
 .tools-text small {
     font-size: 0.74rem;
-    color: var(--muted, #b2b2ad);
+    color: var(--muted, #a3a3a3);
 }

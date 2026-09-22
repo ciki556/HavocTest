@@ -43,8 +43,8 @@
             width: min(100%, 380px);
             max-height: calc(100vh - 32px);
             overflow-y: auto;
-            background: #151515;
-            color: #f3f3f1;
+            background: #0f0f0f;
+            color: #fafafa;
             border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: 22px;
             padding: 22px 20px 18px;
@@ -59,7 +59,7 @@
 
         .bq-card p {
             margin: 0 0 16px;
-            color: #b2b2ad;
+            color: #a3a3a3;
             font-size: 0.88rem;
             line-height: 1.5;
         }
@@ -79,7 +79,7 @@
             font-size: 0.66rem;
             letter-spacing: 0.12em;
             text-transform: uppercase;
-            color: #b2b2ad;
+            color: #a3a3a3;
         }
 
         .bq-field input,
@@ -89,7 +89,7 @@
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 12px;
             background: rgba(255, 255, 255, 0.04);
-            color: #f3f3f1;
+            color: #fafafa;
             padding: 11px 12px;
             font: inherit;
             font-size: 16px;
@@ -103,14 +103,14 @@
         }
 
         .bq-field select option {
-            background: #171717;
+            background: #151515;
         }
 
         .bq-status {
             min-height: 18px;
             margin-top: 10px;
             font-size: 0.72rem;
-            color: #ff8e8e;
+            color: #ff6b6b;
         }
 
         .bq-actions {
@@ -133,8 +133,8 @@
 
         .bq-save {
             border: 1px solid rgba(255, 255, 255, 0.18);
-            background: #f3f3f1;
-            color: #0d0d0d;
+            background: #fafafa;
+            color: #000000;
         }
 
         .bq-save:disabled {
@@ -145,7 +145,7 @@
         .bq-skip {
             border: 1px solid rgba(255, 255, 255, 0.15);
             background: transparent;
-            color: #b2b2ad;
+            color: #a3a3a3;
         }
 
         @keyframes bq-fade {
