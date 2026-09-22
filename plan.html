@@ -345,10 +345,11 @@
             align-items: center;
             justify-content: center;
             gap: 10px;
-            border: 1px solid rgba(255,255,255,0.18);
+            border: 1px solid rgba(251,191,36,0.6);
             border-radius: 999px;
-            background: var(--text);
-            color: var(--bg);
+            background: linear-gradient(135deg, #facc15, #f59e0b, #f97316);
+            color: #1b1208;
+            box-shadow: 0 10px 24px rgba(249,115,22,0.22);
             min-width: 220px;
             padding: 15px 24px;
             font-size: 0.76rem;
@@ -646,7 +647,7 @@
                     <div class="field">
                         <label for="days">Training days per week</label>
                         <select id="days" name="days">
-                            <option value="0" selected>0 days</option>
+                            <option value="0" selected>Select the amount of days</option>
                             <option value="2">2 days</option>
                             <option value="3">3 days</option>
                             <option value="4">4 days</option>
@@ -688,6 +689,7 @@
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
+    <script src="questionnaire.js"></script>
     <script src="plan-builder.js"></script>
     <script>
         function getSavedProfile() {
