@@ -205,8 +205,12 @@ function createFoodPlanPdf(plan) {
     const summary = getFoodPlanSummary(plan);
     let y = 52;
 
-    doc.setFillColor(8, 8, 8);
-    doc.rect(0, 0, pageWidth, pageHeight, 'F');
+    function paintPageBackground() {
+        doc.setFillColor(8, 8, 8);
+        doc.rect(0, 0, pageWidth, pageHeight, 'F');
+    }
+
+    paintPageBackground();
 
     doc.setFillColor(18, 18, 18);
     doc.roundedRect(margin, 28, width, 48, 12, 12, 'F');
@@ -258,9 +262,16 @@ function createFoodPlanPdf(plan) {
             })
         ];
 
-        const blockHeight = 42 + (mealLines.length * 12);
-        if (y + blockHeight > pageHeight - 60) {
+        // Measure the real height first: every line can wrap onto several lines.
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.5);
+        const wrappedLines = mealLines.slice(1).map((line) => doc.splitTextToSize(line, width - 36));
+        const bodyHeight = wrappedLines.reduce((total, wrapped) => total + wrapped.length * 11 + 6, 0);
+        const blockHeight = 32 + bodyHeight + 10;
+
+        if (y + blockHeight > pageHeight - 40) {
             doc.addPage();
+            paintPageBackground();
             y = 52;
         }
 
@@ -276,8 +287,7 @@ function createFoodPlanPdf(plan) {
         doc.setFontSize(9.5);
         doc.setTextColor(225, 225, 225);
         let lineY = y + 32;
-        mealLines.slice(1).forEach((line) => {
-            const wrapped = doc.splitTextToSize(line, width - 30);
+        wrappedLines.forEach((wrapped) => {
             doc.text(wrapped, margin + 18, lineY);
             lineY += wrapped.length * 11 + 6;
         });
