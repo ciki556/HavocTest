@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Brotein | Calendar</title>
-    <meta name="description" content="Your training week at a glance, with today's workout and meals pulled straight from your plans." />
+    <meta name="description" content="Your training week at a glance, with today's workout pulled straight from your plan." />
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -499,55 +499,6 @@
             fill: var(--gold);
         }
 
-        .progress-ring {
-            width: 26px;
-            height: 26px;
-            border-radius: 50%;
-            flex-shrink: 0;
-            background: conic-gradient(var(--gold) calc(var(--pct, 0) * 1%), rgba(255,255,255,0.08) 0);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .progress-ring::after {
-            content: "";
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #141414;
-        }
-
-        /* ---- Meal reminder settings ---- */
-        .meal-reminders {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 14px;
-            margin-top: 20px;
-            padding-top: 18px;
-            border-top: 1px solid var(--line);
-        }
-
-        .meal-reminder-field {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.72rem;
-            color: var(--muted);
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-        }
-
-        .meal-reminder-field input[type="time"] {
-            border: 1px solid var(--line);
-            border-radius: 10px;
-            background: rgba(255,255,255,0.03);
-            color: var(--text);
-            padding: 6px 8px;
-            font: inherit;
-            color-scheme: dark;
-        }
-
         /* ---- Day detail modal ---- */
         .day-modal-backdrop {
             position: fixed;
@@ -624,33 +575,6 @@
             padding: 8px 10px;
             border-radius: 10px;
             background: rgba(255,255,255,0.03);
-        }
-
-        .modal-meal-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 12px;
-            border-radius: 10px;
-            background: rgba(255,255,255,0.03);
-            margin-bottom: 8px;
-            cursor: pointer;
-        }
-
-        .modal-meal-item input {
-            width: 16px;
-            height: 16px;
-            accent-color: var(--gold);
-            flex-shrink: 0;
-        }
-
-        .modal-meal-item span {
-            font-size: 0.84rem;
-        }
-
-        .modal-meal-item.is-done span {
-            color: var(--muted);
-            text-decoration: line-through;
         }
 
         .modal-done-toggle {
@@ -810,7 +734,6 @@
         }
 
         .day-section-label.workout svg { fill: #8fb8ff; }
-        .day-section-label.food svg { fill: var(--gold); }
 
         .day-section-body {
             display: flex;
@@ -876,7 +799,6 @@
         .empty-plans {
             margin-top: 26px;
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 14px;
         }
 
@@ -896,7 +818,6 @@
         }
 
         .empty-card.workout svg { fill: #8fb8ff; }
-        .empty-card.food svg { fill: var(--gold); }
 
         .empty-card-text strong {
             display: block;
@@ -1054,7 +975,7 @@
         <section class="hero">
             <div class="eyebrow">Calendar</div>
             <h1>Your week at a glance</h1>
-            <p class="subtitle">See today highlighted, and a quick peek at what your workout and food plans have lined up for every day this week.</p>
+            <p class="subtitle">See today highlighted, and a quick peek at what your workout plan has lined up for every day this week.</p>
         </section>
 
         <section class="week-panel" aria-labelledby="calendar-heading">
@@ -1094,10 +1015,6 @@
                     <span>Exercises this week</span>
                     <strong id="summaryExercises">0</strong>
                 </div>
-                <div class="summary-chip">
-                    <span>Weekly kcal target</span>
-                    <strong id="summaryCalories">0</strong>
-                </div>
             </div>
 
             <div class="week-grid" id="weekGrid"></div>
@@ -1105,7 +1022,6 @@
             <div class="legend">
                 <span><span class="dot"></span> Today</span>
                 <span><svg viewBox="0 0 24 24" aria-hidden="true" fill="#8fb8ff"><path d="M20.57 14.86 22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43Z"/></svg> Workout plan</span>
-                <span><svg viewBox="0 0 24 24" aria-hidden="true" fill="#d4f85e"><circle cx="16" cy="8" r="5.6"/><path d="M14.1 11.6 7.9 17.8l1.5 1.5 6.2-6.2z"/><circle cx="10.4" cy="20.1" r="2.2"/><circle cx="6.9" cy="16.6" r="2.2"/></svg> Food plan</span>
                 <span>Tap a day for details</span>
             </div>
 
@@ -1118,33 +1034,10 @@
                         <a href="plan.html">Generate a plan &rarr;</a>
                     </div>
                 </div>
-                <div class="empty-card food" id="emptyFoodCard" style="display: none;">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="8" r="5.6"/><path d="M14.1 11.6 7.9 17.8l1.5 1.5 6.2-6.2z"/><circle cx="10.4" cy="20.1" r="2.2"/><circle cx="6.9" cy="16.6" r="2.2"/></svg>
-                    <div class="empty-card-text">
-                        <strong>No food plan yet</strong>
-                        <span>Build a weekly nutrition plan to see daily targets here.</span>
-                        <a href="food-plan.html">Generate a plan &rarr;</a>
-                    </div>
-                </div>
             </div>
 
             <div class="login-note" id="loginNote" style="display: none;">
-                Log in to see your workout and food plans mapped onto the calendar. <a href="login.html">Log in</a>
-            </div>
-
-            <div class="meal-reminders" id="mealReminders" style="display: none;">
-                <div class="meal-reminder-field">
-                    <span>Breakfast</span>
-                    <input type="time" id="reminderBreakfast" />
-                </div>
-                <div class="meal-reminder-field">
-                    <span>Lunch</span>
-                    <input type="time" id="reminderLunch" />
-                </div>
-                <div class="meal-reminder-field">
-                    <span>Dinner</span>
-                    <input type="time" id="reminderDinner" />
-                </div>
+                Log in to see your workout plan mapped onto the calendar. <a href="login.html">Log in</a>
             </div>
         </section>
     </main>
@@ -1163,7 +1056,6 @@
     <script src="supabase-client.js"></script>
     <script src="questionnaire.js"></script>
     <script src="plan-builder.js"></script>
-    <script src="food-plan-builder.js"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -1172,14 +1064,13 @@
         const NOTIFY_LAST_SENT_KEY = 'brotein_notif_last_sent';
 
         let currentWorkoutPlan = null;
-        let currentFoodPlan = null;
         let currentUserId = null;
         let trainingOverrides = null;
         let calendarLogsByDate = {};
         let weekOffset = 0;
         let editMode = false;
         let swapSelection = null;
-        let lastRenderContext = { weekDates: [], workoutByDay: {}, foodByDay: {} };
+        let lastRenderContext = { weekDates: [], workoutByDay: {} };
 
         function escapeHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -1229,13 +1120,6 @@
             return map;
         }
 
-        function getFoodByDayName(plan) {
-            const days = getWeeklyCaloriesBreakdown(plan);
-            const map = {};
-            days.forEach((day) => { map[day.day] = day; });
-            return map;
-        }
-
         function workoutTypeClass(title) {
             switch (title) {
                 case 'Push': return 'type-push';
@@ -1250,10 +1134,6 @@
             return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.57 14.86 22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43Z"/></svg>';
         }
 
-        function foodIcon() {
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="8" r="5.6"/><path d="M14.1 11.6 7.9 17.8l1.5 1.5 6.2-6.2z"/><circle cx="10.4" cy="20.1" r="2.2"/><circle cx="6.9" cy="16.6" r="2.2"/></svg>';
-        }
-
         function todayIcon() {
             return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>';
         }
@@ -1263,32 +1143,42 @@
         }
 
         // ---- Streak + weekly summary ----
+        // Counts consecutive fully-completed weeks (every scheduled training day marked done).
+        // The current week only counts once its last training day has passed.
         function computeStreak() {
             if (!currentWorkoutPlan) return 0;
             const layout = getWeeklyTrainingLayout(Number(currentWorkoutPlan.days), trainingOverrides);
-            const cursor = new Date();
-            const todayIsTraining = layout[todayIndex(cursor)];
-            if (todayIsTraining && !calendarLogsByDate[formatDateKey(cursor)]?.workout_done) {
-                cursor.setDate(cursor.getDate() - 1);
-            }
+            const lastTrainingOffset = layout.lastIndexOf(true);
+            if (lastTrainingOffset === -1) return 0;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const weekStart = new Date(today);
+            weekStart.setDate(today.getDate() - todayIndex(today));
+
+            const lastTrainingDate = new Date(weekStart);
+            lastTrainingDate.setDate(weekStart.getDate() + lastTrainingOffset);
+            if (lastTrainingDate > today) weekStart.setDate(weekStart.getDate() - 7);
 
             let streak = 0;
-            for (let i = 0; i < 365; i++) {
-                if (layout[todayIndex(cursor)]) {
-                    if (calendarLogsByDate[formatDateKey(cursor)]?.workout_done) {
-                        streak++;
-                    } else {
-                        break;
-                    }
+            for (let w = 0; w < 104; w++) {
+                let complete = true;
+                for (let i = 0; i < 7 && complete; i++) {
+                    if (!layout[i]) continue;
+                    const d = new Date(weekStart);
+                    d.setDate(weekStart.getDate() + i);
+                    if (!calendarLogsByDate[formatDateKey(d)]?.workout_done) complete = false;
                 }
-                cursor.setDate(cursor.getDate() - 1);
+                if (!complete) break;
+                streak++;
+                weekStart.setDate(weekStart.getDate() - 7);
             }
             return streak;
         }
 
-        function renderSummary(weekDates, workoutByDay, foodByDay) {
+        function renderSummary(weekDates, workoutByDay) {
             const strip = document.getElementById('summaryStrip');
-            if (!currentWorkoutPlan && !currentFoodPlan) {
+            if (!currentWorkoutPlan) {
                 strip.style.display = 'none';
                 return;
             }
@@ -1296,10 +1186,6 @@
 
             const trainingEntries = Object.entries(workoutByDay);
             const totalExercises = trainingEntries.reduce((sum, [, session]) => sum + session.exercises.length, 0);
-            const weeklyCalories = weekDates.reduce((sum, date, index) => {
-                const food = foodByDay[DAY_NAMES[index]];
-                return sum + (food ? food.calories : 0);
-            }, 0);
 
             let doneCount = 0;
             trainingEntries.forEach(([index]) => {
@@ -1308,34 +1194,31 @@
             });
 
             const streak = computeStreak();
-            document.getElementById('summaryStreak').textContent = `${streak} day${streak === 1 ? '' : 's'}`;
-            document.getElementById('summaryDone').textContent = `${doneCount} / ${trainingEntries.length}`;
+            document.getElementById('summaryStreak').textContent = `${streak} week${streak === 1 ? '' : 's'}`;
+            const allDone = trainingEntries.length > 0 && doneCount === trainingEntries.length;
+            document.getElementById('summaryDone').textContent = `${doneCount} / ${trainingEntries.length}${allDone ? ' ✅' : ''}`;
             document.getElementById('summaryExercises').textContent = String(totalExercises);
-            document.getElementById('summaryCalories').textContent = weeklyCalories ? `${weeklyCalories.toLocaleString()} kcal` : '—';
         }
 
         function renderWeekFromState() {
-            renderWeek({ workoutPlan: currentWorkoutPlan, foodPlan: currentFoodPlan });
+            renderWeek({ workoutPlan: currentWorkoutPlan });
         }
 
-        function renderWeek({ workoutPlan, foodPlan }) {
+        function renderWeek({ workoutPlan }) {
             const today = new Date();
             const weekDates = getWeekDates(today, weekOffset);
             const currentIndex = todayIndex(today);
             const grid = document.getElementById('weekGrid');
 
             const workoutByDay = workoutPlan ? getWorkoutByDayIndex(workoutPlan) : {};
-            const foodByDay = foodPlan ? getFoodByDayName(foodPlan) : {};
-            lastRenderContext = { weekDates, workoutByDay, foodByDay };
+            lastRenderContext = { weekDates, workoutByDay };
 
             document.getElementById('weekRange').textContent =
                 `${weekDates[0].toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${weekDates[6].toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
 
             grid.innerHTML = weekDates.map((date, index) => {
                 const isToday = weekOffset === 0 && index === currentIndex;
-                const dayName = DAY_NAMES[index];
                 const workout = workoutByDay[index];
-                const food = foodByDay[dayName];
                 const dateKey = formatDateKey(date);
                 const log = calendarLogsByDate[dateKey];
                 const typeClass = workout ? workoutTypeClass(workout.title) : 'type-rest';
@@ -1344,21 +1227,11 @@
                     ? `<span class="done-badge">${todayIcon()} Done</span>`
                     : '';
 
-                let pct = 0;
-                if (food && log?.meals_done?.length) {
-                    pct = Math.round((log.meals_done.length / food.meals.length) * 100);
-                }
-                const ring = food ? `<div class="progress-ring" style="--pct:${pct}" title="${pct}% of meals logged"></div>` : '';
-
                 const workoutBody = workout
                     ? `<div class="day-section-body">${escapeHtml(workout.title)}<div class="day-chip">${workout.exercises.length} exercises</div></div>`
                     : workoutPlan
                         ? `<div class="day-section-body muted">Rest day</div>`
                         : `<div class="day-section-body muted">No plan yet</div>`;
-
-                const foodBody = food
-                    ? `<div class="day-section-body">${food.calories.toLocaleString()} kcal<div class="day-chip">${food.protein}g protein</div></div>`
-                    : `<div class="day-section-body muted">No plan yet</div>`;
 
                 const classes = ['day-card', typeClass];
                 if (isToday) classes.push('is-today');
@@ -1378,11 +1251,6 @@
                             <div class="day-section-label workout">${workoutIcon()} Workout</div>
                             ${workoutBody}
                         </div>
-                        <div class="day-divider"></div>
-                        <div class="day-section">
-                            <div class="day-section-label food">${foodIcon()} Meals ${ring}</div>
-                            ${foodBody}
-                        </div>
                     </div>
                 `;
             }).join('');
@@ -1396,10 +1264,9 @@
             });
 
             document.getElementById('emptyWorkoutCard').style.display = workoutPlan ? 'none' : 'flex';
-            document.getElementById('emptyFoodCard').style.display = foodPlan ? 'none' : 'flex';
-            document.getElementById('emptyPlans').style.display = (!workoutPlan || !foodPlan) ? 'grid' : 'none';
+            document.getElementById('emptyPlans').style.display = workoutPlan ? 'none' : 'grid';
 
-            renderSummary(weekDates, workoutByDay, foodByDay);
+            renderSummary(weekDates, workoutByDay);
         }
 
         // ---- Swap-a-day (edit schedule) ----
@@ -1461,13 +1328,12 @@
 
         // ---- Day detail modal ----
         function openDayModal(index) {
-            const { weekDates, workoutByDay, foodByDay } = lastRenderContext;
+            const { weekDates, workoutByDay } = lastRenderContext;
             const date = weekDates[index];
             const dateKey = formatDateKey(date);
             const dayName = DAY_NAMES[index];
             const workout = workoutByDay[index];
-            const food = foodByDay[dayName];
-            const log = calendarLogsByDate[dateKey] || { workout_done: false, meals_done: [], weight_kg: null };
+            const log = calendarLogsByDate[dateKey] || { workout_done: false, weight_kg: null };
 
             document.getElementById('dayModalTitle').textContent =
                 `${dayName}, ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
@@ -1475,7 +1341,7 @@
             let html = '';
 
             if (!currentUserId) {
-                html += `<p class="modal-login-hint">Log in to mark workouts done, check off meals, and track your weight. <a href="login.html" style="color: var(--gold); font-weight: 700;">Log in</a></p>`;
+                html += `<p class="modal-login-hint">Log in to mark workouts done and track your weight. <a href="login.html" style="color: var(--gold); font-weight: 700;">Log in</a></p>`;
             }
 
             if (workout) {
@@ -1486,32 +1352,16 @@
                     </div>
                 `;
                 if (currentUserId) {
+                    const isFuture = date > new Date(new Date().setHours(0, 0, 0, 0));
                     html += `
                         <div class="modal-done-toggle">
                             <span>Workout completed</span>
-                            <button type="button" id="modalDoneBtn" class="${log.workout_done ? 'is-done' : ''}">${log.workout_done ? 'Done ✓' : 'Mark done'}</button>
+                            <button type="button" id="modalDoneBtn" class="${log.workout_done ? 'is-done' : ''}" ${isFuture ? 'disabled title="Can\'t mark a future workout done yet"' : ''}>${isFuture ? 'Not yet' : (log.workout_done ? 'Done ✓' : 'Mark done')}</button>
                         </div>
                     `;
                 }
             } else if (currentWorkoutPlan) {
                 html += `<div class="day-modal-section"><h4>Rest day</h4><p style="color:var(--muted); font-size:0.86rem; margin:0;">No training scheduled. Recovery is part of the plan.</p></div>`;
-            }
-
-            if (food) {
-                html += `
-                    <div class="day-modal-section">
-                        <h4>Meals — ${food.calories.toLocaleString()} kcal target</h4>
-                        ${food.meals.map((meal) => {
-                            const done = (log.meals_done || []).includes(meal.name);
-                            return `
-                                <label class="modal-meal-item${done ? ' is-done' : ''}" data-meal="${escapeHtml(meal.name)}">
-                                    <input type="checkbox" ${done ? 'checked' : ''} ${currentUserId ? '' : 'disabled'} />
-                                    <span>${escapeHtml(meal.name)} — ${meal.calories} kcal</span>
-                                </label>
-                            `;
-                        }).join('')}
-                    </div>
-                `;
             }
 
             if (currentUserId) {
@@ -1533,25 +1383,13 @@
             if (!currentUserId) return;
 
             const doneBtn = document.getElementById('modalDoneBtn');
-            if (doneBtn) {
+            if (doneBtn && !doneBtn.disabled) {
                 doneBtn.addEventListener('click', async () => {
                     await upsertCalendarLog(dateKey, { workout_done: !log.workout_done });
                     openDayModal(index);
                     renderWeekFromState();
                 });
             }
-
-            body.querySelectorAll('.modal-meal-item').forEach((item) => {
-                item.addEventListener('click', async (event) => {
-                    event.preventDefault();
-                    const mealName = item.getAttribute('data-meal');
-                    const current = calendarLogsByDate[dateKey]?.meals_done || [];
-                    const next = current.includes(mealName) ? current.filter((m) => m !== mealName) : [...current, mealName];
-                    await upsertCalendarLog(dateKey, { meals_done: next });
-                    openDayModal(index);
-                    renderWeekFromState();
-                });
-            });
 
             const weightInput = document.getElementById('modalWeightInput');
             if (weightInput) {
@@ -1576,7 +1414,7 @@
         document.getElementById('nextWeekBtn').addEventListener('click', () => { weekOffset += 1; renderWeekFromState(); });
         document.getElementById('todayWeekBtn').addEventListener('click', () => { weekOffset = 0; renderWeekFromState(); });
 
-        // ---- Calendar logs (workout done / meals eaten / weight) ----
+        // ---- Calendar logs (workout done / weight) ----
         async function fetchCalendarLogs(userId) {
             const db = window.broteinSupabase;
             const since = new Date();
@@ -1598,14 +1436,14 @@
 
             const map = {};
             (data || []).forEach((row) => {
-                map[row.log_date] = { workout_done: row.workout_done, meals_done: row.meals_done || [], weight_kg: row.weight_kg };
+                map[row.log_date] = { workout_done: row.workout_done, weight_kg: row.weight_kg };
             });
             return map;
         }
 
         async function upsertCalendarLog(dateKey, patch) {
             if (!currentUserId) return;
-            const existing = calendarLogsByDate[dateKey] || { workout_done: false, meals_done: [], weight_kg: null };
+            const existing = calendarLogsByDate[dateKey] || { workout_done: false, weight_kg: null };
             const merged = { ...existing, ...patch };
             calendarLogsByDate[dateKey] = merged;
 
@@ -1613,63 +1451,10 @@
                 user_id: currentUserId,
                 log_date: dateKey,
                 workout_done: merged.workout_done,
-                meals_done: merged.meals_done,
                 weight_kg: merged.weight_kg
             }, { onConflict: 'user_id,log_date' });
 
             if (error) console.error('Could not save calendar log:', error.message);
-        }
-
-        // ---- Meal reminders ----
-        async function saveMealReminderTimes() {
-            if (!currentUserId) return;
-            const times = {
-                breakfast: document.getElementById('reminderBreakfast').value,
-                lunch: document.getElementById('reminderLunch').value,
-                dinner: document.getElementById('reminderDinner').value
-            };
-            const { error } = await window.broteinSupabase.from('profiles').update({ meal_reminder_times: times }).eq('id', currentUserId);
-            if (error) console.error('Could not save meal reminder times:', error.message);
-        }
-
-        ['reminderBreakfast', 'reminderLunch', 'reminderDinner'].forEach((id) => {
-            document.getElementById(id).addEventListener('change', saveMealReminderTimes);
-        });
-
-        function checkMealReminders() {
-            if (localStorage.getItem(NOTIFY_ENABLED_KEY) !== 'true') return;
-            if (!('Notification' in window) || Notification.permission !== 'granted') return;
-            if (!currentFoodPlan || !currentUserId) return;
-
-            const now = new Date();
-            const nowStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-            const dateKey = formatDateKey(now);
-
-            const times = {
-                breakfast: document.getElementById('reminderBreakfast')?.value,
-                lunch: document.getElementById('reminderLunch')?.value,
-                dinner: document.getElementById('reminderDinner')?.value
-            };
-
-            Object.entries(times).forEach(([meal, time]) => {
-                if (!time || time !== nowStr) return;
-                const sentKey = `brotein_meal_sent_${meal}_${dateKey}`;
-                if (localStorage.getItem(sentKey) === 'true') return;
-
-                const foodByDay = getFoodByDayName(currentFoodPlan);
-                const today = foodByDay[DAY_NAMES[todayIndex(now)]];
-                const mealData = today?.meals.find((entry) => entry.name.toLowerCase() === meal);
-                const body = mealData
-                    ? `${mealData.name}: ${mealData.calories} kcal, ${mealData.protein}g protein.`
-                    : `Time for ${meal}!`;
-
-                try {
-                    new Notification(`${meal.charAt(0).toUpperCase()}${meal.slice(1)} time 🍽️`, { body, icon: 'broteinico.ico' });
-                } catch (error) {
-                    console.error('Meal notification failed:', error.message);
-                }
-                localStorage.setItem(sentKey, 'true');
-            });
         }
 
         // ---- Missed-workout nudge ----
@@ -1717,26 +1502,18 @@
 
             currentUserId = session.user.id;
 
-            const [workoutRes, foodRes, profileRes, logsMap] = await Promise.all([
+            const [workoutRes, profileRes, logsMap] = await Promise.all([
                 db.from('workout_plans').select('*').eq('user_id', session.user.id).maybeSingle(),
-                db.from('food_plans').select('*').eq('user_id', session.user.id).maybeSingle(),
-                db.from('profiles').select('notifications_enabled, training_day_overrides, meal_reminder_times').eq('id', session.user.id).maybeSingle(),
+                db.from('profiles').select('notifications_enabled, training_day_overrides').eq('id', session.user.id).maybeSingle(),
                 fetchCalendarLogs(session.user.id)
             ]);
 
             currentWorkoutPlan = workoutRes.data ? rowToPlan(workoutRes.data) : null;
-            currentFoodPlan = foodRes.data ? rowToFoodPlan(foodRes.data) : null;
             trainingOverrides = Array.isArray(profileRes.data?.training_day_overrides) ? profileRes.data.training_day_overrides : null;
             calendarLogsByDate = logsMap;
 
             localStorage.setItem(NOTIFY_ENABLED_KEY, profileRes.data?.notifications_enabled ? 'true' : 'false');
             updateNotifyButton();
-
-            const mealTimes = profileRes.data?.meal_reminder_times || {};
-            document.getElementById('reminderBreakfast').value = mealTimes.breakfast || '';
-            document.getElementById('reminderLunch').value = mealTimes.lunch || '';
-            document.getElementById('reminderDinner').value = mealTimes.dinner || '';
-            document.getElementById('mealReminders').style.display = 'flex';
 
             renderWeekFromState();
             maybeSendDailyReminder();
@@ -1850,10 +1627,9 @@
         document.getElementById('notifyBtn').addEventListener('click', toggleNotifications);
         updateNotifyButton();
 
-        // Catches the day rolling over, and fires meal reminders, while the tab stays open.
+        // Catches the day rolling over while the tab stays open.
         setInterval(() => {
             maybeSendDailyReminder();
-            checkMealReminders();
         }, 30000);
 
         loadPlans();
