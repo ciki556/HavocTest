@@ -477,6 +477,41 @@ function rowToAnswers(row) {
     };
 }
 
+// ---- Week layout (shared with calendar.html and profile.html) ----
+
+// Sessions in one shape for both plan formats: questionnaire plans come from the
+// engine, older plans from plan-builder.js.
+function sessionsFromRow(row) {
+    if (row && row.answers) {
+        return buildWorkoutPlan(rowToAnswers(row)).days.map((day) => ({
+            title: day.title,
+            minutes: day.minutes,
+            exercises: day.exercises.map((exercise) => `${exercise.name} — ${exercise.sets} × ${exercise.reps}`)
+        }));
+    }
+    if (typeof getPlanSessions === 'function' && typeof rowToPlan === 'function') {
+        return getPlanSessions(rowToPlan(row));
+    }
+    return [];
+}
+
+// Training days spread across the week, with rest days in between.
+function weeklyScheduleFromRow(row, overrides) {
+    const sessions = sessionsFromRow(row);
+    const layout = typeof getWeeklyTrainingLayout === 'function'
+        ? getWeeklyTrainingLayout(Number(row.days), overrides)
+        : sessions.map(() => true);
+    let dayNumber = 0;
+
+    return layout.map((isTraining) => {
+        if (isTraining && dayNumber < sessions.length) {
+            dayNumber += 1;
+            return { type: 'training', dayNumber, session: sessions[dayNumber - 1] };
+        }
+        return { type: 'rest' };
+    });
+}
+
 // ---- PDF ----
 
 // One-page PDF: black space-style background, lime accents, days down the left

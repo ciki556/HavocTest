@@ -1347,7 +1347,12 @@
             document.getElementById('planWeekly').textContent = goalPlan.weekly;
             document.getElementById('planNutrition').textContent = goalPlan.nutrition;
 
-            document.getElementById('planSessions').innerHTML = getWeeklySchedule(plan).map((entry) => {
+            renderWeekRows();
+        }
+
+        // Training days with rest days between them; works for both plan formats.
+        function renderWeekRows() {
+            document.getElementById('planSessions').innerHTML = weeklyScheduleFromRow(savedPlan).map((entry) => {
                 if (entry.type === 'rest') {
                     return `
                         <div class="day-row rest-row">
@@ -1362,7 +1367,7 @@
                         <summary>
                             <span class="day-tag">Day ${entry.dayNumber}</span>
                             <span class="day-title">${escapeHtml(session.title)}</span>
-                            <span class="day-meta">${session.exercises.length} exercises</span>
+                            <span class="day-meta">${session.exercises.length} exercises${session.minutes ? ` • ~${session.minutes} min` : ''}</span>
                         </summary>
                         <ul class="day-list">${session.exercises.map((exercise) => `<li>${escapeHtml(exercise)}</li>`).join('')}</ul>
                     </details>
@@ -1382,16 +1387,7 @@
             document.getElementById('planWeekly').textContent = plan.cardio ? plan.cardio.detail : 'No cardio in this plan.';
             document.getElementById('planNutrition').innerHTML = '<strong>How to progress:</strong> ' + escapeHtml(plan.progression[1]);
 
-            document.getElementById('planSessions').innerHTML = plan.days.map((day) => `
-                <details class="day-row">
-                    <summary>
-                        <span class="day-tag">${escapeHtml(day.day)}</span>
-                        <span class="day-title">${escapeHtml(day.title)}</span>
-                        <span class="day-meta">${day.exercises.length} exercises • ~${day.minutes} min</span>
-                    </summary>
-                    <ul class="day-list">${day.exercises.map((exercise) =>
-                        `<li>${escapeHtml(`${exercise.name} — ${exercise.sets} × ${exercise.reps}`)}${exercise.priority ? ' <em style="color:#c5f23f; font-style:normal;">(priority)</em>' : ''}</li>`).join('')}</ul>
-                </details>`).join('');
+            renderWeekRows();
         }
 
         function setFoodStatus(message, type = '') {
