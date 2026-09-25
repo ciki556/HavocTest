@@ -741,8 +741,6 @@
             list-style: none;
             margin: 0;
             padding: 0 16px 16px 16px;
-            columns: 2;
-            column-gap: 26px;
             color: var(--muted);
         }
 
@@ -771,10 +769,6 @@
         }
 
         @media (max-width: 720px) {
-            .day-list {
-                columns: 1;
-            }
-
             .day-meta {
                 display: none;
             }
@@ -1016,6 +1010,7 @@
     <script src="questionnaire.js"></script>
     <script src="plan-builder.js"></script>
     <script src="food-plan-builder.js"></script>
+    <script src="plan-engine.js"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
@@ -1309,11 +1304,16 @@
                 return;
             }
 
-            const plan = rowToPlan(savedPlan);
-            const goalPlan = getGoalPlan(plan.goal, plan.days, plan.gender);
-
             empty.style.display = 'none';
             details.style.display = 'block';
+
+            if (savedPlan.answers) {
+                renderEnginePlan(buildWorkoutPlan(rowToAnswers(savedPlan)));
+                return;
+            }
+
+            const plan = rowToPlan(savedPlan);
+            const goalPlan = getGoalPlan(plan.goal, plan.days, plan.gender);
 
             document.getElementById('planSummary').innerHTML = [
                 goalPlan.label,
@@ -1340,6 +1340,30 @@
                     <ul class="day-list">${session.exercises.map((exercise) => `<li>${escapeHtml(exercise)}</li>`).join('')}</ul>
                 </details>
             `).join('');
+        }
+
+        // Plans built from the questionnaire: summary chips, day rows, weekly sets and progression.
+        function renderEnginePlan(plan) {
+            document.getElementById('planSummary').innerHTML = planSummaryChips(plan)
+                .concat(`Created ${new Date(savedPlan.created_at).toLocaleDateString()}`)
+                .map((chip) => `<span>${escapeHtml(chip)}</span>`).join('');
+
+            document.getElementById('planFocus').textContent = `Weekly sets per muscle — ` + Object.entries(plan.weeklySets)
+                .sort((a, b) => b[1] - a[1])
+                .map(([muscle, sets]) => `${muscle} ${sets}`).join(', ');
+            document.getElementById('planWeekly').textContent = plan.cardio ? plan.cardio.detail : 'No cardio in this plan.';
+            document.getElementById('planNutrition').innerHTML = '<strong>How to progress:</strong> ' + escapeHtml(plan.progression[1]);
+
+            document.getElementById('planSessions').innerHTML = plan.days.map((day) => `
+                <details class="day-row">
+                    <summary>
+                        <span class="day-tag">${escapeHtml(day.day)}</span>
+                        <span class="day-title">${escapeHtml(day.title)}</span>
+                        <span class="day-meta">${day.exercises.length} exercises • ~${day.minutes} min</span>
+                    </summary>
+                    <ul class="day-list">${day.exercises.map((exercise) =>
+                        `<li>${escapeHtml(`${exercise.name} — ${exercise.sets} × ${exercise.reps}`)}${exercise.priority ? ' <em style="color:#c5f23f; font-style:normal;">(priority)</em>' : ''}</li>`).join('')}</ul>
+                </details>`).join('');
         }
 
         function setFoodStatus(message, type = '') {
@@ -1500,6 +1524,27 @@
 
         document.getElementById('downloadPlanButton').addEventListener('click', function () {
             if (!savedPlan) return;
+
+            if (savedPlan.answers) {
+                try {
+                    const answers = rowToAnswers(savedPlan);
+                    const doc = createWorkoutPdf(buildWorkoutPlan(answers), new Date(savedPlan.created_at));
+                    const pdfUrl = URL.createObjectURL(doc.output('blob'));
+                    const link = document.createElement('a');
+                    link.href = pdfUrl;
+                    link.download = getWorkoutPdfFilename(answers);
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(pdfUrl), 2000);
+                    setPlanStatus('PDF downloaded.', 'success');
+                } catch (error) {
+                    console.error('PDF generation failed:', error);
+                    setPlanStatus('Something went wrong. Please try again.', 'error');
+                }
+                return;
+            }
+
             const plan = rowToPlan(savedPlan);
             try {
                 const doc = createPlanPdf(plan, new Date(savedPlan.created_at));
