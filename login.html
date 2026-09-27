@@ -195,6 +195,9 @@
             letter-spacing: 0.12em;
             text-transform: uppercase;
             color: var(--muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
         }
 
         input, button {
@@ -211,6 +214,17 @@
             transition: border-color 0.2s ease, box-shadow 0.2s ease;
             color-scheme: dark;
             font-size: 16px;
+        }
+
+        /* Keep checkboxes small and aligned with label text */
+        input[type="checkbox"] {
+            width: auto;
+            height: auto;
+            padding: 0;
+            margin: 0;
+            appearance: auto;
+            -webkit-appearance: checkbox;
+            border-radius: 4px;
         }
 
         input:focus {
@@ -253,6 +267,21 @@
             border-color: rgba(197,242,63,0.56);
             box-shadow: 0 12px 24px rgba(197,242,63,0.11);
             animation: premiumPulse 1.4s ease-in-out infinite alternate;
+        }
+
+        .age-consent-text {
+            text-transform: none;
+            font-size: 0.92rem;
+            color: var(--text);
+            line-height: 1.2;
+        }
+
+        .medical-disclaimer {
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-top: -8px;
+            margin-bottom: 12px;
+            line-height: 1.4;
         }
 
         @keyframes premiumPulse {
@@ -665,6 +694,11 @@
                 <div id="registerPanel" class="form-panel">
                     <form id="registerForm">
                         <div class="field">
+                            <label for="registerUsername">Username</label>
+                            <input id="registerUsername" name="registerUsername" type="text" placeholder="choose a username (letters, numbers, _ )" required />
+                        </div>
+
+                        <div class="field">
                             <label for="registerName">Full name</label>
                             <input id="registerName" name="registerName" type="text" placeholder="Your name" required />
                         </div>
@@ -731,6 +765,15 @@
                             </div>
                         </div>
 
+                        <div class="field">
+                            <label for="registerAgeConfirm">
+                                <input id="registerAgeConfirm" name="registerAgeConfirm" type="checkbox" />
+                                <span class="age-consent-text">I confirm I am at least 13 years old. I agree to the Terms of Service and Privacy Policy, and confirm I have read the Medical Disclaimer below. If under 18, I confirm I have reviewed this with a parent or legal guardian.</span>
+                            </label>
+                        </div>
+
+                        <p class="medical-disclaimer">Medical Disclaimer: Generated workout plans and nutritional metrics are for educational and informational purposes only and do not constitute medical advice. Exercise carries inherent physical risk. Always consult a qualified physician or healthcare professional before starting any new exercise routine or diet. By creating an account, you assume full responsibility for your health and safety.</p>
+
                         <button type="submit" id="registerSubmitButton" class="submit-btn">Create account</button>
                     </form>
                 </div>
@@ -742,6 +785,16 @@
                 <div id="authStatus" class="auth-status" aria-live="polite"></div>
             </div>
         </div>
+        <footer class="site-footer">
+            <div style="text-align:center; padding:18px 0;">
+                <div style="display:flex; justify-content:center; gap:18px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
+                    <a href="privacy.html" style="color:var(--muted); font-size:0.8rem; letter-spacing:0.08em; text-transform:uppercase;">Privacy Policy</a>
+                    <a href="tos.html" style="color:var(--muted); font-size:0.8rem; letter-spacing:0.08em; text-transform:uppercase;">Terms of Service</a>
+                    <a href="contact.html" style="color:var(--muted); font-size:0.8rem; letter-spacing:0.08em; text-transform:uppercase;">Contact</a>
+                </div>
+                <div style="color:var(--muted); font-size:0.86rem;">The Only fitness app you need</div>
+            </div>
+        </footer>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -766,6 +819,16 @@
             const isPremium = selectedPlan === 'PREMIUM';
             submitButton.classList.toggle('premium', isPremium);
             submitButton.textContent = isPremium ? 'Subscribe' : 'Create account';
+            // Disable submit unless required fields are present and age/consent checkbox checked
+            const ageCheckbox = document.getElementById('registerAgeConfirm');
+            const requiredIds = ['registerName','registerUsername','registerEmail','registerPassword','registerConfirmPassword'];
+            let disable = false;
+            if (!ageCheckbox || !ageCheckbox.checked) disable = true;
+            for (const id of requiredIds) {
+                const el = document.getElementById(id);
+                if (!el || String(el.value || '').trim() === '') { disable = true; break; }
+            }
+            submitButton.disabled = disable;
         }
 
         function switchTab(tabName) {
@@ -794,7 +857,7 @@
         async function saveCurrentUser(authUser) {
             const { data: profile } = await db
                 .from('profiles')
-                .select('name, package, is_admin, weight, weight_unit, height, age, gender')
+                .select('name, username, email, package, is_admin, weight, weight_unit, height, age, gender')
                 .eq('id', authUser.id)
                 .maybeSingle();
 
@@ -817,6 +880,7 @@
 
             localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({
                 name: profile?.name || authUser.user_metadata?.name || 'User',
+                username: profile?.username || existingUser.username || authUser.user_metadata?.username || '',
                 email: authUser.email,
                 package: profile?.package || existingUser.package || 'FREE',
                 profile: savedProfile,
@@ -834,19 +898,123 @@
             radio.addEventListener('change', updateRegisterButtonState);
         });
 
+        // Keep the register button state in sync as the user types or toggles the checkbox
+        ['registerName','registerUsername','registerEmail','registerPassword','registerConfirmPassword','registerAgeConfirm']
+            .forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const ev = el.type === 'checkbox' ? 'change' : 'input';
+                el.addEventListener(ev, updateRegisterButtonState);
+            });
+
         updateRegisterButtonState();
+
+        function containsProfanity(text) {
+            if (!text) return false;
+            // Decode an encoded blacklist so the raw slurs are not printed in source comments.
+            const encoded = [
+                'ZnVjaw==', // fuck
+                'c2hpdA==', // shit
+                'Yml0Y2g=', // bitch
+                'YXNzaG9sZQ==', // asshole
+                'YXNz', // ass
+                'ZGFtbg==', // damn
+                'Y3JhcA==', // crap
+                'ZGljaw==', // dick
+                'cHVzc3k=', // pussy
+                'Y3VudA==', // cunt
+                'd2hvcmU=', // whore
+                'c2x1dA=='  // slut
+            ];
+
+            // include particularly offensive racial slur variants encoded (detects both common variants)
+            const encodedRacial = [
+                'bmlnZ2Vy', // (encoded variant)
+                'bmlnZ2E='  // (encoded variant)
+            ];
+
+            function decodeList(list) {
+                try {
+                    return list.map(s => atob(s));
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            const blacklist = decodeList(encoded).concat(decodeList(encodedRacial));
+
+            // Normalize: lowercase, replace common leet substitutions, remove diacritics, remove separators, collapse repeated letters
+            function normalize(str) {
+                let s = String(str || '').toLowerCase();
+                // simple leet replacements
+                const leet = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's', '8': 'b' };
+                s = s.replace(/[013457@$8]/g, ch => leet[ch] || ch);
+                // remove diacritics
+                s = s.normalize('NFD').replace(/\p{Diacritic}/gu, '');
+                // replace non-word chars with '' to catch obfuscation like f.u.c.k or f_u_c_k
+                s = s.replace(/[^a-z0-9]/g, '');
+                // collapse repeated letters (saaaame -> same)
+                s = s.replace(/([a-z])\1{2,}/g, '$1$1');
+                return s;
+            }
+
+            const norm = normalize(text);
+
+            // Check exact blacklisted words as substrings of the normalized string
+            for (const bad of blacklist) {
+                const bn = normalize(bad);
+                if (!bn) continue;
+                if (norm.includes(bn)) return true;
+            }
+
+            // Detect obfuscated "n-word" style uses like n-word, n word, n.word, n_word, n1gg3r, etc.
+            // Normalize original but also test for pattern: starts with 'n' followed by up to 8 letters matching typical slur lengths
+            // This is a heuristic to catch obfuscated variants; keep conservative to avoid false positives.
+            if (/\bn\W*[a-z0-9]{2,8}\b/i.test(text)) {
+                // check if the letters after n look like an offensive variant by normalizing that portion and comparing against known racial tokens
+                const m = text.match(/\bn\W*([a-z0-9]{2,8})\b/i);
+                if (m && m[1]) {
+                    const candidate = normalize(m[1]);
+                    for (const bad of decodeList(encodedRacial)) {
+                        if (normalize(bad).includes(candidate) || candidate.includes(normalize(bad))) return true;
+                    }
+                }
+            }
+
+            return false;
+        }
 
         document.getElementById('registerForm').addEventListener('submit', async function (event) {
             event.preventDefault();
 
             const name = document.getElementById('registerName').value.trim();
+            const username = document.getElementById('registerUsername').value.trim();
             const email = document.getElementById('registerEmail').value.trim();
             const password = document.getElementById('registerPassword').value;
             const confirmPassword = document.getElementById('registerConfirmPassword').value;
+            const ageConfirmed = document.getElementById('registerAgeConfirm')?.checked;
             const selectedPlan = document.querySelector('input[name="planType"]:checked')?.value || 'FREE';
 
-            if (!name || !email || !password || !confirmPassword) {
+            if (!name || !username || !email || !password || !confirmPassword) {
                 setStatus('Please fill in all fields.', 'error');
+                return;
+            }
+
+            // age/consent checkbox
+            if (!ageConfirmed) {
+                setStatus('You must confirm the age/consent statement before registering.', 'error');
+                return;
+            }
+
+            // username format
+            if (!/^[A-Za-z0-9_]{3,30}$/.test(username)) {
+                setStatus('Username must be 3–30 characters and contain only letters, numbers or underscores.', 'error');
+                return;
+            }
+
+            // profanity checks
+            if (containsProfanity(username) || containsProfanity(name)) {
+                setStatus('Choose a different username or name: inappropriate words are not allowed.', 'error');
                 return;
             }
 
@@ -866,10 +1034,30 @@
             }
 
             setBusy(this, true);
+
+            // Check username uniqueness (case-insensitive). If the column doesn't exist, instruct to run DB migration.
+            try {
+                const q = await db.from('profiles').select('id').ilike('username', username).maybeSingle();
+                if (q && q.data) {
+                    setBusy(this, false);
+                    setStatus('That username is already taken. Please choose another.', 'error');
+                    return;
+                }
+            } catch (uqErr) {
+                const msg = String(uqErr?.message || uqErr);
+                if (/column .*username does not exist/i.test(msg) || /unrecognized column/i.test(msg)) {
+                    setBusy(this, false);
+                    setStatus('Server database needs migrating: add username column (see supabase/schema.sql).', 'error');
+                    return;
+                }
+                // other errors: log and continue to attempt sign-up (fail-safe)
+                console.warn('Username uniqueness check failed', uqErr);
+            }
+
             const { data, error } = await db.auth.signUp({
                 email,
                 password,
-                options: { data: { name, package: selectedPlan } }
+                options: { data: { name, package: selectedPlan, username } }
             });
 
             if (error) {
