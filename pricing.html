@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#2e3130">
     <title>Brotein | Pricing</title>
     <meta name="description" content="Brotein pricing: start free, upgrade to Premium for your personal workout plan." />
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
@@ -701,15 +702,30 @@
     </style>
     <link rel="stylesheet" href="nav-menu.css" />
     <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="redesign.css" />
+    <link rel="stylesheet" href="redesign-pages.css" />
+    <link rel="stylesheet" href="redesign-dark.css" />
+    <script src="page-transition.js"></script>
+    <script src="ribbons.js" defer></script>
 </head>
-<body>
-    <div class="site-glow" aria-hidden="true"></div>
+<body class="page-pricing" data-ribbons="wave">
     <header>
         <div class="page-shell nav">
             <div class="nav-left">
+                <a href="index.html" class="brand" aria-label="Brotein home">
+                    <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
+                </a>
+
+                <nav class="nav-links" aria-label="Main navigation">
+                    <a href="index.html">Home</a>
+                </nav>
+            </div>
+
+
+            <div class="nav-right">
                 <div class="account-wrap">
                     <button class="account-trigger" type="button" aria-label="Account menu">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
                     </button>
                     <div class="account-menu">
                         <div class="account-name" id="accountName">Guest</div>
@@ -720,47 +736,8 @@
                         <button class="menu-btn logout-btn" type="button">Log out</button>
                     </div>
                 </div>
-
-                <a href="index.html" class="brand" aria-label="Brotein home">
-                    <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
-                </a>
+                <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
             </div>
-
-            <nav class="nav-links" aria-label="Main navigation">
-                <a href="index.html">Home</a>
-                <div class="tools-menu">
-                    <button type="button" class="tools-trigger" aria-haspopup="true" aria-expanded="false">
-                        All Tools
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                    </button>
-                    <div class="tools-dropdown">
-                        <a href="gym-finder.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></span>
-                            <span class="tools-text"><strong>Gym Finder</strong><small>Gyms near you, open ones first</small></span>
-                        </a>
-                        <a href="calculators.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm1 3v4h8V5H8Zm0 7v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Zm-6 4v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Z"/></svg></span>
-                            <span class="tools-text"><strong>Calculators</strong><small>BMI and daily calories</small></span>
-                        </a>
-                        <a href="plan.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.57 14.86 22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43Z"/></svg></span>
-                            <span class="tools-text"><strong>Workout Plans</strong><small>Your personal training plan</small></span>
-                        </a>
-                        <a href="food-plan.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="8" r="5.6"/><path d="M14.1 11.6 7.9 17.8l1.5 1.5 6.2-6.2z"/><circle cx="10.4" cy="20.1" r="2.2"/><circle cx="6.9" cy="16.6" r="2.2"/></svg></span>
-                            <span class="tools-text"><strong>Food Plans</strong><small>Calories and weekly nutrition</small></span>
-                        </a>
-                        <a href="calendar.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 6H5v12h14V8ZM7 11h3v3H7v-3Z"/></svg></span>
-                            <span class="tools-text"><strong>Calendar</strong><small>This week's plan at a glance</small></span>
-                        </a>
-                    </div>
-                </div>
-                <a href="collaborations.html">Collaborations</a>
-                <a href="contact.html">Contact</a>
-            </nav>
-
-            <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
         </div>
     </header>
 
@@ -814,7 +791,14 @@
 
         <p class="pricing-note">Prices are in US dollars. The calculators and Gym Finder stay free for everyone.</p>
 
-        <div class="footer">Brotein • Fitness memes & workout plans</div>
+        <footer class="site-footer">
+            <div class="site-footer-links">
+                <a href="privacy.html">Privacy Policy</a>
+                <a href="tos.html">Terms of Service</a>
+                <a href="contact.html">Contact</a>
+            </div>
+            <p class="site-footer-note">The Only fitness app you need</p>
+        </footer>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

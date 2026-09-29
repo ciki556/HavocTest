@@ -48,12 +48,13 @@ begin
         chosen_package := 'FREE';
     end if;
 
-    insert into public.profiles (id, name, email, package)
+    insert into public.profiles (id, name, email, package, username)
     values (
         new.id,
         coalesce(new.raw_user_meta_data ->> 'name', 'Unknown'),
         new.email,
-        chosen_package
+        chosen_package,
+        nullif(trim(coalesce(new.raw_user_meta_data ->> 'username', '')), '')
     );
     return new;
 end;
@@ -198,12 +199,15 @@ alter table public.profiles add column if not exists weight_unit text not null d
 alter table public.profiles add column if not exists height numeric check (height >= 0);
 alter table public.profiles add column if not exists age integer check (age >= 0 and age <= 120);
 alter table public.profiles add column if not exists gender text check (gender in ('male', 'female'));
+-- Optional username for display and login. Enforce case-insensitive uniqueness.
+alter table public.profiles add column if not exists username text;
+create unique index if not exists profiles_username_unique_idx on public.profiles (lower(username)) where username is not null;
 
 -- Users may update only these personal columns on their own row, never
 -- package or is_admin (those change only through the functions above or by
 -- hand in the dashboard).
 revoke update on public.profiles from anon, authenticated;
-grant update (weight, weight_unit, height, age, gender) on public.profiles to authenticated;
+grant update (weight, weight_unit, height, age, gender, username) on public.profiles to authenticated;
 
 drop policy if exists "Users update own personal info" on public.profiles;
 create policy "Users update own personal info"

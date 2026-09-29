@@ -1,0 +1,66 @@
+/* ---------------------------------------------------------------
+   The darker pages (profile, pricing): a deeper canvas, and the waved
+   backdrop running full-bleed with everything past the last fold black.
+
+   Loaded after redesign.css (and redesign-pages.css where that applies),
+   so these win. Pages opt in with <body data-ribbons="wave">.
+----------------------------------------------------------------*/
+:root {
+    --canvas: #2e3130;
+    --ribbon-opacity: 1;
+}
+
+body {
+    min-height: 100vh;
+}
+
+/* The artwork is the page background here, not a decoration in the corner:
+   full width, fixed to the viewport, and no fade at the bottom. */
+.ribbons {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    height: 100vh;
+}
+
+.ribbons svg {
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+/* Same frosted grey as the rest of the site, pulled down a little to suit the
+   darker canvas these two pages sit on. */
+.profile-panel,
+.price-card {
+    background: linear-gradient(165deg, rgba(38, 40, 39, 0.86), rgba(30, 32, 31, 0.8));
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+}
+
+/* Home sits beside the logo rather than in a centred group. */
+header .nav-left {
+    gap: 22px;
+}
+
+header .nav-links {
+    margin-left: 4px;
+}
+
+/* ---- Saved gyms on the profile (came in with the rating feature) ---- */
+.fav-item {
+    border-color: var(--hairline);
+    background: rgba(246, 245, 248, 0.05);
+    border-radius: 16px;
+}
+
+.fav-stars .star.filled,
+.fav-stars .star:hover {
+    color: var(--tan-light);
+}
+
+.fav-avg {
+    color: var(--paper-dim);
+}
