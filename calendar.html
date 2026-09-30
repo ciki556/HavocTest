@@ -1109,6 +1109,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
+    <script src="xp-system.js"></script>
     <script src="questionnaire.js"></script>
     <script src="plan-builder.js"></script>
     <script src="plan-engine.js"></script>
@@ -1468,7 +1469,12 @@
             const doneBtn = document.getElementById('modalDoneBtn');
             if (doneBtn && !doneBtn.disabled) {
                 doneBtn.addEventListener('click', async () => {
-                    await upsertCalendarLog(dateKey, { workout_done: !log.workout_done });
+                    const nowDone = !log.workout_done;
+                    await upsertCalendarLog(dateKey, { workout_done: nowDone });
+                    if (nowDone) {
+                        await window.BroteinXP?.grantWorkoutDoneXp(dateKey);
+                        await maybeAwardWeekCompleteXp(date);
+                    }
                     openDayModal(index);
                     renderWeekFromState();
                 });
@@ -1485,6 +1491,30 @@
 
         function closeDayModal() {
             document.getElementById('dayModalBackdrop').classList.remove('is-open');
+        }
+
+        // Awards the +10xp "completed week" bonus once every scheduled training day
+        // in the week containing `date` is marked done (rest days don't count).
+        async function maybeAwardWeekCompleteXp(date) {
+            if (!currentWorkoutPlan || !window.BroteinXP) return;
+            const layout = getWeeklyTrainingLayout(Number(currentWorkoutPlan.days), trainingOverrides);
+            const monday = new Date(date);
+            monday.setHours(0, 0, 0, 0);
+            monday.setDate(monday.getDate() - todayIndex(monday));
+
+            let trainingDays = 0;
+            let doneDays = 0;
+            for (let i = 0; i < 7; i++) {
+                if (!layout[i]) continue;
+                trainingDays++;
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                if (calendarLogsByDate[formatDateKey(d)]?.workout_done) doneDays++;
+            }
+
+            if (trainingDays > 0 && doneDays === trainingDays) {
+                await window.BroteinXP.grantWeekCompleteXp(formatDateKey(monday));
+            }
         }
 
         document.getElementById('dayModalClose').addEventListener('click', closeDayModal);

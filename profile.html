@@ -648,6 +648,79 @@
             color: #0a0a0a;
         }
 
+        .xp-panel {
+            grid-column: 1 / -1;
+        }
+
+        .xp-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .xp-level-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #d4f85e, #b9e82e);
+            color: #0a0a0a;
+            font-weight: 800;
+            font-size: 0.9rem;
+            letter-spacing: -0.02em;
+        }
+
+        .xp-meta {
+            color: var(--muted);
+            font-size: 0.82rem;
+            letter-spacing: 0.02em;
+        }
+
+        .xp-bar-track {
+            position: relative;
+            width: 100%;
+            height: 16px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid var(--line);
+            overflow: hidden;
+        }
+
+        .xp-bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #b9e82e, #d4f85e);
+            box-shadow: 0 0 12px rgba(197,242,63,0.45);
+            transition: width 0.5s ease;
+        }
+
+        .xp-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .xp-badge {
+            padding: 7px 12px;
+            border-radius: 999px;
+            background: var(--chip);
+            border: 1px solid var(--line);
+            font-size: 0.74rem;
+            color: var(--muted);
+        }
+
+        .xp-badge.is-earned {
+            color: var(--text);
+            border-color: rgba(197,242,63,0.4);
+            background: rgba(197,242,63,0.1);
+        }
+
         .plan-summary {
             display: flex;
             flex-wrap: wrap;
@@ -1156,6 +1229,21 @@
         </div>
 
         <div id="profileContent" class="profile-grid" style="display:none;">
+            <section class="profile-panel xp-panel" aria-labelledby="xp-heading">
+                <div class="xp-head">
+                    <h2 id="xp-heading" style="margin:0;">Progress</h2>
+                    <span id="xpLevelTag" class="xp-level-tag">Level 1</span>
+                </div>
+                <div class="xp-bar-track" role="progressbar" aria-labelledby="xp-heading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="xpBarTrack">
+                    <div id="xpBarFill" class="xp-bar-fill"></div>
+                </div>
+                <div id="xpMeta" class="xp-meta" style="margin-top:10px;">0 / 50 XP to next level</div>
+                <div class="xp-badges">
+                    <span id="badgeFirstPlan" class="xp-badge">A new beginning</span>
+                    <span id="badgeFirstFoodPlan" class="xp-badge">First food plan</span>
+                </div>
+            </section>
+
             <section class="profile-panel" aria-labelledby="account-heading">
                 <h2 id="account-heading">Account</h2>
                 <dl class="detail-list">
@@ -1265,6 +1353,7 @@
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
+    <script src="xp-system.js"></script>
     <script src="questionnaire.js"></script>
     <script src="plan-builder.js"></script>
     <script src="food-plan-builder.js"></script>
@@ -1808,6 +1897,20 @@ async function loadFavoritesForProfile() {
             renderWeekRows();
         }
 
+        function renderXpPanel(profile) {
+            const xp = Number(profile?.xp || 0);
+            const info = window.BroteinXP ? window.BroteinXP.levelInfo(xp) : { level: 1, xpIntoLevel: 0, xpForNextLevel: 50, percent: 0 };
+
+            document.getElementById('xpLevelTag').textContent = `Level ${info.level}`;
+            document.getElementById('xpBarFill').style.width = `${info.percent}%`;
+            document.getElementById('xpBarTrack').setAttribute('aria-valuenow', String(info.percent));
+            document.getElementById('xpMeta').textContent = `${info.xpIntoLevel} / ${info.xpForNextLevel} XP to level ${info.level + 1}`;
+
+            const achievements = profile?.achievements || {};
+            document.getElementById('badgeFirstPlan').classList.toggle('is-earned', Boolean(achievements.first_workout_plan));
+            document.getElementById('badgeFirstFoodPlan').classList.toggle('is-earned', Boolean(achievements.first_food_plan));
+        }
+
         function setFoodStatus(message, type = '') {
             const statusEl = document.getElementById('foodStatus');
             statusEl.textContent = message;
@@ -1916,7 +2019,7 @@ async function loadFavoritesForProfile() {
             }
 
             const [{ data: profile }, { data: plan, error: planError }, { data: foodPlan, error: foodError }] = await Promise.all([
-                db.from('profiles').select('name, email, package, created_at, weight, weight_unit, height, age, gender').eq('id', session.user.id).maybeSingle(),
+                db.from('profiles').select('name, email, package, created_at, weight, weight_unit, height, age, gender, xp, level, achievements').eq('id', session.user.id).maybeSingle(),
                 db.from('workout_plans').select('*').eq('user_id', session.user.id).maybeSingle(),
                 db.from('food_plans').select('*').eq('user_id', session.user.id).maybeSingle()
             ]);
@@ -1951,6 +2054,8 @@ async function loadFavoritesForProfile() {
 
             document.getElementById('profileMessage').style.display = 'none';
             document.getElementById('profileContent').style.display = 'grid';
+
+            renderXpPanel(profile);
 
             if (planError) {
                 setPlanStatus('Could not load your plan: ' + planError.message, 'error');

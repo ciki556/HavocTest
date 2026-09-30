@@ -270,3 +270,183 @@ create policy "Users manage own favorite gyms"
 
 -- To make yourself an admin, register on the site first, then run:
 --   update public.profiles set is_admin = true where email = 'you@example.com';
+
+-- ==========================================================================
+-- XP / leveling system
+-- ==========================================================================
+-- Total XP and derived level, plus a jsonb bag of one-off achievement flags
+-- (e.g. {"first_workout_plan": true}) so each achievement only pays out once.
+alter table public.profiles add column if not exists xp integer not null default 0;
+alter table public.profiles add column if not exists level integer not null default 1;
+alter table public.profiles add column if not exists achievements jsonb not null default '{}'::jsonb;
+
+-- XP required to go from `p_level` to `p_level + 1`: the first 3 level-ups
+-- cost 50xp each, every level after that costs 100xp.
+create or replace function public.xp_level_cost(p_level integer)
+returns integer
+language sql
+immutable
+as $$
+    select case when p_level <= 3 then 50 else 100 end;
+$$;
+
+-- Turns a total xp amount into a level, walking up one level-cost at a time.
+create or replace function public.xp_level_for(p_xp integer)
+returns integer
+language plpgsql
+immutable
+as $$
+declare
+    remaining integer := greatest(p_xp, 0);
+    lvl integer := 1;
+begin
+    loop
+        exit when remaining < public.xp_level_cost(lvl);
+        remaining := remaining - public.xp_level_cost(lvl);
+        lvl := lvl + 1;
+    end loop;
+    return lvl;
+end;
+$$;
+
+-- Adds xp to a profile and keeps the `level` column in sync. Only ever called
+-- from the security-definer grant functions below, never directly by clients.
+create or replace function public.apply_xp(p_user_id uuid, p_amount integer)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    new_xp integer;
+begin
+    update public.profiles
+        set xp = xp + greatest(p_amount, 0)
+        where id = p_user_id
+        returning xp into new_xp;
+
+    update public.profiles
+        set level = public.xp_level_for(new_xp)
+        where id = p_user_id;
+end;
+$$;
+
+revoke execute on function public.apply_xp(uuid, integer) from public, anon, authenticated;
+
+-- Achievement: "A new beginning" — creating your first workout plan (+20xp, once).
+create or replace function public.grant_first_plan_xp()
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if auth.uid() is null then
+        raise exception 'You must be logged in';
+    end if;
+
+    update public.profiles
+        set achievements = achievements || jsonb_build_object('first_workout_plan', true)
+        where id = auth.uid()
+        and not (achievements ? 'first_workout_plan');
+
+    if found then
+        perform public.apply_xp(auth.uid(), 20);
+    end if;
+end;
+$$;
+
+revoke execute on function public.grant_first_plan_xp() from public, anon;
+grant execute on function public.grant_first_plan_xp() to authenticated;
+
+-- Achievement: creating your first food plan (+15xp, once).
+create or replace function public.grant_first_food_plan_xp()
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if auth.uid() is null then
+        raise exception 'You must be logged in';
+    end if;
+
+    update public.profiles
+        set achievements = achievements || jsonb_build_object('first_food_plan', true)
+        where id = auth.uid()
+        and not (achievements ? 'first_food_plan');
+
+    if found then
+        perform public.apply_xp(auth.uid(), 15);
+    end if;
+end;
+$$;
+
+revoke execute on function public.grant_first_food_plan_xp() from public, anon;
+grant execute on function public.grant_first_food_plan_xp() to authenticated;
+
+-- Repeatable task: marking a workout done pays +5xp, but only once per calendar day.
+alter table public.calendar_logs add column if not exists xp_awarded boolean not null default false;
+
+create or replace function public.grant_workout_done_xp(p_log_date date)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if auth.uid() is null then
+        raise exception 'You must be logged in';
+    end if;
+
+    update public.calendar_logs
+        set xp_awarded = true
+        where user_id = auth.uid()
+        and log_date = p_log_date
+        and workout_done = true
+        and xp_awarded = false;
+
+    if found then
+        perform public.apply_xp(auth.uid(), 5);
+    end if;
+end;
+$$;
+
+revoke execute on function public.grant_workout_done_xp(date) from public, anon;
+grant execute on function public.grant_workout_done_xp(date) to authenticated;
+
+-- Repeatable task: completing every scheduled training day in a week pays +10xp,
+-- once per week (week identified by its Monday). The client only calls this once
+-- it has verified all training days for that week are marked done.
+create table if not exists public.xp_week_awards (
+    user_id uuid not null references auth.users (id) on delete cascade,
+    week_start date not null,
+    created_at timestamptz not null default now(),
+    primary key (user_id, week_start)
+);
+
+alter table public.xp_week_awards enable row level security;
+
+drop policy if exists "Users read own week awards" on public.xp_week_awards;
+create policy "Users read own week awards"
+    on public.xp_week_awards for select
+    using (auth.uid() = user_id);
+
+create or replace function public.grant_week_complete_xp(p_week_start date)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if auth.uid() is null then
+        raise exception 'You must be logged in';
+    end if;
+
+    insert into public.xp_week_awards (user_id, week_start)
+    values (auth.uid(), p_week_start)
+    on conflict do nothing;
+
+    if found then
+        perform public.apply_xp(auth.uid(), 10);
+    end if;
+end;
+$$;
+
+revoke execute on function public.grant_week_complete_xp(date) from public, anon;
+grant execute on function public.grant_week_complete_xp(date) to authenticated;
