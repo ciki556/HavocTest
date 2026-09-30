@@ -29,6 +29,9 @@
 
     let map = null;
     let resultsLayer = null;
+    // Holds the single pin dropped when a favourite is opened on the map.
+    let favoriteLayer = null;
+    const markersByGymId = new Map();
     let lastSearch = null;
     let lastGyms = [];
     let sortMode = 'open';
@@ -56,6 +59,7 @@
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
         }).addTo(map);
         resultsLayer = L.layerGroup().addTo(map);
+        favoriteLayer = L.layerGroup().addTo(map);
     }
 
     function distanceKm(lat1, lon1, lat2, lon2) {
@@ -315,6 +319,61 @@
         return wrap;
     }
 
+    // Opens a saved gym on the map: its own marker if it is in the current
+    // results, otherwise a pin dropped just for it.
+    function showFavoriteOnMap(favorite) {
+        initMap();
+        if (!map) return;
+
+        const lat = Number(favorite.lat);
+        const lon = Number(favorite.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+
+        document.getElementById('gymResults').hidden = false;
+        map.invalidateSize();
+
+        const existing = markersByGymId.get(favorite.gym_osm_id);
+        if (existing) {
+            favoriteLayer.clearLayers();
+            map.setView(existing.getLatLng(), 16);
+            existing.openPopup();
+            highlightListItem(favorite.gym_osm_id);
+        } else {
+            favoriteLayer.clearLayers();
+            const marker = L.circleMarker([lat, lon], {
+                radius: 9,
+                color: '#8a7161',
+                weight: 2,
+                fillColor: '#cbb49f',
+                fillOpacity: 0.95
+            }).addTo(favoriteLayer);
+            marker.bindPopup(favoritePopupContent(favorite));
+            map.setView([lat, lon], 16);
+            marker.openPopup();
+        }
+
+        document.getElementById('gymMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function favoritePopupContent(favorite) {
+        const wrap = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = favorite.name;
+        wrap.appendChild(title);
+        if (favorite.address) {
+            const meta = document.createElement('div');
+            meta.textContent = favorite.address;
+            wrap.appendChild(meta);
+        }
+        const link = document.createElement('a');
+        link.href = directionsUrl({ lat: favorite.lat, lon: favorite.lon });
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Directions';
+        wrap.appendChild(link);
+        return wrap;
+    }
+
     function chipList(labels, className) {
         const list = document.createElement('ul');
         list.className = `gym-chips ${className}`;
@@ -467,7 +526,12 @@
 
         rows.forEach((row) => {
             const item = document.createElement('li');
-            item.className = 'gym-item';
+            item.className = 'gym-item is-clickable';
+            item.title = `Show ${row.name} on the map`;
+            // The whole card opens the gym; the star is handled on its own below.
+            item.addEventListener('click', function () {
+                showFavoriteOnMap(row);
+            });
 
             const head = document.createElement('div');
             head.className = 'gym-item-head';
@@ -476,12 +540,10 @@
             name.type = 'button';
             name.className = 'gym-name';
             name.textContent = row.name;
-            name.addEventListener('click', function () {
-                initMap();
-                document.getElementById('gymResults').hidden = false;
-                map.invalidateSize();
-                map.setView([Number(row.lat), Number(row.lon)], 16);
-                document.getElementById('gymMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            // Same action from the keyboard, without the card handler firing twice.
+            name.addEventListener('click', function (event) {
+                event.stopPropagation();
+                showFavoriteOnMap(row);
             });
 
             const remove = document.createElement('button');
@@ -489,7 +551,8 @@
             remove.className = 'gym-favorite-btn is-favorite';
             remove.innerHTML = starSvg();
             remove.title = 'Remove from favorites';
-            remove.addEventListener('click', async function () {
+            remove.addEventListener('click', async function (event) {
+                event.stopPropagation();
                 await toggleFavorite({ id: row.gym_osm_id, name: row.name, lat: Number(row.lat), lon: Number(row.lon), address: row.address }, true);
             });
 
@@ -768,6 +831,7 @@ async function refreshAndWireRatingsForRenderedList() {
         if (mapSkeletonEl) mapSkeletonEl.hidden = true;
         listEl.innerHTML = '';
         resultsLayer.clearLayers();
+        markersByGymId.clear();
 
         L.circleMarker([origin.lat, origin.lon], {
             radius: 8, color: '#fafafa', weight: 3, fillColor: '#000000', fillOpacity: 1
@@ -809,6 +873,7 @@ async function refreshAndWireRatingsForRenderedList() {
                 fillOpacity: isClosed ? 0.7 : 0.95
             }).bindPopup(popupContent(gym)).addTo(resultsLayer);
             marker.on('click', () => highlightListItem(gym.id));
+            markersByGymId.set(gym.id, marker);
             bounds.push([gym.lat, gym.lon]);
 
             const item = document.createElement('li');
@@ -958,6 +1023,9 @@ async function refreshAndWireRatingsForRenderedList() {
             listEl.appendChild(item);
         });
 
+        // The map now fills its panel, and the panel is as tall as the results
+        // list beside it, so the container has just changed size.
+        map.invalidateSize();
         map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
     }
 

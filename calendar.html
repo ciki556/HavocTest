@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#2e3130">
     <title>Brotein | Calendar</title>
     <meta name="description" content="Your training week at a glance, with today's workout pulled straight from your plan." />
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
@@ -953,25 +954,15 @@
     </style>
     <link rel="stylesheet" href="nav-menu.css" />
     <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="redesign.css" />
+    <link rel="stylesheet" href="redesign-pages.css" />
+    <script src="page-transition.js"></script>
+    <script src="ribbons.js" defer></script>
 </head>
-<body>
-    <div class="site-glow" aria-hidden="true"></div>
+<body class="page-calendar" data-ribbons="chevron">
     <header>
         <div class="page-shell nav">
             <div class="nav-left">
-                <div class="account-wrap">
-                    <button class="account-trigger" type="button" aria-label="Account menu">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
-                    </button>
-                    <div class="account-menu">
-                        <div class="account-name" id="accountName">Guest</div>
-                        <button class="menu-btn profile-btn" type="button">Profile</button>
-                        <button class="menu-btn admin-btn" type="button">Admin panel</button>
-                        <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
-                        <button class="menu-btn login-btn" type="button">Log in</button>
-                        <button class="menu-btn logout-btn" type="button">Log out</button>
-                    </div>
-                </div>
 
                 <a href="index.html" class="brand" aria-label="Brotein home">
                     <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
@@ -1012,7 +1003,22 @@
                 <a href="contact.html">Contact</a>
             </nav>
 
-            <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
+            <div class="nav-right">
+                <div class="account-wrap">
+                    <button class="account-trigger" type="button" aria-label="Account menu">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
+                    </button>
+                    <div class="account-menu">
+                        <div class="account-name" id="accountName">Guest</div>
+                        <button class="menu-btn profile-btn" type="button">Profile</button>
+                        <button class="menu-btn admin-btn" type="button">Admin panel</button>
+                        <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
+                        <button class="menu-btn login-btn" type="button">Log in</button>
+                        <button class="menu-btn logout-btn" type="button">Log out</button>
+                    </div>
+                </div>
+                <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
+            </div>
         </div>
     </header>
 
@@ -1082,14 +1088,12 @@
             </div>
         </section>
         <footer class="site-footer">
-            <div style="text-align:center; padding:18px 0;">
-                <div style="display:flex; justify-content:center; gap:18px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
-                    <a href="privacy.html" style="color:var(--muted); font-size:0.8rem; letter-spacing:0.08em; text-transform:uppercase;">Privacy Policy</a>
-                    <a href="tos.html" style="color:var(--muted); font-size:0.8rem; letter-spacing:0.08em; text-transform:uppercase;">Terms of Service</a>
-                    <a href="contact.html" style="color:var(--muted); font-size:0.8rem; letter-spacing:0.08em; text-transform:uppercase;">Contact</a>
-                </div>
-                <div style="color:var(--muted); font-size:0.86rem;">The Only fitness app you need</div>
+            <div class="site-footer-links">
+                <a href="privacy.html">Privacy Policy</a>
+                <a href="tos.html">Terms of Service</a>
+                <a href="contact.html">Contact</a>
             </div>
+            <p class="site-footer-note">The Only fitness app you need</p>
         </footer>
     </main>
 
