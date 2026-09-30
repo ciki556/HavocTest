@@ -15,6 +15,14 @@
     --hairline: rgba(246, 245, 248, 0.16);
 }
 
+/* Most pages declare this in their own stylesheet; doing it here means a page
+   without that copy doesn't end up with padded inputs wider than their box. */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
 /* Dragging past the top or bottom exposes the <html> background, and --canvas
    is not the same on every page, so that strip kept changing colour. Pin it to
    one value, and stop the rubber-band from opening it up in the first place. */
@@ -188,24 +196,58 @@ header .nav-cta:hover {
     color: #8a7161;
 }
 
+/* A list of rows rather than a stack of pills: with Profile, My plans, Admin
+   and Log out all present, bordered buttons made the menu twice as tall as it
+   needed to be. */
+.account-menu {
+    width: 208px;
+    padding: 8px;
+    border-radius: 18px;
+}
+
+.account-name {
+    margin: 5px 0 8px;
+    font-size: 0.66rem;
+}
+
 .account-menu .menu-btn {
-    border-color: rgba(24, 24, 24, 0.18);
+    width: 100%;
+    margin: 0;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 10px;
     background: transparent;
     color: var(--ink);
+    text-align: left;
     text-transform: none;
     letter-spacing: 0;
-    font-size: 0.86rem;
-    font-weight: 600;
+    font-size: 0.88rem;
+    font-weight: 500;
 }
 
 .account-menu .menu-btn:hover {
     background: rgba(24, 24, 24, 0.07);
 }
 
+/* Leaving is not navigation, so it sits below a line. */
+.account-menu .logout-btn {
+    margin-top: 7px;
+    padding-top: 13px;
+    border-top: 1px solid rgba(24, 24, 24, 0.12);
+    border-radius: 0;
+    color: #8a5c4d;
+}
+
+/* Upgrade is the one call to action in here, so it keeps its shape. */
 .account-menu .upgrade-btn {
+    margin: 8px 0 2px;
+    padding: 10px 12px;
+    border-radius: 999px;
     background: var(--ink);
-    border-color: var(--ink);
+    border: 0;
     color: var(--paper);
+    text-align: center;
+    font-weight: 600;
     box-shadow: none;
 }
 

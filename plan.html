@@ -1022,6 +1022,7 @@
                 </div>
                 <a href="collaborations.html">Collaborations</a>
                 <a href="contact.html">Contact</a>
+                <a href="social.html">Social</a>
             </nav>
 
             <div class="nav-right">
@@ -1032,6 +1033,7 @@
                     <div class="account-menu">
                         <div class="account-name" id="accountName">Guest</div>
                         <button class="menu-btn profile-btn" type="button">Profile</button>
+                        <button class="menu-btn plans-btn" type="button">My plans</button>
                         <button class="menu-btn admin-btn" type="button">Admin panel</button>
                         <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
                         <button class="menu-btn login-btn" type="button">Log in</button>
@@ -1073,7 +1075,7 @@
                 <p>Each account keeps one workout plan. Delete the one you have to build a new one, or go and look at it on your profile.</p>
                 <div id="existingPlanStatus" class="plan-status" aria-live="polite"></div>
                 <div class="plan-modal-actions">
-                    <a href="profile.html" class="quiz-btn ghost">See my plan</a>
+                    <a href="my-plans.html" class="quiz-btn ghost">See my plan</a>
                     <button type="button" id="deleteExistingPlan" class="quiz-btn danger">Delete plan</button>
                 </div>
             </div>
@@ -1087,7 +1089,7 @@
             <div id="planExtras"></div>
             <div class="plan-actions">
                 <button type="button" id="downloadPlanAgain" class="generate-button">Download PDF</button>
-                <a href="profile.html" class="quiz-btn ghost" style="text-decoration:none;">See it on your profile</a>
+                <a href="my-plans.html" class="quiz-btn ghost" style="text-decoration:none;">See it in my plans</a>
             </div>
             <a id="openPdfFallback" href="#" style="display:none; margin-top:12px; font-size:0.72rem; letter-spacing:0.08em; text-transform:uppercase; color:#c5f23f; text-decoration:underline;" target="_blank" rel="noreferrer">Can't download? Open pdf</a>
         </section>
@@ -1108,6 +1110,7 @@
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
+    <script src="xp-system.js"></script>
     <script src="questionnaire.js"></script>
     <script src="plan-engine.js"></script>
     <script>
@@ -1500,6 +1503,8 @@
                 renderPlanPreview(plan);
                 downloadPlanPdf(plan);
                 document.getElementById('previewStatus').textContent = 'Plan saved to your profile and PDF downloaded.';
+                window.BroteinXP?.recordPlanGoal(answers.goal);
+                window.BroteinXP?.claim();
             } catch (error) {
                 console.error('Plan generation failed:', error);
                 setPlanStatus('Something went wrong. Please try again.', 'error');
@@ -1603,6 +1608,9 @@
             const profileBtn = document.querySelector('.profile-btn');
             if (profileBtn) profileBtn.style.display = user && !user.guest ? 'block' : 'none';
 
+            const plansBtn = document.querySelector('.plans-btn');
+            if (plansBtn) plansBtn.style.display = user && !user.guest ? 'block' : 'none';
+
             // Only a shortcut: admin.html checks admin rights with Supabase itself.
             const adminBtn = document.querySelector('.admin-btn');
             if (adminBtn) adminBtn.style.display = user && !user.guest && user.isAdmin ? 'block' : 'none';
@@ -1653,6 +1661,10 @@
 
         document.querySelector('.profile-btn')?.addEventListener('click', function () {
             window.location.href = 'profile.html';
+        });
+
+        document.querySelector('.plans-btn')?.addEventListener('click', function () {
+            window.location.href = 'my-plans.html';
         });
 
         document.querySelector('.upgrade-btn')?.addEventListener('click', function () {

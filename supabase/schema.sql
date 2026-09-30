@@ -43,9 +43,22 @@ security definer set search_path = ''
 as $$
 declare
     chosen_package text := upper(coalesce(new.raw_user_meta_data ->> 'package', 'FREE'));
+    wanted_username text;
 begin
     if chosen_package not in ('FREE', 'PREMIUM') then
         chosen_package := 'FREE';
+    end if;
+
+    wanted_username := nullif(trim(coalesce(new.raw_user_meta_data ->> 'username', '')), '');
+
+    -- The site checks availability before signing up, but two people can still
+    -- race for the same name. Losing that race must not fail account creation
+    -- with "Database error saving new user" -- drop the name instead, and the
+    -- user can pick another one on their profile.
+    if wanted_username is not null
+        and exists (select 1 from public.profiles where lower(username) = lower(wanted_username))
+    then
+        wanted_username := null;
     end if;
 
     insert into public.profiles (id, name, email, package, username)
@@ -54,7 +67,7 @@ begin
         coalesce(new.raw_user_meta_data ->> 'name', 'Unknown'),
         new.email,
         chosen_package,
-        nullif(trim(coalesce(new.raw_user_meta_data ->> 'username', '')), '')
+        wanted_username
     );
     return new;
 end;
@@ -203,11 +216,38 @@ alter table public.profiles add column if not exists gender text check (gender i
 alter table public.profiles add column if not exists username text;
 create unique index if not exists profiles_username_unique_idx on public.profiles (lower(username)) where username is not null;
 
+-- Shown on the profile page.
+alter table public.profiles add column if not exists bio text check (char_length(bio) <= 300);
+alter table public.profiles add column if not exists avatar_url text;
+-- Which of the user's saved gyms to show off, by gym_osm_id. Null means none.
+alter table public.profiles add column if not exists favorite_gym_id text;
+
+-- Signup needs to know whether a username is taken, but RLS (rightly) stops an
+-- anonymous visitor reading anyone's profile, so the check has to run here.
+-- Returns a boolean only; it never exposes whose name it is.
+create or replace function public.username_available(p_username text)
+returns boolean
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select not exists (
+        select 1 from public.profiles
+        where lower(username) = lower(trim(p_username))
+    );
+$$;
+
+revoke execute on function public.username_available(text) from public;
+grant execute on function public.username_available(text) to anon, authenticated;
+
 -- Users may update only these personal columns on their own row, never
 -- package or is_admin (those change only through the functions above or by
 -- hand in the dashboard).
 revoke update on public.profiles from anon, authenticated;
-grant update (weight, weight_unit, height, age, gender, username) on public.profiles to authenticated;
+-- username is deliberately NOT in this list: it is the handle other people find
+-- you by, so it is set once at signup and never changed from the browser. Only
+-- admin_clear_username() can remove one, for policy breaches.
+grant update (weight, weight_unit, height, age, gender, name, bio, avatar_url, favorite_gym_id) on public.profiles to authenticated;
 
 drop policy if exists "Users update own personal info" on public.profiles;
 create policy "Users update own personal info"
@@ -270,3 +310,1227 @@ create policy "Users manage own favorite gyms"
 
 -- To make yourself an admin, register on the site first, then run:
 --   update public.profiles set is_admin = true where email = 'you@example.com';
+
+
+-- ---------------------------------------------------------------------------
+-- Gym ratings (used by gym-finder.js)
+--
+-- The feature shipped before the table was written down here. This matches what
+-- the client already does: one row per (gym, user), upserted on that pair.
+-- ---------------------------------------------------------------------------
+create table if not exists public.gym_ratings (
+    gym_osm_id text not null,
+    user_id uuid not null references auth.users(id) on delete cascade,
+    rating smallint not null check (rating between 1 and 5),
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    primary key (gym_osm_id, user_id)
+);
+
+alter table public.gym_ratings enable row level security;
+
+-- Averages are public information, so any signed-in user can read them all.
+drop policy if exists "Anyone signed in reads ratings" on public.gym_ratings;
+create policy "Anyone signed in reads ratings"
+    on public.gym_ratings for select
+    to authenticated
+    using (true);
+
+drop policy if exists "Users write own rating" on public.gym_ratings;
+create policy "Users write own rating"
+    on public.gym_ratings for insert
+    to authenticated
+    with check (auth.uid() = user_id);
+
+drop policy if exists "Users change own rating" on public.gym_ratings;
+create policy "Users change own rating"
+    on public.gym_ratings for update
+    to authenticated
+    using (auth.uid() = user_id)
+    with check (auth.uid() = user_id);
+
+-- A user can remove their own rating; an admin can remove anyone's, which is
+-- what the terms of service promise about user content.
+drop policy if exists "Users or admins delete a rating" on public.gym_ratings;
+create policy "Users or admins delete a rating"
+    on public.gym_ratings for delete
+    to authenticated
+    using (auth.uid() = user_id or public.is_admin());
+
+
+-- ---------------------------------------------------------------------------
+-- Admin console
+-- ---------------------------------------------------------------------------
+
+-- Every admin action is written here. Only the security definer functions below
+-- insert rows, so the log cannot be edited or forged from the browser.
+create table if not exists public.admin_audit_log (
+    id bigint generated always as identity primary key,
+    actor_id uuid references auth.users(id) on delete set null,
+    actor_email text,
+    action text not null,
+    target_id uuid,
+    detail jsonb,
+    created_at timestamptz not null default now()
+);
+
+alter table public.admin_audit_log enable row level security;
+
+drop policy if exists "Admins read the audit log" on public.admin_audit_log;
+create policy "Admins read the audit log"
+    on public.admin_audit_log for select
+    using (public.is_admin());
+
+create or replace function public.admin_log(action text, target_id uuid, detail jsonb)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    insert into public.admin_audit_log (actor_id, actor_email, action, target_id, detail)
+    values (
+        auth.uid(),
+        (select email from public.profiles where id = auth.uid()),
+        action,
+        target_id,
+        detail
+    );
+end;
+$$;
+
+revoke execute on function public.admin_log(text, uuid, jsonb) from public, anon, authenticated;
+
+
+-- Move a user between FREE and PREMIUM by hand.
+create or replace function public.admin_set_package(target_id uuid, new_package text)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    wanted text := upper(trim(new_package));
+begin
+    if not public.is_admin() then
+        raise exception 'Only admins can change a package';
+    end if;
+    if wanted not in ('FREE', 'PREMIUM') then
+        raise exception 'Package must be FREE or PREMIUM';
+    end if;
+
+    update public.profiles set package = wanted where id = target_id;
+    if not found then
+        raise exception 'No such user';
+    end if;
+
+    perform public.admin_log('set_package', target_id, jsonb_build_object('package', wanted));
+end;
+$$;
+
+revoke execute on function public.admin_set_package(uuid, text) from public, anon;
+grant execute on function public.admin_set_package(uuid, text) to authenticated;
+
+
+-- Grant or remove admin rights. Refuses to remove the last admin, so the
+-- console can never lock everyone out.
+create or replace function public.admin_set_admin(target_id uuid, make_admin boolean)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    remaining integer;
+begin
+    if not public.is_admin() then
+        raise exception 'Only admins can change admin rights';
+    end if;
+
+    if not make_admin then
+        select count(*) into remaining
+        from public.profiles
+        where is_admin = true and id <> target_id;
+
+        if remaining = 0 then
+            raise exception 'This is the last admin account';
+        end if;
+    end if;
+
+    update public.profiles set is_admin = make_admin where id = target_id;
+    if not found then
+        raise exception 'No such user';
+    end if;
+
+    perform public.admin_log('set_admin', target_id, jsonb_build_object('is_admin', make_admin));
+end;
+$$;
+
+revoke execute on function public.admin_set_admin(uuid, boolean) from public, anon;
+grant execute on function public.admin_set_admin(uuid, boolean) to authenticated;
+
+
+-- Clear a username that breaks the rules. The user can pick a new one.
+create or replace function public.admin_clear_username(target_id uuid)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    old_name text;
+begin
+    if not public.is_admin() then
+        raise exception 'Only admins can clear a username';
+    end if;
+
+    select username into old_name from public.profiles where id = target_id;
+    update public.profiles set username = null where id = target_id;
+    if not found then
+        raise exception 'No such user';
+    end if;
+
+    perform public.admin_log('clear_username', target_id, jsonb_build_object('was', old_name));
+end;
+$$;
+
+revoke execute on function public.admin_clear_username(uuid) from public, anon;
+grant execute on function public.admin_clear_username(uuid) to authenticated;
+
+
+-- Everything the console shows about one user. The per-user tables are all
+-- own-row only under RLS, so this reads them on the admin's behalf.
+create or replace function public.admin_user_detail(target_id uuid)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    result jsonb;
+begin
+    if not public.is_admin() then
+        raise exception 'Only admins can view a user';
+    end if;
+
+    select jsonb_build_object(
+        'profile', to_jsonb(p) - 'id',
+        'has_workout_plan', exists (select 1 from public.workout_plans w where w.user_id = target_id),
+        'has_food_plan', exists (select 1 from public.food_plans f where f.user_id = target_id),
+        'workouts_logged', (select count(*) from public.calendar_logs c where c.user_id = target_id and c.workout_done),
+        'favorite_gyms', (select count(*) from public.favorite_gyms g where g.user_id = target_id),
+        'ratings_given', (select count(*) from public.gym_ratings r where r.user_id = target_id),
+        'last_logged', (select max(c.log_date) from public.calendar_logs c where c.user_id = target_id)
+    )
+    into result
+    from public.profiles p
+    where p.id = target_id;
+
+    if result is null then
+        raise exception 'No such user';
+    end if;
+    return result;
+end;
+$$;
+
+revoke execute on function public.admin_user_detail(uuid) from public, anon;
+grant execute on function public.admin_user_detail(uuid) to authenticated;
+
+
+-- The most recent ratings, for moderation.
+create or replace function public.admin_recent_ratings(limit_count integer default 50)
+returns table (gym_osm_id text, user_id uuid, email text, rating smallint, created_at timestamptz)
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if not public.is_admin() then
+        raise exception 'Only admins can review ratings';
+    end if;
+
+    return query
+    select r.gym_osm_id, r.user_id, p.email, r.rating, r.created_at
+    from public.gym_ratings r
+    left join public.profiles p on p.id = r.user_id
+    order by r.created_at desc
+    limit greatest(1, least(limit_count, 200));
+end;
+$$;
+
+revoke execute on function public.admin_recent_ratings(integer) from public, anon;
+grant execute on function public.admin_recent_ratings(integer) to authenticated;
+
+
+-- Removing a rating is a policy action, so it is logged like the rest.
+create or replace function public.admin_delete_rating(target_gym text, target_user uuid)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if not public.is_admin() then
+        raise exception 'Only admins can remove a rating';
+    end if;
+
+    delete from public.gym_ratings
+    where gym_osm_id = target_gym and user_id = target_user;
+
+    perform public.admin_log('delete_rating', target_user, jsonb_build_object('gym', target_gym));
+end;
+$$;
+
+revoke execute on function public.admin_delete_rating(text, uuid) from public, anon;
+grant execute on function public.admin_delete_rating(text, uuid) to authenticated;
+
+
+-- admin_delete_user already existed; this adds the audit trail to it.
+create or replace function public.admin_delete_user(target_id uuid)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    victim_email text;
+begin
+    if not public.is_admin() then
+        raise exception 'Only admins can remove users';
+    end if;
+    if target_id = auth.uid() then
+        raise exception 'You cannot remove your own account here';
+    end if;
+
+    select email into victim_email from public.profiles where id = target_id;
+    perform public.admin_log('delete_user', target_id, jsonb_build_object('email', victim_email));
+
+    delete from auth.users where id = target_id;
+end;
+$$;
+
+revoke execute on function public.admin_delete_user(uuid) from public, anon;
+grant execute on function public.admin_delete_user(uuid) to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- Profile pictures
+--
+-- Files live in a public bucket under a folder named after the user's id, so
+-- the policies below can check that the folder belongs to whoever is uploading.
+-- Create the bucket first (Storage -> New bucket -> "avatars", public), or run:
+--     insert into storage.buckets (id, name, public)
+--     values ('avatars', 'avatars', true)
+--     on conflict (id) do update set public = true;
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public)
+values ('avatars', 'avatars', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "Avatars are readable by anyone" on storage.objects;
+create policy "Avatars are readable by anyone"
+    on storage.objects for select
+    using (bucket_id = 'avatars');
+
+drop policy if exists "Users upload their own avatar" on storage.objects;
+create policy "Users upload their own avatar"
+    on storage.objects for insert
+    to authenticated
+    with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "Users replace their own avatar" on storage.objects;
+create policy "Users replace their own avatar"
+    on storage.objects for update
+    to authenticated
+    using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text)
+    with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "Users remove their own avatar" on storage.objects;
+create policy "Users remove their own avatar"
+    on storage.objects for delete
+    to authenticated
+    using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+
+-- ==========================================================================
+-- XP / leveling system
+-- ==========================================================================
+-- Total XP and derived level, plus a jsonb bag of one-off achievement flags
+-- (e.g. {"first_workout_plan": true}) so each achievement only pays out once.
+alter table public.profiles add column if not exists xp integer not null default 0;
+alter table public.profiles add column if not exists level integer not null default 1;
+alter table public.profiles add column if not exists achievements jsonb not null default '{}'::jsonb;
+
+-- XP required to go from `p_level` to `p_level + 1`: the first 3 level-ups
+-- cost 50xp each, every level after that costs 100xp.
+create or replace function public.xp_level_cost(p_level integer)
+returns integer
+language sql
+immutable
+as $$
+    select case when p_level <= 3 then 50 else 100 end;
+$$;
+
+-- Turns a total xp amount into a level, walking up one level-cost at a time.
+create or replace function public.xp_level_for(p_xp integer)
+returns integer
+language plpgsql
+immutable
+as $$
+declare
+    remaining integer := greatest(p_xp, 0);
+    lvl integer := 1;
+begin
+    loop
+        exit when remaining < public.xp_level_cost(lvl);
+        remaining := remaining - public.xp_level_cost(lvl);
+        lvl := lvl + 1;
+    end loop;
+    return lvl;
+end;
+$$;
+
+-- Adds xp to a profile and keeps the `level` column in sync. Only ever called
+-- from the security-definer grant functions below, never directly by clients.
+create or replace function public.apply_xp(p_user_id uuid, p_amount integer)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    new_xp integer;
+begin
+    update public.profiles
+        set xp = xp + greatest(p_amount, 0)
+        where id = p_user_id
+        returning xp into new_xp;
+
+    update public.profiles
+        set level = public.xp_level_for(new_xp)
+        where id = p_user_id;
+end;
+$$;
+
+revoke execute on function public.apply_xp(uuid, integer) from public, anon, authenticated;
+
+-- Achievement: "A new beginning" — creating your first workout plan (+20xp, once).
+create or replace function public.grant_first_plan_xp()
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if auth.uid() is null then
+        raise exception 'You must be logged in';
+    end if;
+
+    update public.profiles
+        set achievements = achievements || jsonb_build_object('first_workout_plan', to_jsonb(now()))
+        where id = auth.uid()
+        and not (achievements ? 'first_workout_plan');
+
+    if found then
+        perform public.apply_xp(auth.uid(), 20);
+    end if;
+end;
+$$;
+
+revoke execute on function public.grant_first_plan_xp() from public, anon;
+grant execute on function public.grant_first_plan_xp() to authenticated;
+
+-- Achievement: creating your first food plan (+15xp, once).
+create or replace function public.grant_first_food_plan_xp()
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if auth.uid() is null then
+        raise exception 'You must be logged in';
+    end if;
+
+    update public.profiles
+        set achievements = achievements || jsonb_build_object('first_food_plan', to_jsonb(now()))
+        where id = auth.uid()
+        and not (achievements ? 'first_food_plan');
+
+    if found then
+        perform public.apply_xp(auth.uid(), 15);
+    end if;
+end;
+$$;
+
+revoke execute on function public.grant_first_food_plan_xp() from public, anon;
+grant execute on function public.grant_first_food_plan_xp() to authenticated;
+
+-- Repeatable task: marking a workout done pays +5xp, but only once per calendar day.
+alter table public.calendar_logs add column if not exists xp_awarded boolean not null default false;
+
+create or replace function public.grant_workout_done_xp(p_log_date date)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if auth.uid() is null then
+        raise exception 'You must be logged in';
+    end if;
+
+    update public.calendar_logs
+        set xp_awarded = true
+        where user_id = auth.uid()
+        and log_date = p_log_date
+        and workout_done = true
+        and xp_awarded = false;
+
+    if found then
+        perform public.apply_xp(auth.uid(), 5);
+    end if;
+end;
+$$;
+
+revoke execute on function public.grant_workout_done_xp(date) from public, anon;
+grant execute on function public.grant_workout_done_xp(date) to authenticated;
+
+-- Repeatable task: completing every scheduled training day in a week pays +10xp,
+-- once per week (week identified by its Monday). The client only calls this once
+-- it has verified all training days for that week are marked done.
+create table if not exists public.xp_week_awards (
+    user_id uuid not null references auth.users (id) on delete cascade,
+    week_start date not null,
+    created_at timestamptz not null default now(),
+    primary key (user_id, week_start)
+);
+
+alter table public.xp_week_awards enable row level security;
+
+drop policy if exists "Users read own week awards" on public.xp_week_awards;
+create policy "Users read own week awards"
+    on public.xp_week_awards for select
+    using (auth.uid() = user_id);
+
+create or replace function public.grant_week_complete_xp(p_week_start date)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if auth.uid() is null then
+        raise exception 'You must be logged in';
+    end if;
+
+    insert into public.xp_week_awards (user_id, week_start)
+    values (auth.uid(), p_week_start)
+    on conflict do nothing;
+
+    if found then
+        perform public.apply_xp(auth.uid(), 10);
+    end if;
+end;
+$$;
+
+revoke execute on function public.grant_week_complete_xp(date) from public, anon;
+grant execute on function public.grant_week_complete_xp(date) to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- Achievements, checked on the server
+--
+-- Rather than a grant function per achievement, the client calls
+-- claim_achievements() after anything that might have earned one. Every
+-- condition is evaluated here from the user's own rows, so the browser never
+-- gets to assert "I did 100 workouts". Already-earned keys are skipped, so the
+-- call is cheap and safe to make often.
+-- ---------------------------------------------------------------------------
+
+-- Which plan goals a user has built, for the "Variety" achievement. Plans are
+-- one-per-user and deleted on rebuild, so the history has to be kept apart.
+create table if not exists public.xp_goals_built (
+    user_id uuid not null references auth.users (id) on delete cascade,
+    goal text not null,
+    created_at timestamptz not null default now(),
+    primary key (user_id, goal)
+);
+
+alter table public.xp_goals_built enable row level security;
+
+drop policy if exists "Users read own goals built" on public.xp_goals_built;
+create policy "Users read own goals built"
+    on public.xp_goals_built for select
+    using (auth.uid() = user_id);
+
+create or replace function public.record_plan_goal(p_goal text)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if auth.uid() is null or nullif(trim(coalesce(p_goal, '')), '') is null then
+        return;
+    end if;
+    insert into public.xp_goals_built (user_id, goal)
+    values (auth.uid(), lower(trim(p_goal)))
+    on conflict do nothing;
+end;
+$$;
+
+revoke execute on function public.record_plan_goal(text) from public, anon;
+grant execute on function public.record_plan_goal(text) to authenticated;
+
+
+-- Awards one achievement if its condition holds and it has not been paid yet.
+-- Returns the achievement as a one-element array, or an empty one.
+create or replace function public.award_achievement(
+    p_user uuid, p_key text, p_title text, p_xp integer, p_earned boolean
+)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if not p_earned then
+        return '[]'::jsonb;
+    end if;
+
+    update public.profiles
+        set achievements = achievements || jsonb_build_object(p_key, to_jsonb(now()))
+        where id = p_user
+        and not (achievements ? p_key);
+
+    if not found then
+        return '[]'::jsonb;
+    end if;
+
+    perform public.apply_xp(p_user, p_xp);
+    return jsonb_build_array(jsonb_build_object('key', p_key, 'title', p_title, 'xp', p_xp));
+end;
+$$;
+
+revoke execute on function public.award_achievement(uuid, text, text, integer, boolean) from public, anon, authenticated;
+
+
+-- Checks every achievement and pays out the ones newly earned. Returns an
+-- array of {key, title, xp} for whatever was just awarded, so the page can
+-- show a toast for each.
+create or replace function public.claim_achievements()
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    prof public.profiles;
+    out_list jsonb := '[]'::jsonb;
+
+    v_workouts integer;
+    v_weeks integer;
+    v_run integer;
+    v_ratings integer;
+    v_goals integer;
+    v_meal_days integer;
+    v_weight_weeks integer;
+    v_has_plan boolean;
+    v_has_food boolean;
+    v_first_weight boolean;
+    v_comeback boolean;
+begin
+    if me is null then
+        raise exception 'You must be logged in';
+    end if;
+
+    select * into prof from public.profiles where id = me;
+    if not found then
+        return out_list;
+    end if;
+
+    select count(*) into v_workouts
+        from public.calendar_logs where user_id = me and workout_done;
+
+    select count(*) into v_ratings
+        from public.gym_ratings where user_id = me;
+
+    select count(*) into v_goals
+        from public.xp_goals_built where user_id = me;
+
+    select count(*) into v_meal_days
+        from public.calendar_logs
+        where user_id = me and coalesce(array_length(meals_done, 1), 0) > 0;
+
+    select exists (select 1 from public.workout_plans where user_id = me) into v_has_plan;
+    select exists (select 1 from public.food_plans where user_id = me) into v_has_food;
+    select exists (select 1 from public.calendar_logs where user_id = me and weight_kg is not null)
+        into v_first_weight;
+
+    -- Longest run of consecutive completed weeks.
+    select coalesce(max(run_length), 0) into v_run
+    from (
+        select count(*) as run_length
+        from (
+            select week_start,
+                   week_start - (dense_rank() over (order by week_start) * 7) as grp
+            from public.xp_week_awards
+            where user_id = me
+        ) marked
+        group by grp
+    ) runs;
+
+    select count(*) into v_weeks from public.xp_week_awards where user_id = me;
+
+    -- Weeks in a row with at least one weigh-in.
+    select coalesce(max(run_length), 0) into v_weight_weeks
+    from (
+        select count(*) as run_length
+        from (
+            select wk, wk - (dense_rank() over (order by wk) * 7) as grp
+            from (
+                select distinct date_trunc('week', log_date)::date as wk
+                from public.calendar_logs
+                where user_id = me and weight_kg is not null
+            ) weeks
+        ) marked
+        group by grp
+    ) runs;
+
+    -- A session logged at least 14 days after the one before it.
+    select exists (
+        select 1 from (
+            select log_date, lag(log_date) over (order by log_date) as prev
+            from public.calendar_logs
+            where user_id = me and workout_done
+        ) gaps
+        where prev is not null and log_date - prev >= 14
+    ) into v_comeback;
+
+    out_list := out_list || public.award_achievement(me, 'first_workout_plan', 'A new beginning', 20, v_has_plan);
+    out_list := out_list || public.award_achievement(me, 'first_food_plan', 'Fuelled up', 15, v_has_food);
+    out_list := out_list || public.award_achievement(me, 'workouts_10', 'Getting into it', 25, v_workouts >= 10);
+    out_list := out_list || public.award_achievement(me, 'workouts_100', 'Century', 100, v_workouts >= 100);
+    out_list := out_list || public.award_achievement(me, 'two_full_weeks', 'Two in a row', 30, v_run >= 2);
+    out_list := out_list || public.award_achievement(me, 'perfect_month', 'Perfect month', 60, v_run >= 4);
+    out_list := out_list || public.award_achievement(me, 'first_weight', 'On the scales', 10, v_first_weight);
+    out_list := out_list || public.award_achievement(me, 'weight_4_weeks', 'Tracking it', 30, v_weight_weeks >= 4);
+    out_list := out_list || public.award_achievement(me, 'rated_5_gyms', 'Critic', 20, v_ratings >= 5);
+    out_list := out_list || public.award_achievement(me, 'favourite_gym', 'Regular', 10, prof.favorite_gym_id is not null);
+    out_list := out_list || public.award_achievement(me, 'both_plans', 'Fully kitted', 25, v_has_plan and v_has_food);
+    out_list := out_list || public.award_achievement(me, 'profile_complete', 'All filled in', 20,
+        prof.avatar_url is not null and prof.username is not null and prof.bio is not null
+        and prof.weight is not null and prof.height is not null
+        and prof.age is not null and prof.gender is not null);
+    out_list := out_list || public.award_achievement(me, 'one_year', 'One year in', 50,
+        prof.created_at <= now() - interval '365 days');
+    out_list := out_list || public.award_achievement(me, 'supporter', 'Supporter', 25,
+        upper(coalesce(prof.package, 'FREE')) = 'PREMIUM');
+    out_list := out_list || public.award_achievement(me, 'comeback', 'Comeback', 20, v_comeback);
+    out_list := out_list || public.award_achievement(me, 'variety_3_goals', 'Variety', 30, v_goals >= 3);
+    out_list := out_list || public.award_achievement(me, 'meals_tracked', 'Meal tracker', 15, v_meal_days >= 7);
+
+    return out_list;
+end;
+$$;
+
+revoke execute on function public.claim_achievements() from public, anon;
+grant execute on function public.claim_achievements() to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- Friends and messages
+--
+-- Profiles are readable only by their owner, so finding people and reading
+-- their public details both go through security definer functions that return
+-- a deliberately small set of fields. Nothing here exposes an email, body
+-- stats or anyone's plans.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.friendships (
+    requester_id uuid not null references auth.users (id) on delete cascade,
+    addressee_id uuid not null references auth.users (id) on delete cascade,
+    status text not null default 'pending' check (status in ('pending', 'accepted')),
+    created_at timestamptz not null default now(),
+    responded_at timestamptz,
+    primary key (requester_id, addressee_id),
+    check (requester_id <> addressee_id)
+);
+
+create index if not exists friendships_addressee_idx on public.friendships (addressee_id);
+
+alter table public.friendships enable row level security;
+
+-- Readable by the two people involved; every write goes through the functions.
+drop policy if exists "Read own friendships" on public.friendships;
+create policy "Read own friendships"
+    on public.friendships for select
+    using (auth.uid() = requester_id or auth.uid() = addressee_id);
+
+
+create table if not exists public.messages (
+    id bigint generated always as identity primary key,
+    sender_id uuid not null references auth.users (id) on delete cascade,
+    recipient_id uuid not null references auth.users (id) on delete cascade,
+    body text not null check (char_length(btrim(body)) between 1 and 2000),
+    created_at timestamptz not null default now(),
+    read_at timestamptz
+);
+
+create index if not exists messages_pair_idx on public.messages (sender_id, recipient_id, created_at desc);
+create index if not exists messages_inbox_idx on public.messages (recipient_id, created_at desc);
+
+alter table public.messages enable row level security;
+
+drop policy if exists "Read own messages" on public.messages;
+create policy "Read own messages"
+    on public.messages for select
+    using (auth.uid() = sender_id or auth.uid() = recipient_id);
+
+
+create or replace function public.are_friends(p_a uuid, p_b uuid)
+returns boolean
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select exists (
+        select 1 from public.friendships
+        where status = 'accepted'
+        and ((requester_id = p_a and addressee_id = p_b)
+          or (requester_id = p_b and addressee_id = p_a))
+    );
+$$;
+
+revoke execute on function public.are_friends(uuid, uuid) from public, anon;
+grant execute on function public.are_friends(uuid, uuid) to authenticated;
+
+
+-- Look someone up by the start of their username. Returns only what a person
+-- needs to recognise someone and decide whether to add them.
+create or replace function public.search_profiles(p_query text)
+returns table (
+    username text,
+    name text,
+    avatar_url text,
+    level integer,
+    relation text
+)
+language sql
+stable
+security definer set search_path = ''
+as $$
+    -- People type what they see. "@Andrija Colovic", "andrija_colovic" and
+    -- "colovic" should all find the same person, so drop a leading @, treat
+    -- spaces as the underscores the handle actually uses, and match anywhere in
+    -- the handle or the display name rather than only at the start.
+    with q as (
+        select
+            lower(btrim(btrim(coalesce(p_query, '')), '@')) as raw
+    ), term as (
+        select raw, regexp_replace(raw, '\s+', '_', 'g') as handle from q
+    )
+    select p.username, p.name, p.avatar_url, p.level,
+        case
+            when public.are_friends(auth.uid(), p.id) then 'friend'
+            when exists (select 1 from public.friendships f
+                         where f.requester_id = auth.uid() and f.addressee_id = p.id
+                         and f.status = 'pending') then 'sent'
+            when exists (select 1 from public.friendships f
+                         where f.requester_id = p.id and f.addressee_id = auth.uid()
+                         and f.status = 'pending') then 'incoming'
+            else 'none'
+        end as relation
+    from public.profiles p, term t
+    where auth.uid() is not null
+      and p.id <> auth.uid()
+      and p.username is not null
+      and t.raw <> ''
+      and (p.username ilike '%' || t.handle || '%'
+           or p.name ilike '%' || t.raw || '%')
+    order by
+        case when p.username ilike t.handle || '%' then 0
+             when p.name ilike t.raw || '%' then 1
+             else 2 end,
+        length(p.username), lower(p.username)
+    limit 20;
+$$;
+
+revoke execute on function public.search_profiles(text) from public, anon;
+grant execute on function public.search_profiles(text) to authenticated;
+
+
+create or replace function public.send_friend_request(p_username text)
+returns text
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    them uuid;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+
+    select id into them from public.profiles where lower(username) = lower(btrim(btrim(p_username), '@'));
+    if them is null then raise exception 'No one goes by that name'; end if;
+    if them = me then raise exception 'You cannot add yourself'; end if;
+
+    if public.are_friends(me, them) then return 'friend'; end if;
+
+    -- They already asked you, so this is an accept rather than a new request.
+    if exists (select 1 from public.friendships
+               where requester_id = them and addressee_id = me and status = 'pending') then
+        update public.friendships set status = 'accepted', responded_at = now()
+            where requester_id = them and addressee_id = me;
+        return 'friend';
+    end if;
+
+    insert into public.friendships (requester_id, addressee_id)
+    values (me, them)
+    on conflict (requester_id, addressee_id) do nothing;
+
+    return 'sent';
+end;
+$$;
+
+revoke execute on function public.send_friend_request(text) from public, anon;
+grant execute on function public.send_friend_request(text) to authenticated;
+
+
+create or replace function public.respond_friend_request(p_username text, p_accept boolean)
+returns text
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    them uuid;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+
+    select id into them from public.profiles where lower(username) = lower(btrim(btrim(p_username), '@'));
+    if them is null then raise exception 'No one goes by that name'; end if;
+
+    if p_accept then
+        update public.friendships set status = 'accepted', responded_at = now()
+            where requester_id = them and addressee_id = me and status = 'pending';
+        return 'friend';
+    end if;
+
+    delete from public.friendships
+        where requester_id = them and addressee_id = me and status = 'pending';
+    return 'declined';
+end;
+$$;
+
+revoke execute on function public.respond_friend_request(text, boolean) from public, anon;
+grant execute on function public.respond_friend_request(text, boolean) to authenticated;
+
+
+-- Also used to cancel a request you sent.
+create or replace function public.remove_friend(p_username text)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    them uuid;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    select id into them from public.profiles where lower(username) = lower(btrim(btrim(p_username), '@'));
+    if them is null then return; end if;
+
+    delete from public.friendships
+        where (requester_id = me and addressee_id = them)
+           or (requester_id = them and addressee_id = me);
+end;
+$$;
+
+revoke execute on function public.remove_friend(text) from public, anon;
+grant execute on function public.remove_friend(text) to authenticated;
+
+
+-- Friends, with the last message and how many of theirs you have not read.
+create or replace function public.my_friends()
+returns table (
+    username text,
+    name text,
+    avatar_url text,
+    level integer,
+    last_message text,
+    last_at timestamptz,
+    unread integer
+)
+language sql
+stable
+security definer set search_path = ''
+as $$
+    with mates as (
+        select case when f.requester_id = auth.uid() then f.addressee_id else f.requester_id end as other_id
+        from public.friendships f
+        where f.status = 'accepted'
+        and (f.requester_id = auth.uid() or f.addressee_id = auth.uid())
+    )
+    select p.username, p.name, p.avatar_url, p.level,
+        (select m.body from public.messages m
+         where (m.sender_id = auth.uid() and m.recipient_id = p.id)
+            or (m.sender_id = p.id and m.recipient_id = auth.uid())
+         order by m.created_at desc limit 1),
+        (select m.created_at from public.messages m
+         where (m.sender_id = auth.uid() and m.recipient_id = p.id)
+            or (m.sender_id = p.id and m.recipient_id = auth.uid())
+         order by m.created_at desc limit 1),
+        (select count(*)::integer from public.messages m
+         where m.sender_id = p.id and m.recipient_id = auth.uid() and m.read_at is null)
+    from mates
+    join public.profiles p on p.id = mates.other_id
+    order by 6 desc nulls last, lower(p.username);
+$$;
+
+revoke execute on function public.my_friends() from public, anon;
+grant execute on function public.my_friends() to authenticated;
+
+
+create or replace function public.my_friend_requests()
+returns table (
+    username text,
+    name text,
+    avatar_url text,
+    direction text,
+    created_at timestamptz
+)
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select p.username, p.name, p.avatar_url,
+        case when f.addressee_id = auth.uid() then 'incoming' else 'outgoing' end,
+        f.created_at
+    from public.friendships f
+    join public.profiles p
+        on p.id = case when f.addressee_id = auth.uid() then f.requester_id else f.addressee_id end
+    where f.status = 'pending'
+      and (f.addressee_id = auth.uid() or f.requester_id = auth.uid())
+    order by f.created_at desc;
+$$;
+
+revoke execute on function public.my_friend_requests() from public, anon;
+grant execute on function public.my_friend_requests() to authenticated;
+
+
+-- You can only message someone you are actually friends with.
+create or replace function public.send_message(p_username text, p_body text)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    them uuid;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    if nullif(btrim(coalesce(p_body, '')), '') is null then return; end if;
+
+    select id into them from public.profiles where lower(username) = lower(btrim(btrim(p_username), '@'));
+    if them is null then raise exception 'No one goes by that name'; end if;
+    if not public.are_friends(me, them) then raise exception 'You can only message friends'; end if;
+
+    insert into public.messages (sender_id, recipient_id, body)
+    values (me, them, btrim(p_body));
+end;
+$$;
+
+revoke execute on function public.send_message(text, text) from public, anon;
+grant execute on function public.send_message(text, text) to authenticated;
+
+
+create or replace function public.conversation(p_username text, p_limit integer default 100)
+returns table (id bigint, mine boolean, body text, created_at timestamptz)
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    them uuid;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    select id into them from public.profiles where lower(username) = lower(btrim(btrim(p_username), '@'));
+    if them is null or not public.are_friends(me, them) then return; end if;
+
+    -- Opening the thread marks their side as read.
+    update public.messages set read_at = now()
+        where recipient_id = me and sender_id = them and read_at is null;
+
+    return query
+    select m.id, m.sender_id = me, m.body, m.created_at
+    from public.messages m
+    where (m.sender_id = me and m.recipient_id = them)
+       or (m.sender_id = them and m.recipient_id = me)
+    order by m.created_at
+    limit greatest(1, least(p_limit, 300));
+end;
+$$;
+
+revoke execute on function public.conversation(text, integer) from public, anon;
+grant execute on function public.conversation(text, integer) to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- Usernames for accounts that never got one
+--
+-- Accounts created before the username field existed have none, so nobody can
+-- find them. This fills those in from the display name: spaces become
+-- underscores, anything that is not a letter, digit or underscore is dropped,
+-- and a number is added if the name is already taken.
+--
+-- Only touches rows where username is null, so it is safe to run again.
+-- ---------------------------------------------------------------------------
+do $$
+declare
+    person record;
+    base text;
+    candidate text;
+    suffix integer;
+begin
+    for person in
+        select id, name from public.profiles where username is null order by created_at
+    loop
+        base := lower(btrim(coalesce(person.name, '')));
+        base := regexp_replace(base, '\s+', '_', 'g');      -- spaces to underscores
+        base := regexp_replace(base, '[^a-z0-9_]', '', 'g'); -- drop the rest
+        base := regexp_replace(base, '_+', '_', 'g');        -- collapse runs
+        base := btrim(base, '_');
+        if base = '' then
+            base := 'brotein';
+        end if;
+        base := left(base, 24);
+
+        candidate := base;
+        suffix := 1;
+        while exists (select 1 from public.profiles where lower(username) = candidate) loop
+            suffix := suffix + 1;
+            candidate := left(base, greatest(1, 23 - length(suffix::text))) || '_' || suffix;
+        end loop;
+
+        update public.profiles set username = candidate where id = person.id;
+    end loop;
+end $$;
+
+
+-- A username is set once and then fixed, so anyone left without one (a cleared
+-- name, or an account the backfill could not place) needs a way to claim one.
+-- This only works while yours is empty; it cannot be used to change an existing
+-- name.
+create or replace function public.claim_username(p_username text)
+returns text
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    wanted text := lower(btrim(coalesce(p_username, '')));
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+
+    if wanted !~ '^[a-z0-9_]{3,24}$' then
+        raise exception 'Use 3 to 24 letters, numbers or underscores';
+    end if;
+
+    if exists (select 1 from public.profiles where id = me and username is not null) then
+        raise exception 'You already have a username';
+    end if;
+
+    if exists (select 1 from public.profiles where lower(username) = wanted) then
+        raise exception 'That username is taken';
+    end if;
+
+    update public.profiles set username = wanted where id = me;
+    return wanted;
+end;
+$$;
+
+revoke execute on function public.claim_username(text) from public, anon;
+grant execute on function public.claim_username(text) to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- Looking at someone else's profile
+--
+-- RLS stops one person reading another's rows, so the whole card is assembled
+-- here and handed back as one object. What it leaves out is the point: body
+-- stats (weight, height, age, gender), email and the workout plan never cross
+-- over. Counts and dates do.
+-- ---------------------------------------------------------------------------
+create or replace function public.public_profile(p_username text)
+returns jsonb
+language plpgsql
+stable
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    target public.profiles;
+    week_start date := date_trunc('week', current_date)::date;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+
+    select * into target from public.profiles
+     where lower(username) = lower(btrim(btrim(coalesce(p_username, '')), '@'));
+
+    if target.id is null then return null; end if;
+
+    return jsonb_build_object(
+        'is_self', target.id = me,
+        'username', target.username,
+        'name', target.name,
+        'avatar_url', target.avatar_url,
+        'bio', target.bio,
+        'xp', coalesce(target.xp, 0),
+        'level', coalesce(target.level, 1),
+        'package', coalesce(target.package, 'FREE'),
+        'is_admin', coalesce(target.is_admin, false),
+        'created_at', target.created_at,
+        'achievements', coalesce(target.achievements, '{}'::jsonb),
+
+        'relation', case
+            when target.id = me then 'self'
+            when public.are_friends(me, target.id) then 'friend'
+            when exists (select 1 from public.friendships f
+                         where f.requester_id = me and f.addressee_id = target.id
+                           and f.status = 'pending') then 'sent'
+            when exists (select 1 from public.friendships f
+                         where f.requester_id = target.id and f.addressee_id = me
+                           and f.status = 'pending') then 'incoming'
+            else 'none'
+        end,
+
+        'workouts', (select count(*) from public.calendar_logs
+                      where user_id = target.id and workout_done),
+        'ratings', (select count(*) from public.gym_ratings where user_id = target.id),
+        'gyms', (select count(*) from public.favorite_gyms where user_id = target.id),
+
+        -- Only the one gym they chose to show, and only if they still have it saved.
+        'favorite_gym', (select jsonb_build_object('name', g.name, 'address', g.address)
+                           from public.favorite_gyms g
+                          where g.user_id = target.id
+                            and g.gym_osm_id = target.favorite_gym_id),
+
+        -- Monday to Sunday of this week: done or not, nothing more.
+        'week', (select coalesce(jsonb_agg(
+                     exists (select 1 from public.calendar_logs c
+                              where c.user_id = target.id
+                                and c.workout_done
+                                and c.log_date = week_start + d)
+                     order by d), '[]'::jsonb)
+                   from generate_series(0, 6) d),
+
+        -- Consecutive weeks with at least one session, ending at their most
+        -- recent one, and only counted if that week is this week or last week.
+        'week_streak', (
+            with done_weeks as (
+                select distinct date_trunc('week', log_date)::date as wk
+                  from public.calendar_logs
+                 where user_id = target.id and workout_done
+            ), ranked as (
+                select wk, row_number() over (order by wk desc) as rn from done_weeks
+            ), latest as (
+                select max(wk) as wk from done_weeks
+            )
+            select count(*) from ranked r, latest l
+             where l.wk >= week_start - 7
+               and r.wk = l.wk - ((r.rn - 1)::integer * 7)
+        )
+    );
+end;
+$$;
+
+revoke execute on function public.public_profile(text) from public, anon;
+grant execute on function public.public_profile(text) to authenticated;

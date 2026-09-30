@@ -12,6 +12,7 @@
     const nameEl = wrap.querySelector('.account-name');
     const buttons = {
         profile: wrap.querySelector('.profile-btn'),
+        plans: wrap.querySelector('.plans-btn'),
         admin: wrap.querySelector('.admin-btn'),
         upgrade: wrap.querySelector('.upgrade-btn'),
         login: wrap.querySelector('.login-btn'),
@@ -39,6 +40,7 @@
         nameEl.textContent = member ? (user.name || 'User') : 'Guest';
         nameEl.classList.toggle('premium-user', member && isPremium);
         show(buttons.profile, member);
+        show(buttons.plans, member);
         show(buttons.admin, member && Boolean(user.isAdmin));
         show(buttons.upgrade, member && !isPremium);
         show(buttons.logout, member);
@@ -69,6 +71,7 @@
 
     buttons.login?.addEventListener('click', () => { window.location.href = 'login.html'; });
     buttons.profile?.addEventListener('click', () => { window.location.href = 'profile.html'; });
+    buttons.plans?.addEventListener('click', () => { window.location.href = 'my-plans.html'; });
     buttons.admin?.addEventListener('click', () => { window.location.href = 'admin.html'; });
     buttons.upgrade?.addEventListener('click', () => { window.location.href = 'upgrade.html'; });
     buttons.logout?.addEventListener('click', function () {

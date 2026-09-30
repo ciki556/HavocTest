@@ -634,6 +634,7 @@
                 </div>
                 <a href="collaborations.html">Collaborations</a>
                 <a href="contact.html">Contact</a>
+                <a href="social.html">Social</a>
             </nav>
 
             <div class="nav-right">
@@ -644,6 +645,7 @@
                     <div class="account-menu">
                         <div class="account-name" id="accountName">Guest</div>
                         <button class="menu-btn profile-btn" type="button">Profile</button>
+                        <button class="menu-btn plans-btn" type="button">My plans</button>
                         <button class="menu-btn admin-btn" type="button">Admin panel</button>
                         <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
                         <button class="menu-btn login-btn" type="button">Log in</button>
@@ -763,7 +765,7 @@
             <p>Each account keeps one food plan. Delete the one you have to build a new one, or go and look at it on your profile.</p>
             <div id="existingFoodStatus" class="plan-status" aria-live="polite"></div>
             <div class="plan-modal-actions">
-                <a href="profile.html" class="modal-btn">See my plan</a>
+                <a href="my-plans.html" class="modal-btn">See my plan</a>
                 <button type="button" id="deleteExistingFoodPlan" class="modal-btn danger">Delete plan</button>
             </div>
         </div>
@@ -772,6 +774,7 @@
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
+    <script src="xp-system.js"></script>
     <script src="questionnaire.js"></script>
     <script src="food-plan-builder.js"></script>
     <script>
@@ -1046,6 +1049,7 @@
 
                 renderFoodPlan(payload, true);
                 setFoodPlanStatus('Food plan saved and PDF downloaded.', 'success');
+                window.BroteinXP?.claim();
             } catch (error) {
                 console.error('Food plan generation failed:', error);
                 setFoodPlanStatus('Something went wrong. Please try again.', 'error');
@@ -1157,6 +1161,14 @@
 
         document.querySelector('.profile-btn')?.addEventListener('click', function () {
             window.location.href = 'profile.html';
+        });
+
+        document.querySelector('.plans-btn')?.addEventListener('click', function () {
+
+
+            window.location.href = 'my-plans.html';
+
+
         });
 
         document.querySelector('.admin-btn')?.addEventListener('click', function () {

@@ -1,4 +1,4 @@
-// Workout plan logic shared by plan.html (generating) and profile.html (viewing a saved plan).
+// Workout plan logic shared by plan.html (generating) and my-plans.html (viewing a saved plan).
 // A plan is described by its inputs: { name, weight (kg), height (cm), age, days, goal, gender }.
 
 function convertWeightToKg(weight, unit) {

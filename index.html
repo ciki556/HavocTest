@@ -443,6 +443,7 @@
                 </div>
                 <a href="collaborations.html">Collaborations</a>
                 <a href="contact.html">Contact</a>
+                <a href="social.html">Social</a>
             </nav>
 
             <div class="nav-right">
@@ -453,6 +454,7 @@
                 <div class="account-menu">
                 <div class="account-name" id="accountName">Guest</div>
                 <button class="menu-btn profile-btn" type="button">Profile</button>
+                        <button class="menu-btn plans-btn" type="button">My plans</button>
                 <button class="menu-btn admin-btn" type="button">Admin panel</button>
                 <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
                 <button class="menu-btn login-btn" type="button">Log in</button>
@@ -491,11 +493,6 @@
                 <p class="hero-note" id="heroNote">New here? <a href="login.html">Create a free account</a> and your stats are saved for next time.</p>
             </div>
 
-            <div class="hero-side" aria-hidden="true">
-                <span>Train</span>
-                <span>Eat</span>
-                <span>Track</span>
-            </div>
 
         </section>
 
@@ -634,6 +631,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
+    <script src="xp-system.js"></script>
     <script src="questionnaire.js"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
@@ -691,6 +689,9 @@
             const profileBtn = document.querySelector('.profile-btn');
             if (profileBtn) profileBtn.style.display = user && !user.guest ? 'block' : 'none';
 
+            const plansBtn = document.querySelector('.plans-btn');
+            if (plansBtn) plansBtn.style.display = user && !user.guest ? 'block' : 'none';
+
             // Only a shortcut: admin.html checks admin rights with Supabase itself.
             const adminBtn = document.querySelector('.admin-btn');
             if (adminBtn) adminBtn.style.display = user && !user.guest && user.isAdmin ? 'block' : 'none';
@@ -741,6 +742,10 @@
 
         document.querySelector('.profile-btn')?.addEventListener('click', function () {
             window.location.href = 'profile.html';
+        });
+
+        document.querySelector('.plans-btn')?.addEventListener('click', function () {
+            window.location.href = 'my-plans.html';
         });
 
         document.querySelector('.upgrade-btn')?.addEventListener('click', function () {

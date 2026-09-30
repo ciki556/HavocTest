@@ -703,6 +703,7 @@ async function submitRating(gymId, rating, container) {
     if (error) throw error;
     const ratings = await fetchRatingsForGymIds([gymId]);
     applyRatingUiStateForFinder(gymId, ratings[gymId], container);
+    await window.BroteinXP?.claim();
   } catch (err) {
     console.error('submitRating', err);
     alert('Failed to save rating. Try again.');

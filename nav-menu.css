@@ -117,3 +117,24 @@
     font-size: 0.74rem;
     color: var(--muted, #a3a3a3);
 }
+
+/* XP ring around the account/profile icon (see xp-system.js). Drawn as a
+   conic-gradient ring behind the button so the existing icon is untouched. */
+.account-trigger.has-xp-ring {
+    position: relative;
+}
+
+.account-trigger.has-xp-ring::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    padding: 2.5px;
+    background: conic-gradient(#c5f23f var(--xp-percent, 0%), rgba(255, 255, 255, 0.14) 0);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    transition: background 0.3s ease;
+}

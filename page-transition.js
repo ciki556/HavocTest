@@ -9,18 +9,21 @@
 // Loaded in <head> (not deferred) so an incoming page can be dressed before it paints.
 (function () {
     const KEY = 'brotein_transition';
-    // The pairs that get the ripple, in either direction. Anything not listed
-    // here fades, including profile <-> pricing.
-    const RIPPLE_PAIRS = [
-        ['index.html', 'profile.html'],
+    // The site is two places: the home site (the tools and the pages around
+    // them) and the profile site (your profile, your plans, the social rooms).
+    // Crossing between them plays the ink ripple; moving around inside one of
+    // them gets the quiet fade.
+    const PROFILE_SITE = ['profile.html', 'my-plans.html', 'social.html', 'friends.html', 'chat.html', 'achievements.html'];
+
+    // Pairs that ripple even though both sides sit in the same place.
+    const EXTRA_RIPPLE_PAIRS = [
         ['index.html', 'pricing.html']
     ];
-    const RIPPLE_PAGES = RIPPLE_PAIRS.reduce(function (pages, pair) {
-        pair.forEach(function (page) {
-            if (pages.indexOf(page) === -1) pages.push(page);
-        });
-        return pages;
-    }, []);
+
+    function siteOf(page) {
+        return PROFILE_SITE.indexOf(page) === -1 ? 'home' : 'profile';
+    }
+
     const COVER_MS = 560;
     const HOLD_MS = 140;
     const REVEAL_MS = 560;
@@ -48,7 +51,9 @@
     }
 
     const handoff = reducedMotion ? null : readHandoff();
-    const onRipplePage = RIPPLE_PAGES.includes(currentPage());
+    // Any page can now be one end of a ripple, since the Social tab sits in the
+    // header everywhere, so every page builds the overlay.
+    const onRipplePage = true;
 
     // Dress the page before the browser paints the new content.
     if (handoff && handoff.mode === 'ripple' && onRipplePage) {
@@ -90,10 +95,16 @@
         overlay.style.setProperty('--pt-r', radius + 'px');
     }
 
-    // Buttons that navigate with JavaScript instead of being links.
-    const BUTTON_TARGETS = [['.profile-btn', 'profile.html']];
+    // Buttons that navigate with JavaScript instead of being links. Without
+    // these the account menu would jump straight there with no transition.
+    const BUTTON_TARGETS = [
+        ['.profile-btn', 'profile.html'],
+        ['.plans-btn', 'my-plans.html'],
+        ['.upgrade-btn', 'upgrade.html']
+    ];
 
-    // Returns the page this click would go to, or null.
+    // Returns the href this click would go to, or null. The query string is
+    // kept: profile.html?u=someone has to survive the trip.
     function destinationFor(target) {
         for (const [selector, page] of BUTTON_TARGETS) {
             if (target.closest(selector)) return page;
@@ -103,13 +114,19 @@
         if (!link || link.target === '_blank' || link.hasAttribute('download')) return null;
         const href = link.getAttribute('href') || '';
         if (!href || href.startsWith('#') || href.startsWith('http') || href.startsWith('mailto:') || href.startsWith('tel:')) return null;
-        const page = href.split('?')[0].split('#')[0];
-        return /\.html$/.test(page) ? page : null;
+        return /\.html$/.test(pageOf(href)) ? href : null;
+    }
+
+    // The bare file name, which is what the two lists above are written in.
+    function pageOf(href) {
+        return href.split('?')[0].split('#')[0];
     }
 
     function modeFor(destination) {
         const from = currentPage();
-        const paired = RIPPLE_PAIRS.some(function (pair) {
+        if (siteOf(from) !== siteOf(destination)) return 'ripple';
+
+        const paired = EXTRA_RIPPLE_PAIRS.some(function (pair) {
             return (pair[0] === from && pair[1] === destination) ||
                 (pair[1] === from && pair[0] === destination);
         });
@@ -160,9 +177,14 @@
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
             const href = destinationFor(event.target);
-            if (!href || href === currentPage()) return;
+            if (!href) return;
 
-            const mode = modeFor(href);
+            // Same page with a different query (one profile to the next) is left
+            // to the browser: there is nothing to transition between.
+            const page = pageOf(href);
+            if (page === currentPage()) return;
+
+            const mode = modeFor(page);
             if (mode === 'ripple' && !overlay) return;
 
             event.preventDefault();

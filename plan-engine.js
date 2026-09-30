@@ -477,7 +477,7 @@ function rowToAnswers(row) {
     };
 }
 
-// ---- Week layout (shared with calendar.html and profile.html) ----
+// ---- Week layout (shared with calendar.html and my-plans.html) ----
 
 // Sessions in one shape for both plan formats: questionnaire plans come from the
 // engine, older plans from plan-builder.js.

@@ -470,6 +470,7 @@
                 </div>
                 <a href="collaborations.html">Collaborations</a>
                 <a href="contact.html">Contact</a>
+                <a href="social.html">Social</a>
             </nav>
 
             <div class="nav-right">
@@ -480,6 +481,7 @@
                     <div class="account-menu">
                         <div class="account-name" id="accountName">Guest</div>
                         <button class="menu-btn profile-btn" type="button">Profile</button>
+                        <button class="menu-btn plans-btn" type="button">My plans</button>
                         <button class="menu-btn admin-btn" type="button">Admin panel</button>
                         <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
                         <button class="menu-btn login-btn" type="button">Log in</button>
@@ -547,6 +549,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
+    <script src="xp-system.js"></script>
     <script src="questionnaire.js"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
@@ -638,6 +641,8 @@
                 package: 'PREMIUM',
                 profile: currentUser.profile || {}
             }));
+
+            await window.BroteinXP?.claim();
 
             if (db) {
                 const { data: { session } } = await db.auth.getSession();

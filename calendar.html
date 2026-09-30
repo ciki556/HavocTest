@@ -180,6 +180,7 @@
         .account-menu .upgrade-btn,
         .account-menu .logout-btn,
         .account-menu .profile-btn,
+        .account-menu .plans-btn,
         .account-menu .admin-btn {
             display: none;
         }
@@ -1001,6 +1002,7 @@
                 </div>
                 <a href="collaborations.html">Collaborations</a>
                 <a href="contact.html">Contact</a>
+                <a href="social.html">Social</a>
             </nav>
 
             <div class="nav-right">
@@ -1011,6 +1013,7 @@
                     <div class="account-menu">
                         <div class="account-name" id="accountName">Guest</div>
                         <button class="menu-btn profile-btn" type="button">Profile</button>
+                        <button class="menu-btn plans-btn" type="button">My plans</button>
                         <button class="menu-btn admin-btn" type="button">Admin panel</button>
                         <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
                         <button class="menu-btn login-btn" type="button">Log in</button>
@@ -1109,6 +1112,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
+    <script src="xp-system.js"></script>
     <script src="questionnaire.js"></script>
     <script src="plan-builder.js"></script>
     <script src="plan-engine.js"></script>
@@ -1468,7 +1472,13 @@
             const doneBtn = document.getElementById('modalDoneBtn');
             if (doneBtn && !doneBtn.disabled) {
                 doneBtn.addEventListener('click', async () => {
-                    await upsertCalendarLog(dateKey, { workout_done: !log.workout_done });
+                    const nowDone = !log.workout_done;
+                    await upsertCalendarLog(dateKey, { workout_done: nowDone });
+                    if (nowDone) {
+                        await window.BroteinXP?.grantWorkoutDoneXp(dateKey);
+                        await window.BroteinXP?.claim();
+                        await maybeAwardWeekCompleteXp(date);
+                    }
                     openDayModal(index);
                     renderWeekFromState();
                 });
@@ -1485,6 +1495,31 @@
 
         function closeDayModal() {
             document.getElementById('dayModalBackdrop').classList.remove('is-open');
+        }
+
+        // Awards the +10xp "completed week" bonus once every scheduled training day
+        // in the week containing `date` is marked done (rest days don't count).
+        async function maybeAwardWeekCompleteXp(date) {
+            if (!currentWorkoutPlan || !window.BroteinXP) return;
+            const layout = getWeeklyTrainingLayout(Number(currentWorkoutPlan.days), trainingOverrides);
+            const monday = new Date(date);
+            monday.setHours(0, 0, 0, 0);
+            monday.setDate(monday.getDate() - todayIndex(monday));
+
+            let trainingDays = 0;
+            let doneDays = 0;
+            for (let i = 0; i < 7; i++) {
+                if (!layout[i]) continue;
+                trainingDays++;
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                if (calendarLogsByDate[formatDateKey(d)]?.workout_done) doneDays++;
+            }
+
+            if (trainingDays > 0 && doneDays === trainingDays) {
+                await window.BroteinXP.grantWeekCompleteXp(formatDateKey(monday));
+                await window.BroteinXP.claim();
+            }
         }
 
         document.getElementById('dayModalClose').addEventListener('click', closeDayModal);

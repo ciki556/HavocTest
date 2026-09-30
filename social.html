@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#2e3130">
+    <title>Brotein | Social</title>
+    <link rel="icon" type="image/x-icon" href="broteinico.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Caveat:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="nav-menu.css" />
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="redesign.css" />
+    <link rel="stylesheet" href="redesign-pages.css" />
+    <link rel="stylesheet" href="redesign-dark.css" />
+    <script src="page-transition.js"></script>
+    <script src="ribbons.js" defer></script>
+    <style>
+        main { padding-top: 120px; padding-bottom: 90px; }
+
+        .rooms {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 14px;
+            margin-top: 34px;
+        }
+
+        .room {
+            display: block;
+            padding: 26px 24px 24px;
+            border-radius: 26px;
+            background: var(--panel-bg);
+            -webkit-backdrop-filter: var(--panel-blur);
+            backdrop-filter: var(--panel-blur);
+            box-shadow: 0 28px 60px rgba(18, 20, 19, 0.32);
+            transition: transform 0.2s ease;
+        }
+
+        a.room:hover { transform: translateY(-2px); }
+
+        .room .mark {
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            margin-bottom: 16px;
+            border-radius: 14px;
+            border: 1px solid var(--hairline);
+            background: rgba(246, 245, 248, 0.06);
+            font-size: 1.1rem;
+            color: var(--tan-light);
+        }
+
+        .room h2 { margin: 0 0 6px; font-size: 1.2rem; font-weight: 300; letter-spacing: -0.035em; }
+        .room p { margin: 0; color: var(--paper-dim); font-size: 0.9rem; line-height: 1.65; }
+
+        .room.soon { opacity: 0.72; }
+
+        .soon-tag {
+            display: inline-block;
+            margin-top: 14px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            border: 1px solid var(--hairline);
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--paper-dim);
+        }
+
+        .go-tag {
+            display: inline-block;
+            margin-top: 14px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--tan-light);
+        }
+    </style>
+</head>
+<body class="page-social" data-ribbons="wave">
+    <header>
+        <div class="page-shell nav">
+            <div class="nav-left">
+                <a href="index.html" class="brand" aria-label="Brotein home">
+                    <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
+                </a>
+
+                <nav class="nav-links" aria-label="Main navigation">
+                    <a href="index.html">Home</a>
+                    <a href="social.html">Social</a>
+                </nav>
+            </div>
+
+            <div class="nav-right">
+                <div class="account-wrap">
+                    <button class="account-trigger" type="button" aria-label="Account menu">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
+                    </button>
+                    <div class="account-menu">
+                        <div class="account-name" id="accountName">Guest</div>
+                        <button class="menu-btn profile-btn" type="button">Profile</button>
+                        <button class="menu-btn plans-btn" type="button">My plans</button>
+                        <button class="menu-btn admin-btn" type="button">Admin panel</button>
+                        <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
+                        <button class="menu-btn login-btn" type="button">Log in</button>
+                        <button class="menu-btn logout-btn" type="button">Log out</button>
+                    </div>
+                </div>
+                <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <section class="hero">
+            <span class="eyebrow">Social</span>
+            <h1>Your corner of Brotein</h1>
+            <p class="subtext">Your profile, the people you train with, and the gyms and creators you follow. The rooms marked as coming are next on the list.</p>
+        </section>
+
+        <div class="rooms">
+            <a class="room" href="profile.html">
+                <span class="mark">&#9679;</span>
+                <h2>Profile</h2>
+                <p>Your level, your streak, what you have unlocked and the gym you call yours.</p>
+                <span class="go-tag">Open &rarr;</span>
+            </a>
+
+            <a class="room" href="friends.html">
+                <span class="mark">&#9675;</span>
+                <h2>Friends</h2>
+                <p>Find people by username, send a request, and message the ones who accept.</p>
+                <span class="go-tag">Open &rarr;</span>
+            </a>
+
+            <div class="room soon">
+                <span class="mark">&#9633;</span>
+                <h2>Groups</h2>
+                <p>A handful of people, one shared streak. Miss a session and everyone knows.</p>
+                <span class="soon-tag">Coming</span>
+            </div>
+
+            <div class="room soon">
+                <span class="mark">&#9650;</span>
+                <h2>Communities</h2>
+                <p>Your gym and the creators you follow, with leaderboards, events and plans to adopt.</p>
+                <span class="soon-tag">Coming</span>
+            </div>
+        </div>
+
+        <footer class="site-footer">
+            <div class="site-footer-links">
+                <a href="privacy.html">Privacy Policy</a>
+                <a href="tos.html">Terms of Service</a>
+                <a href="contact.html">Contact</a>
+            </div>
+            <p class="site-footer-note">The Only fitness app you need</p>
+        </footer>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script src="xp-system.js"></script>
+    <script src="account-menu.js"></script>
+    <script src="nav-menu.js"></script>
+</body>
+</html>

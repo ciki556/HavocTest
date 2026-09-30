@@ -207,6 +207,7 @@ header .brand-logo {
 
 .account-menu .logout-btn,
 .account-menu .profile-btn,
+.account-menu .plans-btn,
 .account-menu .admin-btn {
     display: none;
     margin-top: 10px;
