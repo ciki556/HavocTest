@@ -24,10 +24,8 @@
     }
 
     function avatar(person) {
-        return '<a class="av" href="profile.html?u=' + encodeURIComponent(person.username) + '" tabindex="-1">' +
-            (person.avatar_url
-                ? '<img src="' + escapeHtml(person.avatar_url) + '" alt="" />'
-                : escapeHtml(initials(person.name, person.username))) + '</a>';
+        return '<a class="av" data-avatar="' + escapeHtml(person.username) + '" href="profile.html?u=' + encodeURIComponent(person.username) + '" tabindex="-1">' +
+            escapeHtml(initials(person.name, person.username)) + '</a>';
     }
 
     // The chat lives on the Social page now; this opens it on this person.
@@ -57,7 +55,7 @@
                 '<div class="fr-who"><a href="profile.html?u=' + encodeURIComponent(person.username) + '"><b>' +
                 escapeHtml(person.name || person.username) + '</b></a><span>' + sub + '</span></div>' +
                 '<div class="fr-acts">' + unread +
-                '<a class="btn white sm" href="' + chatHref(person.username) + '">Message</a>' +
+                '<a class="btn accent sm" href="' + chatHref(person.username) + '">Message</a>' +
                 '<button type="button" class="quiet" data-remove="' + u + '" data-name="' + escapeHtml(person.name || person.username) + '">Remove</button>' +
                 '</div></div>';
         }).join('');
@@ -79,10 +77,10 @@
 
     // ---- finding new people ----------------------------------------------
     const ACTIONS = {
-        none: (u) => '<button type="button" class="btn edge sm" data-add="' + u + '">Add</button>',
+        none: (u) => '<button type="button" class="btn quiet sm" data-add="' + u + '">Add</button>',
         sent: () => '<span class="tag">Sent</span>',
-        incoming: (u) => '<button type="button" class="btn white sm" data-accept="' + u + '">Accept</button>',
-        friend: (u) => '<a class="btn edge sm" href="' + chatHref(u) + '">Message</a>'
+        incoming: (u) => '<button type="button" class="btn accent sm" data-accept="' + u + '">Accept</button>',
+        friend: (u) => '<a class="btn quiet sm" href="' + chatHref(u) + '">Message</a>'
     };
 
     function closeResults() {

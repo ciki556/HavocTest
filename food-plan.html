@@ -1,196 +1,179 @@
 <!DOCTYPE html>
-<html lang="en" class="has-rail">
+<html lang="en">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#000000">
-    <title>Brotein | Food Plan</title>
+    <meta name="theme-color" content="#f3f3ef">
+    <title>Brotein | Food plans</title>
+    <meta name="description" content="Calorie and protein targets from your body and your goal, with a week of meals that hit them." />
+    <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="nav-menu.css?v=9" />
-    <link rel="stylesheet" href="site.css?v=10" />
-    <link rel="stylesheet" href="rail.css?v=1" />
-    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="page-transition.css?v=12">
+    <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
     <script src="gate.js?v=1"></script>
-    <script src="topo.js?v=9" defer></script>
+    <script type="module" src="avatars.js?v=2"></script>
+    <!-- /head -->
     <style>
-        .steps { display: flex; gap: 8px; justify-content: center; margin: 30px 0 22px; flex-wrap: wrap; }
-        .st { display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 9px; border-radius: 999px; border: 1px solid var(--line-soft);
-              font-size: 0.85rem; color: var(--dim); }
-        .st span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.06);
-                   font-size: 0.75rem; font-weight: 700; }
-        .st.done { color: var(--muted); } .st.done span { background: rgba(124, 108, 245, 0.3); color: #fff; }
-        .st.on { color: var(--text); border-color: var(--violet); } .st.on span { background: var(--grad); color: #13100c; }
+        .stepper { display: flex; gap: 8px; margin: 0 0 20px; flex-wrap: wrap; }
+        .st { display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 16px 0 6px; border-radius: var(--r-pill); background: var(--bg-2); font-size: 0.86rem; font-weight: 500; color: var(--ink-3); }
+        .st span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); font-size: 0.76rem; font-weight: 700; }
+        .st.done { color: var(--ink-2); } .st.done span { background: var(--ink); color: var(--bg); }
+        .st.on { color: var(--ink); background: var(--surface); box-shadow: var(--shadow); } .st.on span { background: var(--accent); color: var(--accent-ink); }
 
         .wizard { max-width: 720px; margin: 0 auto; }
-        .qh { margin: 0 0 6px; font-size: 1.8rem; font-weight: 300; letter-spacing: -0.04em; }
-        .unit { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 8px; }
-        .nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; }
+        .qh { margin: 0 0 6px; font-family: var(--font-display); font-stretch: 108%; font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+        .wizard .sub { margin-bottom: 20px; }
+        .unit { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: 8px; }
+        .nav-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; }
         .status { text-align: center; }
-        .status a { color: var(--violet-soft); text-decoration: underline; }
+        .status a { color: var(--accent-text); font-weight: 600; }
 
-        .result { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px; align-items: start; }
+        .result { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; align-items: start; }
         .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 10px; vertical-align: middle; }
         .daytabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0 6px; }
-        .daytabs button { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted);
-                          font: inherit; font-size: 0.78rem; cursor: pointer; }
-        .daytabs button.on { background: #fff; border-color: #fff; color: #000; font-weight: 600; }
-        .meal { padding: 14px 2px; border-bottom: 1px solid var(--line-soft); }
+        .daytabs button { height: 34px; padding: 0 13px; border-radius: var(--r-pill); border: 1.5px solid var(--line-2); background: none; color: var(--ink-2); font: inherit; font-size: 0.82rem; font-weight: 500; cursor: pointer; }
+        .daytabs button.on { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
+        .meal { padding: 14px 2px; border-bottom: 1px solid var(--line); }
         .meal:last-child { border-bottom: 0; }
         .meal-top { display: flex; justify-content: space-between; gap: 12px; }
-        .meal-top b { font-size: 0.95rem; }
-        .meal-top span { font-size: 0.84rem; color: var(--violet-soft); font-weight: 600; white-space: nowrap; }
-        .meal p { margin: 5px 0 0; font-size: 0.84rem; line-height: 1.5; color: var(--muted); }
-        .meal p.alt { color: var(--dim); }
-
-        .plan-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px;
-                      background: rgba(0, 0, 0, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-        .plan-modal[hidden] { display: none; }
-        .plan-modal-card { width: min(460px, 100%); padding: 28px 26px 24px; border-radius: 26px; border: 1px solid var(--line);
-                           background: #0c0c0e; box-shadow: 0 40px 90px rgba(0, 0, 0, 0.85); }
-        .plan-modal-card h2 { margin: 0 0 10px; font-size: 1.35rem; font-weight: 300; letter-spacing: -0.035em; }
-        .plan-modal-card p { margin: 0 0 18px; color: var(--muted); line-height: 1.65; font-size: 0.92rem; }
-        .plan-modal-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
-        .danger { color: #f08a8a !important; }
+        .meal-top b { font-size: 0.98rem; }
+        .meal-top span { font-size: 0.86rem; color: var(--accent-text); font-weight: 600; white-space: nowrap; }
+        .meal p { margin: 5px 0 0; font-size: 0.88rem; line-height: 1.5; color: var(--ink-2); }
+        .meal p.alt { color: var(--ink-3); }
+        .danger { color: var(--bad) !important; }
 
         @media (max-width: 1000px) { .result { grid-template-columns: 1fr; } }
     </style>
 </head>
-<body class="page-food-plan">
-    <aside class="rail">
-        <a href="home.html" class="brand">
-            <span class="mark"></span>
-            <div><b>Brotein</b><span>PROFILE</span></div>
-        </a>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="shell">
+        <!-- rail -->
+        <aside class="rail" aria-label="Menu">
+            <a class="logo" href="home.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <a href="home.html"><i class="ph ph-house"></i> Home</a>
+            <a href="dashboard.html"><i class="ph ph-user"></i> Profile</a>
+            <a href="my-plans.html"><i class="ph ph-notebook"></i> My plans</a>
+            <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
+            <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
+            <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
+            <div class="sep"></div>
+            <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
+            <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="plan.html"><i class="ph ph-barbell"></i> Workout plans</a>
+            <a href="food-plan.html"><i class="ph ph-fork-knife"></i> Food plans</a>
+            <a href="gym-finder.html"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="calculators.html"><i class="ph ph-calculator"></i> Calculators</a>
+            <div class="grow"></div>
+            <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
+            <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
+            <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
+            <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
+        </aside>
+        <!-- /rail -->
 
-        <a href="home.html"><i>&#8962;</i> Home</a>
-        <a href="dashboard.html"><i>&#9670;</i> Profile</a>
-        <a href="my-plans.html"><i>&#9636;</i> My plans</a>
-        <a href="achievements.html"><i>&#9733;</i> Achievements</a>
-        <a href="friends.html"><i>&#9823;</i> Friends</a>
-        <a href="social.html#messages" id="messagesLink"><i>&#9993;</i> Messages</a>
+        <main class="main mid" id="main">
+            <div class="page-head">
+                <div>
+                    <h1>Food plans</h1>
+                    <p class="sub">Calorie and protein targets from your body and your goal, with meals that hit them.</p>
+                </div>
+                <span class="tag grad"><i class="ph ph-sparkle"></i> Premium</span>
+            </div>
 
-        <div class="sep"></div>
+            <div class="stepper" id="steps" aria-label="Progress"></div>
 
-        <a href="workout.html"><i>&#9654;</i> Today's workout</a>
-        <a href="calendar.html"><i>&#9638;</i> Calendar</a>
-        <a href="plan.html"><i>&#9874;</i> Workout Plans</a>
-        <a href="food-plan.html" class="on"><i>&#9680;</i> Food Plans</a>
-        <a href="gym-finder.html"><i>&#8982;</i> Gym Finder</a>
-        <a href="calculators.html"><i>&#8721;</i> Calculators</a>
+            <section class="card-lg wizard" id="wizard">
+                <form id="foodPlanForm" novalidate>
+                    <input type="hidden" id="gender" name="gender" value="male" />
+                    <input type="hidden" id="weightUnit" name="weightUnit" value="kg" />
+                    <input type="hidden" id="days" name="days" value="0" />
+                    <input type="hidden" id="goal" name="goal" value="" />
 
-        <div class="sep"></div>
-
-        <a href="upgrade.html" id="upgradeLink" style="display:none;"><i>&#9650;</i> Go Premium</a>
-        <a href="admin.html" id="adminLink" style="display:none;"><i>&#9888;</i> Admin panel</a>
-        <button type="button" id="logoutBtn" class="foot"><i>&#9211;</i> Log out</button>
-    </aside>
-
-        <main class="wrapw pad">
-        <section class="center">
-            <span class="eyebrow">Food Plans &middot; premium</span>
-            <h1 class="h1">Your weekly <span class="grad">food plan.</span></h1>
-            <p class="lead">Calorie and protein targets from your body and your goal, with meals that hit them.</p>
-        </section>
-
-        <div class="steps" id="steps" aria-label="Progress"></div>
-
-        <section class="panel raised card-lg wizard" id="wizard">
-            <form id="foodPlanForm" novalidate>
-                <input type="hidden" id="gender" name="gender" value="male" />
-                <input type="hidden" id="weightUnit" name="weightUnit" value="kg" />
-                <input type="hidden" id="days" name="days" value="0" />
-                <input type="hidden" id="goal" name="goal" value="" />
-
-                <div data-step="0">
-                    <h2 class="qh">About you</h2>
-                    <p class="sub">Filled in from your profile when you're logged in.</p>
-                    <div class="fields">
-                        <div class="fld"><label for="name">Name (optional)</label><input class="inp" id="name" name="name" type="text" placeholder="Your name" /></div>
-                        <div class="fld"><label>Gender</label><div class="seg" data-for="gender" role="radiogroup"><button type="button" data-v="male" role="radio">Male</button><button type="button" data-v="female" role="radio">Female</button></div></div>
-                        <div class="fields three">
-                            <div class="fld"><label for="age">Age</label><input class="inp" id="age" name="age" type="number" min="0" max="80" inputmode="numeric" placeholder="Years" /></div>
-                            <div class="fld"><label for="height">Height (cm)</label><input class="inp" id="height" name="height" type="number" min="0" step="0.1" inputmode="decimal" placeholder="cm" /></div>
-                            <div class="fld"><label for="weight">Weight</label><input class="inp" id="weight" name="weight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Weight" /></div>
+                    <div data-step="0">
+                        <h2 class="qh">About you</h2>
+                        <p class="sub">Filled in from your profile when you're logged in.</p>
+                        <div class="fields">
+                            <div class="fld"><label for="name">Name (optional)</label><input class="inp" id="name" name="name" type="text" placeholder="Your name" /></div>
+                            <div class="fld"><label>Gender</label><div class="seg" data-for="gender" role="radiogroup"><button type="button" data-v="male" role="radio">Male</button><button type="button" data-v="female" role="radio">Female</button></div></div>
+                            <div class="fields three">
+                                <div class="fld"><label for="age">Age</label><input class="inp" id="age" name="age" type="number" min="0" max="80" inputmode="numeric" placeholder="Years" /></div>
+                                <div class="fld"><label for="height">Height (cm)</label><input class="inp" id="height" name="height" type="number" min="0" step="0.1" inputmode="decimal" placeholder="cm" /></div>
+                                <div class="fld"><label for="weight">Weight</label><input class="inp" id="weight" name="weight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Weight" /></div>
+                            </div>
+                            <div class="fld"><label>Weight in</label><div class="seg" data-for="weightUnit" role="radiogroup"><button type="button" data-v="kg" role="radio">Kilograms</button><button type="button" data-v="lbs" role="radio">Pounds</button></div></div>
                         </div>
-                        <div class="fld"><label>Weight in</label><div class="seg" data-for="weightUnit" role="radiogroup"><button type="button" data-v="kg" role="radio">Kilograms</button><button type="button" data-v="lbs" role="radio">Pounds</button></div></div>
                     </div>
-                </div>
 
-                <div data-step="1" hidden>
-                    <h2 class="qh">How often do you train?</h2>
-                    <p class="sub">Days a week, on average.</p>
-                    <div class="g3" data-for="days"><button type="button" class="tile" data-v="2"><b>2 days</b><span>a week</span></button><button type="button" class="tile" data-v="3"><b>3 days</b><span>a week</span></button><button type="button" class="tile" data-v="4"><b>4 days</b><span>a week</span></button><button type="button" class="tile" data-v="5"><b>5 days</b><span>a week</span></button><button type="button" class="tile" data-v="6"><b>6 days</b><span>a week</span></button></div>
-                </div>
+                    <div data-step="1" hidden>
+                        <h2 class="qh">How often do you train?</h2>
+                        <p class="sub">Days a week, on average.</p>
+                        <div class="g3" data-for="days"><button type="button" class="tile" data-v="2"><b>2 days</b><span>a week</span></button><button type="button" class="tile" data-v="3"><b>3 days</b><span>a week</span></button><button type="button" class="tile" data-v="4"><b>4 days</b><span>a week</span></button><button type="button" class="tile" data-v="5"><b>5 days</b><span>a week</span></button><button type="button" class="tile" data-v="6"><b>6 days</b><span>a week</span></button></div>
+                    </div>
 
-                <div data-step="2" hidden>
-                    <h2 class="qh">What's the goal?</h2>
-                    <p class="sub">This sets how far above or below maintenance you eat.</p>
-                    <div class="g2" data-for="goal"><button type="button" class="tile" data-v="loss"><b>Lose weight</b><span>About 20% under maintenance</span></button><button type="button" class="tile" data-v="maintain"><b>Maintain</b><span>Eat what you burn</span></button><button type="button" class="tile" data-v="gain"><b>Gain weight</b><span>15% over, more protein</span></button><button type="button" class="tile" data-v="muscle"><b>Build muscle</b><span>12% over, more protein</span></button></div>
-                </div>
+                    <div data-step="2" hidden>
+                        <h2 class="qh">What's the goal?</h2>
+                        <p class="sub">This sets how far above or below maintenance you eat.</p>
+                        <div class="g2" data-for="goal"><button type="button" class="tile" data-v="loss"><b>Lose weight</b><span>About 20% under maintenance</span></button><button type="button" class="tile" data-v="maintain"><b>Maintain</b><span>Eat what you burn</span></button><button type="button" class="tile" data-v="gain"><b>Gain weight</b><span>15% over, more protein</span></button><button type="button" class="tile" data-v="muscle"><b>Build muscle</b><span>12% over, more protein</span></button></div>
+                    </div>
 
-                <div class="nav">
-                    <button type="button" class="btn edge" id="stepBack">Back</button>
-                    <button type="button" class="btn white" id="stepNext">Next <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-                </div>
-                <p id="foodPlanStatus" class="status" aria-live="polite" role="status"></p>
-            </form>
-        </section>
-
-        <div class="result" id="foodPlanOutput" hidden>
-            <section class="panel raised card-lg center">
-                <span class="eyebrow">Your daily split</span>
-                <div id="ring"></div>
-                <div class="list" style="margin-top:18px;text-align:left" id="legend"></div>
+                    <div class="nav-row">
+                        <button type="button" class="btn quiet" id="stepBack">Back</button>
+                        <button type="button" class="btn accent" id="stepNext">Next <i class="ph ph-arrow-right"></i></button>
+                    </div>
+                    <p id="foodPlanStatus" class="status" aria-live="polite" role="status"></p>
+                </form>
             </section>
-            <div class="stack">
-                <section class="panel card-lg">
-                    <div class="between"><h2 class="h2" style="margin:0">Your plan</h2><span class="tag violet" id="goalTag"></span></div>
-                    <div class="list" id="answers" style="margin-top:10px"></div>
-                    <div class="g3" style="margin-top:16px" id="foodSummary"></div>
-                    <div class="row" style="margin-top:18px">
-                        <button type="button" class="btn white" id="downloadPdf">Download PDF <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-                        <button type="button" class="btn edge" id="startOver">Start a new plan</button>
+
+            <div id="existingFoodModal" class="plan-modal" hidden>
+                <div class="plan-modal-card" role="dialog" aria-modal="true" aria-labelledby="existingFoodTitle">
+                    <h2 id="existingFoodTitle">Start a new plan?</h2>
+                    <p>Each account keeps one food plan. Starting over deletes the one you have, so download it first if you want to keep it.</p>
+                    <div id="existingFoodStatus" class="status" aria-live="polite"></div>
+                    <div class="plan-modal-actions">
+                        <button type="button" class="btn quiet sm" id="keepFoodPlan">Keep it</button>
+                        <button type="button" id="deleteExistingFoodPlan" class="btn danger sm">Delete and start over</button>
                     </div>
-                </section>
-                <section class="panel card">
-                    <div class="between"><h2 class="h2" style="margin:0">Your week</h2><span class="tag" id="dayTotal"></span></div>
-                    <div class="daytabs" id="dayTabs"></div>
-                    <div id="foodDays"></div>
-                </section>
+                </div>
             </div>
-        </div>
 
-        <footer class="site-footer">
-            <div class="site-footer-links">
-                <a href="privacy.html">Privacy Policy</a>
-                <a href="tos.html">Terms of Service</a>
-                <a href="contact.html">Contact</a>
+            <div class="result" id="foodPlanOutput" hidden>
+                <section class="card-lg center">
+                    <h3>Your daily split</h3>
+                    <div id="ring"></div>
+                    <div class="list" style="margin-top:18px;text-align:left" id="legend"></div>
+                </section>
+                <div class="stack">
+                    <section class="card-lg">
+                        <div class="between"><h3 style="margin:0">Your plan</h3><span class="tag violet" id="goalTag"></span></div>
+                        <div class="list" id="answers" style="margin-top:10px"></div>
+                        <div class="g3" style="margin-top:16px" id="foodSummary"></div>
+                        <div class="row" style="margin-top:18px">
+                            <button type="button" class="btn accent" id="downloadPdf"><i class="ph ph-download-simple"></i> Download PDF</button>
+                            <button type="button" class="btn quiet" id="startOver">Start a new plan</button>
+                        </div>
+                    </section>
+                    <section class="card">
+                        <div class="between"><h3 style="margin:0">Your week</h3><span class="tag" id="dayTotal"></span></div>
+                        <div class="daytabs" id="dayTabs"></div>
+                        <div id="foodDays"></div>
+                    </section>
+                </div>
             </div>
-            <p class="site-footer-note">The Only fitness app you need</p>
-        </footer>
-    </main>
-
-    <div id="existingFoodModal" class="plan-modal" hidden>
-        <div class="plan-modal-card" role="dialog" aria-modal="true" aria-labelledby="existingFoodTitle">
-            <h2 id="existingFoodTitle">Start a new plan?</h2>
-            <p>Each account keeps one food plan. Starting over deletes the one you have, so download it first if you want to keep it.</p>
-            <div id="existingFoodStatus" class="status" aria-live="polite"></div>
-            <div class="plan-modal-actions">
-                <button type="button" class="btn edge sm" id="keepFoodPlan">Keep it</button>
-                <button type="button" id="deleteExistingFoodPlan" class="btn edge sm danger">Delete and start over</button>
-            </div>
-        </div>
+        </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script src="xp-system.js"></script>
-    <script src="questionnaire.js"></script>
+    <script src="questionnaire.js?v=2"></script>
     <script src="food-plan-builder.js"></script>
     <script>
         // The food plan wizard. The form's inputs keep the ids the page's
@@ -275,7 +258,7 @@
             const carbs = Math.round((kcal * 0.45) / 4);
             const fat = Math.round((kcal * 0.25) / 9);
             const protein = summary.proteinTarget;
-            const parts = [['#ec3b73', 'Protein', protein, protein * 4], ['#7c6cf5', 'Carbs', carbs, carbs * 4], ['#f0e2b6', 'Fat', fat, fat * 9]];
+            const parts = [['var(--accent)', 'Protein', protein, protein * 4], ['var(--ink)', 'Carbs', carbs, carbs * 4], ['var(--line-2)', 'Fat', fat, fat * 9]];
             const macroKcal = parts.reduce((s, p) => s + p[3], 0);
             const fmt = (n) => new Intl.NumberFormat('en-US').format(Math.round(n));
 
@@ -283,13 +266,13 @@
             let off = 0, rings = '';
             parts.forEach(([colour, , , k]) => {
                 const seg = c * (k / macroKcal);
-                rings += '<circle cx="100" cy="100" r="80" fill="none" stroke="' + colour + '" stroke-width="22" stroke-dasharray="' +
+                rings += '<circle cx="100" cy="100" r="80" fill="none" style="stroke:' + colour + '" stroke-width="22" stroke-dasharray="' +
                          (seg - 4) + ' ' + (c - seg + 4) + '" stroke-dashoffset="' + (-off) + '"/>';
                 off += seg;
             });
             document.getElementById('ring').innerHTML = '<div class="ring-num" style="width:240px;height:240px"><svg viewBox="0 0 200 200">' +
-                '<circle cx="100" cy="100" r="80" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="22"/>' + rings + '</svg>' +
-                '<div class="in"><div class="kpi"><b class="grad">' + fmt(kcal) + '</b><span>kcal a day</span></div></div></div>';
+                '<circle cx="100" cy="100" r="80" fill="none" style="stroke:var(--bg-2)" stroke-width="22"/>' + rings + '</svg>' +
+                '<div class="in"><div class="kpi"><b>' + fmt(kcal) + '</b><span>kcal a day</span></div></div></div>';
             document.getElementById('legend').innerHTML = parts.map(([colour, name, g, k]) =>
                 '<div><span><i class="dot" style="background:' + colour + '"></i>' + name + '</span><span class="v">' + g + ' g &middot; ' +
                 Math.round(k / macroKcal * 100) + '%</span></div>').join('');
@@ -671,35 +654,6 @@
             }
         }
 
-        document.querySelector('.login-btn')?.addEventListener('click', function () {
-            window.location.href = 'login.html';
-        });
-
-        document.querySelector('.profile-btn')?.addEventListener('click', function () {
-            window.location.href = 'dashboard.html';
-        });
-
-        document.querySelector('.plans-btn')?.addEventListener('click', function () {
-
-
-            window.location.href = 'my-plans.html';
-
-
-        });
-
-        document.querySelector('.admin-btn')?.addEventListener('click', function () {
-            window.location.href = 'admin.html';
-        });
-
-        document.querySelector('.upgrade-btn')?.addEventListener('click', function () {
-            window.location.href = 'upgrade.html';
-        });
-
-        document.querySelector('.logout-btn')?.addEventListener('click', function () {
-            localStorage.removeItem(CURRENT_USER_KEY);
-            const signOut = window.broteinSupabase ? window.broteinSupabase.auth.signOut() : Promise.resolve();
-            signOut.finally(() => { window.location.href = 'index.html'; });
-        });
 
         function keepAccountMenuOnScreen() {
             const wrap = document.querySelector('.account-wrap');
@@ -752,6 +706,7 @@
         applySavedProfileToFoodPlan();
         syncVisuals();
     </script>
-    <script src="rail.js?v=2"></script>
+    <script src="rail.js?v=4"></script>
+    <script src="ui.js?v=1"></script>
 </body>
 </html>

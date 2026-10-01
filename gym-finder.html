@@ -1,151 +1,130 @@
 <!DOCTYPE html>
-<html lang="en" class="has-rail">
+<html lang="en">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#000000">
-    <title>Brotein | Gym Finder</title>
-    <meta name="description" content="Find gyms near you with Brotein's free Gym Finder." />
+    <meta name="theme-color" content="#f3f3ef">
+    <title>Brotein | Gym finder</title>
+    <meta name="description" content="Every gym near you, open ones first, with today's hours and directions." />
+    <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
-    <link rel="stylesheet" href="nav-menu.css?v=9" />
-    <link rel="stylesheet" href="site.css?v=10" />
-    <link rel="stylesheet" href="rail.css?v=1" />
-    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="page-transition.css?v=12">
+    <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
     <script src="gate.js?v=1"></script>
-    <script src="topo.js?v=9" defer></script>
+    <script type="module" src="avatars.js?v=2"></script>
+    <!-- /head -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
     <style>
-        .wide { width: min(1480px, calc(100% - 48px)); margin: 0 auto; }
-        .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
-        .finder { flex: 1; max-width: 700px; }
+        .finder { flex: 1; max-width: 720px; }
         .search-row { display: flex; gap: 10px; align-items: center; }
-        .gym-locate { display: inline-flex; align-items: center; gap: 8px; flex: none; }
-        .gym-locate svg { width: 15px; height: 15px; fill: currentColor; }
+        .gym-locate { flex: none; }
         .gym-search-wrap { position: relative; flex: 1; }
-        .gym-search { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 18px; border-radius: 999px;
-                      border: 1px solid var(--line); background: rgba(12, 12, 14, 0.9); }
-        .gym-search:focus-within { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124, 108, 245, 0.18); }
-        .gym-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.95rem; outline: none; }
-        .gym-search input::placeholder { color: var(--dim); }
-        .gym-search button { padding: 10px 18px; border: 0; border-radius: 999px; background: #fff; color: #000; font: inherit;
-                             font-size: 0.86rem; font-weight: 600; cursor: pointer; }
-        .gym-suggestions { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30; overflow: hidden; border-radius: 16px;
-                           border: 1px solid var(--line); background: #0c0c0e; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8); }
-        .gym-suggestions[hidden] { display: none; }
-        .gym-suggestions button { display: block; width: 100%; padding: 11px 16px; border: 0; border-top: 1px solid var(--line-soft); background: none;
-                                  color: var(--text); font: inherit; font-size: 0.88rem; text-align: left; cursor: pointer; }
+        .gym-search { display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 5px 0 18px; border-radius: var(--r-pill); border: 1.5px solid var(--line-2); background: var(--surface-2); }
+        .gym-search:focus-within { border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
+        .gym-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.95rem; outline: none; }
+        .gym-search input::placeholder { color: var(--ink-3); }
+        .gym-search button { height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--ink); color: var(--bg); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+        .gym-suggestions { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30; overflow: hidden; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-lg); }
+        .gym-suggestions button { display: block; width: 100%; padding: 11px 16px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
         .gym-suggestions button:first-child { border-top: 0; }
-        .gym-suggestions button:hover { background: rgba(255, 255, 255, 0.06); }
-        .gym-status { margin-top: 8px; min-height: 18px; font-size: 0.84rem; color: var(--muted); }
+        .gym-suggestions button:hover { background: var(--bg-2); }
+        .gym-status { margin-top: 8px; min-height: 18px; font-size: 0.86rem; }
 
-        /* Filters rail | results | a square map. The map sets the height and
-           the list beside it scrolls inside that height. */
+        /* Filters | results, with the map setting the height. */
         .three { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: stretch; }
-        .rail { padding: 20px; align-self: start; }
-        .rail-label { margin: 22px 0 10px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
-        .rail-label:first-child { margin-top: 0; }
-        .toggle { display: flex; padding: 4px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); }
-        .toggle button { flex: 1; padding: 8px 10px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit;
-                         font-size: 0.84rem; cursor: pointer; }
-        .toggle button.is-active { background: var(--violet); color: #fff; font-weight: 600; }
-        .gym-filters { display: flex; flex-wrap: wrap; gap: 7px; }
-        .gym-filter-chip { padding: 8px 13px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03);
-                           color: var(--muted); font: inherit; font-size: 0.8rem; cursor: pointer; }
-        .gym-filter-chip:hover { color: var(--text); }
-        .gym-filter-chip.is-active { background: rgba(124, 108, 245, 0.18); border-color: rgba(124, 108, 245, 0.6); color: var(--violet-soft); font-weight: 600; }
-        .gym-privacy { margin: 22px 0 0; font-size: 0.76rem; line-height: 1.5; color: var(--dim); }
+        .filters { padding: 20px; align-self: start; }
+        .filters-label { margin: 20px 0 10px; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
+        .filters-label:first-child { margin-top: 0; }
+        .gym-privacy { margin: 22px 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--ink-3); }
 
         .gym-results { display: grid; grid-template-columns: 370px minmax(0, 1fr); gap: 16px; align-items: stretch; }
-        .gym-results[hidden] { display: none; }
         .gym-list-wrap { height: 0; min-height: 100%; overflow-y: auto; padding-right: 4px; }
-        .gym-map-wrap { position: relative; aspect-ratio: 1; border-radius: 22px; overflow: hidden; border: 1px solid var(--line); }
-        #gymMap { position: absolute; inset: 0; background: #0b0b0e; }
-        .gym-map-skeleton { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center;
-                            background: rgba(0, 0, 0, 0.6); color: var(--muted); font-size: 0.84rem; }
-        .gym-map-skeleton[hidden] { display: none; }
+        .gym-map-wrap { position: relative; aspect-ratio: 1; border-radius: var(--r-card); overflow: hidden; box-shadow: var(--shadow); }
+        #gymMap { position: absolute; inset: 0; background: var(--bg-2); }
+        .gym-map-skeleton { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; background: var(--bg-2); color: var(--ink-2); font-size: 0.88rem; }
 
         /* Before the first search, the list-and-map area says what to do. */
         .gym-start { display: none; place-items: center; text-align: center; min-height: 420px; padding: 40px; }
-        .gym-results[hidden] + .gym-start { display: grid; }
-        .gym-start svg { width: 34px; height: 34px; fill: var(--violet-soft); margin-bottom: 14px; }
-        .gym-start h2 { margin: 0 0 8px; font-size: 1.6rem; font-weight: 300; letter-spacing: -0.04em; }
-        .gym-start p { margin: 0 auto; max-width: 380px; color: var(--muted); line-height: 1.6; font-size: 0.92rem; }
+        .gym-results[hidden] + .gym-start { display: grid !important; }
+        .gym-start i { font-size: 2.2rem; color: var(--accent-text); margin-bottom: 10px; display: block; }
+        .gym-start h2 { margin: 0 0 8px; }
+        .gym-start p { margin: 0 auto; max-width: 380px; color: var(--ink-2); line-height: 1.6; font-size: 0.95rem; }
 
-        .gym-count { margin: 0 0 12px; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+        .gym-count { margin: 0 0 12px; font-size: 0.82rem; font-weight: 600; color: var(--ink-3); }
         .gym-list, .gym-favorites-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 
         /* ---- the cards gym-finder.js builds ---- */
-        .gym-item, .gym-empty { padding: 16px 18px; border-radius: 18px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.03); }
+        .gym-item, .gym-empty { padding: 16px 18px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); border: 1.5px solid transparent; }
         .gym-item.is-clickable { cursor: pointer; }
-        .gym-item.is-clickable:hover { border-color: var(--line); background: rgba(255, 255, 255, 0.06); }
-        .gym-item.is-highlighted { border-color: rgba(236, 59, 115, 0.55); background: rgba(236, 59, 115, 0.07); }
-        .gym-empty { color: var(--muted); font-size: 0.9rem; }
+        .gym-item.is-clickable:hover { border-color: var(--line-2); }
+        .gym-item.is-highlighted { border-color: var(--accent); }
+        .gym-empty { color: var(--ink-2); font-size: 0.92rem; }
         .gym-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
         .gym-name-row { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-        .gym-name { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 1rem; font-weight: 600;
-                    text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+        .gym-name { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 1rem; font-weight: 600; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
         .gym-name:hover { text-decoration: underline; }
-        .gym-favorite-btn { display: inline-flex; flex-shrink: 0; padding: 2px; border: 0; background: none; color: var(--dim); cursor: pointer; }
+        .gym-favorite-btn { display: inline-flex; flex-shrink: 0; padding: 2px; border: 0; background: none; color: var(--ink-3); cursor: pointer; }
         .gym-favorite-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; }
-        .gym-favorite-btn:hover { color: var(--text); }
-        .gym-favorite-btn.is-favorite { color: var(--pink); }
+        .gym-favorite-btn:hover { color: var(--ink); }
+        .gym-favorite-btn.is-favorite { color: var(--accent-text); }
         .gym-favorite-btn.is-favorite svg { fill: currentColor; }
         .gym-side { flex-shrink: 0; display: grid; justify-items: end; gap: 3px; text-align: right; }
-        .gym-distance { font-size: 0.84rem; font-weight: 600; color: var(--violet-soft); }
-        .gym-today { max-width: 170px; font-size: 0.74rem; color: var(--dim); }
-        .gym-meta { margin: 5px 0 0; font-size: 0.84rem; line-height: 1.5; color: var(--dim); overflow-wrap: anywhere; }
+        .gym-distance { font-size: 0.86rem; font-weight: 600; color: var(--accent-text); }
+        .gym-today { max-width: 170px; font-size: 0.78rem; color: var(--ink-3); }
+        .gym-meta { margin: 5px 0 0; font-size: 0.86rem; line-height: 1.5; color: var(--ink-3); overflow-wrap: anywhere; }
         .gym-links { display: flex; gap: 14px; margin-top: 10px; }
-        .gym-links a { font-size: 0.78rem; font-weight: 600; color: var(--violet-soft); }
+        .gym-links a { font-size: 0.82rem; font-weight: 600; color: var(--accent-text); }
         .gym-links a:hover { text-decoration: underline; }
-        .gym-extras { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
-        .gym-extras summary { cursor: pointer; list-style: none; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+        .gym-extras { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+        .gym-extras summary { cursor: pointer; list-style: none; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
         .gym-extras summary::-webkit-details-marker { display: none; }
-        .gym-extras summary::after { content: " +"; color: var(--violet-soft); }
+        .gym-extras summary::after { content: " +"; color: var(--accent-text); }
         .gym-extras[open] summary::after { content: " \2212"; }
         .gym-extras-body { margin-top: 10px; }
-        .gym-extras-title { margin: 10px 0 6px; font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
-        .gym-extras-empty, .gym-extras-note { margin: 10px 0 0; font-size: 0.78rem; line-height: 1.5; color: var(--dim); }
-        .gym-extras-note a { color: var(--violet-soft); text-decoration: underline; }
-        .gym-retry-btn { margin-top: 12px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line); background: none;
-                         color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-        .gym-skeleton { height: 96px; border-radius: 18px; border: 1px solid var(--line-soft);
-                        background: linear-gradient(90deg, rgba(255,255,255,.02) 0%, rgba(255,255,255,.06) 50%, rgba(255,255,255,.02) 100%);
-                        background-size: 400px 100%; animation: gym-shimmer 1.4s infinite; }
+        .gym-extras-title { margin: 10px 0 6px; font-size: 0.74rem; font-weight: 600; color: var(--ink-3); }
+        .gym-extras-empty, .gym-extras-note { margin: 10px 0 0; font-size: 0.82rem; line-height: 1.5; color: var(--ink-3); }
+        .gym-extras-note a { color: var(--accent-text); font-weight: 600; }
+        .gym-retry-btn { margin-top: 12px; height: 36px; padding: 0 16px; border-radius: var(--r-pill); border: 1.5px solid var(--line-2); background: none; color: var(--ink); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+        .gym-skeleton { height: 96px; border-radius: 12px; background: linear-gradient(90deg, var(--bg-2) 0%, var(--surface) 50%, var(--bg-2) 100%); background-size: 400px 100%; animation: gym-shimmer 1.4s infinite; }
         @keyframes gym-shimmer { from { background-position: -400px 0; } to { background-position: 400px 0; } }
+        .gym-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .gym-state { font-size: 0.8rem; font-weight: 600; }
+        .gym-state.is-open { color: var(--ok); }
+        .gym-state.is-closed { color: var(--bad); }
 
         .gym-rating { display: inline-flex; gap: 10px; align-items: center; margin-top: 8px; font-size: 0.92rem; flex-wrap: wrap; }
         .gym-rating .stars { display: inline-flex; gap: 4px; align-items: center; }
-        .gym-rating .star { width: 26px; height: 26px; padding: 5px; border: 0; background: transparent; color: var(--dim); cursor: pointer;
-                            display: inline-flex; transition: transform .12s ease, color .12s ease; }
+        .gym-rating .star { width: 26px; height: 26px; padding: 5px; border: 0; background: transparent; color: var(--line-2); cursor: pointer; display: inline-flex; transition: transform .12s ease, color .12s ease; }
         .gym-rating .star svg { display: block; width: 100%; height: 100%; }
-        .gym-rating .star:hover { transform: translateY(-2px); color: var(--pink); }
-        .gym-rating .star.filled { color: var(--pink); }
-        .gym-rating .star.disabled { cursor: default; opacity: .6; transform: none; }
-        .gym-rating .avg { margin-left: 4px; font-size: 0.86rem; font-weight: 600; color: var(--muted); }
-        .gym-rating .user-note { font-size: 0.8rem; color: var(--dim); }
-        .save-rating-btn { padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(236, 59, 115, 0.45); background: rgba(236, 59, 115, 0.1);
-                           color: var(--pink); font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
-        .save-rating-btn[hidden] { display: none; }
+        .gym-rating .star:hover { transform: translateY(-2px); color: var(--accent-strong); }
+        .gym-rating .star.filled { color: var(--accent-strong); }
+        .gym-rating .star.disabled { cursor: default; transform: none; }
+        .gym-rating .avg { margin-left: 4px; font-size: 0.86rem; font-weight: 600; color: var(--ink-2); }
+        .gym-rating .user-note { font-size: 0.8rem; color: var(--ink-3); }
+        .save-rating-btn { height: 32px; padding: 0 12px; border-radius: var(--r-pill); border: 0; background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 
-        /* Favourites sit in the narrow rail: just the name and the star. */
-        .gym-favorites-section h2 { margin: 0 0 10px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
-        #gymFavoritesList .gym-item { padding: 11px 13px; border-radius: 14px; }
+        /* Favourites sit in the narrow column: just the name and the star. */
+        .gym-favorites-section h2 { margin: 0 0 10px; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
+        #gymFavoritesList .gym-item { padding: 11px 13px; border-radius: 10px; box-shadow: none; background: var(--bg-2); }
         #gymFavoritesList .gym-name { font-size: 0.9rem; }
-        #gymFavoritesList .gym-meta { font-size: 0.76rem; }
+        #gymFavoritesList .gym-meta { font-size: 0.78rem; }
         #gymFavoritesList .gym-side, #gymFavoritesList .gym-links, #gymFavoritesList .gym-extras, #gymFavoritesList .gym-rating { display: none; }
 
-        /* Leaflet, darkened to match. */
-        #gymMap .leaflet-tile { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
-        #gymMap .leaflet-control-attribution { background: rgba(0, 0, 0, 0.6); color: var(--dim); }
-        #gymMap .leaflet-control-attribution a { color: var(--muted); }
-        #gymMap .leaflet-bar a { background: #121214; color: var(--text); border-color: var(--line); }
-        #gymMap .leaflet-popup-content-wrapper, #gymMap .leaflet-popup-tip { background: #121214; color: var(--text); box-shadow: 0 20px 50px rgba(0,0,0,.7); }
-        #gymMap .leaflet-popup-content { display: grid; gap: 4px; font-family: Inter, sans-serif; }
-        #gymMap .leaflet-popup-content a { color: var(--violet-soft); font-weight: 600; }
+        /* Leaflet, matched to the theme. */
+        #gymMap .leaflet-control-attribution { background: var(--surface); color: var(--ink-3); }
+        #gymMap .leaflet-control-attribution a { color: var(--ink-2); }
+        #gymMap .leaflet-bar a { background: var(--surface); color: var(--ink); border-color: var(--line); }
+        #gymMap .leaflet-popup-content-wrapper, #gymMap .leaflet-popup-tip { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-lg); }
+        #gymMap .leaflet-popup-content { display: grid; gap: 4px; font-family: var(--font-ui); }
+        #gymMap .leaflet-popup-content a { color: var(--accent-text); font-weight: 600; }
+        :root[data-theme="dark"] #gymMap .leaflet-tile { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
+        @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #gymMap .leaflet-tile { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); } }
 
         @media (max-width: 1180px) {
             .gym-results { grid-template-columns: 1fr; }
@@ -157,131 +136,120 @@
         }
     </style>
 </head>
-<body class="page-gym-finder">
-    <aside class="rail">
-        <a href="home.html" class="brand">
-            <span class="mark"></span>
-            <div><b>Brotein</b><span>PROFILE</span></div>
-        </a>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="shell">
+        <!-- rail -->
+        <aside class="rail" aria-label="Menu">
+            <a class="logo" href="home.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <a href="home.html"><i class="ph ph-house"></i> Home</a>
+            <a href="dashboard.html"><i class="ph ph-user"></i> Profile</a>
+            <a href="my-plans.html"><i class="ph ph-notebook"></i> My plans</a>
+            <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
+            <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
+            <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
+            <div class="sep"></div>
+            <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
+            <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="plan.html"><i class="ph ph-barbell"></i> Workout plans</a>
+            <a href="food-plan.html"><i class="ph ph-fork-knife"></i> Food plans</a>
+            <a href="gym-finder.html"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="calculators.html"><i class="ph ph-calculator"></i> Calculators</a>
+            <div class="grow"></div>
+            <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
+            <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
+            <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
+            <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
+        </aside>
+        <!-- /rail -->
 
-        <a href="home.html"><i>&#8962;</i> Home</a>
-        <a href="dashboard.html"><i>&#9670;</i> Profile</a>
-        <a href="my-plans.html"><i>&#9636;</i> My plans</a>
-        <a href="achievements.html"><i>&#9733;</i> Achievements</a>
-        <a href="friends.html"><i>&#9823;</i> Friends</a>
-        <a href="social.html#messages" id="messagesLink"><i>&#9993;</i> Messages</a>
-
-        <div class="sep"></div>
-
-        <a href="workout.html"><i>&#9654;</i> Today's workout</a>
-        <a href="calendar.html"><i>&#9638;</i> Calendar</a>
-        <a href="plan.html"><i>&#9874;</i> Workout Plans</a>
-        <a href="food-plan.html"><i>&#9680;</i> Food Plans</a>
-        <a href="gym-finder.html" class="on"><i>&#8982;</i> Gym Finder</a>
-        <a href="calculators.html"><i>&#8721;</i> Calculators</a>
-
-        <div class="sep"></div>
-
-        <a href="upgrade.html" id="upgradeLink" style="display:none;"><i>&#9650;</i> Go Premium</a>
-        <a href="admin.html" id="adminLink" style="display:none;"><i>&#9888;</i> Admin panel</a>
-        <button type="button" id="logoutBtn" class="foot"><i>&#9211;</i> Log out</button>
-    </aside>
-
-        <main class="wide pad">
-        <div class="top">
-            <div>
-                <span class="eyebrow">Gym Finder &middot; free</span>
-                <h1 class="h1">Find a gym <span class="grad">near you.</span></h1>
-            </div>
-            <section class="finder" aria-label="Search for gyms">
-                <div class="search-row">
-                    <button type="button" id="gymLocateButton" class="btn edge sm gym-locate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>Use my location</button>
-                    <div class="gym-search-wrap">
-                        <form id="gymSearchForm" class="gym-search" role="search" autocomplete="off">
-                            <input id="gymSearchInput" type="text" aria-label="City or address" placeholder="City or address, e.g. Belgrade" autocomplete="off" />
-                            <button type="submit">Search</button>
-                        </form>
-                        <div id="gymSuggestions" class="gym-suggestions" hidden></div>
-                    </div>
+        <main class="main" id="main">
+            <div class="page-head">
+                <div>
+                    <h1>Gym finder</h1>
+                    <p class="sub">Every gym near you, open ones first, with today's hours and directions.</p>
                 </div>
-                <div id="gymStatus" class="gym-status" aria-live="polite" role="status"></div>
-            </section>
-        </div>
-
-        <div class="three">
-            <aside class="panel rail" aria-label="Favourites and filters">
-                <section id="gymFavorites" class="gym-favorites-section" hidden style="margin-bottom:22px">
-                    <h2>&#9733; Your favourites</h2>
-                    <ul id="gymFavoritesList" class="gym-favorites-list"></ul>
-                </section>
-
-                <p class="rail-label">Sort</p>
-                <div class="toggle" id="gymSortToggle">
-                    <button type="button" data-sort="open" class="is-active">Open first</button>
-                    <button type="button" data-sort="distance">Nearest</button>
-                </div>
-
-                <p class="rail-label">Units</p>
-                <div class="toggle" id="gymUnitToggle">
-                    <button type="button" data-unit="km" class="is-active">km</button>
-                    <button type="button" data-unit="mi">mi</button>
-                </div>
-
-                <p class="rail-label"><label for="gymRadius">Radius</label></p>
-                <select class="inp" id="gymRadius">
-                    <option value="2">2 km</option>
-                    <option value="5" selected>5 km</option>
-                    <option value="10">10 km</option>
-                    <option value="20">20 km</option>
-                </select>
-
-                <p class="rail-label">Filters</p>
-                <div class="gym-filters" id="gymFilters">
-                    <button type="button" class="gym-filter-chip" data-filter="open24">Open 24/7</button>
-                    <button type="button" class="gym-filter-chip" data-filter="sauna">Sauna</button>
-                    <button type="button" class="gym-filter-chip" data-filter="pool">Swimming pool</button>
-                    <button type="button" class="gym-filter-chip" data-filter="women">Women only</button>
-                    <button type="button" class="gym-filter-chip" data-filter="wheelchair">Wheelchair accessible</button>
-                    <button type="button" class="gym-filter-chip" data-filter="showers">Showers</button>
-                </div>
-
-                <p class="gym-privacy">Your location is only used to search and is never saved.</p>
-            </aside>
-
-            <div>
-                <section id="gymResults" class="gym-results" hidden>
-                    <div class="gym-list-wrap">
-                        <p id="gymCount" class="gym-count"></p>
-                        <ul id="gymList" class="gym-list"></ul>
+                <section class="finder" aria-label="Search for gyms">
+                    <div class="search-row">
+                        <button type="button" id="gymLocateButton" class="btn quiet gym-locate"><i class="ph ph-crosshair"></i> Use my location</button>
+                        <div class="gym-search-wrap">
+                            <form id="gymSearchForm" class="gym-search" role="search" autocomplete="off">
+                                <input id="gymSearchInput" type="text" aria-label="City or address" placeholder="City or address, e.g. Belgrade" autocomplete="off" />
+                                <button type="submit">Search</button>
+                            </form>
+                            <div id="gymSuggestions" class="gym-suggestions" hidden></div>
+                        </div>
                     </div>
-                    <div class="gym-map-wrap">
-                        <div id="gymMap" aria-label="Map of gyms"></div>
-                        <div id="gymMapSkeleton" class="gym-map-skeleton" hidden>Loading map&hellip;</div>
-                    </div>
-                </section>
-                <section class="panel gym-start" aria-hidden="true">
-                    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>
-                        <h2>Where are you training?</h2>
-                        <p>Search a city or address, or use your location. Gyms show up here with today's hours, and on the map beside them.</p>
-                    </div>
+                    <div id="gymStatus" class="gym-status" aria-live="polite" role="status"></div>
                 </section>
             </div>
-        </div>
 
-        <footer class="site-footer">
-            <div class="site-footer-links">
-                <a href="privacy.html">Privacy Policy</a>
-                <a href="tos.html">Terms of Service</a>
-                <a href="contact.html">Contact</a>
+            <div class="three">
+                <aside class="card filters" aria-label="Favourites and filters">
+                    <section id="gymFavorites" class="gym-favorites-section" hidden style="margin-bottom:22px">
+                        <h2>Your favourites</h2>
+                        <ul id="gymFavoritesList" class="gym-favorites-list"></ul>
+                    </section>
+
+                    <p class="filters-label">Sort</p>
+                    <div class="toggle" id="gymSortToggle">
+                        <button type="button" data-sort="open" class="is-active">Open first</button>
+                        <button type="button" data-sort="distance">Nearest</button>
+                    </div>
+
+                    <p class="filters-label">Units</p>
+                    <div class="toggle" id="gymUnitToggle">
+                        <button type="button" data-unit="km" class="is-active">km</button>
+                        <button type="button" data-unit="mi">mi</button>
+                    </div>
+
+                    <p class="filters-label"><label for="gymRadius">Radius</label></p>
+                    <select class="inp" id="gymRadius">
+                        <option value="2">2 km</option>
+                        <option value="5" selected>5 km</option>
+                        <option value="10">10 km</option>
+                        <option value="20">20 km</option>
+                    </select>
+
+                    <p class="filters-label">Filters</p>
+                    <div class="gym-filters" id="gymFilters">
+                        <button type="button" class="gym-filter-chip" data-filter="open24">Open 24/7</button>
+                        <button type="button" class="gym-filter-chip" data-filter="sauna">Sauna</button>
+                        <button type="button" class="gym-filter-chip" data-filter="pool">Swimming pool</button>
+                        <button type="button" class="gym-filter-chip" data-filter="women">Women only</button>
+                        <button type="button" class="gym-filter-chip" data-filter="wheelchair">Wheelchair accessible</button>
+                        <button type="button" class="gym-filter-chip" data-filter="showers">Showers</button>
+                    </div>
+
+                    <p class="gym-privacy">Your location is only used to search and is never saved.</p>
+                </aside>
+
+                <div>
+                    <section id="gymResults" class="gym-results" hidden>
+                        <div class="gym-list-wrap">
+                            <p id="gymCount" class="gym-count"></p>
+                            <ul id="gymList" class="gym-list"></ul>
+                        </div>
+                        <div class="gym-map-wrap">
+                            <div id="gymMap" aria-label="Map of gyms"></div>
+                            <div id="gymMapSkeleton" class="gym-map-skeleton" hidden>Loading map</div>
+                        </div>
+                    </section>
+                    <section class="card gym-start" aria-hidden="true">
+                        <div><i class="ph ph-map-pin"></i>
+                            <h2>Where are you training?</h2>
+                            <p>Search a city or address, or use your location. Gyms show up here with today's hours, and on the map beside them.</p>
+                        </div>
+                    </section>
+                </div>
             </div>
-            <p class="site-footer-note">The Only fitness app you need</p>
-        </footer>
-    </main>
+        </main>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script src="xp-system.js"></script>
-    <script src="questionnaire.js"></script>
+    <script src="questionnaire.js?v=2"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
@@ -381,31 +349,6 @@
             }
         }
 
-        document.querySelector('.login-btn')?.addEventListener('click', function () {
-            window.location.href = 'login.html';
-        });
-
-        document.querySelector('.admin-btn')?.addEventListener('click', function () {
-            window.location.href = 'admin.html';
-        });
-
-        document.querySelector('.profile-btn')?.addEventListener('click', function () {
-            window.location.href = 'dashboard.html';
-        });
-
-        document.querySelector('.plans-btn')?.addEventListener('click', function () {
-            window.location.href = 'my-plans.html';
-        });
-
-        document.querySelector('.upgrade-btn')?.addEventListener('click', function () {
-            window.location.href = 'upgrade.html';
-        });
-
-        document.querySelector('.logout-btn')?.addEventListener('click', function () {
-            localStorage.removeItem(CURRENT_USER_KEY);
-            const signOut = window.broteinSupabase ? window.broteinSupabase.auth.signOut() : Promise.resolve();
-            signOut.finally(() => { window.location.href = 'index.html'; });
-        });
         // Helpers for rating UI (paste into top-level of gym-finder.js)
 function starSvg(size = 18) {
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false"><path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.788 1.402 8.168L12 18.896l-7.336 3.27 1.402-8.168L.132 9.21l8.2-1.192L12 .587z" fill="currentColor"/></svg>`;
@@ -466,7 +409,7 @@ function applyRatingUiStateForFinder(gymId, info = {}, containerOverride) {
   const saveBtn = container.querySelector('.save-rating-btn');
   const userRated = info?.user_rating != null;
 
-  avgEl.textContent = `${info?.avg ?? '—'} / 5 (${info?.count ?? 0})`;
+  avgEl.textContent = `${info?.avg ?? '0'} / 5 (${info?.count ?? 0})`;
 
   // Clear all
   stars.forEach(s => s.classList.remove('filled', 'disabled'));
@@ -527,7 +470,7 @@ const ratingMarkup = (gym) => `
       <button type="button" class="star" data-value="4" aria-label="4 stars">${starSvg(16)}</button>
       <button type="button" class="star" data-value="5" aria-label="5 stars">${starSvg(16)}</button>
     </div>
-    <span class="avg">—</span>
+    <span class="avg">No ratings yet</span>
     <button type="button" class="save-rating-btn" hidden>Save</button>
   </div>
 `;
@@ -545,50 +488,12 @@ async function refreshAndWireRatingsForRenderedList() {
   });
 }
 
-        // Keep the menu centred under the icon, nudging it only when it would go off-screen.
-        function keepAccountMenuOnScreen() {
-            const wrap = document.querySelector('.account-wrap');
-            const menu = document.querySelector('.account-menu');
-            if (!wrap || !menu) return;
-            // Measured from the wrapper, not the menu, so the menu's slide-in animation doesn't skew it.
-            const wrapRect = wrap.getBoundingClientRect();
-            const left = wrapRect.left + wrapRect.width / 2 - menu.offsetWidth / 2;
-            const right = left + menu.offsetWidth;
-            const gap = 8;
-            let shift = 0;
-            if (left < gap) shift = gap - left;
-            else if (right > window.innerWidth - gap) shift = window.innerWidth - gap - right;
-            menu.style.setProperty('--menu-shift', `${shift}px`);
-        }
-
-        keepAccountMenuOnScreen();
-        window.addEventListener('resize', keepAccountMenuOnScreen);
-
-        const accountMenuWrap = document.querySelector('.account-wrap');
-
-        // Hovering or clicking the profile icon opens the menu; it stays open until you click somewhere else.
-        accountMenuWrap?.addEventListener('mouseenter', function () {
-            accountMenuWrap.classList.add('is-open');
-        });
-
-        document.querySelector('.account-trigger')?.addEventListener('click', function (event) {
-            accountMenuWrap?.classList.add('is-open');
-            event.stopPropagation();
-        });
-
-        document.addEventListener('click', function (event) {
-            const accountWrap = document.querySelector('.account-wrap');
-            if (accountWrap && !accountWrap.contains(event.target)) {
-                accountWrap.classList.remove('is-open');
-            }
-        });
 
         syncCurrentUserFromProfile().finally(() => updateAccountMenu());
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/opening_hours@3.15.0/build/opening_hours.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tz-lookup@6.1.25/tz.min.js"></script>
-    <script src="gym-finder.js?v=9"></script>
-    <script src="rail.js?v=2"></script>
+    <script src="gym-finder.js?v=10"></script>
+    <script src="rail.js?v=4"></script>
+    <script src="ui.js?v=1"></script>
 </body>
 </html>

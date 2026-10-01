@@ -3,207 +3,137 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#000000">
-    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#f3f3ef">
     <title>Brotein | Admin</title>
+    <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Caveat:wght@600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="nav-menu.css?v=9" />
-    <link rel="stylesheet" href="site.css?v=10" />
-    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="page-transition.css?v=12">
+    <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
     <script src="gate.js?v=1"></script>
-    <script src="topo.js?v=9" defer></script>
+    <script type="module" src="avatars.js?v=2"></script>
+    <!-- /head -->
     <style>
-        .console { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 30px; }
-        .rail { position: sticky; top: 20px; padding: 12px; }
-        .rail button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; border-radius: 13px;
-                       background: none; color: var(--muted); font: inherit; font-size: 0.92rem; text-align: left; cursor: pointer; }
-        .rail button:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
-        .rail button.on { background: var(--violet); color: #fff; font-weight: 600; }
-        .rail .i { width: 18px; text-align: center; }
-        .rail em { margin-left: auto; font-style: normal; font-size: 0.72rem; color: var(--dim); }
-        .rail button.on em { color: rgba(255, 255, 255, 0.75); }
+        .console-nav { display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: var(--bg-2); margin-bottom: 20px; }
+        .console-nav button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink-2); font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
+        .console-nav button.on { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
+        .console-nav em { font-style: normal; font-size: 0.78rem; color: var(--ink-3); }
 
         .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
         .stats .kpi { padding: 20px 22px; }
-        .stats .kpi.money b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .stats .kpi.money b { color: var(--accent-text); }
 
         .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
-        .panel-head h2 { margin: 0; font-size: 1.12rem; font-weight: 600; letter-spacing: -0.02em; }
-
-        /* ---- the pieces admin.js writes ---- */
-        .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
-        .filter-chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03);
-                       color: var(--muted); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-        .filter-chip:hover { color: var(--text); }
-        .filter-chip.is-on { background: rgba(124, 108, 245, 0.18); border-color: rgba(124, 108, 245, 0.6); color: var(--violet-soft); }
-
-        .mini-btn { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line);
-                    background: transparent; color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-        .mini-btn:hover { background: rgba(255, 255, 255, 0.07); }
-        .mini-btn.danger { border-color: rgba(240, 138, 138, 0.45); color: #f08a8a; }
+        .panel-head h2 { margin: 0; font-size: 1.2rem; }
 
         .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
         .toolbar .inp { flex: 1 1 240px; }
 
         .table-wrap { overflow-x: auto; }
         #usersTable { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-        #usersTable th { padding: 12px 14px; text-align: left; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em;
-                         text-transform: uppercase; color: var(--dim); white-space: nowrap; border-bottom: 1px solid var(--line); }
+        #usersTable th { padding: 12px 14px; text-align: left; font-size: 0.78rem; font-weight: 600; color: var(--ink-3); white-space: nowrap; border-bottom: 1px solid var(--line); }
         #usersTable th[data-sort] { cursor: pointer; user-select: none; }
-        #usersTable th[data-sort]:hover { color: var(--text); }
+        #usersTable th[data-sort]:hover { color: var(--ink); }
         #usersTable th .arrow { opacity: 0; margin-left: 4px; }
-        #usersTable th.is-sorted .arrow { opacity: 1; color: var(--violet-soft); }
-        #usersTable td { padding: 14px; border-bottom: 1px solid var(--line-soft); color: var(--muted); vertical-align: middle; }
-        #usersTable tr:hover td { background: rgba(255, 255, 255, 0.03); }
-        .cell-name { font-weight: 600; color: var(--text); }
-        .cell-sub { display: block; font-size: 0.78rem; color: var(--dim); }
+        #usersTable th.is-sorted .arrow { opacity: 1; color: var(--accent-text); }
+        #usersTable td { padding: 14px; border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: middle; }
+        #usersTable tr:hover td { background: var(--bg-2); }
+        .cell-name { font-weight: 600; color: var(--ink); }
+        .cell-sub { display: block; font-size: 0.8rem; color: var(--ink-3); }
         .row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-
-        .tag-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
-                    font-size: 0.72rem; font-weight: 600; color: var(--muted); }
-        .tag-pill.premium { background: var(--grad); border-color: transparent; color: #13100c; }
-        .tag-pill.admin { border-color: rgba(154, 141, 255, 0.5); color: var(--violet-soft); }
+        .mini-btn { height: 34px; padding: 0 13px; font-size: 0.82rem; }
 
         .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
-        .pager span { font-size: 0.82rem; color: var(--dim); }
-        .empty { padding: 26px 4px; color: var(--dim); }
+        .pager span { font-size: 0.84rem; color: var(--ink-3); }
+        .empty { padding: 26px 4px; color: var(--ink-3); text-align: left; }
 
         .chart { display: block; width: 100%; height: 190px; }
-        .chart rect { fill: var(--violet); opacity: 0.85; }
-        .chart rect:hover { fill: var(--pink); opacity: 1; }
+        .chart rect { fill: var(--accent); }
+        .chart rect:hover { fill: var(--ink); }
         .chart .base { fill: none; stroke: var(--line); stroke-width: 1; }
-        .chart-legend { display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.76rem; color: var(--dim); }
+        .chart-legend { display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.78rem; color: var(--ink-3); }
 
         .log-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-        .log-list li { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 12px 16px; border-radius: 14px;
-                       border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.03); font-size: 0.86rem; color: var(--muted); }
-        .log-list .when { color: var(--dim); font-size: 0.8rem; }
+        .log-list li { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 12px 16px; border-radius: 12px; background: var(--bg-2); font-size: 0.88rem; color: var(--ink-2); }
+        .log-list .when { color: var(--ink-3); font-size: 0.82rem; }
 
-        .sheet { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px;
-                 background: rgba(0, 0, 0, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-        .sheet.is-open { display: flex; }
-        .sheet-card { width: min(520px, 100%); max-height: 86vh; overflow-y: auto; padding: 28px 26px 24px; border-radius: 26px;
-                      border: 1px solid var(--line); background: #0c0c0e; box-shadow: 0 40px 90px rgba(0, 0, 0, 0.85); }
-        .sheet-card h3 { margin: 0 0 8px; font-size: 1.35rem; font-weight: 300; letter-spacing: -0.035em; }
-        .sheet-card p { margin: 0 0 20px; color: var(--muted); line-height: 1.7; font-size: 0.92rem; }
-        .sheet-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+        .sheet-card p { margin: 0 0 20px; color: var(--ink-2); line-height: 1.7; font-size: 0.94rem; }
         .detail-rows { display: grid; gap: 10px; margin: 0 0 22px; }
-        .detail-rows div { display: flex; justify-content: space-between; gap: 14px; padding-bottom: 9px; border-bottom: 1px solid var(--line-soft); font-size: 0.9rem; }
-        .detail-rows .k { color: var(--dim); }
+        .detail-rows div { display: flex; justify-content: space-between; gap: 14px; padding-bottom: 9px; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+        .detail-rows .k { color: var(--ink-3); }
 
-        @media (max-width: 1000px) {
-            .console { grid-template-columns: 1fr; }
-            .rail { position: static; display: flex; overflow-x: auto; }
-            .rail button { width: auto; white-space: nowrap; }
-            .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        }
+        @media (max-width: 1000px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 720px) {
             #usersTable th:nth-child(4), #usersTable td:nth-child(4) { display: none; }
             .row-actions { justify-content: flex-start; }
+            .console-nav { display: flex; overflow-x: auto; }
         }
     </style>
 </head>
-<body class="page-admin">
-    <header>
-        <div class="page-shell nav">
-            <div class="nav-left">
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="shell">
+        <!-- rail -->
+        <aside class="rail" aria-label="Menu">
+            <a class="logo" href="home.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <a href="home.html"><i class="ph ph-house"></i> Home</a>
+            <a href="dashboard.html"><i class="ph ph-user"></i> Profile</a>
+            <a href="my-plans.html"><i class="ph ph-notebook"></i> My plans</a>
+            <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
+            <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
+            <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
+            <div class="sep"></div>
+            <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
+            <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="plan.html"><i class="ph ph-barbell"></i> Workout plans</a>
+            <a href="food-plan.html"><i class="ph ph-fork-knife"></i> Food plans</a>
+            <a href="gym-finder.html"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="calculators.html"><i class="ph ph-calculator"></i> Calculators</a>
+            <div class="grow"></div>
+            <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
+            <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
+            <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
+            <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
+        </aside>
+        <!-- /rail -->
 
-                <a href="index.html" class="brand" aria-label="Brotein home">
-                    <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
-                </a>
+        <main class="main" id="main">
+            <div class="page-head">
+                <div>
+                    <h1>Admin</h1>
+                    <p class="sub" id="adminIntro">Checking admin access</p>
+                </div>
             </div>
 
-            <nav class="nav-links" aria-label="Main navigation">
-                <a href="index.html">Home</a>
-                <div class="tools-menu">
-                    <button type="button" class="tools-trigger" aria-haspopup="true" aria-expanded="false">
-                        All Tools
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                    </button>
-                    <div class="tools-dropdown">
-                        <a href="gym-finder.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></span>
-                            <span class="tools-text"><strong>Gym Finder</strong><small>Gyms near you, open ones first</small></span>
-                        </a>
-                        <a href="calculators.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm1 3v4h8V5H8Zm0 7v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Zm-6 4v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Z"/></svg></span>
-                            <span class="tools-text"><strong>Calculators</strong><small>BMI and daily calories</small></span>
-                        </a>
-                        <a href="plan.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.57 14.86 22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43Z"/></svg></span>
-                            <span class="tools-text"><strong>Workout Plans</strong><small>Your personal training plan</small></span>
-                        </a>
-                        <a href="food-plan.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 2h1.6v6h1.3V2H11v6h1.3V2h1.6v6.6a3.9 3.9 0 0 1-2.6 3.7V22H9.5V12.3A3.9 3.9 0 0 1 6.5 8.6V2zm9.5 0c2.4 1.9 3.8 5 3.8 8.5 0 1.8-.9 3-2.4 3.5V22h-2V2h.6z"/></svg></span>
-                            <span class="tools-text"><strong>Food Plans</strong><small>Calories and weekly nutrition</small></span>
-                        </a>
-                        <a href="calendar.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 6H5v12h14V8ZM7 11h3v3H7v-3Z"/></svg></span>
-                            <span class="tools-text"><strong>Calendar</strong><small>This week's plan at a glance</small></span>
-                        </a>
-                    </div>
-                </div>
-                <a href="collaborations.html">Collaborations</a>
-                <a href="contact.html">Contact</a>
-                <a href="social.html">Social</a>
-            </nav>
-
-            <div class="nav-right">
-                <div class="account-wrap">
-                <button class="account-trigger" type="button" aria-label="Account menu">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
-                </button>
-                <div class="account-menu">
-                <div class="account-name" id="accountName">Guest</div>
-                <button class="menu-btn profile-btn" type="button">Profile</button>
-                        <button class="menu-btn plans-btn" type="button">My plans</button>
-                <button class="menu-btn admin-btn" type="button">Admin panel</button>
-                <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
-                <button class="menu-btn login-btn" type="button">Log in</button>
-                <button class="menu-btn logout-btn" type="button">Log out</button>
-                </div>
-                </div>
-                <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
+            <div class="card" id="deniedPanel" style="display:none;">
+                <p class="empty" id="deniedMessage" style="padding-top:0"></p>
+                <div class="row"><a href="home.html" class="btn quiet sm">Back home</a><a href="login.html" class="btn accent sm">Log in</a></div>
             </div>
-        </div>
-    </header>
 
-        <main class="wrapw pad">
-        <section>
-            <span class="eyebrow">Admin</span>
-            <h1 class="h1">The <span class="grad">console.</span></h1>
-            <p class="lead" id="adminIntro">Checking admin access&hellip;</p>
-        </section>
-
-        <div class="panel card" id="deniedPanel" style="display:none;margin-top:26px">
-            <p class="empty" id="deniedMessage" style="padding-top:0"></p>
-            <div class="row"><a href="index.html" class="btn edge sm">Back to home</a><a href="login.html" class="btn white sm">Log in</a></div>
-        </div>
-
-        <div id="adminBody" style="display:none;">
-            <div class="console">
-                <nav class="panel rail" aria-label="Console sections" id="consoleRail">
-                    <button type="button" class="on" data-tab="overview"><span class="i">&#9670;</span>Overview</button>
-                    <button type="button" data-tab="users"><span class="i">&#9823;</span>Users<em id="railUsers"></em></button>
-                    <button type="button" data-tab="ratings"><span class="i">&#9733;</span>Ratings</button>
-                    <button type="button" data-tab="log"><span class="i">&#9776;</span>Audit log</button>
+            <div id="adminBody" style="display:none;">
+                <nav class="console-nav" aria-label="Console sections" id="consoleRail">
+                    <button type="button" class="on" data-tab="overview"><i class="ph ph-chart-bar"></i> Overview</button>
+                    <button type="button" data-tab="users"><i class="ph ph-users"></i> Users <em id="railUsers"></em></button>
+                    <button type="button" data-tab="ratings"><i class="ph ph-star"></i> Ratings</button>
+                    <button type="button" data-tab="log"><i class="ph ph-list-bullets"></i> Audit log</button>
                 </nav>
 
                 <div>
                     <section data-panel="overview" class="stack">
                         <div class="stats">
-                            <div class="panel kpi"><b id="statTotal">0</b><span>accounts</span></div>
-                            <div class="panel kpi"><b id="statPremium">0</b><span>premium</span></div>
-                            <div class="panel kpi money"><b id="statRevenue">$0</b><span>est. monthly income</span></div>
-                            <div class="panel kpi"><b id="statConversion">0%</b><span>on premium</span></div>
-                            <div class="panel kpi"><b id="statWeek">0</b><span>joined this week</span></div>
-                            <div class="panel kpi"><b id="statMonth">0</b><span>joined this month</span></div>
+                            <div class="card kpi"><b id="statTotal">0</b><span>accounts</span></div>
+                            <div class="card kpi"><b id="statPremium">0</b><span>premium</span></div>
+                            <div class="card kpi money"><b id="statRevenue">$0</b><span>est. monthly income</span></div>
+                            <div class="card kpi"><b id="statConversion">0%</b><span>on premium</span></div>
+                            <div class="card kpi"><b id="statWeek">0</b><span>joined this week</span></div>
+                            <div class="card kpi"><b id="statMonth">0</b><span>joined this month</span></div>
                         </div>
-                        <section class="panel raised card-lg">
+                        <section class="card-lg">
                             <div class="panel-head">
                                 <h2>Signups</h2>
                                 <div class="chip-row">
@@ -217,7 +147,7 @@
                         </section>
                     </section>
 
-                    <section data-panel="users" class="panel card-lg" hidden>
+                    <section data-panel="users" class="card-lg" hidden>
                         <div class="panel-head">
                             <h2>Users</h2>
                             <button type="button" class="mini-btn" id="exportCsv">Export CSV</button>
@@ -255,30 +185,21 @@
                         </div>
                     </section>
 
-                    <section data-panel="ratings" class="panel card-lg" hidden>
+                    <section data-panel="ratings" class="card-lg" hidden>
                         <div class="panel-head"><h2>Recent gym ratings</h2><button type="button" class="mini-btn" id="reloadRatings">Reload</button></div>
                         <ul class="log-list" id="ratingsList"></ul>
                         <p class="empty" id="ratingsEmpty" style="display:none;">Nothing rated yet.</p>
                     </section>
 
-                    <section data-panel="log" class="panel card-lg" hidden>
+                    <section data-panel="log" class="card-lg" hidden>
                         <div class="panel-head"><h2>Admin actions</h2><button type="button" class="mini-btn" id="reloadLog">Reload</button></div>
                         <ul class="log-list" id="auditList"></ul>
                         <p class="empty" id="auditEmpty" style="display:none;">Nothing logged yet.</p>
                     </section>
                 </div>
             </div>
-        </div>
-
-        <footer class="site-footer">
-            <div class="site-footer-links">
-                <a href="privacy.html">Privacy Policy</a>
-                <a href="tos.html">Terms of Service</a>
-                <a href="contact.html">Contact</a>
-            </div>
-            <p class="site-footer-note">The Only fitness app you need</p>
-        </footer>
-    </main>
+        </main>
+    </div>
 
     <div class="sheet" id="sheet" role="dialog" aria-modal="true">
         <div class="sheet-card">
@@ -291,7 +212,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script src="xp-system.js"></script>
-    <script src="admin.js"></script>
+    <script src="admin.js?v=2"></script>
     <script>
         // The console's sections. The hash keeps the tab across reloads and makes each one linkable.
         (function () {
@@ -323,7 +244,7 @@
             show(location.hash.slice(1));
         })();
     </script>
-    <script src="nav-menu.js"></script>
-    <script src="account-menu.js"></script>
+    <script src="rail.js?v=4"></script>
+    <script src="ui.js?v=1"></script>
 </body>
 </html>

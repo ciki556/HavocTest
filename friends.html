@@ -1,153 +1,130 @@
 <!DOCTYPE html>
-<html lang="en" class="has-rail">
+<html lang="en">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#f3f3ef">
     <title>Brotein | Friends</title>
+    <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Caveat:wght@600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="nav-menu.css?v=9" />
-    <link rel="stylesheet" href="site.css?v=10" />
-    <link rel="stylesheet" href="rail.css?v=1" />
-    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="page-transition.css?v=12">
+    <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
     <script src="gate.js?v=1"></script>
-    <script src="topo.js?v=9" defer></script>
+    <script type="module" src="avatars.js?v=2"></script>
+    <!-- /head -->
     <style>
-        .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 26px; }
-        .handle { margin: 10px 0 0; font-size: 0.86rem; color: var(--dim); }
-        .handle b { color: var(--violet-soft); font-weight: 600; }
+        .handle { margin: 6px 0 0; font-size: 0.9rem; color: var(--ink-3); }
+        .handle b { color: var(--accent-text); font-weight: 600; }
 
-        /* The small search, with its results dropping down under it. */
-        .finder { position: relative; width: min(320px, 100%); }
-        .finder[hidden] { display: none; }
-        .finder-box { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line);
-                      background: rgba(255, 255, 255, 0.04); }
-        .finder-box:focus-within { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124, 108, 245, 0.18); }
-        .finder-box svg { width: 16px; height: 16px; flex: none; fill: var(--dim); }
-        .finder-box input { flex: 1; min-width: 0; padding: 11px 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.9rem; outline: none; }
-        .finder-box input::placeholder { color: var(--dim); }
-        .finder-box input::-webkit-search-cancel-button { filter: invert(1); opacity: 0.5; }
-        .results { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: min(400px, 92vw); padding: 8px; border-radius: 18px;
-                   border: 1px solid var(--line); background: #0c0c0e; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85); }
-        .results[hidden] { display: none; }
+        /* The search, with its results dropping down under it. */
+        .finder { position: relative; width: min(340px, 100%); }
+        .finder-box { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; border-radius: var(--r-pill); border: 1.5px solid var(--line-2); background: var(--surface-2); }
+        .finder-box:focus-within { border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
+        .finder-box i { font-size: 1.1rem; color: var(--ink-3); }
+        .finder-box input { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.95rem; outline: none; }
+        .finder-box input::placeholder { color: var(--ink-3); }
+        .results { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: min(420px, 92vw); padding: 8px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-lg); }
         .results .sub { margin: 10px 12px; }
-        .res { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; }
-        .res:hover { background: rgba(255, 255, 255, 0.04); }
+        .res { padding: 10px; border-radius: 12px; border-bottom: 0; }
+        .res:hover { background: var(--bg-2); }
 
         /* The list */
         .list-card { padding: 8px; }
         .list-head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 8px; }
-        .list-head h2 { margin: 0; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
-        .list-head span { font-size: 0.8rem; color: var(--dim); }
-        .fr { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 16px; }
-        .fr:hover { background: rgba(255, 255, 255, 0.04); }
-        .fr + .fr { border-top: 1px solid var(--line-soft); }
-        .fr:hover + .fr { border-top-color: transparent; }
-        .av { width: 44px; height: 44px; font-size: 0.85rem; }
-        .fr-who { flex: 1; min-width: 0; }
-        .fr-who b { display: block; font-size: 0.98rem; font-weight: 600; color: var(--text); }
+        .list-head h2 { margin: 0; font-size: 0.86rem; font-weight: 600; color: var(--ink-3); }
+        .list-head span { font-size: 0.84rem; color: var(--ink-3); }
+        .fr { display: flex; align-items: center; gap: 14px; width: auto; padding: 12px 16px; border-radius: 12px; cursor: default; color: inherit; font-size: inherit; }
+        .fr:hover { background: var(--bg-2); }
+        .fr .av { width: 44px; height: 44px; border-radius: 12px; font-size: 0.85rem; outline: none; }
+        .fr .fr-who b { font-size: 1rem; max-width: none; overflow: visible; white-space: normal; }
         .fr-who a:hover b { text-decoration: underline; }
-        .fr-who span { display: block; margin-top: 2px; font-size: 0.8rem; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .fr-acts { display: flex; align-items: center; gap: 10px; }
-        .unread { padding: 3px 9px; border-radius: 999px; background: var(--pink); color: #fff; font-style: normal; font-size: 0.72rem; font-weight: 700; }
-        .quiet { padding: 6px 4px; border: 0; background: none; color: var(--dim); font: inherit; font-size: 0.8rem; cursor: pointer; }
-        .quiet:hover { color: #f08a8a; }
+        .quiet { padding: 6px 4px; border: 0; background: none; color: var(--ink-3); font: inherit; font-size: 0.84rem; cursor: pointer; }
+        .quiet:hover { color: var(--bad); }
         .empty { padding: 40px 24px; text-align: center; }
         .empty b { display: block; font-size: 1.1rem; }
-        .empty p { margin: 8px auto 0; max-width: 360px; font-size: 0.9rem; line-height: 1.6; color: var(--muted); }
-        .empty[hidden], #friends[hidden] { display: none; }
+        .empty p { margin: 8px auto 0; max-width: 360px; font-size: 0.92rem; line-height: 1.6; color: var(--ink-2); }
 
         @media (max-width: 640px) {
             .finder { width: 100%; }
             .results { left: 0; right: 0; width: auto; }
-            /* The buttons drop under the name, lined up with it. */
             .fr { flex-wrap: wrap; row-gap: 10px; }
             .fr-who { flex-basis: calc(100% - 58px); }
             .fr-acts { width: 100%; padding-left: 58px; }
-            /* Too narrow for the word, so a cross stands in; the text stays for screen readers. */
             .quiet { font-size: 0; padding: 6px 8px; margin-left: auto; }
             .quiet::after { content: "×"; font-size: 1.3rem; line-height: 1; }
         }
     </style>
 </head>
-<body class="page-friends">
-    <aside class="rail">
-        <a href="home.html" class="brand">
-            <span class="mark"></span>
-            <div><b>Brotein</b><span>PROFILE</span></div>
-        </a>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="shell">
+        <!-- rail -->
+        <aside class="rail" aria-label="Menu">
+            <a class="logo" href="home.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <a href="home.html"><i class="ph ph-house"></i> Home</a>
+            <a href="dashboard.html"><i class="ph ph-user"></i> Profile</a>
+            <a href="my-plans.html"><i class="ph ph-notebook"></i> My plans</a>
+            <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
+            <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
+            <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
+            <div class="sep"></div>
+            <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
+            <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="plan.html"><i class="ph ph-barbell"></i> Workout plans</a>
+            <a href="food-plan.html"><i class="ph ph-fork-knife"></i> Food plans</a>
+            <a href="gym-finder.html"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="calculators.html"><i class="ph ph-calculator"></i> Calculators</a>
+            <div class="grow"></div>
+            <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
+            <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
+            <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
+            <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
+        </aside>
+        <!-- /rail -->
 
-        <a href="home.html"><i>&#8962;</i> Home</a>
-        <a href="dashboard.html"><i>&#9670;</i> Profile</a>
-        <a href="my-plans.html"><i>&#9636;</i> My plans</a>
-        <a href="achievements.html"><i>&#9733;</i> Achievements</a>
-        <a href="friends.html" class="on"><i>&#9823;</i> Friends</a>
-        <a href="social.html#messages" id="messagesLink"><i>&#9993;</i> Messages</a>
-
-        <div class="sep"></div>
-
-        <a href="workout.html"><i>&#9654;</i> Today's workout</a>
-        <a href="calendar.html"><i>&#9638;</i> Calendar</a>
-        <a href="plan.html"><i>&#9874;</i> Workout Plans</a>
-        <a href="food-plan.html"><i>&#9680;</i> Food Plans</a>
-        <a href="gym-finder.html"><i>&#8982;</i> Gym Finder</a>
-        <a href="calculators.html"><i>&#8721;</i> Calculators</a>
-
-        <div class="sep"></div>
-
-        <a href="upgrade.html" id="upgradeLink" style="display:none;"><i>&#9650;</i> Go Premium</a>
-        <a href="admin.html" id="adminLink" style="display:none;"><i>&#9888;</i> Admin panel</a>
-        <button type="button" id="logoutBtn" class="foot"><i>&#9211;</i> Log out</button>
-    </aside>
-
-        <main class="wraps pad">
-        <div class="top">
-            <div>
-                <span class="eyebrow">Social</span>
-                <h1 class="h1">Your <span class="grad">friends.</span></h1>
-                <p class="handle" id="yourHandle"></p>
+        <main class="main narrow" id="main">
+            <div class="page-head">
+                <div>
+                    <h1>Friends</h1>
+                    <p class="handle" id="yourHandle"></p>
+                </div>
+                <div class="finder" id="finder">
+                    <label class="finder-box"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+                        <input type="search" id="search" placeholder="Find new people" autocomplete="off" spellcheck="false" aria-label="Find people by username or name" />
+                    </label>
+                    <div class="results" id="results" hidden></div>
+                </div>
             </div>
-            <div class="finder" id="finder">
-                <label class="finder-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.96 12.06l4.24 4.24-1.4 1.4-4.24-4.24A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>
-                    <input type="search" id="search" placeholder="Find new people" autocomplete="off" spellcheck="false" aria-label="Find people by username or name" />
-                </label>
-                <div class="results" id="results" hidden></div>
-            </div>
-        </div>
 
-        <section class="panel card-lg center" id="guestCard" hidden>
-            <h2 style="margin:0 0 8px;font-size:1.5rem;font-weight:300;letter-spacing:-.04em">Your friends live here</h2>
-            <p class="sub">Log in to see them and start a chat.</p>
-            <a href="login.html" class="btn white">Log in <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        </section>
+            <section class="card center" id="guestCard" hidden style="padding:44px 26px">
+                <h3>Your friends live here</h3>
+                <p class="sub" style="margin:10px 0 22px">Log in to see them and start a chat.</p>
+                <a href="login.html" class="btn accent">Log in <i class="ph ph-arrow-right"></i></a>
+            </section>
 
-        <section class="panel list-card" id="body">
-            <div class="list-head"><h2>Friends</h2><span id="friendCount"></span></div>
-            <div id="friends"></div>
-            <div class="empty" id="friendsEmpty" hidden>
-                <b>No friends yet.</b>
-                <p>Search for someone by their username up top, and they show up here once they accept.</p>
-            </div>
-        </section>
-
-        <footer class="site-footer">
-            <div class="site-footer-links">
-                <a href="privacy.html">Privacy Policy</a>
-                <a href="tos.html">Terms of Service</a>
-                <a href="contact.html">Contact</a>
-            </div>
-            <p class="site-footer-note">The Only fitness app you need</p>
-        </footer>
-    </main>
+            <section class="panel list-card" id="body">
+                <div class="list-head"><h2>Your friends</h2><span id="friendCount"></span></div>
+                <div id="friends"></div>
+                <div class="empty" id="friendsEmpty" hidden>
+                    <b>No friends yet.</b>
+                    <p>Search for someone by their username up top, and they show up here once they accept.</p>
+                </div>
+            </section>
+        </main>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script src="xp-system.js"></script>
-    <script src="friends.js?v=167ef667"></script>
-    <script src="rail.js?v=2"></script>
+    <script src="friends.js?v=3"></script>
+    <script src="rail.js?v=4"></script>
+    <script src="ui.js?v=1"></script>
 </body>
 </html>

@@ -1641,3 +1641,173 @@ create policy "Users manage own set logs"
     on public.set_logs for all
     using (auth.uid() = user_id)
     with check (auth.uid() = user_id);
+
+
+-- ==========================================================================
+-- Settings: appearance, cancelling Premium, deleting your own account
+-- ==========================================================================
+
+-- The theme and accent chosen in Settings, so they follow a member between
+-- devices: {"theme": "auto" | "light" | "dark", "accent": "lime" | "orange" | "cobalt"}.
+alter table public.profiles add column if not exists appearance jsonb;
+
+-- Back to FREE. There is no billing yet, so this is the whole cancellation;
+-- when Stripe arrives it should also end the subscription there.
+create or replace function public.cancel_premium()
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if auth.uid() is null then
+        raise exception 'You must be logged in';
+    end if;
+    update public.profiles set package = 'FREE' where id = auth.uid();
+end;
+$$;
+
+revoke execute on function public.cancel_premium() from public, anon;
+grant execute on function public.cancel_premium() to authenticated;
+
+-- Deletes the signed-in user. Every table that belongs to a person references
+-- auth.users with on delete cascade, so the profile, plans, logs, set logs,
+-- favourites, ratings, friendships and messages go with it.
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if auth.uid() is null then
+        raise exception 'You must be logged in';
+    end if;
+    delete from auth.users where id = auth.uid();
+end;
+$$;
+
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
+
+-- Changing your username from Settings, once every 14 days. A name set here
+-- starts the clock; one from signup (no change recorded yet) can be changed
+-- straight away. Admins can still clear a name at any time.
+alter table public.profiles add column if not exists username_changed_at timestamptz;
+
+create or replace function public.change_username(p_username text)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    wanted text := btrim(coalesce(p_username, ''));
+    current_name text;
+    last_change timestamptz;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+
+    if wanted !~ '^[A-Za-z0-9_]{3,30}$' then
+        raise exception 'Use 3 to 30 letters, numbers or underscores';
+    end if;
+
+    select username, username_changed_at into current_name, last_change
+    from public.profiles where id = me;
+
+    if current_name is not null and lower(current_name) = lower(wanted) then
+        raise exception 'That is already your username';
+    end if;
+
+    if current_name is not null and last_change is not null and last_change > now() - interval '14 days' then
+        raise exception 'You can change your username again on %', to_char(last_change + interval '14 days', 'DD Mon YYYY');
+    end if;
+
+    if exists (select 1 from public.profiles where lower(username) = lower(wanted) and id <> me) then
+        raise exception 'That username is taken';
+    end if;
+
+    update public.profiles set username = wanted, username_changed_at = now() where id = me;
+    return jsonb_build_object('username', wanted, 'changed_at', now());
+end;
+$$;
+
+revoke execute on function public.change_username(text) from public, anon;
+grant execute on function public.change_username(text) to authenticated;
+
+
+-- ==========================================================================
+-- Posts: short messages people write themselves, shown on the feed
+-- ==========================================================================
+
+create table if not exists public.posts (
+    id bigint generated always as identity primary key,
+    user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+    body text not null check (char_length(btrim(body)) between 1 and 500),
+    created_at timestamptz not null default now()
+);
+
+create index if not exists posts_created_idx on public.posts (created_at desc);
+create index if not exists posts_user_idx on public.posts (user_id, created_at desc);
+
+alter table public.posts enable row level security;
+
+-- Any signed-in member can read posts (the feed decides whose to show); you
+-- write and delete only your own.
+drop policy if exists "Members read posts" on public.posts;
+create policy "Members read posts"
+    on public.posts for select
+    to authenticated
+    using (true);
+
+drop policy if exists "Users write own posts" on public.posts;
+create policy "Users write own posts"
+    on public.posts for insert
+    to authenticated
+    with check (auth.uid() = user_id);
+
+drop policy if exists "Users delete own posts" on public.posts;
+create policy "Users delete own posts"
+    on public.posts for delete
+    to authenticated
+    using (auth.uid() = user_id);
+
+revoke all on public.posts from anon;
+grant select, insert, delete on public.posts to authenticated;
+grant usage on sequence public.posts_id_seq to authenticated;
+
+-- The posts for the feed, newest first. 'friends' is your friends and you;
+-- 'all' is everyone. Joins profiles here because RLS keeps one person out of
+-- another's row.
+create or replace function public.post_feed(p_scope text default 'friends', p_limit integer default 40)
+returns table (
+    id bigint,
+    username text,
+    name text,
+    avatar_url text,
+    level integer,
+    body text,
+    created_at timestamptz,
+    mine boolean
+)
+language sql
+stable
+security definer set search_path = ''
+as $$
+    with friends as (
+        select case when f.requester_id = auth.uid() then f.addressee_id else f.requester_id end as id
+          from public.friendships f
+         where f.status = 'accepted'
+           and auth.uid() in (f.requester_id, f.addressee_id)
+    )
+    select p.id, pr.username, pr.name, pr.avatar_url, pr.level, p.body, p.created_at, p.user_id = auth.uid() as mine
+      from public.posts p
+      join public.profiles pr on pr.id = p.user_id
+     where auth.uid() is not null
+       and pr.username is not null
+       and (p_scope = 'all' or p.user_id = auth.uid() or p.user_id in (select id from friends))
+     order by p.created_at desc
+     limit least(greatest(coalesce(p_limit, 40), 1), 100);
+$$;
+
+revoke execute on function public.post_feed(text, integer) from public, anon;
+grant execute on function public.post_feed(text, integer) to authenticated;

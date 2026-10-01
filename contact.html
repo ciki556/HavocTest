@@ -3,311 +3,149 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#f3f3ef">
     <title>Brotein | Contact</title>
-    <meta name="description" content="Frequently asked questions and contact details for Brotein fitness brand inquiries." />
+    <meta name="description" content="Questions, collaborations or support: ask Brotein directly." />
+    <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="nav-menu.css?v=9" />
-    <link rel="stylesheet" href="site.css?v=10" />
-    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="page-transition.css?v=12">
+    <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
     <script src="gate.js?v=1"></script>
-    <script src="topo.js?v=9" defer></script>
+    <script type="module" src="avatars.js?v=2"></script>
+    <!-- /head -->
     <style>
-        .chat { max-width: 760px; margin: 34px auto 0; padding: 22px 22px 18px; }
+        .chatbox { max-width: 720px; margin: 32px auto 0; padding: 22px 22px 18px; }
         .thread { display: grid; gap: 12px; min-height: 260px; max-height: 58vh; overflow-y: auto; padding: 4px 4px 10px; }
         .brow { display: flex; gap: 10px; align-items: flex-end; }
-        .bav { width: 32px; height: 32px; border-radius: 10px; background: var(--grad); flex: none; }
-        .bub { max-width: 80%; padding: 13px 17px; border-radius: 20px; font-size: 0.95rem; line-height: 1.55; }
-        .bub.bot { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line-soft); border-bottom-left-radius: 6px; }
-        .bub.me { justify-self: end; background: var(--violet); color: #fff; border-bottom-right-radius: 6px; white-space: pre-wrap; }
-        .bub a { color: var(--violet-soft); }
+        .bav { width: 32px; height: 32px; border-radius: 10px; background: var(--accent); flex: none; display: grid; place-items: center; color: var(--accent-ink); font-size: 0.9rem; }
+        .bub { max-width: 80%; padding: 12px 16px; border-radius: 18px; font-size: 0.95rem; line-height: 1.55; }
+        .bub.bot { background: var(--bg-2); border-bottom-left-radius: 6px; }
+        .bub.me { justify-self: end; background: var(--ink); color: var(--bg); border-bottom-right-radius: 6px; white-space: pre-wrap; }
+        .bub a { color: var(--accent-text); font-weight: 600; }
+        .bub.me a { color: inherit; text-decoration: underline; }
         .quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
-        .composer { display: flex; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
-        .composer .inp { flex: 1; }
-        .fallback { margin-top: 18px; text-align: center; font-size: 0.85rem; color: var(--dim); }
-        .fallback a { color: var(--violet-soft); }
+        .quick .pick { height: auto; min-height: 38px; padding: 8px 15px; text-align: left; white-space: normal; }
+        .composer { display: flex; gap: 10px; padding: 14px 0 0; border-top: 1px solid var(--line); }
+        .composer .inp { flex: 1; height: 46px; }
+        .fallback { margin-top: 18px; text-align: center; font-size: 0.9rem; color: var(--ink-3); }
+        .fallback a { color: var(--accent-text); font-weight: 600; }
+        .credits { max-width: 720px; margin: 56px auto 0; }
+        .credits h2 { margin: 0 0 4px; }
+        .credits .list a { color: var(--accent-text); font-weight: 600; }
+        .credits .list a:hover { text-decoration: underline; }
+        .credits .list > * { align-items: flex-start; }
+        .credits .list b { display: block; font-weight: 600; }
+        .credits .list span { color: var(--ink-2); }
+        .credits .list .m { flex: none; text-align: right; }
         .typing { display: inline-flex; gap: 4px; }
-        .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: blink 1s infinite; }
+        .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); animation: blink 1s infinite; }
         .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
         @keyframes blink { 50% { opacity: .25; } }
         @media (prefers-reduced-motion: reduce) { .typing i { animation: none; } }
-        @media (max-width: 640px) { .chat { padding: 16px; } .bub { max-width: 90%; } }
+        @media (max-width: 640px) { .chatbox { padding: 16px; } .bub { max-width: 90%; } }
     </style>
 </head>
-<body class="page-contact">
-    <header>
-        <div class="page-shell nav">
-            <div class="nav-left">
-
-                <a href="index.html" class="brand" aria-label="Brotein home">
-                    <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
-                </a>
-            </div>
-
-            <nav class="nav-links" aria-label="Main navigation">
-                <a href="index.html">Home</a>
-                <div class="tools-menu">
-                    <button type="button" class="tools-trigger" aria-haspopup="true" aria-expanded="false">
-                        All Tools
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                    </button>
-                    <div class="tools-dropdown">
-                        <a href="gym-finder.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></span>
-                            <span class="tools-text"><strong>Gym Finder</strong><small>Gyms near you, open ones first</small></span>
-                        </a>
-                        <a href="calculators.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm1 3v4h8V5H8Zm0 7v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Zm-6 4v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Z"/></svg></span>
-                            <span class="tools-text"><strong>Calculators</strong><small>BMI and daily calories</small></span>
-                        </a>
-                        <a href="plan.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.57 14.86 22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43Z"/></svg></span>
-                            <span class="tools-text"><strong>Workout Plans</strong><small>Your personal training plan</small></span>
-                        </a>
-                        <a href="food-plan.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 2h1.6v6h1.3V2H11v6h1.3V2h1.6v6.6a3.9 3.9 0 0 1-2.6 3.7V22H9.5V12.3A3.9 3.9 0 0 1 6.5 8.6V2zm9.5 0c2.4 1.9 3.8 5 3.8 8.5 0 1.8-.9 3-2.4 3.5V22h-2V2h.6z"/></svg></span>
-                            <span class="tools-text"><strong>Food Plans</strong><small>Calories and weekly nutrition</small></span>
-                        </a>
-                        <a href="calendar.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 6H5v12h14V8ZM7 11h3v3H7v-3Z"/></svg></span>
-                            <span class="tools-text"><strong>Calendar</strong><small>This week's plan at a glance</small></span>
-                        </a>
-                    </div>
-                </div>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <!-- header -->
+    <header class="wrap">
+        <nav class="nav" aria-label="Main">
+            <a class="logo" href="index.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <div class="links">
+                <a href="index.html#tools">Tools</a>
+                <a href="pricing.html">Pricing</a>
                 <a href="collaborations.html">Collaborations</a>
-                <a href="contact.html" aria-current="page">Contact</a>
-                <a href="social.html">Social</a>
-            </nav>
-
-            <div class="nav-right">
-                <div class="account-wrap">
-                <button class="account-trigger" type="button" aria-label="Account menu">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
-                </button>
-                <div class="account-menu">
-                <div class="account-name" id="accountName">Guest</div>
-                <button class="menu-btn profile-btn" type="button">Profile</button>
-                        <button class="menu-btn plans-btn" type="button">My plans</button>
-                <button class="menu-btn admin-btn" type="button">Admin panel</button>
-                <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
-                <button class="menu-btn login-btn" type="button">Log in</button>
-                <button class="menu-btn logout-btn" type="button">Log out</button>
-                </div>
-                </div>
-                <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
+                <a href="contact.html">Contact</a>
             </div>
-        </div>
+            <div class="acts">
+                <a class="btn quiet sm guest-only" href="login.html">Log in</a>
+                <a class="btn accent sm guest-only" href="login.html?tab=register">Create a free account</a>
+                <a class="btn accent sm member-only" href="home.html">Open Brotein <i class="ph ph-arrow-right"></i></a>
+            </div>
+        </nav>
     </header>
+    <!-- /header -->
 
-        <main class="wrapm pad">
+    <main class="wrapm pad" id="main">
         <section class="center">
-            <span class="eyebrow">FAQ &amp; Contact</span>
-            <h1 class="h1">Questions, collabs, <span class="grad">and the grind.</span></h1>
-            <p class="lead">We keep things direct. If you want brand deals, content support, or a solid training plan, this is the place to reach out.</p>
+            <h1 class="display">Questions, collabs, and the grind.</h1>
+            <p class="lead">We keep things direct. Brand deals, content support or a question about your plan: this is the place.</p>
         </section>
 
-        <section class="panel raised chat" aria-label="Chat with Brotein">
+        <section class="card chatbox" aria-label="Chat with Brotein">
             <div class="thread" id="thread" aria-live="polite"></div>
             <div class="quick" id="quick"></div>
             <form class="composer" id="composer" autocomplete="on" novalidate>
                 <label class="hide" for="entry">Your message</label>
                 <input class="inp" id="entry" type="text" placeholder="Write your message" />
-                <button class="btn white" type="submit">Send</button>
+                <button class="btn accent" type="submit">Send</button>
             </form>
         </section>
 
         <p class="fallback">Or email us straight at <a href="mailto:contact@brotein.net">contact@brotein.net</a></p>
         <noscript><p class="fallback">The chat needs JavaScript. Email <a href="mailto:contact@brotein.net">contact@brotein.net</a> instead.</p></noscript>
 
-        <footer class="site-footer">
-            <div class="site-footer-links">
-                <a href="privacy.html">Privacy Policy</a>
-                <a href="tos.html">Terms of Service</a>
-                <a href="contact.html">Contact</a>
+        <section class="credits" id="credits" aria-labelledby="creditsTitle">
+            <h2 class="h2" id="creditsTitle">Credits</h2>
+            <p class="sub" style="margin-bottom:10px">Brotein is built on other people's work. Thank you.</p>
+            <div class="card list">
+                <div>
+                    <div><b>The dumbbell on the home page</b><span>“<a href="https://sketchfab.com/3d-models/dumbbell-2835f3bdc79a4e46aaf309cde977861c" target="_blank" rel="noopener noreferrer">Dumbbell</a>” by <a href="https://sketchfab.com/tadeus" target="_blank" rel="noopener noreferrer">tadeus</a> on Sketchfab. The texture was converted to JPEG; nothing else was changed.</span></div>
+                    <a class="m" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+                </div>
+                <div>
+                    <div><b>Profile faces</b><span><a href="https://github.com/Alain00/blobatar" target="_blank" rel="noopener noreferrer">blobatar</a> by Alain00</span></div>
+                    <span class="m">MIT</span>
+                </div>
+                <div>
+                    <div><b>Icons</b><span><a href="https://phosphoricons.com" target="_blank" rel="noopener noreferrer">Phosphor Icons</a></span></div>
+                    <span class="m">MIT</span>
+                </div>
+                <div>
+                    <div><b>Typefaces</b><span>Archivo by Omnibus-Type and Geist by Vercel</span></div>
+                    <span class="m">SIL Open Font License</span>
+                </div>
+                <div>
+                    <div><b>3D</b><span><a href="https://threejs.org" target="_blank" rel="noopener noreferrer">three.js</a></span></div>
+                    <span class="m">MIT</span>
+                </div>
+                <div>
+                    <div><b>Gym finder maps</b><span>Map data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors, drawn with Leaflet</span></div>
+                    <span class="m">ODbL</span>
+                </div>
             </div>
-            <p class="site-footer-note">The Only fitness app you need</p>
-        </footer>
+        </section>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js"></script>
-    <script src="xp-system.js"></script>
-    <script src="questionnaire.js"></script>
-    <script>
-        const CURRENT_USER_KEY = 'brotein_current_user';
-        const db = window.broteinSupabase;
+    <!-- foot -->
+    <footer class="wrap foot">
+        <a class="logo" href="index.html"><img src="broteinlogo.png" alt="Brotein"></a>
+        <nav aria-label="Footer"><a href="collaborations.html">Collaborations</a><a href="contact.html">Contact</a><a href="contact.html#credits">Credits</a><a href="privacy.html">Privacy</a><a href="tos.html">Terms</a></nav>
+        <div class="theme-seg" role="group" aria-label="Appearance">
+            <button type="button" data-theme-pick="light">Light</button>
+            <button type="button" data-theme-pick="dark">Dark</button>
+            <button type="button" data-theme-pick="auto">Auto</button>
+        </div>
+    </footer>
+    <!-- /foot -->
 
-        function normalizePackageName(value) {
-            return String(value || 'FREE').toUpperCase();
-        }
-
-        function getCurrentUser() {
-            try {
-                const user = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
-                return user && user.loggedIn ? user : null;
-            } catch (error) {
-                return null;
-            }
-        }
-
-        async function syncCurrentUserFromProfile() {
-            const user = getCurrentUser();
-            if (!user || user.guest || !db) return user;
-
-            const { data: { session } } = await db.auth.getSession();
-            if (!session) return user;
-
-            const { data: profile } = await db
-                .from('profiles')
-                .select('name, email, package, is_admin')
-                .eq('id', session.user.id)
-                .maybeSingle();
-
-            const nextUser = {
-                ...user,
-                name: profile?.name || user.name || 'User',
-                email: profile?.email || user.email || session.user.email,
-                package: normalizePackageName(profile?.package || user.package || 'FREE'),
-                isAdmin: Boolean(profile?.is_admin),
-                guest: false,
-                loggedIn: true
-            };
-
-            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(nextUser));
-            return nextUser;
-        }
-
-        function updateAccountMenu() {
-            const user = getCurrentUser();
-            const nameEl = document.getElementById('accountName');
-            const loginBtn = document.querySelector('.login-btn');
-            const logoutBtn = document.querySelector('.logout-btn');
-            const upgradeBtn = document.querySelector('.upgrade-btn');
-
-            if (!nameEl || !loginBtn || !logoutBtn) return;
-
-            const profileBtn = document.querySelector('.profile-btn');
-            if (profileBtn) profileBtn.style.display = user && !user.guest ? 'block' : 'none';
-
-            const plansBtn = document.querySelector('.plans-btn');
-            if (plansBtn) plansBtn.style.display = user && !user.guest ? 'block' : 'none';
-
-            // Only a shortcut: admin.html checks admin rights with Supabase itself.
-            const adminBtn = document.querySelector('.admin-btn');
-            if (adminBtn) adminBtn.style.display = user && !user.guest && user.isAdmin ? 'block' : 'none';
-
-            const isGuest = !!user && user.guest === true;
-            const packageName = normalizePackageName(user?.package);
-            const isPremium = packageName === 'PREMIUM';
-            nameEl.classList.toggle('premium-user', isPremium);
-
-            if (isGuest) {
-                nameEl.textContent = 'Guest';
-                loginBtn.textContent = 'LOG IN';
-                loginBtn.style.display = 'block';
-                logoutBtn.style.display = 'none';
-                if (upgradeBtn) {
-                    upgradeBtn.style.display = 'none';
-                }
-                return;
-            }
-
-            if (user) {
-                const displayName = user.name || 'User';
-                nameEl.textContent = displayName;
-                loginBtn.textContent = 'Log in';
-                loginBtn.style.display = 'none';
-                logoutBtn.style.display = 'block';
-                if (upgradeBtn) {
-                    upgradeBtn.style.display = isPremium ? 'none' : 'block';
-                }
-            } else {
-                nameEl.textContent = 'Guest';
-                loginBtn.textContent = 'LOG IN';
-                loginBtn.style.display = 'block';
-                logoutBtn.style.display = 'none';
-                if (upgradeBtn) {
-                    upgradeBtn.style.display = 'none';
-                }
-            }
-        }
-
-        document.querySelector('.login-btn')?.addEventListener('click', function () {
-            window.location.href = 'login.html';
-        });
-
-        document.querySelector('.admin-btn')?.addEventListener('click', function () {
-            window.location.href = 'admin.html';
-        });
-
-        document.querySelector('.profile-btn')?.addEventListener('click', function () {
-            window.location.href = 'dashboard.html';
-        });
-
-        document.querySelector('.plans-btn')?.addEventListener('click', function () {
-            window.location.href = 'my-plans.html';
-        });
-
-        document.querySelector('.upgrade-btn')?.addEventListener('click', function () {
-            window.location.href = 'upgrade.html';
-        });
-
-        document.querySelector('.logout-btn')?.addEventListener('click', function () {
-            localStorage.removeItem(CURRENT_USER_KEY);
-            const signOut = window.broteinSupabase ? window.broteinSupabase.auth.signOut() : Promise.resolve();
-            signOut.finally(() => { window.location.href = 'index.html'; });
-        });
-
-        // Keep the menu centred under the icon, nudging it only when it would go off-screen.
-        function keepAccountMenuOnScreen() {
-            const wrap = document.querySelector('.account-wrap');
-            const menu = document.querySelector('.account-menu');
-            if (!wrap || !menu) return;
-            // Measured from the wrapper, not the menu, so the menu's slide-in animation doesn't skew it.
-            const wrapRect = wrap.getBoundingClientRect();
-            const left = wrapRect.left + wrapRect.width / 2 - menu.offsetWidth / 2;
-            const right = left + menu.offsetWidth;
-            const gap = 8;
-            let shift = 0;
-            if (left < gap) shift = gap - left;
-            else if (right > window.innerWidth - gap) shift = window.innerWidth - gap - right;
-            menu.style.setProperty('--menu-shift', `${shift}px`);
-        }
-
-        keepAccountMenuOnScreen();
-        window.addEventListener('resize', keepAccountMenuOnScreen);
-
-        const accountMenuWrap = document.querySelector('.account-wrap');
-
-        // Hovering or clicking the profile icon opens the menu; it stays open until you click somewhere else.
-        accountMenuWrap?.addEventListener('mouseenter', function () {
-            accountMenuWrap.classList.add('is-open');
-        });
-
-        document.querySelector('.account-trigger')?.addEventListener('click', function (event) {
-            accountMenuWrap?.classList.add('is-open');
-            event.stopPropagation();
-        });
-
-        document.addEventListener('click', function (event) {
-            const accountWrap = document.querySelector('.account-wrap');
-            if (accountWrap && !accountWrap.contains(event.target)) {
-                accountWrap.classList.remove('is-open');
-            }
-        });
-
-        syncCurrentUserFromProfile().finally(() => updateAccountMenu());
-    </script>
     <script>
         // The contact chat. Questions from the FAQ answer themselves; a message
         // gathers a name and an email, then opens your email app with it all
-        // filled in, which is what the old mailto form did.
+        // filled in.
         (function () {
-            const FAQ = [["What kind of content do you post?", "Training advice, gym culture, and realistic workout planning designed for people who want results without the fluff."], ["Do you offer coaching or workout plans?", "Yes. Brotein focuses on practical, no-BS training structure built around consistency, strength, and sustainable progress."], ["Can I ask about sponsorships or partnerships?", "Absolutely. We’re open to brand collaborations, fitness partnerships, and creator opportunities that match the Brotein vibe and audience."], ["Is this for beginners or advanced lifters?", "Both. The goal is to make training approachable, useful, and effective whether you’re just starting or trying to push your next PR."]];
+            const FAQ = [
+                ["What kind of content do you post?", "Training advice, gym culture, and realistic workout planning designed for people who want results without the fluff."],
+                ["Do you offer coaching or workout plans?", "Yes. Brotein Premium builds a workout plan and a food plan around your body, your week and your goal, for $0.99 a month."],
+                ["Can I ask about sponsorships or partnerships?", "Absolutely. We are open to brand collaborations, fitness partnerships, and creator opportunities that match the Brotein vibe and audience."],
+                ["Is this for beginners or advanced lifters?", "Both. The goal is to make training approachable, useful, and effective whether you are just starting or trying to push your next PR."]
+            ];
             const TO = 'contact@brotein.net';
             const $ = (id) => document.getElementById(id);
             const thread = $('thread'), quick = $('quick'), entry = $('entry');
@@ -325,7 +163,7 @@
             function bot(html, then) {
                 const row = document.createElement('div');
                 row.className = 'brow';
-                row.innerHTML = '<span class="bav"></span><div class="bub bot"><span class="typing"><i></i><i></i><i></i></span></div>';
+                row.innerHTML = '<span class="bav"><i class="ph ph-barbell"></i></span><div class="bub bot"><span class="typing"><i></i><i></i><i></i></span></div>';
                 thread.appendChild(row);
                 thread.scrollTop = thread.scrollHeight;
                 setTimeout(() => {
@@ -382,7 +220,7 @@
                 } else if (step === 'email') {
                     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) {
                         me(text);
-                        bot('That doesn\'t look like an email address. Try again?', () => ask('you@example.com', 'email'));
+                        bot('That does not look like an email address. Try again?', () => ask('you@example.com', 'email'));
                         return;
                     }
                     draft.email = text;
@@ -402,6 +240,6 @@
             bot('Hey. What can we help with? Tap a question, or write us a message.', () => ask('Write your message'));
         })();
     </script>
-    <script src="nav-menu.js"></script>
+    <script src="ui.js?v=1"></script>
 </body>
 </html>

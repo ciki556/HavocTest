@@ -1,171 +1,164 @@
 <!DOCTYPE html>
-<html lang="en" class="has-rail">
+<html lang="en">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#f3f3ef">
     <title>Brotein | Calculators</title>
-    <meta name="description" content="Brotein calculators for BMI and calorie intake, built for fitness progress and meal planning." />
+    <meta name="description" content="BMI and daily calories, updating as you type, filled in from your saved stats." />
+    <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="nav-menu.css?v=9" />
-    <link rel="stylesheet" href="site.css?v=10" />
-    <link rel="stylesheet" href="rail.css?v=1" />
-    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="page-transition.css?v=12">
+    <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
     <script src="gate.js?v=1"></script>
-    <script src="topo.js?v=9" defer></script>
+    <script type="module" src="avatars.js?v=2"></script>
+    <!-- /head -->
     <style>
-        .bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(150px, auto); gap: 14px; margin-top: 36px; }
-        .bento > * { border-radius: 24px; }
+        .calc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(150px, auto); gap: 14px; }
         .s2 { grid-column: span 2; } .r2 { grid-row: span 2; }
-        .unit { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 8px; }
+        .unit { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 8px; }
         .gauge-wrap { display: grid; justify-items: center; align-content: center; text-align: center; }
         .gauge { display: block; width: 100%; max-width: 300px; }
         .gauge-num { margin-top: -38px; }
         .gauge-num b { font-size: 2.8rem; }
-        .gauge-sum { margin: 14px auto 0; max-width: 360px; font-size: 0.86rem; line-height: 1.6; color: var(--muted); }
+        .gauge-sum { margin: 14px auto 0; max-width: 360px; font-size: 0.9rem; line-height: 1.6; color: var(--ink-2); }
+        #gaugeTrack { stroke: var(--bg-2); }
+        #gaugeFill { stroke: var(--accent); }
+        #bmiMarker { fill: var(--ink); stroke: var(--surface); }
         .cats { display: grid; gap: 8px; margin-top: 12px; }
-        .cats div { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line-soft);
-                    font-size: 0.85rem; color: var(--muted); }
-        .cats div.on { border-color: rgba(159, 224, 165, 0.45); color: #9fe0a5; background: rgba(159, 224, 165, 0.06); }
-        .cats div.on.high { border-color: rgba(240, 190, 120, 0.45); color: #f0be78; background: rgba(240, 190, 120, 0.06); }
+        .cats div { display: flex; justify-content: space-between; padding: 11px 14px; border-radius: 10px; background: var(--bg-2); font-size: 0.88rem; color: var(--ink-2); }
+        .cats div.on { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+        .cats div.on.high { background: var(--bad-soft); color: var(--bad); }
         .goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
-        .kcal-note { margin: 10px 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--dim); }
-        @media (max-width: 1000px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .goals .tile b { font-family: var(--font-display); font-stretch: 108%; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
+        .kcal-note { margin: 10px 0 0; font-size: 0.84rem; line-height: 1.5; color: var(--ink-3); }
+        @media (max-width: 1000px) { .calc { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 640px) {
-            .bento { grid-template-columns: 1fr; }
+            .calc { grid-template-columns: 1fr; }
             .s2 { grid-column: auto; } .r2 { grid-row: auto; }
             .goals { grid-template-columns: 1fr; }
         }
     </style>
 </head>
-<body class="page-calculators">
-    <aside class="rail">
-        <a href="home.html" class="brand">
-            <span class="mark"></span>
-            <div><b>Brotein</b><span>PROFILE</span></div>
-        </a>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="shell">
+        <!-- rail -->
+        <aside class="rail" aria-label="Menu">
+            <a class="logo" href="home.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <a href="home.html"><i class="ph ph-house"></i> Home</a>
+            <a href="dashboard.html"><i class="ph ph-user"></i> Profile</a>
+            <a href="my-plans.html"><i class="ph ph-notebook"></i> My plans</a>
+            <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
+            <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
+            <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
+            <div class="sep"></div>
+            <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
+            <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="plan.html"><i class="ph ph-barbell"></i> Workout plans</a>
+            <a href="food-plan.html"><i class="ph ph-fork-knife"></i> Food plans</a>
+            <a href="gym-finder.html"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="calculators.html"><i class="ph ph-calculator"></i> Calculators</a>
+            <div class="grow"></div>
+            <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
+            <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
+            <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
+            <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
+        </aside>
+        <!-- /rail -->
 
-        <a href="home.html"><i>&#8962;</i> Home</a>
-        <a href="dashboard.html"><i>&#9670;</i> Profile</a>
-        <a href="my-plans.html"><i>&#9636;</i> My plans</a>
-        <a href="achievements.html"><i>&#9733;</i> Achievements</a>
-        <a href="friends.html"><i>&#9823;</i> Friends</a>
-        <a href="social.html#messages" id="messagesLink"><i>&#9993;</i> Messages</a>
+        <main class="main" id="main">
+            <div class="page-head">
+                <div>
+                    <h1>Calculators</h1>
+                    <p class="sub">BMI and daily calories, updating as you type. Your saved stats fill these in.</p>
+                </div>
+            </div>
 
-        <div class="sep"></div>
-
-        <a href="workout.html"><i>&#9654;</i> Today's workout</a>
-        <a href="calendar.html"><i>&#9638;</i> Calendar</a>
-        <a href="plan.html"><i>&#9874;</i> Workout Plans</a>
-        <a href="food-plan.html"><i>&#9680;</i> Food Plans</a>
-        <a href="gym-finder.html"><i>&#8982;</i> Gym Finder</a>
-        <a href="calculators.html" class="on"><i>&#8721;</i> Calculators</a>
-
-        <div class="sep"></div>
-
-        <a href="upgrade.html" id="upgradeLink" style="display:none;"><i>&#9650;</i> Go Premium</a>
-        <a href="admin.html" id="adminLink" style="display:none;"><i>&#9888;</i> Admin panel</a>
-        <button type="button" id="logoutBtn" class="foot"><i>&#9211;</i> Log out</button>
-    </aside>
-
-        <main class="wrapw pad">
-        <section>
-            <span class="eyebrow">Calculators &middot; free</span>
-            <h1 class="h1">Body stats that <span class="grad">actually matter.</span></h1>
-            <p class="lead">BMI and daily calories, updating as you type. Log in and your saved stats fill these in.</p>
-        </section>
-
-        <div class="bento">
-            <section class="panel card s2 r2" aria-labelledby="numbersTitle">
-                <h2 class="h2" id="numbersTitle">Your numbers</h2>
-                <p class="sub">Change anything and every tile updates</p>
-                <form class="fields" id="calcForm" novalidate>
-                    <div class="fld"><label>Gender</label>
-                        <div class="seg" id="gender" role="radiogroup" aria-label="Gender">
-                            <button type="button" data-v="male" class="on" role="radio" aria-checked="true">Male</button>
-                            <button type="button" data-v="female" role="radio" aria-checked="false">Female</button>
-                        </div>
-                    </div>
-                    <div class="fields two">
-                        <div class="fld"><label for="age">Age</label><input class="inp" id="age" type="number" min="0" max="100" inputmode="numeric" placeholder="Years" /></div>
-                        <div class="fld"><label for="height">Height (cm)</label><input class="inp" id="height" type="number" min="0" max="250" step="0.1" inputmode="decimal" placeholder="cm" /></div>
-                    </div>
-                    <div class="fld"><label for="weight">Weight</label>
-                        <div class="unit">
-                            <input class="inp" id="weight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Your weight" />
-                            <div class="seg" id="weightUnit" role="radiogroup" aria-label="Weight unit">
-                                <button type="button" data-v="kg" class="on" role="radio" aria-checked="true">kg</button>
-                                <button type="button" data-v="lbs" role="radio" aria-checked="false">lbs</button>
+            <div class="calc">
+                <section class="card s2 r2" aria-labelledby="numbersTitle">
+                    <h3 id="numbersTitle">Your numbers</h3>
+                    <p class="sub">Change anything and every tile updates</p>
+                    <form class="fields" id="calcForm" novalidate>
+                        <div class="fld"><label>Gender</label>
+                            <div class="seg" id="gender" role="radiogroup" aria-label="Gender">
+                                <button type="button" data-v="male" class="on" role="radio" aria-checked="true">Male</button>
+                                <button type="button" data-v="female" role="radio" aria-checked="false">Female</button>
                             </div>
                         </div>
-                    </div>
-                    <div class="fld"><label>Workouts a week</label>
-                        <div class="seg" id="workout" role="radiogroup" aria-label="Workouts a week">
-                            <button type="button" data-v="1.2" role="radio" aria-checked="false">None</button>
-                            <button type="button" data-v="1.375" role="radio" aria-checked="false">1&ndash;2</button>
-                            <button type="button" data-v="1.55" class="on" role="radio" aria-checked="true">3&ndash;4</button>
-                            <button type="button" data-v="1.725" role="radio" aria-checked="false">5&ndash;6</button>
-                            <button type="button" data-v="1.9" role="radio" aria-checked="false">7+</button>
+                        <div class="fields two">
+                            <div class="fld"><label for="age">Age</label><input class="inp" id="age" type="number" min="0" max="100" inputmode="numeric" placeholder="Years" /></div>
+                            <div class="fld"><label for="height">Height (cm)</label><input class="inp" id="height" type="number" min="0" max="250" step="0.1" inputmode="decimal" placeholder="cm" /></div>
                         </div>
-                    </div>
-                </form>
-            </section>
+                        <div class="fld"><label for="weight">Weight</label>
+                            <div class="unit">
+                                <input class="inp" id="weight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Your weight" />
+                                <div class="seg" id="weightUnit" role="radiogroup" aria-label="Weight unit">
+                                    <button type="button" data-v="kg" class="on" role="radio" aria-checked="true">kg</button>
+                                    <button type="button" data-v="lbs" role="radio" aria-checked="false">lbs</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="fld"><label>Workouts a week</label>
+                            <div class="seg" id="workout" role="radiogroup" aria-label="Workouts a week">
+                                <button type="button" data-v="1.2" role="radio" aria-checked="false">None</button>
+                                <button type="button" data-v="1.375" role="radio" aria-checked="false">1 to 2</button>
+                                <button type="button" data-v="1.55" class="on" role="radio" aria-checked="true">3 to 4</button>
+                                <button type="button" data-v="1.725" role="radio" aria-checked="false">5 to 6</button>
+                                <button type="button" data-v="1.9" role="radio" aria-checked="false">7+</button>
+                            </div>
+                        </div>
+                    </form>
+                </section>
 
-            <section class="panel raised card s2 gauge-wrap" aria-live="polite">
-                <svg class="gauge" viewBox="0 0 300 168" aria-hidden="true">
-                        <defs><linearGradient id="gaugeGrad" x1="0" x2="1"><stop offset="0" stop-color="#f0e2b6"/><stop offset=".5" stop-color="#ec3b73"/><stop offset="1" stop-color="#7c6cf5"/></linearGradient></defs>
-                        <path d="M 18 150 A 132 132 0 0 1 282 150" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="18" stroke-linecap="round"/>
-                        <path d="M 18 150 A 132 132 0 0 1 282 150" fill="none" stroke="url(#gaugeGrad)" stroke-width="18" stroke-linecap="round" opacity=".9"/>
-                        <circle id="bmiMarker" cx="18" cy="150" r="10" fill="#000" stroke="#fff" stroke-width="3"/>
+                <section class="card s2 gauge-wrap" aria-live="polite">
+                    <svg class="gauge" viewBox="0 0 300 168" aria-hidden="true">
+                        <path id="gaugeTrack" d="M 18 150 A 132 132 0 0 1 282 150" fill="none" stroke-width="18" stroke-linecap="round"/>
+                        <path id="gaugeFill" d="M 18 150 A 132 132 0 0 1 282 150" fill="none" stroke-width="18" stroke-linecap="round" stroke-dasharray="0 1000"/>
+                        <circle id="bmiMarker" cx="18" cy="150" r="10" stroke-width="3"/>
                     </svg>
-                <div class="kpi gauge-num"><b class="grad" id="bmiResult">&ndash;</b><span id="bmiLabel">BMI</span></div>
-                <p class="gauge-sum" id="bmiSummary">Enter your height and weight to see where you sit.</p>
-            </section>
+                    <div class="kpi gauge-num"><b id="bmiResult">0</b><span id="bmiLabel">BMI</span></div>
+                    <p class="gauge-sum" id="bmiSummary">Enter your height and weight to see where you sit.</p>
+                </section>
 
-            <section class="panel card"><div class="kpi"><b class="grad" id="calorieTarget">&ndash;</b><span id="calorieHeadline">kcal a day</span></div>
-                <p class="kcal-note" id="calorieSummary">Add your age, height and weight.</p></section>
-            <section class="panel card"><div class="kpi"><b id="proteinTarget">&ndash;</b><span>protein a day</span></div>
-                <p class="kcal-note">1.8 g per kg, 2.2 g when gaining</p></section>
+                <section class="card"><div class="kpi"><b id="calorieTarget">0</b><span id="calorieHeadline">kcal a day</span></div>
+                    <p class="kcal-note" id="calorieSummary">Add your age, height and weight.</p></section>
+                <section class="card"><div class="kpi"><b id="proteinTarget">0</b><span>protein a day</span></div>
+                    <p class="kcal-note">1.8 g per kg, 2.2 g when gaining</p></section>
 
-            <section class="panel card s2">
-                <h2 class="h2">Where you sit</h2>
-                <div class="cats" id="cats">
-                    <div data-cat="Underweight"><span>Underweight</span><span>below 18.5</span></div>
-                    <div data-cat="Healthy range"><span>Healthy</span><span>18.5&ndash;25</span></div>
-                    <div data-cat="Overweight"><span>Overweight</span><span>25&ndash;30</span></div>
-                    <div data-cat="Obesity"><span>Obese</span><span>30+</span></div>
-                </div>
-            </section>
+                <section class="card s2">
+                    <h3>Where you sit</h3>
+                    <div class="cats" id="cats">
+                        <div data-cat="Underweight"><span>Underweight</span><span>below 18.5</span></div>
+                        <div data-cat="Healthy range"><span>Healthy</span><span>18.5 to 25</span></div>
+                        <div data-cat="Overweight"><span>Overweight</span><span>25 to 30</span></div>
+                        <div data-cat="Obesity"><span>Obese</span><span>30+</span></div>
+                    </div>
+                </section>
 
-            <section class="panel card s2">
-                <h2 class="h2">Eating for a goal</h2>
-                <p class="sub" style="margin:0">Tap one to make it your target</p>
-                <div class="goals" id="goal" role="radiogroup" aria-label="Goal">
-                    <button type="button" class="tile" data-v="loss" role="radio" aria-checked="false"><b id="lossValue">&ndash;</b><span>to lose weight</span></button>
-                    <button type="button" class="tile on" data-v="maintain" role="radio" aria-checked="true"><b id="maintainValue">&ndash;</b><span>to maintain</span></button>
-                    <button type="button" class="tile" data-v="gain" role="radio" aria-checked="false"><b id="gainValue">&ndash;</b><span>to gain</span></button>
-                </div>
-            </section>
-        </div>
-
-        <footer class="site-footer">
-            <div class="site-footer-links">
-                <a href="privacy.html">Privacy Policy</a>
-                <a href="tos.html">Terms of Service</a>
-                <a href="contact.html">Contact</a>
+                <section class="card s2">
+                    <h3>Eating for a goal</h3>
+                    <p class="sub" style="margin:0">Tap one to make it your target</p>
+                    <div class="goals" id="goal" role="radiogroup" aria-label="Goal">
+                        <button type="button" class="tile" data-v="loss" role="radio" aria-checked="false"><b id="lossValue">0</b><span>to lose weight</span></button>
+                        <button type="button" class="tile on" data-v="maintain" role="radio" aria-checked="true"><b id="maintainValue">0</b><span>to maintain</span></button>
+                        <button type="button" class="tile" data-v="gain" role="radio" aria-checked="false"><b id="gainValue">0</b><span>to gain</span></button>
+                    </div>
+                </section>
             </div>
-            <p class="site-footer-note">The Only fitness app you need</p>
-        </footer>
-    </main>
+        </main>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script src="xp-system.js"></script>
-    <script src="questionnaire.js"></script>
+    <script src="questionnaire.js?v=2"></script>
     <script>
 
         // ---- the maths, unchanged from before --------------------------------
@@ -238,6 +231,8 @@
             const marker = document.getElementById('bmiMarker');
             marker.setAttribute('cx', (150 + 132 * Math.cos(angle)).toFixed(1));
             marker.setAttribute('cy', (150 - 132 * Math.sin(angle)).toFixed(1));
+            const arc = Math.PI * 132;
+            document.getElementById('gaugeFill').setAttribute('stroke-dasharray', (arc * t).toFixed(1) + ' 1000');
         }
 
         function updateBMI() {
@@ -246,7 +241,7 @@
             const cats = document.querySelectorAll('#cats [data-cat]');
 
             if (!weight || !height) {
-                document.getElementById('bmiResult').textContent = '–';
+                document.getElementById('bmiResult').textContent = '0';
                 document.getElementById('bmiLabel').textContent = 'BMI';
                 document.getElementById('bmiSummary').textContent = 'Enter your height and weight to see where you sit.';
                 cats.forEach((c) => c.classList.remove('on', 'high'));
@@ -257,7 +252,7 @@
             const bmi = calculateBMI(convertWeightToKg(weight, choice.weightUnit), height);
             const info = bmiCategory(bmi);
             document.getElementById('bmiResult').textContent = bmi.toFixed(1);
-            document.getElementById('bmiLabel').textContent = 'BMI · ' + info.label.toLowerCase();
+            document.getElementById('bmiLabel').textContent = 'BMI, ' + info.label.toLowerCase();
             document.getElementById('bmiSummary').textContent = info.summary;
             cats.forEach((c) => {
                 const on = c.dataset.cat === info.label;
@@ -274,7 +269,7 @@
 
             if (!age || !weight || !height) {
                 ['calorieTarget', 'proteinTarget', 'lossValue', 'maintainValue', 'gainValue'].forEach((id) => {
-                    document.getElementById(id).textContent = '–';
+                    document.getElementById(id).textContent = '0';
                 });
                 document.getElementById('calorieHeadline').textContent = 'kcal a day';
                 document.getElementById('calorieSummary').textContent = 'Add your age, height and weight.';
@@ -284,7 +279,7 @@
             const weightKg = convertWeightToKg(weight, choice.weightUnit);
             const r = calculateCalories(age, weightKg, height, Number(choice.workout), choice.goal, choice.gender);
             document.getElementById('calorieTarget').textContent = fmt(r.targetCalories);
-            document.getElementById('calorieHeadline').textContent = 'kcal a day · ' + r.goalLabel.toLowerCase();
+            document.getElementById('calorieHeadline').textContent = 'kcal a day to ' + r.goalLabel.toLowerCase();
             document.getElementById('calorieSummary').textContent = 'From your gender, weight, age, height and training.';
             document.getElementById('proteinTarget').textContent = fmt(calculateProteinTarget(weightKg, choice.goal)) + ' g';
             document.getElementById('lossValue').textContent = fmt(r.lossCalories);
@@ -417,69 +412,7 @@
             }
         }
 
-        document.querySelector('.login-btn')?.addEventListener('click', function () {
-            window.location.href = 'login.html';
-        });
 
-        document.querySelector('.admin-btn')?.addEventListener('click', function () {
-            window.location.href = 'admin.html';
-        });
-
-        document.querySelector('.profile-btn')?.addEventListener('click', function () {
-            window.location.href = 'dashboard.html';
-        });
-
-        document.querySelector('.plans-btn')?.addEventListener('click', function () {
-            window.location.href = 'my-plans.html';
-        });
-
-        document.querySelector('.upgrade-btn')?.addEventListener('click', function () {
-            window.location.href = 'upgrade.html';
-        });
-
-        document.querySelector('.logout-btn')?.addEventListener('click', function () {
-            localStorage.removeItem(CURRENT_USER_KEY);
-            const signOut = window.broteinSupabase ? window.broteinSupabase.auth.signOut() : Promise.resolve();
-            signOut.finally(() => { window.location.href = 'index.html'; });
-        });
-
-        // Keep the menu centred under the icon, nudging it only when it would go off-screen.
-        function keepAccountMenuOnScreen() {
-            const wrap = document.querySelector('.account-wrap');
-            const menu = document.querySelector('.account-menu');
-            if (!wrap || !menu) return;
-            // Measured from the wrapper, not the menu, so the menu's slide-in animation doesn't skew it.
-            const wrapRect = wrap.getBoundingClientRect();
-            const left = wrapRect.left + wrapRect.width / 2 - menu.offsetWidth / 2;
-            const right = left + menu.offsetWidth;
-            const gap = 8;
-            let shift = 0;
-            if (left < gap) shift = gap - left;
-            else if (right > window.innerWidth - gap) shift = window.innerWidth - gap - right;
-            menu.style.setProperty('--menu-shift', `${shift}px`);
-        }
-
-        keepAccountMenuOnScreen();
-        window.addEventListener('resize', keepAccountMenuOnScreen);
-
-        const accountMenuWrap = document.querySelector('.account-wrap');
-
-        // Hovering or clicking the profile icon opens the menu; it stays open until you click somewhere else.
-        accountMenuWrap?.addEventListener('mouseenter', function () {
-            accountMenuWrap.classList.add('is-open');
-        });
-
-        document.querySelector('.account-trigger')?.addEventListener('click', function (event) {
-            accountMenuWrap?.classList.add('is-open');
-            event.stopPropagation();
-        });
-
-        document.addEventListener('click', function (event) {
-            const accountWrap = document.querySelector('.account-wrap');
-            if (accountWrap && !accountWrap.contains(event.target)) {
-                accountWrap.classList.remove('is-open');
-            }
-        });
 
         syncCurrentUserFromProfile().finally(() => updateAccountMenu());
 
@@ -502,6 +435,7 @@
         updateAccountMenu();
         applySavedProfileToCalculators();
     </script>
-    <script src="rail.js?v=2"></script>
+    <script src="rail.js?v=4"></script>
+    <script src="ui.js?v=1"></script>
 </body>
 </html>

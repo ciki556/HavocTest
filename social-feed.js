@@ -3,6 +3,7 @@
 // (both at once, in two cards). Everything goes through security definer functions,
 // because RLS keeps one person out of another's rows:
 //   friend_feed()          what friends did lately
+//   post_feed()            what people wrote, for your friends or everyone
 //   my_friend_requests()   requests to and from you
 //   my_friends()           friends, with the last message and unread count
 //   conversation()         one thread, which also marks it read
@@ -13,6 +14,9 @@
 
     const POLL_MS = 5000;
     let friends = [];
+    let me = null;          // your own profile row: name, username, avatar
+    let scope = 'friends';  // whose posts the feed shows: 'friends' or 'all'
+    const SCOPE_KEY = 'brotein-feed-scope';
     let openWith = '';
     let lastMessageId = 0;
     let polling = null;
@@ -36,10 +40,10 @@
     }
 
     function avatar(person) {
-        return '<a class="av" href="profile.html?u=' + encodeURIComponent(person.username) + '">' +
-            (person.avatar_url
-                ? '<img src="' + escapeHtml(person.avatar_url) + '" alt="" />'
-                : escapeHtml(initials(person.name, person.username))) + '</a>';
+        // data-avatar: avatars.js draws this person's face in; the initials
+        // show until it has, or if it never loads.
+        return '<a class="av" data-avatar="' + escapeHtml(person.username) + '" href="profile.html?u=' + encodeURIComponent(person.username) + '">' +
+            escapeHtml(initials(person.name, person.username)) + '</a>';
     }
 
     function profileLink(person) {
@@ -117,29 +121,133 @@
     });
 
     // ---- feed -----------------------------------------------------------
-    async function loadFeed() {
-        const { data, error } = await db.rpc('friend_feed', { p_limit: 40 });
-        if (error) {
-            $('feedList').innerHTML = '<div class="empty-card"><b>The feed isn&rsquo;t set up yet.</b>' +
-                '<p>It needs the latest database update. Requests, search and messages still work.</p></div>';
-            console.error('friend_feed failed:', error.message);
-            return;
-        }
+    function setScope(value, remember) {
+        scope = value === 'all' ? 'all' : 'friends';
+        document.querySelectorAll('#feedScope [data-scope]').forEach((b) => b.classList.toggle('on', b.dataset.scope === scope));
+        if (remember) { try { localStorage.setItem(SCOPE_KEY, scope); } catch (e) {} }
+    }
 
-        const rows = data || [];
-        if (!rows.length) {
-            $('feedList').innerHTML = friends.length
-                ? '<div class="empty-card"><b>Quiet for now.</b><p>When your friends train, build plans or unlock achievements, it shows up here.</p></div>'
-                : '<div class="empty-card"><b>No friends yet.</b><p>Find people by their username on the right, and their training shows up here once they accept.</p></div>';
-            return;
-        }
+    $('feedScope')?.addEventListener('click', (event) => {
+        const b = event.target.closest('[data-scope]');
+        if (!b) return;
+        setScope(b.dataset.scope, true);
+        loadFeed();
+    });
 
-        $('feedList').innerHTML = rows.map((event) =>
-            '<article class="post">' + avatar(event) +
+    function postHtml(post) {
+        const u = escapeHtml(post.username);
+        const isFriend = friends.some((f) => f.username === post.username);
+        const action = post.mine
+            ? '<button type="button" class="del" data-del="' + post.id + '">Delete</button>'
+            : (isFriend ? '<button type="button" class="btn quiet xs post-msg" data-message="' + u + '">Message</button>' : '');
+        return '<article class="post" data-post="' + post.id + '">' + avatar(post) +
+            '<div><div class="who">' + profileLink(post) + ' <span class="handle">@' + u + '</span></div>' +
+            '<p class="body">' + escapeHtml(post.body) + '</p>' +
+            '<div class="post-foot"><span class="when">' + escapeHtml(ago(post.created_at)) + '</span>' + action + '</div></div></article>';
+    }
+
+    function eventHtml(event) {
+        return '<article class="post">' + avatar(event) +
             '<div><p>' + profileLink(event) + ' ' + describe(event) + '</p>' +
             '<div class="post-foot"><span class="when">' + escapeHtml(ago(event.happened_at)) + '</span>' +
-            '<button type="button" class="btn edge sm post-msg" data-message="' + escapeHtml(event.username) + '">Message</button></div></div></article>').join('');
+            '<button type="button" class="btn quiet xs post-msg" data-message="' + escapeHtml(event.username) + '">Message</button></div></div></article>';
     }
+
+    // Posts people wrote and the things friends did, newest first.
+    async function loadFeed() {
+        const [events, posts] = await Promise.all([
+            db.rpc('friend_feed', { p_limit: 40 }),
+            db.rpc('post_feed', { p_scope: scope, p_limit: 40 })
+        ]);
+        if (events.error) console.error('friend_feed failed:', events.error.message);
+        if (posts.error) console.error('post_feed failed:', posts.error.message);
+        if (events.error && posts.error) {
+            $('feedList').innerHTML = '<div class="empty-card"><b>The feed is not set up yet.</b>' +
+                '<p>It needs the latest database update. Requests, search and messages still work.</p></div>';
+            return;
+        }
+
+        const rows = (posts.data || []).map((p) => ({ post: p, at: p.created_at }))
+            .concat((events.data || []).map((e) => ({ event: e, at: e.happened_at })))
+            .sort((a, b) => new Date(b.at) - new Date(a.at));
+
+        if (!rows.length) {
+            $('feedList').innerHTML = scope === 'all'
+                ? '<div class="empty-card"><b>Nobody has posted yet.</b><p>Be the first. Write something above.</p></div>'
+                : (friends.length
+                    ? '<div class="empty-card"><b>Quiet for now.</b><p>Write something above, or switch to Everyone to see what the rest of Brotein is saying.</p></div>'
+                    : '<div class="empty-card"><b>No friends yet.</b><p>Find people by their username, or switch to Everyone to see what the rest of Brotein is saying.</p></div>');
+            return;
+        }
+
+        $('feedList').innerHTML = rows.map((row) => row.post ? postHtml(row.post) : eventHtml(row.event)).join('');
+    }
+
+    // ---- writing a post -------------------------------------------------
+    const postForm = $('postForm');
+    const postText = $('postText');
+
+    function grow() {
+        postText.style.height = 'auto';
+        postText.style.height = Math.max(48, postText.scrollHeight) + 'px';
+    }
+
+    function countDown() {
+        const left = 500 - postText.value.length;
+        $('postCount').textContent = left;
+        $('postBtn').disabled = postText.value.trim().length === 0;
+    }
+
+    function postStatus(message, kind) {
+        $('postStatus').textContent = message || '';
+        $('postStatus').className = 'status' + (kind ? ' ' + kind : '');
+    }
+
+    if (postForm) {
+        postText.addEventListener('input', () => { grow(); countDown(); });
+        // Enter posts; Shift+Enter makes a new line.
+        postText.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                postForm.requestSubmit();
+            }
+        });
+        postForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const body = postText.value.trim();
+            if (!body) return;
+            $('postBtn').disabled = true;
+            postStatus('');
+            const { error } = await db.from('posts').insert({ body });
+            if (error) {
+                $('postBtn').disabled = false;
+                postStatus(error.code === '42P01' || error.code === 'PGRST205'
+                    ? 'Posting needs the latest database update (supabase/schema.sql).'
+                    : error.message, 'bad');
+                return;
+            }
+            postText.value = '';
+            grow();
+            countDown();
+            loadFeed();
+        });
+        countDown();
+    }
+
+    // Your own posts can be taken down.
+    document.addEventListener('click', async (event) => {
+        const b = event.target.closest('[data-del]');
+        if (!b) return;
+        if (!window.confirm('Delete this post?')) return;
+        b.disabled = true;
+        const { error } = await db.from('posts').delete().eq('id', b.dataset.del);
+        if (error) {
+            b.disabled = false;
+            window.alert('Could not delete it: ' + error.message);
+            return;
+        }
+        loadFeed();
+    });
 
     // ---- requests -------------------------------------------------------
     async function loadRequests() {
@@ -152,8 +260,8 @@
             const u = escapeHtml(person.username);
             return '<div class="req">' + avatar(person) +
                 '<div class="req-who">' + profileLink(person) + '<span>@' + u + '</span></div>' +
-                '<div class="row" style="gap:6px"><button class="btn white sm" data-act="accept" data-u="' + u + '">Accept</button>' +
-                '<button class="btn edge sm" data-act="decline" data-u="' + u + '">Decline</button></div></div>';
+                '<div class="row" style="gap:6px"><button class="btn accent xs" data-act="accept" data-u="' + u + '">Accept</button>' +
+                '<button class="btn quiet xs" data-act="decline" data-u="' + u + '">Decline</button></div></div>';
         }).join('');
     }
 
@@ -171,10 +279,10 @@
         }
         const people = (data || []).slice(0, 6);
         const action = {
-            none: (u) => '<button class="btn edge sm" data-act="add" data-u="' + u + '">Add</button>',
+            none: (u) => '<button class="btn quiet xs" data-act="add" data-u="' + u + '">Add</button>',
             sent: () => '<span class="tag">Sent</span>',
-            incoming: (u) => '<button class="btn white sm" data-act="accept" data-u="' + u + '">Accept</button>',
-            friend: (u) => '<button class="btn edge sm" data-message="' + u + '">Message</button>'
+            incoming: (u) => '<button class="btn accent xs" data-act="accept" data-u="' + u + '">Accept</button>',
+            friend: (u) => '<button class="btn quiet xs" data-message="' + u + '">Message</button>'
         };
         $('results').innerHTML = people.length
             ? people.map((p) => {
@@ -225,7 +333,7 @@
             $('friendsRow').innerHTML = friends.map((f) => {
                 const u = escapeHtml(f.username);
                 return '<button type="button" class="fr' + (Number(f.unread) > 0 ? ' has-new' : '') + '" data-open="' + u + '" title="Message ' + u + '">' +
-                    '<span class="av">' + (f.avatar_url ? '<img src="' + escapeHtml(f.avatar_url) + '" alt="" />' : escapeHtml(initials(f.name, f.username))) + '</span>' +
+                    '<span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span>' +
                     '<b>' + escapeHtml((f.name || f.username).split(' ')[0]) + '</b></button>';
             }).join('') + '<a class="fr add" href="friends.html" title="Find people"><span class="av">+</span><b>Add</b></a>';
         }
@@ -234,7 +342,7 @@
             ? friends.map((f) => {
                 const u = escapeHtml(f.username);
                 return '<button type="button" class="ci ' + (f.username === openWith ? 'on' : '') + '" data-open="' + u + '">' +
-                    '<span class="av">' + (f.avatar_url ? '<img src="' + escapeHtml(f.avatar_url) + '" alt="" />' : escapeHtml(initials(f.name, f.username))) + '</span>' +
+                    '<span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span>' +
                     '<div><b>' + escapeHtml(f.name || f.username) + '</b><span>' +
                     (f.last_message ? escapeHtml(f.last_message).slice(0, 60) : '@' + u) + '</span></div>' +
                     (Number(f.unread) > 0 ? '<i>' + Number(f.unread) + '</i>' : '') + '</button>';
@@ -300,7 +408,7 @@
         $('composer').hidden = false;
         $('head').innerHTML = avatar(person) + '<div>' + profileLink(person) +
             '<span class="sub" style="display:block;margin:2px 0 0">@' + escapeHtml(person.username) +
-            (person.level ? ' &middot; Level ' + Number(person.level) : '') + '</span></div>';
+            (person.level ? ', level ' + Number(person.level) : '') + '</span></div>';
         if (onSocialPage) history.replaceState(null, '', '#messages/' + encodeURIComponent(openWith));
 
         await loadThread();
@@ -344,7 +452,19 @@
             return;
         }
 
+        const mine = await db.from('profiles').select('name, username').eq('id', session.user.id).maybeSingle();
+        me = mine.data || {};
+        if ($('composeAvatar')) {
+            $('composeAvatar').textContent = initials(me.name, me.username);
+            $('composeAvatar').dataset.avatar = me.username || session.user.id;
+        }
+
         await Promise.all([loadFriends(), loadRequests()]);
+        // Your friends' posts when you have friends, everyone's when you don't,
+        // unless you picked one yourself.
+        let saved = '';
+        try { saved = localStorage.getItem(SCOPE_KEY) || ''; } catch (e) {}
+        setScope(saved || (friends.length ? 'friends' : 'all'), false);
         loadFeed();
 
         if (!onSocialPage) {

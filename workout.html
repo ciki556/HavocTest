@@ -1,161 +1,107 @@
 <!DOCTYPE html>
-<html lang="en" class="has-rail">
+<html lang="en">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#f3f3ef">
     <title>Brotein | Workout</title>
     <meta name="description" content="Today's workout: log the weight and reps for each set." />
+    <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="nav-menu.css?v=9" />
-    <link rel="stylesheet" href="site.css?v=10" />
-    <link rel="stylesheet" href="rail.css?v=1" />
-    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="page-transition.css?v=12">
+    <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
     <script src="gate.js?v=1"></script>
-    <script src="topo.js?v=9" defer></script>
+    <script type="module" src="avatars.js?v=2"></script>
+    <!-- /head -->
     <style>
-        .wk { width: min(720px, calc(100% - 32px)); margin: 0 auto; padding: 26px 0 150px; }
-        .wk-back { display: inline-flex; align-items: center; gap: 8px; color: var(--violet-soft); font-size: 0.92rem; }
-        .wk-back:hover { color: var(--text); }
-        .wk-head { margin: 18px 0 22px; }
-        .wk-head .h1 { font-size: clamp(2.2rem, 7vw, 3.2rem); }
-        .wk-head .done-tag { display: none; margin-left: 10px; vertical-align: middle; }
-        .wk-head.is-done .done-tag { display: inline-block; }
-        .wk-progress { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
-        .wk-bar { flex: 1; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
-        .wk-bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--grad); transition: width 0.35s ease; }
-        .wk-count { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
-
-        .ex { padding: 20px; margin-top: 12px; }
-        .ex-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-        .ex-top h2 { margin: 0; font-size: 1.12rem; font-weight: 600; letter-spacing: -0.02em; }
-        .ex-top .target { flex: none; font-size: 0.8rem; color: var(--dim); }
-        .ex.is-complete .ex-top h2::after { content: " \2713"; color: #9fe0a5; }
-        .ex-alt { margin: 3px 0 0; font-size: 0.78rem; color: var(--dim); }
-        .ex-last { margin: 8px 0 4px; font-size: 0.82rem; color: var(--muted); }
-        .ex-last b { color: var(--text); font-weight: 600; }
-
-        .set { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 50px; gap: 10px; align-items: center; margin-top: 10px; }
-        .set.timed { grid-template-columns: 22px minmax(0, 1fr) 50px; }
-        .set .no { font-size: 0.8rem; font-weight: 600; color: var(--dim); text-align: center; }
-        .set label { position: relative; display: block; }
-        .set input { width: 100%; height: 50px; padding: 0 44px 0 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04);
-                     color: var(--text); font: inherit; font-size: 1.15rem; font-weight: 600; outline: none; -moz-appearance: textfield; }
-        .set input::-webkit-outer-spin-button, .set input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-        .set input:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124, 108, 245, 0.18); }
-        .set input::placeholder { color: var(--dim); font-weight: 400; font-size: 0.95rem; }
-        .set label span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 0.75rem; color: var(--dim); pointer-events: none; }
-        .tick { width: 50px; height: 50px; border-radius: 50%; border: 1.5px solid var(--line); background: none; color: var(--muted); cursor: pointer;
-                display: grid; place-items: center; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
-        .tick svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-        .tick:active { transform: scale(0.92); }
-        .set.done input { background: rgba(124, 108, 245, 0.12); border-color: rgba(124, 108, 245, 0.35); }
-        .set.done .tick { background: var(--grad); border-color: transparent; color: #13100c; }
-        .set.saving .tick { opacity: 0.55; }
-        .set.failed .tick { border-color: #f08a8a; color: #f08a8a; }
-        .set-err { grid-column: 2 / -1; margin: -4px 0 0; font-size: 0.78rem; color: #f3b0b0; }
-        .add-set { margin-top: 12px; padding: 6px 0; border: 0; background: none; color: var(--violet-soft); font: inherit; font-size: 0.85rem; cursor: pointer; }
-        .add-set:hover { color: var(--text); }
-
-        .wk-foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
-                   background: linear-gradient(rgba(0, 0, 0, 0), #000 38%); }
-        .wk-foot .in { width: min(720px, 100%); margin: 0 auto; display: flex; align-items: center; gap: 14px; }
-        .wk-foot .btn { flex: 1; justify-content: center; height: 54px; font-size: 1rem; }
-        .wk-foot .btn[disabled] { opacity: 0.45; cursor: default; }
-        .wk-foot .note { font-size: 0.78rem; color: var(--dim); max-width: 180px; }
-
-        .wk-card { padding: 30px 26px; text-align: center; }
-        .wk-card p { max-width: 420px; margin: 10px auto 0; color: var(--muted); line-height: 1.6; }
-        .wk-card .btn { margin-top: 20px; }
-        .wk-notice { margin-top: 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(240, 226, 182, 0.35); background: rgba(240, 226, 182, 0.06);
-                     color: #f0e2b6; font-size: 0.86rem; line-height: 1.55; }
-
-        .done-card { position: relative; overflow: hidden; padding: 34px 26px; text-align: center; margin-top: 12px; }
-        .done-card > *:not(.glow-bg) { position: relative; }
-        .done-card .glow-bg { top: 30%; }
-        .done-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
-        .done-stats div { padding: 14px 8px; border-radius: 16px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.03); }
-        .done-stats b { display: block; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; }
-        .done-stats span { font-size: 0.74rem; color: var(--dim); }
-        .wins { margin: 18px auto 0; padding: 0; list-style: none; max-width: 420px; text-align: left; }
-        .wins li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line-soft); font-size: 0.9rem; }
-        .wins li:last-child { border-bottom: 0; }
-        .wins li b { color: #9fe0a5; font-weight: 600; white-space: nowrap; }
-        .done-acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
-
+        .wk-head .done-tag { display: none; margin-top: 12px; }
+        .wk-head.is-done .done-tag { display: inline-flex; }
+        .wk-head .plates { margin-right: 8px; }
         @media (max-width: 420px) {
             .ex { padding: 16px 14px; }
             .set { gap: 8px; grid-template-columns: 16px minmax(0, 1fr) minmax(0, 1fr) 46px; }
             .set.timed { grid-template-columns: 16px minmax(0, 1fr) 46px; }
             .set input { padding: 0 36px 0 12px; }
             .tick { width: 46px; height: 46px; }
+            .wk-head .plates { display: none; }
         }
     </style>
 </head>
-<body class="page-workout">
-    <aside class="rail">
-        <a href="home.html" class="brand">
-            <span class="mark"></span>
-            <div><b>Brotein</b><span>PROFILE</span></div>
-        </a>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="shell">
+        <!-- rail -->
+        <aside class="rail" aria-label="Menu">
+            <a class="logo" href="home.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <a href="home.html"><i class="ph ph-house"></i> Home</a>
+            <a href="dashboard.html"><i class="ph ph-user"></i> Profile</a>
+            <a href="my-plans.html"><i class="ph ph-notebook"></i> My plans</a>
+            <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
+            <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
+            <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
+            <div class="sep"></div>
+            <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
+            <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="plan.html"><i class="ph ph-barbell"></i> Workout plans</a>
+            <a href="food-plan.html"><i class="ph ph-fork-knife"></i> Food plans</a>
+            <a href="gym-finder.html"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="calculators.html"><i class="ph ph-calculator"></i> Calculators</a>
+            <div class="grow"></div>
+            <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
+            <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
+            <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
+            <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
+        </aside>
+        <!-- /rail -->
 
-        <a href="home.html"><i>&#8962;</i> Home</a>
-        <a href="dashboard.html"><i>&#9670;</i> Profile</a>
-        <a href="my-plans.html"><i>&#9636;</i> My plans</a>
-        <a href="achievements.html"><i>&#9733;</i> Achievements</a>
-        <a href="friends.html"><i>&#9823;</i> Friends</a>
-        <a href="social.html#messages" id="messagesLink"><i>&#9993;</i> Messages</a>
+        <main class="main" id="main" style="max-width:860px">
+            <a class="wk-back" href="calendar.html"><i class="ph ph-arrow-left"></i> Calendar</a>
 
-        <div class="sep"></div>
+            <div class="wk-head" id="wkHead" style="margin-top:14px">
+                <div>
+                    <p class="sub" id="wkDate">Today</p>
+                    <h1 id="wkTitle">Today's workout</h1>
+                    <span class="tag good done-tag">Done today</span>
+                </div>
+                <div class="plates" aria-hidden="true" title="Plates on the bar today">
+                    <div class="p" style="--z:0"></div>
+                    <div class="p" style="--z:16"></div>
+                    <div class="p acc" style="--z:32"></div>
+                    <div class="p" style="--z:48"></div>
+                </div>
+            </div>
 
-        <a href="workout.html" class="on"><i>&#9654;</i> Today's workout</a>
-        <a href="calendar.html"><i>&#9638;</i> Calendar</a>
-        <a href="plan.html"><i>&#9874;</i> Workout Plans</a>
-        <a href="food-plan.html"><i>&#9680;</i> Food Plans</a>
-        <a href="gym-finder.html"><i>&#8982;</i> Gym Finder</a>
-        <a href="calculators.html"><i>&#8721;</i> Calculators</a>
-
-        <div class="sep"></div>
-
-        <a href="upgrade.html" id="upgradeLink" style="display:none;"><i>&#9650;</i> Go Premium</a>
-        <a href="admin.html" id="adminLink" style="display:none;"><i>&#9888;</i> Admin panel</a>
-        <button type="button" id="logoutBtn" class="foot"><i>&#9211;</i> Log out</button>
-    </aside>
-
-    <main class="wk">
-        <a class="wk-back" href="calendar.html">&larr; Calendar</a>
-
-        <div class="wk-head" id="wkHead">
-            <span class="eyebrow" id="wkDate">Today</span>
-            <h1 class="h1" id="wkTitle">Today&rsquo;s workout</h1>
             <div class="wk-progress" id="wkProgress" style="display:none;">
                 <div class="wk-bar" role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="wkBar"><i></i></div>
                 <span class="wk-count" id="wkCount"></span>
             </div>
-        </div>
 
-        <div id="wkNotice"></div>
-        <div id="wkBody"><p class="sub">Loading your workout&hellip;</p></div>
-    </main>
+            <div id="wkNotice"></div>
+            <div id="wkBody"><p class="sub">Loading your workout</p></div>
 
-    <div class="wk-foot" id="wkFoot" style="display:none;">
-        <div class="in">
-            <span class="note" id="wkFootNote">Every ticked set is saved straight away.</span>
-            <button type="button" class="btn white" id="finishBtn" disabled>Finish workout</button>
-        </div>
+            <div class="wk-foot" id="wkFoot" style="display:none;">
+                <div class="in">
+                    <span class="note" id="wkFootNote">Every ticked set is saved straight away.</span>
+                    <button type="button" class="btn accent" id="finishBtn" disabled>Finish workout</button>
+                </div>
+            </div>
+        </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script src="xp-system.js"></script>
-    <script src="questionnaire.js"></script>
+    <script src="questionnaire.js?v=2"></script>
     <script src="plan-builder.js?v=2"></script>
-    <script src="plan-engine.js?v=5"></script>
-    <script src="workout.js?v=2"></script>
-    <script src="rail.js?v=2"></script>
+    <script src="plan-engine.js?v=6"></script>
+    <script src="workout.js?v=3"></script>
+    <script src="rail.js?v=4"></script>
+    <script src="ui.js?v=1"></script>
 </body>
 </html>

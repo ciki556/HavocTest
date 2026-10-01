@@ -60,7 +60,7 @@
         $('wkTitle').textContent = title;
         $('wkBody').innerHTML = `<section class="panel card wk-card">
             <p style="margin-top:0">${text}</p>
-            ${href ? `<a class="btn white" href="${href}">${label} ${ARROW}</a>` : ''}
+            ${href ? `<a class="btn accent" href="${href}">${label} <i class="ph ph-arrow-right"></i></a>` : ''}
         </section>`;
         $('wkFoot').style.display = 'none';
         $('wkProgress').style.display = 'none';
@@ -111,7 +111,7 @@
 
         const lines = slot.session.exercises;
         $('wkTitle').textContent = slot.session.title;
-        $('wkDate').textContent += ` · Day ${slot.dayNumber}`;
+        $('wkDate').textContent += `, day ${slot.dayNumber}`;
         exercises = lines.map(parseExerciseLine);
 
         const history = await loadHistory(exercises.map((e) => e.name));
@@ -182,15 +182,15 @@
     // ---- drawing ----------------------------------------------------------
     function lastLine(ex) {
         if (!ex.last.length) {
-            return ex.timed ? 'First time &mdash; enter the seconds and tick each set.'
-                            : 'First time &mdash; enter a weight once, the other sets follow.';
+            return ex.timed ? 'First time. Enter the seconds and tick each set.'
+                            : 'First time. Enter a weight once, the other sets follow.';
         }
         const sets = ex.last.map((s) => ex.timed ? `${s.r} s` : `${s.w == null ? 'BW' : kg(s.w)} &times; ${s.r}`).join(' &middot; ');
-        return `Last time <span style="color:var(--dim)">(${shortDate(ex.lastDate)})</span> &middot; <b>${sets}</b>`;
+        return `Last time, ${shortDate(ex.lastDate)}: <b>${sets}</b>`;
     }
 
     function rowHtml(ex, ei, row, si) {
-        const weight = ex.timed ? '' : `<label><input type="text" inputmode="decimal" autocomplete="off" data-f="w" value="${escapeHtml(row.w)}" placeholder="kg" aria-label="Set ${si + 1} weight in kilograms"><span>kg</span></label>`;
+        const weight = ex.timed ? '' : `<label><input type="text" inputmode="decimal" autocomplete="off" data-f="w" value="${escapeHtml(row.w)}" placeholder="0" aria-label="Set ${si + 1} weight in kilograms"><span>kg</span></label>`;
         return `<div class="set${ex.timed ? ' timed' : ''}${row.done ? ' done' : ''}" data-e="${ei}" data-s="${si}">
             <span class="no">${si + 1}</span>
             ${weight}
@@ -450,7 +450,7 @@
         if (up.length) {
             winsHtml = `<p class="sub" style="margin:22px 0 0">Better than last time</p><ul class="wins">${up.map(([name, gain]) => `<li><span>${escapeHtml(name)}</span><b>${gain}</b></li>`).join('')}</ul>`;
         } else if (firstEver) {
-            winsHtml = '<p>First workout logged. Next time every number is filled in for you &mdash; just beat it.</p>';
+            winsHtml = '<p>First workout logged. Next time every number is filled in for you. Just beat it.</p>';
         } else {
             winsHtml = '<p>Same numbers as last time. Next session, try one more rep or a little more weight.</p>';
         }
@@ -459,8 +459,7 @@
         $('wkFoot').style.display = 'none';
         $('wkBody').innerHTML = `<section class="panel raised done-card">
             <div class="glow-bg"></div>
-            <span class="eyebrow">${escapeHtml($('wkTitle').textContent)} &middot; done</span>
-            <h2 class="h1" style="font-size:clamp(2rem,6vw,2.8rem)">Nice work.</h2>
+            <h2 class="h1">Nice work.</h2>
             <div class="done-stats">
                 <div><b>${sets}</b><span>sets</span></div>
                 <div><b>${Math.round(lifted).toLocaleString()}</b><span>kg lifted</span></div>
@@ -468,8 +467,8 @@
             </div>
             ${winsHtml}
             <div class="done-acts">
-                <a class="btn white" href="dashboard.html">Back to my hub ${ARROW}</a>
-                <button type="button" class="btn edge" id="editAgain">Edit sets</button>
+                <a class="btn accent" href="home.html">Back home <i class="ph ph-arrow-right"></i></a>
+                <button type="button" class="btn quiet" id="editAgain">Edit sets</button>
             </div>
         </section>`;
         $('editAgain').addEventListener('click', () => { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
@@ -491,7 +490,7 @@
         if (error) {
             btn.disabled = false;
             btn.textContent = 'Finish workout';
-            $('wkFootNote').textContent = 'Couldn’t save — try again.';
+            $('wkFootNote').textContent = 'Could not save. Try again.';
             return;
         }
         weekLogs[today] = { ...(weekLogs[today] || {}), workout_done: true };

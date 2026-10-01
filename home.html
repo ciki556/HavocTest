@@ -3,75 +3,79 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#f3f3ef">
     <title>Brotein | Home</title>
+    <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="profile-site.css?v=5" />
-    <link rel="stylesheet" href="rail.css?v=1" />
-    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="page-transition.css?v=12">
+    <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
     <script src="gate.js?v=1"></script>
-    <script src="topo.js?v=9" defer></script>
+    <script type="module" src="avatars.js?v=2"></script>
+    <!-- /head -->
 </head>
 <body>
-    <div class="wrap shell">
-        <aside class="rail">
-            <a href="home.html" class="brand">
-                <span class="mark"></span>
-                <div><b>Brotein</b><span>PROFILE</span></div>
-            </a>
-
-            <a href="home.html" class="on"><i>&#8962;</i> Home</a>
-            <a href="dashboard.html"><i>&#9670;</i> Profile</a>
-            <a href="my-plans.html"><i>&#9636;</i> My plans</a>
-            <a href="achievements.html"><i>&#9733;</i> Achievements</a>
-            <a href="friends.html"><i>&#9823;</i> Friends</a>
-            <a href="social.html#messages" id="messagesLink"><i>&#9993;</i> Messages</a>
-
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="shell">
+        <!-- rail -->
+        <aside class="rail" aria-label="Menu">
+            <a class="logo" href="home.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <a href="home.html"><i class="ph ph-house"></i> Home</a>
+            <a href="dashboard.html"><i class="ph ph-user"></i> Profile</a>
+            <a href="my-plans.html"><i class="ph ph-notebook"></i> My plans</a>
+            <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
+            <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
+            <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
             <div class="sep"></div>
-
-            <a href="workout.html"><i>&#9654;</i> Today's workout</a>
-            <a href="calendar.html"><i>&#9638;</i> Calendar</a>
-            <a href="plan.html"><i>&#9874;</i> Workout Plans</a>
-            <a href="food-plan.html"><i>&#9680;</i> Food Plans</a>
-            <a href="gym-finder.html"><i>&#8982;</i> Gym Finder</a>
-            <a href="calculators.html"><i>&#8721;</i> Calculators</a>
-
-            <div class="sep"></div>
-
-            <a href="upgrade.html" id="upgradeLink" style="display:none;"><i>&#9650;</i> Go Premium</a>
-            <a href="admin.html" id="adminLink" style="display:none;"><i>&#9888;</i> Admin panel</a>
-            <button type="button" id="logoutBtn" class="foot"><i>&#9211;</i> Log out</button>
+            <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
+            <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="plan.html"><i class="ph ph-barbell"></i> Workout plans</a>
+            <a href="food-plan.html"><i class="ph ph-fork-knife"></i> Food plans</a>
+            <a href="gym-finder.html"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="calculators.html"><i class="ph ph-calculator"></i> Calculators</a>
+            <div class="grow"></div>
+            <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
+            <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
+            <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
+            <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
         </aside>
+        <!-- /rail -->
 
-        <main class="main">
+        <main class="main" id="main">
             <div class="topbar">
                 <div>
-                    <h1>Home</h1>
-                    <p class="today" id="todayLabel"></p>
+                    <h1 id="greeting">Home</h1>
+                    <p class="sub" id="todayLabel"></p>
                 </div>
-                <div class="right">
-                    <a class="bell" href="social.html" id="bell" aria-label="Friend requests">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#a0a0a8" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
-                    </a>
-                    <a class="avatar me" href="dashboard.html" id="topAvatar" title="Your profile">&ndash;</a>
-                </div>
+                <a class="avatar me" href="dashboard.html" id="topAvatar" title="Your profile"></a>
             </div>
 
             <div class="social">
-                <!-- ============ the feed ============ -->
                 <div class="col-feed">
-                    <section class="panel card storyrow" aria-label="Your friends">
-                        <div class="friends-row" id="friendsRow"><span class="sub" style="margin:0">Loading your friends&hellip;</span></div>
+                    <section class="card storyrow" aria-label="Your friends">
+                        <div class="friends-row" id="friendsRow"><span class="sub">Loading your friends</span></div>
                     </section>
 
-                    <section class="panel card prompt" id="promptCard">
-                        <span class="av" id="meAvatar">&ndash;</span>
-                        <div><b id="promptTitle">Today</b><p class="sub" id="promptText">Loading your plan&hellip;</p></div>
-                        <a class="btn white sm" id="promptBtn" href="workout.html" style="text-decoration:none;">Start workout</a>
+                    <section class="today-card tilt" id="promptCard" aria-label="Today">
+                        <div>
+                            <span class="kicker" id="promptKicker">Today</span>
+                            <h2 id="promptTitle">Loading</h2>
+                            <p class="kicker" id="promptText" style="display:block;margin:0">Loading your plan</p>
+                            <a class="btn" id="promptBtn" href="workout.html" style="margin-top:18px">Start workout <i class="ph ph-arrow-right"></i></a>
+                        </div>
+                        <div class="side">
+                            <svg class="ring" viewBox="0 0 100 100" role="img" aria-label="Sessions this week" id="weekRing">
+                                <circle class="track" cx="50" cy="50" r="42"/>
+                                <circle class="fill" cx="50" cy="50" r="42" id="weekRingFill"/>
+                                <text x="50" y="58" text-anchor="middle" id="weekRingText">0/0</text>
+                            </svg>
+                            <span class="kicker">this week</span>
+                        </div>
                     </section>
 
                     <div class="requests" id="requestsCard" hidden>
@@ -79,18 +83,36 @@
                         <div id="requests"></div>
                     </div>
 
-                    <div class="feed big" id="feedList" aria-live="polite"><p class="sub" style="margin:0;">Loading&hellip;</p></div>
+<form class="card compose" id="postForm" autocomplete="off" aria-label="Write a post">
+                        <span class="av" id="composeAvatar"></span>
+                        <div>
+                            <label class="hide" for="postText">Write a post</label>
+                            <textarea class="inp" id="postText" maxlength="500" rows="1" placeholder="What did you do today?"></textarea>
+                            <div class="compose-foot">
+                                <span class="sub" id="postCount">500</span>
+                                <button class="btn accent sm" type="submit" id="postBtn" disabled>Post</button>
+                            </div>
+                            <p class="status" id="postStatus" style="margin:8px 0 0"></p>
+                        </div>
+                    </form>
+                    <div class="feed-head">
+                        <span class="sub">Posts and what your friends are up to</span>
+                        <div class="scope" id="feedScope" role="group" aria-label="Whose posts to show">
+                            <button type="button" data-scope="friends">Friends</button>
+                            <button type="button" data-scope="all">Everyone</button>
+                        </div>
+                    </div>
+                                        <div class="feed" id="feedList" aria-live="polite"><p class="sub">Loading</p></div>
                 </div>
 
-                <!-- ============ beside it ============ -->
                 <aside class="col-side">
-                    <section class="panel card" id="messagesCard">
+                    <section class="card" id="messagesCard">
                         <div class="card-head">
                             <div>
                                 <h3>Messages <em class="unread" id="unreadBadge" hidden>0</em></h3>
                                 <p class="sub">Tap a face above, or pick a chat</p>
                             </div>
-                            <a class="btn edge sm" href="social.html#messages" style="text-decoration:none;">Full view</a>
+                            <a class="btn quiet xs" href="social.html#messages">Full view</a>
                         </div>
                         <div class="mess">
                             <div class="lst" id="threadList"></div>
@@ -101,19 +123,19 @@
                                 <form class="composer" id="composer" autocomplete="off" hidden>
                                     <label class="hide" for="text">Message</label>
                                     <input class="inp" id="text" type="text" placeholder="Write a message" maxlength="2000" />
-                                    <button class="btn white sm" type="submit">Send</button>
+                                    <button class="btn accent sm" type="submit">Send</button>
                                 </form>
                             </div>
                         </div>
                     </section>
 
-                    <section class="panel card">
+                    <section class="card">
                         <h3>This week</h3>
                         <p class="sub" id="weekNote">Sessions logged</p>
                         <div class="week" id="weekStrip"></div>
                     </section>
 
-                    <section class="panel card">
+                    <section class="card">
                         <h3>Find people</h3>
                         <p class="sub">By username or name</p>
                         <label class="hide" for="search">Find people</label>
@@ -128,9 +150,11 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script src="plan-builder.js?v=2"></script>
-    <script src="plan-engine.js?v=5"></script>
+    <script src="plan-engine.js?v=6"></script>
     <script src="xp-system.js"></script>
-    <script src="home.js?v=2"></script>
-    <script src="social-feed.js?v=11"></script>
+    <script src="home.js?v=3"></script>
+    <script src="social-feed.js?v=14"></script>
+    <script src="rail.js?v=4"></script>
+    <script src="ui.js?v=1"></script>
 </body>
 </html>

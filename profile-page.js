@@ -55,9 +55,8 @@
 
         $('displayName').textContent = name;
         $('handle').textContent = '@' + person.username;
-        $('avatar').innerHTML = person.avatar_url
-            ? `<img src="${escapeHtml(person.avatar_url)}" alt="" />`
-            : escapeHtml(initials(name));
+        $('avatar').textContent = initials(name);
+        $('avatar').dataset.avatar = person.username;
 
         const chips = [`<span class="chip level">Level ${levelInfo().level}</span>`];
         chips.push(premium
@@ -132,7 +131,7 @@
 
         $('achBox').innerHTML = recent
             ? `<div class="ach-row">${recent}</div>
-               <a class="seeall" href="${link}">See all achievements &middot; ${earned.length} of ${all.length}</a>`
+               <a class="seeall" href="${link}">See all achievements, ${earned.length} of ${all.length}</a>`
             : `<p>None earned yet. <a class="seeall" style="display:inline;" href="${link}">See all ${all.length}</a></p>`;
     }
 
@@ -142,19 +141,19 @@
         if (relation === 'self') {
             $('topActions').innerHTML =
                 `<span class="chip">This is what others see</span>
-                 <a class="btn edge sm" href="dashboard.html" style="text-decoration:none;">Back to dashboard</a>`;
+                 <a class="btn quiet sm" href="dashboard.html">Back to my profile</a>`;
             return;
         }
 
         const buttons = {
-            none: '<button class="btn white sm" type="button" data-friend="add">Add friend</button>',
-            sent: '<button class="btn edge sm" type="button" disabled>Request sent</button>',
-            incoming: '<button class="btn white sm" type="button" data-friend="accept">Accept request</button>',
-            friend: `<a class="btn white sm" href="chat.html?u=${encodeURIComponent(person.username)}" style="text-decoration:none;">Message</a>`
+            none: '<button class="btn accent sm" type="button" data-friend="add">Add friend</button>',
+            sent: '<button class="btn quiet sm" type="button" disabled>Request sent</button>',
+            incoming: '<button class="btn accent sm" type="button" data-friend="accept">Accept request</button>',
+            friend: `<a class="btn accent sm" href="social.html#messages/${encodeURIComponent(person.username)}">Message</a>`
         };
 
         $('topActions').innerHTML = (buttons[relation] || buttons.none) +
-            '<a class="btn edge sm" href="friends.html" style="text-decoration:none;">Friends</a>';
+            '<a class="btn quiet sm" href="friends.html">Friends</a>';
     }
 
     $('topActions').addEventListener('click', async function (event) {

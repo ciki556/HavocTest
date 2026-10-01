@@ -109,34 +109,11 @@
         show('listCard');
     }
 
-    // The rail and top bar, as on the other profile-site pages.
-    function initials(name) {
-        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-        return parts.length ? (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase() : '–';
-    }
-
-    async function renderRail(session) {
-        const { data: me } = await db.from('profiles').select('name, avatar_url, is_admin, package').eq('id', session.user.id).maybeSingle();
-        if (!me) return;
-        $('topAvatar').innerHTML = me.avatar_url
-            ? `<img src="${escapeHtml(me.avatar_url)}" alt="" />`
-            : escapeHtml(initials(me.name || session.user.user_metadata?.name));
-        if (me.is_admin) $('adminLink').style.display = '';
-        if (String(me.package || 'FREE').toUpperCase() !== 'PREMIUM') document.getElementById('upgradeLink').style.display = '';
-    }
-
-    $('logoutBtn').addEventListener('click', function () {
-        localStorage.removeItem('brotein_current_user');
-        const done = db ? db.auth.signOut() : Promise.resolve();
-        done.finally(() => { window.location.href = 'index.html'; });
-    });
-
     async function start() {
         if (!db) return show('guestCard');
 
         const { data: { session } } = await db.auth.getSession();
         if (!session) return show('guestCard');
-        renderRail(session);
 
         if (wanted) {
             const { data, error } = await db.rpc('public_profile', { p_username: wanted });

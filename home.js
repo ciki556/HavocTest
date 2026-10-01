@@ -1,21 +1,9 @@
 // The logged-in home: your friends' feed first, with today's session, your
 // week and your chats beside it. The feed and the chats come from
-// social-feed.js; this file does the rest.
+// social-feed.js, the rail from rail.js; this file does the rest.
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
-
-    function escapeHtml(value) {
-        return String(value ?? '')
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    function initials(name) {
-        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-        if (!parts.length) return '–';
-        return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
-    }
 
     function dayKey(date) {
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -28,34 +16,44 @@
         return d;
     }
 
-    // What today asks of you, in one line with one button.
+    function greeting(name) {
+        const hour = new Date().getHours();
+        const part = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+        const first = String(name || '').trim().split(/\s+/)[0];
+        return first ? `${part}, ${first}` : part;
+    }
+
+    // What today asks of you: the session's name big, one button under it.
     function renderPrompt(planRow, overrides, doneToday) {
-        const title = $('promptTitle'), text = $('promptText'), btn = $('promptBtn');
+        const kicker = $('promptKicker'), title = $('promptTitle'), text = $('promptText'), btn = $('promptBtn');
         if (!planRow) {
+            kicker.textContent = 'Today';
             title.textContent = 'No plan yet';
             text.textContent = 'Answer nine questions and your week is built for you.';
-            btn.textContent = 'Build my plan';
+            btn.innerHTML = 'Build my plan <i class="ph ph-arrow-right"></i>';
             btn.href = 'plan.html';
             return;
         }
         const slot = weeklyScheduleFromRow(planRow, overrides)[(new Date().getDay() + 6) % 7];
         if (!slot || slot.type !== 'training') {
+            kicker.textContent = 'Today';
             title.textContent = 'Rest day';
             text.textContent = 'Nothing scheduled. Recovery is part of the plan.';
-            btn.textContent = 'See the week';
+            btn.innerHTML = 'See the week <i class="ph ph-arrow-right"></i>';
             btn.href = 'calendar.html';
+            btn.className = 'btn quiet';
             return;
         }
         const session = slot.session;
-        title.textContent = `Day ${slot.dayNumber} · ${session.title}`;
-        text.textContent = `${session.exercises.length} exercises${session.minutes ? ` · about ${session.minutes} minutes` : ''}`;
+        kicker.textContent = `Today, day ${slot.dayNumber} of ${planRow.days}`;
+        title.textContent = session.title;
+        text.textContent = `${session.exercises.length} exercises${session.minutes ? `, about ${session.minutes} minutes` : ''}`;
         if (doneToday) {
-            title.textContent += ' · done';
-            text.textContent = 'Nice work. Your sets are saved.';
-            btn.textContent = 'See your sets';
-            btn.className = 'btn edge sm';
+            text.textContent = 'Done. Your sets are saved.';
+            btn.innerHTML = 'See your sets <i class="ph ph-arrow-right"></i>';
+            btn.className = 'btn quiet';
         } else {
-            btn.textContent = 'Start workout';
+            btn.innerHTML = 'Start workout <i class="ph ph-arrow-right"></i>';
         }
         btn.href = 'workout.html';
     }
@@ -76,13 +74,12 @@
         $('weekNote').textContent = target
             ? (count < target ? `${count} of ${target} sessions done` : `${count} done. Week complete.`)
             : (count ? `${count} session${count === 1 ? '' : 's'} this week` : 'Nothing logged yet this week');
-    }
 
-    $('logoutBtn').addEventListener('click', function () {
-        localStorage.removeItem('brotein_current_user');
-        const done = db ? db.auth.signOut() : Promise.resolve();
-        done.finally(() => { window.location.href = 'index.html'; });
-    });
+        $('weekRingText').textContent = target ? `${count}/${target}` : String(count);
+        $('weekRing').setAttribute('aria-label', target ? `${count} of ${target} sessions this week` : `${count} sessions this week`);
+        const pct = target ? Math.min(100, Math.round(count / target * 100)) : (count ? 100 : 0);
+        if (window.BroteinUI) window.BroteinUI.ring($('weekRingFill'), pct);
+    }
 
     async function start() {
         $('todayLabel').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -92,33 +89,20 @@
         const user = session.user;
 
         const since = mondayOf(new Date());
-        const [profileRes, planRes, logsRes, requests] = await Promise.all([
-            db.from('profiles').select('name, avatar_url, is_admin, package, training_day_overrides').eq('id', user.id).maybeSingle(),
+        const [profileRes, planRes, logsRes] = await Promise.all([
+            db.from('profiles').select('name, training_day_overrides').eq('id', user.id).maybeSingle(),
             db.from('workout_plans').select('*').eq('user_id', user.id).maybeSingle(),
-            db.from('calendar_logs').select('log_date, workout_done').eq('user_id', user.id).gte('log_date', dayKey(since)),
-            db.rpc('my_friend_requests')
+            db.from('calendar_logs').select('log_date, workout_done').eq('user_id', user.id).gte('log_date', dayKey(since))
         ]);
 
         const profile = profileRes.data || {};
-        const face = profile.avatar_url
-            ? `<img src="${escapeHtml(profile.avatar_url)}" alt="" />`
-            : escapeHtml(initials(profile.name || user.user_metadata?.name));
-        $('topAvatar').innerHTML = face;
-        $('meAvatar').innerHTML = face;
-        if (profile.is_admin) $('adminLink').style.display = '';
-        if (String(profile.package || 'FREE').toUpperCase() !== 'PREMIUM') document.getElementById('upgradeLink').style.display = '';
+        $('greeting').textContent = greeting(profile.name || user.user_metadata?.name);
 
         const logs = logsRes.data || [];
         const planRow = planRes.data || null;
         const overrides = Array.isArray(profile.training_day_overrides) ? profile.training_day_overrides : null;
         renderPrompt(planRow, overrides, logs.some((l) => l.log_date === dayKey(new Date()) && l.workout_done));
         renderWeek(logs, planRow);
-
-        const incoming = (requests.data || []).filter((r) => r.direction === 'incoming').length;
-        if (incoming) {
-            $('bell').classList.add('has-new');
-            $('messagesLink').insertAdjacentHTML('beforeend', `<span class="tag">${incoming}</span>`);
-        }
     }
 
     start();

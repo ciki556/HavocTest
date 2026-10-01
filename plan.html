@@ -1,209 +1,164 @@
 <!DOCTYPE html>
-<html lang="en" class="has-rail">
+<html lang="en">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#000000">
-    <title>Brotein | Workout Plan</title>
+    <meta name="theme-color" content="#f3f3ef">
+    <title>Brotein | Workout plans</title>
+    <meta name="description" content="Answer nine questions and get a week of training built around your goal, your kit, your injuries and your time." />
+    <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="nav-menu.css?v=9" />
-    <link rel="stylesheet" href="site.css?v=10" />
-    <link rel="stylesheet" href="rail.css?v=1" />
-    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="page-transition.css?v=12">
+    <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
     <script src="gate.js?v=1"></script>
-    <script src="topo.js?v=9" defer></script>
+    <script type="module" src="avatars.js?v=2"></script>
+    <!-- /head -->
     <style>
-        .quiz-panel { max-width: 720px; margin: 34px auto 0; }
+        .quiz-panel { max-width: 720px; margin: 0 auto; }
         .quiz-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
-        .quiz-head h2 { margin: 0; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
-        .quiz-step { font-size: 0.8rem; color: var(--dim); }
+        .quiz-head h2 { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--ink-3); }
+        .quiz-step { font-size: 0.86rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+        .quiz-bar { height: 8px; border-radius: var(--r-pill); background: var(--bg-2); overflow: hidden; }
+        .quiz-bar span { display: block; height: 100%; width: var(--p, 0%); background: var(--accent); border-radius: var(--r-pill); transition: width 0.35s cubic-bezier(0.2, 0.8, 0.3, 1); }
 
-        /* Progress reveals one fixed gradient rather than stretching it (the fill width is --p). */
-        .quiz-bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-        .quiz-bar span { display: block; height: 100%; width: 100%; background: var(--grad);
-                         clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0 round 999px); transition: clip-path 0.35s cubic-bezier(0.2, 0.8, 0.3, 1); }
-
-        .quiz-title { margin: 34px 0 6px; font-size: 1.8rem; font-weight: 300; letter-spacing: -0.04em; }
-        .quiz-hint { margin: 0 0 18px; font-size: 0.86rem; color: var(--dim); }
+        .quiz-title { margin: 30px 0 6px; font-family: var(--font-display); font-stretch: 108%; font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+        .quiz-hint { margin: 0 0 18px; font-size: 0.92rem; color: var(--ink-2); }
 
         /* The answers, one to a row, with a check on the right. */
         .quiz-options { display: grid; gap: 10px; margin-top: 18px; }
-        .quiz-option { display: flex; align-items: center; gap: 16px; width: 100%; padding: 17px 20px; border-radius: 18px;
-                       border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.03); color: var(--text);
-                       font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
-        .quiz-option:hover { border-color: var(--line); background: rgba(255, 255, 255, 0.06); }
+        .quiz-option { display: flex; align-items: center; gap: 16px; padding: 16px 18px; }
         .quiz-option-icon { display: none; }
         .quiz-option-text { flex: 1; }
         .quiz-option-label { display: block; font-size: 1rem; font-weight: 600; }
-        .quiz-option-note { display: block; margin-top: 3px; font-size: 0.84rem; color: var(--dim); }
-        .quiz-option::after { content: ""; flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line);
-                              display: grid; place-items: center; font-size: 0.7rem; font-weight: 700; color: #13100c; }
-        .quiz-option.is-selected { border-color: var(--violet); background: rgba(124, 108, 245, 0.14); }
-        .quiz-option.is-selected::after { content: "\2713"; background: var(--grad); border-color: transparent; }
+        .quiz-option-note { display: block; margin-top: 3px; font-size: 0.86rem; color: var(--ink-2); }
+        .quiz-option::after { content: ""; flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-2); display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; color: var(--accent-ink); }
+        .quiz-option.is-selected::after { content: "\2713"; background: var(--accent); border-color: var(--accent); }
         .quiz-option.is-none { border-style: dashed; }
 
         /* The stats step */
         .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
-        .field { display: grid; gap: 7px; }
-        .field label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
-        .field input, .field select { width: 100%; padding: 13px 15px; border-radius: 14px; border: 1px solid var(--line);
-                                      background: rgba(255, 255, 255, 0.04); color: var(--text); font: inherit; font-size: 0.93rem; outline: none; }
-        .field input:focus, .field select:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124, 108, 245, 0.18); }
-        .field select option { background: #121214; }
+        .form-grid .field { margin: 0; }
 
         .quiz-actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; }
-        .quiz-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 24px; border-radius: 999px;
-                    border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: 0.92rem;
-                    font-weight: 600; cursor: pointer; text-decoration: none; }
-        .quiz-btn:hover { background: rgba(255, 255, 255, 0.07); }
-        .quiz-btn.primary { background: #fff; border-color: #fff; color: #000; }
-        .quiz-btn.primary:hover { background: #e9e9e9; }
-        .quiz-btn.danger { border-color: rgba(240, 138, 138, 0.45); color: #f08a8a; }
-        .quiz-btn:disabled { opacity: 0.35; pointer-events: none; }
-
-        .plan-status { margin: 14px 0 0; min-height: 20px; font-size: 0.88rem; text-align: center; color: var(--muted); }
-        .plan-status.success { color: #9fe0a5; }
-        .plan-status.error { color: #f08a8a; }
 
         /* ---- the plan, once built ---- */
-        .result { margin-top: 30px; }
-        .result > h2 { margin: 0 0 6px; font-size: 1.9rem; font-weight: 300; letter-spacing: -0.04em; }
+        .result { max-width: 720px; margin: 24px auto 0; }
+        .result > h2 { margin: 0 0 6px; font-family: var(--font-display); font-stretch: 108%; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; }
         .plan-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
-        .plan-summary span { padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(154, 141, 255, 0.45);
-                             font-size: 0.8rem; font-weight: 600; color: var(--violet-soft); text-transform: capitalize; }
+        .plan-summary span { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: var(--r-pill); background: var(--bg-2); font-size: 0.82rem; font-weight: 500; color: var(--ink-2); text-transform: capitalize; }
         .day-rows { display: grid; gap: 10px; }
-        .day-row { border-radius: 18px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.03); overflow: hidden; }
-        .day-row[open] { border-color: var(--line); }
-        .day-row summary { display: flex; align-items: center; gap: 14px; padding: 16px 20px; cursor: pointer; list-style: none; flex-wrap: wrap; }
+        .day-row { border-radius: 12px; background: var(--bg-2); overflow: hidden; }
+        .day-row summary { display: flex; align-items: center; gap: 14px; padding: 16px 18px; cursor: pointer; list-style: none; flex-wrap: wrap; }
         .day-row summary::-webkit-details-marker { display: none; }
-        .day-tag { padding: 5px 11px; border-radius: 999px; background: var(--grad); color: #13100c; font-size: 0.74rem; font-weight: 700; }
         .day-title { font-size: 1.02rem; font-weight: 600; }
-        .day-meta { margin-left: auto; font-size: 0.82rem; color: var(--dim); }
-        .day-list { margin: 0; padding: 0 20px 16px; list-style: none; }
-        .day-list li { padding: 10px 0; border-top: 1px solid var(--line-soft); font-size: 0.9rem; color: var(--muted); }
-        .day-list em { font-style: normal; color: var(--violet-soft); }
-        .plan-block { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line-soft); }
-        .plan-block h3 { margin: 0 0 10px; font-size: 1rem; font-weight: 600; }
-        .plan-block p, .plan-block li { font-size: 0.9rem; line-height: 1.65; color: var(--muted); }
+        .day-meta { margin-left: auto; font-size: 0.84rem; color: var(--ink-3); }
+        .day-list { margin: 0; padding: 0 18px 14px; list-style: none; }
+        .day-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 0.92rem; }
+        .day-list li b { font-weight: 500; }
+        .day-list li .v { color: var(--accent-text); font-weight: 600; white-space: nowrap; }
+        .day-list em { font-style: normal; color: var(--ink-3); font-size: 0.8rem; margin-left: 6px; }
+        .plan-block { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+        .plan-block h3 { margin: 0 0 10px; font-size: 1.05rem; }
+        .plan-block p, .plan-block li { font-size: 0.92rem; line-height: 1.65; color: var(--ink-2); }
         .plan-block ul { margin: 0; padding-left: 18px; }
         .plan-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
-        .generate-button { display: inline-flex; align-items: center; gap: 10px; padding: 13px 24px; border-radius: 999px; border: 1px solid #fff;
-                           background: #fff; color: #000; font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; }
-        .generate-button:hover { background: #e9e9e9; }
-        #openPdfFallback { color: var(--violet-soft) !important; }
-
-        .plan-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px;
-                      background: rgba(0, 0, 0, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-        .plan-modal[hidden] { display: none; }
-        .plan-modal-card { width: min(460px, 100%); padding: 28px 26px 24px; border-radius: 26px; border: 1px solid var(--line);
-                           background: #0c0c0e; box-shadow: 0 40px 90px rgba(0, 0, 0, 0.85); }
-        .plan-modal-card h2 { margin: 0 0 10px; font-size: 1.35rem; font-weight: 300; letter-spacing: -0.035em; }
-        .plan-modal-card p { margin: 0 0 18px; color: var(--muted); line-height: 1.65; font-size: 0.92rem; }
-        .plan-modal-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+        #openPdfFallback { color: var(--accent-text); font-weight: 600; }
 
         @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } .day-meta { margin-left: 0; width: 100%; } }
     </style>
 </head>
-<body class="page-plan">
-    <aside class="rail">
-        <a href="home.html" class="brand">
-            <span class="mark"></span>
-            <div><b>Brotein</b><span>PROFILE</span></div>
-        </a>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="shell">
+        <!-- rail -->
+        <aside class="rail" aria-label="Menu">
+            <a class="logo" href="home.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <a href="home.html"><i class="ph ph-house"></i> Home</a>
+            <a href="dashboard.html"><i class="ph ph-user"></i> Profile</a>
+            <a href="my-plans.html"><i class="ph ph-notebook"></i> My plans</a>
+            <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
+            <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
+            <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
+            <div class="sep"></div>
+            <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
+            <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="plan.html"><i class="ph ph-barbell"></i> Workout plans</a>
+            <a href="food-plan.html"><i class="ph ph-fork-knife"></i> Food plans</a>
+            <a href="gym-finder.html"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="calculators.html"><i class="ph ph-calculator"></i> Calculators</a>
+            <div class="grow"></div>
+            <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
+            <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
+            <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
+            <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
+        </aside>
+        <!-- /rail -->
 
-        <a href="home.html"><i>&#8962;</i> Home</a>
-        <a href="dashboard.html"><i>&#9670;</i> Profile</a>
-        <a href="my-plans.html"><i>&#9636;</i> My plans</a>
-        <a href="achievements.html"><i>&#9733;</i> Achievements</a>
-        <a href="friends.html"><i>&#9823;</i> Friends</a>
-        <a href="social.html#messages" id="messagesLink"><i>&#9993;</i> Messages</a>
-
-        <div class="sep"></div>
-
-        <a href="workout.html"><i>&#9654;</i> Today's workout</a>
-        <a href="calendar.html"><i>&#9638;</i> Calendar</a>
-        <a href="plan.html" class="on"><i>&#9874;</i> Workout Plans</a>
-        <a href="food-plan.html"><i>&#9680;</i> Food Plans</a>
-        <a href="gym-finder.html"><i>&#8982;</i> Gym Finder</a>
-        <a href="calculators.html"><i>&#8721;</i> Calculators</a>
-
-        <div class="sep"></div>
-
-        <a href="upgrade.html" id="upgradeLink" style="display:none;"><i>&#9650;</i> Go Premium</a>
-        <a href="admin.html" id="adminLink" style="display:none;"><i>&#9888;</i> Admin panel</a>
-        <button type="button" id="logoutBtn" class="foot"><i>&#9211;</i> Log out</button>
-    </aside>
-
-        <main class="wrapm pad">
-        <section class="center">
-            <span class="eyebrow">Workout Plans &middot; premium</span>
-            <h1 class="h1">Generate your <span class="grad">personal plan.</span></h1>
-            <p class="lead">Tell us what you can train and what you're after, and we'll build a plan around your body and your week.</p>
-        </section>
-
-        <section class="panel raised card-lg quiz-panel" aria-labelledby="custom-plan-heading">
-            <div class="quiz-head">
-                <h2 id="custom-plan-heading">Build your plan</h2>
-                <span id="quizStep" class="quiz-step"></span>
-            </div>
-            <div class="quiz-bar"><span id="quizBar"></span></div>
-
-            <div id="quizBody"></div>
-
-            <div class="quiz-actions">
-                <button type="button" id="quizBack" class="quiz-btn ghost">Back</button>
-                <button type="button" id="quizNext" class="quiz-btn primary">Next</button>
+        <main class="main mid" id="main">
+            <div class="page-head">
+                <div>
+                    <h1>Workout plans</h1>
+                    <p class="sub">Tell us what you can train and what you are after. The plan is built around your body and your week.</p>
+                </div>
+                <span class="tag grad"><i class="ph ph-sparkle"></i> Premium</span>
             </div>
 
-            <div id="planStatus" class="plan-status" aria-live="polite" role="status"></div>
-        </section>
+            <section class="card-lg quiz-panel" aria-labelledby="custom-plan-heading">
+                <div class="quiz-head">
+                    <h2 id="custom-plan-heading">Build your plan</h2>
+                    <span id="quizStep" class="quiz-step"></span>
+                </div>
+                <div class="quiz-bar"><span id="quizBar"></span></div>
 
-        <div id="existingPlanModal" class="plan-modal" hidden>
-            <div class="plan-modal-card" role="dialog" aria-modal="true" aria-labelledby="existingPlanTitle">
-                <h2 id="existingPlanTitle">You already have a plan</h2>
-                <p>Each account keeps one workout plan. Delete the one you have to build a new one, or go and look at it in My plans.</p>
-                <div id="existingPlanStatus" class="plan-status" aria-live="polite"></div>
-                <div class="plan-modal-actions">
-                    <a href="my-plans.html" class="quiz-btn ghost">See my plan</a>
-                    <button type="button" id="deleteExistingPlan" class="quiz-btn danger">Delete plan</button>
+                <div id="quizBody"></div>
+
+                <div class="quiz-actions">
+                    <button type="button" id="quizBack" class="quiz-btn ghost">Back</button>
+                    <button type="button" id="quizNext" class="quiz-btn primary">Next</button>
+                </div>
+
+                <div id="planStatus" class="plan-status" aria-live="polite" role="status"></div>
+            </section>
+
+            <div id="existingPlanModal" class="plan-modal" hidden>
+                <div class="plan-modal-card" role="dialog" aria-modal="true" aria-labelledby="existingPlanTitle">
+                    <h2 id="existingPlanTitle">You already have a plan</h2>
+                    <p>Each account keeps one workout plan. Delete the one you have to build a new one, or go and look at it in My plans.</p>
+                    <div id="existingPlanStatus" class="plan-status" aria-live="polite"></div>
+                    <div class="plan-modal-actions">
+                        <a href="my-plans.html" class="quiz-btn ghost">See my plan</a>
+                        <button type="button" id="deleteExistingPlan" class="quiz-btn danger">Delete plan</button>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <section id="planPreview" class="panel raised card-lg result" style="display:none;" aria-label="Your plan">
-            <span class="eyebrow">Your plan</span>
-            <h2>Here's your week.</h2>
-            <div id="previewStatus" class="plan-status success" role="status" style="text-align:left"></div>
-            <div id="planChips" class="plan-summary"></div>
-            <div id="planDays" class="day-rows"></div>
-            <div id="planExtras"></div>
-            <div class="plan-actions">
-                <button type="button" id="downloadPlanAgain" class="generate-button">Download PDF</button>
-                <a href="my-plans.html" class="quiz-btn ghost">See it in My plans</a>
-            </div>
-            <a id="openPdfFallback" href="#" style="display:none; margin-top:12px; font-size:0.78rem; text-decoration:underline;" target="_blank" rel="noreferrer">Can't download? Open the PDF</a>
-        </section>
-
-        <footer class="site-footer">
-            <div class="site-footer-links">
-                <a href="privacy.html">Privacy Policy</a>
-                <a href="tos.html">Terms of Service</a>
-                <a href="contact.html">Contact</a>
-            </div>
-            <p class="site-footer-note">The Only fitness app you need</p>
-        </footer>
-    </main>
+            <section id="planPreview" class="card-lg result" style="display:none;" aria-label="Your plan">
+                <h2>Here's your week.</h2>
+                <div id="previewStatus" class="plan-status success" role="status" style="text-align:left"></div>
+                <div id="planChips" class="plan-summary"></div>
+                <div id="planDays" class="day-rows"></div>
+                <div id="planExtras"></div>
+                <div class="plan-actions">
+                    <button type="button" id="downloadPlanAgain" class="generate-button"><i class="ph ph-download-simple"></i> Download PDF</button>
+                    <a href="my-plans.html" class="quiz-btn ghost">See it in My plans</a>
+                </div>
+                <a id="openPdfFallback" href="#" style="display:none; margin-top:12px; font-size:0.84rem;" target="_blank" rel="noreferrer">Can't download? Open the PDF</a>
+            </section>
+        </main>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script src="xp-system.js"></script>
-    <script src="questionnaire.js"></script>
-    <script src="plan-engine.js?v=5"></script>
+    <script src="questionnaire.js?v=2"></script>
+    <script src="plan-engine.js?v=6"></script>
     <script>
         // ---- Questionnaire ----
         const QUESTIONS = [
@@ -450,10 +405,10 @@
                     <summary>
                         <span class="day-tag">${day.day}</span>
                         <span class="day-title">${day.title}</span>
-                        <span class="day-meta">${day.exercises.length} exercises • ~${day.minutes} min</span>
+                        <span class="day-meta">${day.exercises.length} exercises, about ${day.minutes} min</span>
                     </summary>
                     <ul class="day-list">${day.exercises.map((exercise) =>
-                        `<li>${exercise.name} — ${exercise.sets} × ${exercise.reps}${exercise.priority ? ' <em>(priority)</em>' : ''}</li>`).join('')}</ul>
+                        `<li><b>${exercise.name}${exercise.priority ? ' <em>priority</em>' : ''}</b><span class="v">${exercise.sets} × ${exercise.reps}</span></li>`).join('')}</ul>
                 </details>`).join('');
 
             const weekly = Object.entries(plan.weeklySets).sort((a, b) => b[1] - a[1])
@@ -745,69 +700,7 @@
             }
         }
 
-        document.querySelector('.login-btn')?.addEventListener('click', function () {
-            window.location.href = 'login.html';
-        });
 
-        document.querySelector('.admin-btn')?.addEventListener('click', function () {
-            window.location.href = 'admin.html';
-        });
-
-        document.querySelector('.profile-btn')?.addEventListener('click', function () {
-            window.location.href = 'dashboard.html';
-        });
-
-        document.querySelector('.plans-btn')?.addEventListener('click', function () {
-            window.location.href = 'my-plans.html';
-        });
-
-        document.querySelector('.upgrade-btn')?.addEventListener('click', function () {
-            window.location.href = 'upgrade.html';
-        });
-
-        document.querySelector('.logout-btn')?.addEventListener('click', function () {
-            localStorage.removeItem(CURRENT_USER_KEY);
-            const signOut = window.broteinSupabase ? window.broteinSupabase.auth.signOut() : Promise.resolve();
-            signOut.finally(() => { window.location.href = 'index.html'; });
-        });
-
-        // Keep the menu centred under the icon, nudging it only when it would go off-screen.
-        function keepAccountMenuOnScreen() {
-            const wrap = document.querySelector('.account-wrap');
-            const menu = document.querySelector('.account-menu');
-            if (!wrap || !menu) return;
-            // Measured from the wrapper, not the menu, so the menu's slide-in animation doesn't skew it.
-            const wrapRect = wrap.getBoundingClientRect();
-            const left = wrapRect.left + wrapRect.width / 2 - menu.offsetWidth / 2;
-            const right = left + menu.offsetWidth;
-            const gap = 8;
-            let shift = 0;
-            if (left < gap) shift = gap - left;
-            else if (right > window.innerWidth - gap) shift = window.innerWidth - gap - right;
-            menu.style.setProperty('--menu-shift', `${shift}px`);
-        }
-
-        keepAccountMenuOnScreen();
-        window.addEventListener('resize', keepAccountMenuOnScreen);
-
-        const accountMenuWrap = document.querySelector('.account-wrap');
-
-        // Hovering or clicking the profile icon opens the menu; it stays open until you click somewhere else.
-        accountMenuWrap?.addEventListener('mouseenter', function () {
-            accountMenuWrap.classList.add('is-open');
-        });
-
-        document.querySelector('.account-trigger')?.addEventListener('click', function (event) {
-            accountMenuWrap?.classList.add('is-open');
-            event.stopPropagation();
-        });
-
-        document.addEventListener('click', function (event) {
-            const accountWrap = document.querySelector('.account-wrap');
-            if (accountWrap && !accountWrap.contains(event.target)) {
-                accountWrap.classList.remove('is-open');
-            }
-        });
 
         updateAccountMenu();
         renderStep();
@@ -817,6 +710,7 @@
         });
         checkSavedPlan();
     </script>
-    <script src="rail.js?v=2"></script>
+    <script src="rail.js?v=4"></script>
+    <script src="ui.js?v=1"></script>
 </body>
 </html>

@@ -45,14 +45,11 @@
     function renderIdentity() {
         const premium = String(profile.package || 'FREE').toUpperCase() === 'PREMIUM';
         const name = profile.name || 'Unknown';
-        const face = profile.avatar_url
-            ? `<img src="${escapeHtml(profile.avatar_url)}" alt="" />`
-            : escapeHtml(initials(name));
-
         $('displayName').textContent = name;
         $('handle').textContent = profile.username ? '@' + profile.username : '';
-        $('avatar').innerHTML = face;
-        $('topAvatar').innerHTML = face;
+        // Everyone's picture is their blobatar for now (avatars.js draws it).
+        $('avatar').textContent = initials(name);
+        $('avatar').dataset.avatar = profile.username || user.id;
 
         const chips = [`<span class="chip level">Level ${levelInfo().level}</span>`];
         chips.push(premium
@@ -60,9 +57,6 @@
             : '<span class="chip">Free</span>');
         if (profile.is_admin) chips.push('<span class="chip">Admin</span>');
         $('chips').innerHTML = chips.join('');
-
-        if (profile.is_admin) $('adminLink').style.display = '';
-        if (!premium) $('upgradeLink').style.display = '';
 
         // Without a username there is no public profile to look at.
         $('viewPublic').style.display = profile.username ? '' : 'none';
@@ -103,16 +97,14 @@
         if (!planRow) {
             $('trainingBody').innerHTML = `<div class="empty">
                 <p>Answer a few questions and the plan builder writes you one.</p>
-                <a class="btn white" href="plan.html" style="text-decoration:none;">Build a workout plan
-                    <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                </a>
+                <a class="btn accent" href="plan.html">Build a workout plan <i class="ph ph-arrow-right"></i></a>
             </div>`;
             return;
         }
 
         const goals = { loss: 'Fat loss', maintain: 'Maintenance', gain: 'Weight gain', muscle: 'Muscle gain' };
         $('planSummary').textContent =
-            `${planRow.days} days a week · ${goals[planRow.goal] || planRow.goal}`;
+            `${planRow.days} days a week, ${goals[planRow.goal] || planRow.goal}`;
 
         const schedule = weeklyScheduleFromRow(planRow, profile.training_day_overrides);
         const today = schedule[weekdayIndex(new Date())];
@@ -123,7 +115,7 @@
             $('sessionTag').textContent = 'Rest day';
             $('trainingBody').innerHTML = `<div class="empty">
                 <p>Nothing scheduled today. The next session is waiting in your plan.</p>
-                <a class="btn edge" href="my-plans.html" style="text-decoration:none;">Open plan</a>
+                <a class="btn quiet" href="my-plans.html">Open plan</a>
             </div>`;
             return;
         }
@@ -131,17 +123,16 @@
         const session = today.session;
         $('sessionTag').style.display = '';
         $('sessionTag').className = 'session-tag';
-        $('sessionTag').textContent = `Day ${today.dayNumber} · ${session.title}`;
+        $('sessionTag').textContent = `Day ${today.dayNumber}: ${session.title}`;
 
         $('trainingBody').innerHTML =
             `<div class="lifts">${session.exercises.map(liftRow).join('')}</div>
              <div class="card-foot">
-                <span class="meta">${session.exercises.length} exercises${session.minutes ? ` · about ${session.minutes} minutes` : ''}</span>
+                <span class="meta">${session.exercises.length} exercises${session.minutes ? `, about ${session.minutes} minutes` : ''}</span>
                 <span class="acts">
-                    <a class="btn edge sm" href="my-plans.html" style="text-decoration:none;">Open plan</a>
-                    <a class="btn ${doneToday ? 'edge' : 'white'} sm" href="workout.html" style="text-decoration:none;">
-                        ${doneToday ? 'Done today' : 'Start workout'}
-                        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                    <a class="btn quiet sm" href="my-plans.html">Open plan</a>
+                    <a class="btn ${doneToday ? 'quiet' : 'accent'} sm" href="workout.html">
+                        ${doneToday ? 'Done today' : 'Start workout'} <i class="ph ph-arrow-right"></i>
                     </a>
                 </span>
              </div>`;
@@ -152,9 +143,7 @@
         if (!foodRow) {
             $('foodBody').innerHTML = `<div class="empty">
                 <p>Work out what to eat around your training.</p>
-                <a class="btn white" href="food-plan.html" style="text-decoration:none;">Build a food plan
-                    <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                </a>
+                <a class="btn accent" href="food-plan.html">Build a food plan <i class="ph ph-arrow-right"></i></a>
             </div>`;
             return;
         }
@@ -175,7 +164,7 @@
             </div>
             <div class="card-foot">
                 <span class="meta">Built ${new Date(foodRow.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</span>
-                <a class="btn edge sm" href="food-plan.html" style="text-decoration:none;">Open plan</a>
+                <a class="btn quiet sm" href="food-plan.html">Open plan</a>
             </div>`;
     }
 
@@ -262,7 +251,7 @@
 
         $('achBody').innerHTML = recent
             ? `<div class="ach-row">${recent}</div>
-               <a class="seeall" href="achievements.html">See all achievements →</a>`
+               <a class="seeall" href="achievements.html">See all achievements</a>`
             : `<p class="sub" style="margin:0;">None yet. <a class="seeall" style="display:inline; margin:0;" href="achievements.html">See all ${all.length}</a></p>`;
     }
 
@@ -400,12 +389,6 @@
         this.value = '';
     });
 
-    // ---- logging out ------------------------------------------------------
-    $('logoutBtn').addEventListener('click', function () {
-        const done = db ? db.auth.signOut() : Promise.resolve();
-        done.finally(() => { window.location.href = 'index.html'; });
-    });
-
     // ---- load -------------------------------------------------------------
     async function start() {
         $('todayLabel').textContent = new Date().toLocaleDateString(undefined, {
@@ -429,13 +412,12 @@
         renderXp();
         renderAchievements();
 
-        const [logs, plans, food, ratings, gyms, requests] = await Promise.all([
+        const [logs, plans, food, ratings, gyms] = await Promise.all([
             db.from('calendar_logs').select('log_date, workout_done').eq('user_id', user.id),
             db.from('workout_plans').select('*').eq('user_id', user.id).maybeSingle(),
             db.from('food_plans').select('*').eq('user_id', user.id).maybeSingle(),
             db.from('gym_ratings').select('gym_osm_id').eq('user_id', user.id),
-            db.from('favorite_gyms').select('gym_osm_id, name, address').eq('user_id', user.id),
-            db.rpc('my_friend_requests')
+            db.from('favorite_gyms').select('gym_osm_id, name, address').eq('user_id', user.id)
         ]);
 
         savedGyms = gyms.data || [];
@@ -456,13 +438,6 @@
         $('statRatings').textContent = (ratings.data || []).length;
         $('statDays').textContent = joined
             ? Math.max(0, Math.floor((Date.now() - joined) / 86400000)) : 0;
-
-        // A dot on the bell, and a count in the rail, when someone is waiting.
-        const incoming = (requests.data || []).filter((r) => r.direction === 'incoming').length;
-        if (incoming) {
-            $('bell').classList.add('has-new');
-            $('messagesLink').insertAdjacentHTML('beforeend', `<span class="tag">${incoming}</span>`);
-        }
 
         // Catches anything earned without visiting a page that claims it.
         const won = await (window.BroteinXP?.claim() || Promise.resolve([]));

@@ -352,7 +352,7 @@ function progressionPlan(answers) {
     const top = prescription.mainReps.split('–').pop();
     const effort = prescription.rir === '0–1'
         ? 'Take every set close to failure: stop when you could do at most one more clean rep. Few sets, all of them hard.'
-        : `Stop each set about ${prescription.rir} reps short of failure — heavy, but with a little left in the tank.`;
+        : `Stop each set about ${prescription.rir} reps short of failure: heavy, but with a little left in the tank.`;
     const bump = answers.experience === 'beginner'
         ? 'Expect to add weight most weeks at first. It slows down later; that is normal.'
         : answers.experience === 'intermediate'
@@ -366,7 +366,7 @@ function progressionPlan(answers) {
         answers.experience === 'beginner'
             ? 'Take an easier week whenever sessions start feeling heavy, usually around week 8.'
             : 'Every 6th week, do half the sets at the same weights to freshen up.',
-        'Log your weight and reps in each workout — the numbers tell you exactly when to add.'
+        'Log your weight and reps in each workout. The numbers tell you exactly when to add.'
     ];
 }
 
@@ -374,7 +374,7 @@ function progressionPlan(answers) {
 // Keep these in step with the `avoid` lists above.
 const INJURY_NOTES = {
     knee: 'Knees: no squats to depth, lunges or leg extensions. Leg press, hip thrusts and leg curls do the leg work instead.',
-    back: 'Lower back: nothing heavy on the spine — no barbell squats, deadlifts, bent-over rows or standing presses. Supported and machine versions instead.',
+    back: 'Lower back: nothing heavy on the spine, so no barbell squats, deadlifts, bent-over rows or standing presses. Supported and machine versions instead.',
     shoulder: 'Shoulders: no free-weight bench pressing, overhead pressing, flys, dips or lateral raises. Machine and floor presses, landmine presses and face pulls instead.',
     elbow: 'Elbows or wrists: no pull-ups, push-ups, regular curls or skull-crushers. Hammer curls, band curls and pressdowns instead.'
 };
@@ -497,7 +497,7 @@ function planSummaryChips(plan) {
         GOAL_LABELS[answers.goal] || answers.goal,
         EXPERIENCE_LABELS[answers.experience] || answers.experience,
         `${answers.days} days / week`,
-        `~${plan.sessionMinutes} min / session`,
+        `${plan.sessionMinutes} min a session`,
         EQUIPMENT_LABELS[answers.equipment] || answers.equipment
     ];
     if ((answers.priorities || []).length) {
