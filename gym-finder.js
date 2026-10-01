@@ -342,9 +342,9 @@
             favoriteLayer.clearLayers();
             const marker = L.circleMarker([lat, lon], {
                 radius: 9,
-                color: '#8a7161',
+                color: '#ffffff',
                 weight: 2,
-                fillColor: '#cbb49f',
+                fillColor: '#ec3b73',
                 fillOpacity: 0.95
             }).addTo(favoriteLayer);
             marker.bindPopup(favoritePopupContent(favorite));
@@ -868,9 +868,9 @@ async function refreshAndWireRatingsForRenderedList() {
             const isClosed = gym.today.status === 'closed';
             const marker = L.circleMarker([gym.lat, gym.lon], {
                 radius: 8,
-                color: isClosed ? '#6b6b66' : '#8fb81f',
+                color: isClosed ? '#4a4a52' : '#7c6cf5',
                 weight: 2,
-                fillColor: isClosed ? '#8a8a85' : '#c5f23f',
+                fillColor: isClosed ? '#6b6b73' : '#9a8dff',
                 fillOpacity: isClosed ? 0.7 : 0.95
             }).bindPopup(popupContent(gym)).addTo(resultsLayer);
             marker.on('click', () => highlightListItem(gym.id));

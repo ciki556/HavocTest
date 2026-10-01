@@ -124,17 +124,36 @@
     position: relative;
 }
 
-.account-trigger.has-xp-ring::before {
+/* The faint full circle it fills against. */
+.account-trigger.has-xp-ring::before,
+.account-trigger.has-xp-ring::after {
     content: "";
     position: absolute;
     inset: -4px;
     border-radius: 50%;
-    padding: 2.5px;
-    background: conic-gradient(#c5f23f var(--xp-percent, 0%), rgba(255, 255, 255, 0.14) 0);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask-composite: exclude;
     pointer-events: none;
-    transition: background 0.3s ease;
+    /* Hollows the disc out into a 2.5px ring. */
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 0);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 0);
+}
+
+.account-trigger.has-xp-ring::before {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+/* The earned part. The cream to pink to violet run sits at fixed angles right
+   round the circle and a second mask hides whatever has not been earned, so
+   filling up reveals more of the same ring instead of squeezing the whole run
+   into a shorter arc. */
+.account-trigger.has-xp-ring::after {
+    background: conic-gradient(#f0e2b6 0%, #ec3b73 50%, #7c6cf5 100%);
+    -webkit-mask:
+        conic-gradient(#000 var(--xp-percent, 0%), transparent 0),
+        radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 0);
+    mask:
+        conic-gradient(#000 var(--xp-percent, 0%), transparent 0),
+        radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 0);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+    transition: -webkit-mask 0.3s ease, mask 0.3s ease;
 }

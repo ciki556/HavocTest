@@ -1158,7 +1158,7 @@ declare
 begin
     if me is null then raise exception 'You must be logged in'; end if;
 
-    select id into them from public.profiles where lower(username) = lower(btrim(btrim(p_username), '@'));
+    select p.id into them from public.profiles p where lower(p.username) = lower(btrim(btrim(p_username), '@'));
     if them is null then raise exception 'No one goes by that name'; end if;
     if them = me then raise exception 'You cannot add yourself'; end if;
 
@@ -1195,7 +1195,7 @@ declare
 begin
     if me is null then raise exception 'You must be logged in'; end if;
 
-    select id into them from public.profiles where lower(username) = lower(btrim(btrim(p_username), '@'));
+    select p.id into them from public.profiles p where lower(p.username) = lower(btrim(btrim(p_username), '@'));
     if them is null then raise exception 'No one goes by that name'; end if;
 
     if p_accept then
@@ -1225,7 +1225,7 @@ declare
     them uuid;
 begin
     if me is null then raise exception 'You must be logged in'; end if;
-    select id into them from public.profiles where lower(username) = lower(btrim(btrim(p_username), '@'));
+    select p.id into them from public.profiles p where lower(p.username) = lower(btrim(btrim(p_username), '@'));
     if them is null then return; end if;
 
     delete from public.friendships
@@ -1319,7 +1319,7 @@ begin
     if me is null then raise exception 'You must be logged in'; end if;
     if nullif(btrim(coalesce(p_body, '')), '') is null then return; end if;
 
-    select id into them from public.profiles where lower(username) = lower(btrim(btrim(p_username), '@'));
+    select p.id into them from public.profiles p where lower(p.username) = lower(btrim(btrim(p_username), '@'));
     if them is null then raise exception 'No one goes by that name'; end if;
     if not public.are_friends(me, them) then raise exception 'You can only message friends'; end if;
 
@@ -1342,7 +1342,8 @@ declare
     them uuid;
 begin
     if me is null then raise exception 'You must be logged in'; end if;
-    select id into them from public.profiles where lower(username) = lower(btrim(btrim(p_username), '@'));
+    -- `p.` matters: the function's own `id` output column would otherwise make this ambiguous.
+    select p.id into them from public.profiles p where lower(p.username) = lower(btrim(btrim(p_username), '@'));
     if them is null or not public.are_friends(me, them) then return; end if;
 
     -- Opening the thread marks their side as read.
@@ -1534,3 +1535,109 @@ $$;
 
 revoke execute on function public.public_profile(text) from public, anon;
 grant execute on function public.public_profile(text) to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- The social feed
+--
+-- What your friends have been up to, pieced together from what is already
+-- stored: workouts they ticked off, achievements they earned, plans they built
+-- and gyms they rated. Nothing new is recorded for it.
+--
+-- Only accepted friends, only the last 60 days, and nothing a stranger could
+-- not already see on their public profile beyond the fact a plan was built.
+-- Achievements earned before they carried a date have no time to show, so
+-- they are left out rather than piled up at the top.
+-- ---------------------------------------------------------------------------
+create or replace function public.friend_feed(p_limit integer default 40)
+returns table (
+    username text,
+    name text,
+    avatar_url text,
+    level integer,
+    kind text,
+    detail text,
+    happened_at timestamptz
+)
+language sql
+stable
+security definer set search_path = ''
+as $$
+    with friends as (
+        select case when f.requester_id = auth.uid() then f.addressee_id else f.requester_id end as id
+          from public.friendships f
+         where f.status = 'accepted'
+           and auth.uid() in (f.requester_id, f.addressee_id)
+    ),
+    events as (
+        -- a training day ticked off (detail is which day it was for)
+        select c.user_id as id, 'workout'::text as kind, c.log_date::text as detail, c.updated_at as happened_at
+          from public.calendar_logs c join friends fr on fr.id = c.user_id
+         where c.workout_done
+           and c.log_date > current_date - 60
+
+        union all
+        -- an achievement, for the ones that carry the moment they were earned
+        select p.id, 'achievement', a.key, (a.value #>> '{}')::timestamptz
+          from public.profiles p join friends fr on fr.id = p.id
+         cross join lateral jsonb_each(p.achievements) a
+         where jsonb_typeof(a.value) = 'string'
+           and (a.value #>> '{}') ~ '^\d{4}-\d{2}-\d{2}'
+
+        union all
+        select w.user_id, 'workout_plan', w.goal, w.created_at
+          from public.workout_plans w join friends fr on fr.id = w.user_id
+
+        union all
+        select fp.user_id, 'food_plan', fp.goal, fp.created_at
+          from public.food_plans fp join friends fr on fr.id = fp.user_id
+
+        union all
+        select r.user_id, 'rating', r.rating::text, r.created_at
+          from public.gym_ratings r join friends fr on fr.id = r.user_id
+    )
+    select pr.username, pr.name, pr.avatar_url, pr.level, e.kind, e.detail, e.happened_at
+      from events e
+      join public.profiles pr on pr.id = e.id
+     where auth.uid() is not null
+       and pr.username is not null
+       and e.happened_at > now() - interval '60 days'
+     order by e.happened_at desc
+     limit least(greatest(coalesce(p_limit, 40), 1), 100);
+$$;
+
+revoke execute on function public.friend_feed(integer) from public, anon;
+grant execute on function public.friend_feed(integer) to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- Set logging (workout.html)
+--
+-- One row per set: which exercise, which set, the weight and the reps. Nothing
+-- else on purpose. Rows are saved the moment a set is ticked, so a workout that
+-- is abandoned halfway still keeps what was done. weight_kg is null for
+-- bodyweight work; for timed exercises (planks) reps holds the seconds.
+-- ---------------------------------------------------------------------------
+create table if not exists public.set_logs (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    log_date date not null,
+    exercise text not null check (char_length(exercise) between 1 and 120),
+    set_number integer not null check (set_number between 1 and 20),
+    weight_kg numeric check (weight_kg >= 0 and weight_kg <= 1000),
+    reps integer not null check (reps between 0 and 999),
+    created_at timestamptz not null default now(),
+    unique (user_id, log_date, exercise, set_number)
+);
+
+-- "Last time" looks up the newest earlier session of one exercise.
+create index if not exists set_logs_user_exercise_date
+    on public.set_logs (user_id, exercise, log_date desc);
+
+alter table public.set_logs enable row level security;
+
+drop policy if exists "Users manage own set logs" on public.set_logs;
+create policy "Users manage own set logs"
+    on public.set_logs for all
+    using (auth.uid() = user_id)
+    with check (auth.uid() = user_id);

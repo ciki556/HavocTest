@@ -3,556 +3,42 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#2e3130">
+    <meta name="theme-color" content="#000000">
     <title>Brotein | Contact</title>
     <meta name="description" content="Frequently asked questions and contact details for Brotein fitness brand inquiries." />
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="nav-menu.css?v=9" />
+    <link rel="stylesheet" href="site.css?v=10" />
+    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <script src="page-transition.js?v=12"></script>
+    <script src="gate.js?v=1"></script>
+    <script src="topo.js?v=9" defer></script>
     <style>
-        :root {
-            --bg: #000000;
-            --panel: #0f0f0f;
-            --panel-alt: #151515;
-            --text: #fafafa;
-            --muted: #a3a3a3;
-            --line: rgba(255, 255, 255, 0.1);
-            --chip: rgba(255, 255, 255, 0.06);
-        }
-
-        * { box-sizing: border-box; }
-
-        html {
-            scroll-behavior: smooth;
-        }
-
-        body {
-            margin: 0;
-            font-family: "Inter", sans-serif;
-            background:
-                radial-gradient(circle at top, rgba(255,255,255,0.12), transparent 28%),
-                linear-gradient(180deg, #000000 0%, var(--bg) 26%, #000000 100%);
-            color: var(--text);
-            min-height: 100vh;
-            overflow-x: hidden;
-            -webkit-text-size-adjust: 100%;
-        }
-
-        body::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            background: linear-gradient(120deg, rgba(255,255,255,0.08), transparent 24%, transparent 75%, rgba(255,255,255,0.04));
-            mix-blend-mode: screen;
-        }
-
-        a {
-            color: inherit;
-            text-decoration: none;
-        }
-
-        .page-shell {
-            width: min(1150px, calc(100% - 24px));
-            max-width: 1150px;
-            margin: 0 auto;
-            position: relative;
-            z-index: 1;
-        }
-
-        header {
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            backdrop-filter: blur(16px);
-            background: rgba(0, 0, 0, 0.8);
-            border-bottom: 1px solid var(--line);
-        }
-
-        .nav {
-            height: 76px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 18px;
-        }
-
-        .brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 12px;
-            font-size: 1.05rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            min-width: 0;
-        }
-
-        .nav-left {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .account-wrap {
-            position: relative;
-            padding-bottom: 14px;
-            margin-bottom: -14px;
-        }
-
-        .account-trigger {
-            width: 38px;
-            height: 38px;
-            border: 1px solid var(--line);
-            border-radius: 50%;
-            background: rgba(255,255,255,0.03);
-            color: var(--text);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            padding: 0;
-        }
-
-        .account-trigger:hover {
-            background: rgba(255,255,255,0.08);
-        }
-
-        .account-trigger svg {
-            width: 18px;
-            height: 18px;
-            fill: currentColor;
-        }
-
-        .account-menu {
-            position: absolute;
-            top: calc(100% + 10px);
-            left: 50%;
-            transform: translateX(calc(-50% + var(--menu-shift, 0px))) translateY(6px);
-            opacity: 0;
-            pointer-events: none;
-            width: 190px;
-            background: rgba(15,15,15,0.98);
-            border: 1px solid var(--line);
-            border-radius: 16px;
-            padding: 12px;
-            box-shadow: 0 14px 28px rgba(0,0,0,0.28);
-            transition: opacity 0.2s ease, transform 0.2s ease;
-            transition-delay: 0.08s;
-        }
-
-        .account-wrap:hover .account-menu,
-        .account-wrap:focus-within .account-menu,
-        .account-wrap.is-open .account-menu {
-            opacity: 1;
-            pointer-events: auto;
-            transform: translateX(calc(-50% + var(--menu-shift, 0px))) translateY(0);
-        }
-
-        .account-name {
-            font-size: 0.78rem;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--muted);
-            margin-bottom: 10px;
-            text-align: center;
-        }
-
-        .account-name.premium-user {
-            background: linear-gradient(135deg, #d4f85e, #b9e82e);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
-
-        .account-menu .menu-btn {
-            width: 100%;
-            border: 1px solid rgba(255,255,255,0.12);
-            background: rgba(255,255,255,0.04);
-            color: var(--text);
-            border-radius: 999px;
-            padding: 10px 12px;
-            font: inherit;
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            cursor: pointer;
-        }
-
-        .account-menu .upgrade-btn {
-            display: none;
-            margin-top: 10px;
-            background: linear-gradient(135deg, #d4f85e, #b9e82e);
-            border-color: rgba(197,242,63,0.48);
-            color: #0a0a0a;
-            box-shadow: 0 10px 20px rgba(197,242,63,0.09);
-        }
-
-        .account-menu .logout-btn {
-            display: none;
-            margin-top: 10px;
-        }
-
-        .account-menu .profile-btn {
-            display: none;
-            margin-top: 10px;
-        }
-
-        .account-menu .admin-btn {
-            display: none;
-            margin-top: 10px;
-        }
-
-        .brand-logo {
-            display: block;
-            width: 110px;
-            height: auto;
-            object-fit: contain;
-            filter: brightness(1.05);
-        }
-
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 28px;
-            font-size: 0.8rem;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--muted);
-        }
-
-        .nav-cta {
-            border: 1px solid rgba(255,255,255,0.18);
-            padding: 12px 18px;
-            border-radius: 999px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            transition: all 0.2s ease;
-            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 6px 18px rgba(0,0,0,0.18);
-        }
-
-        .nav-cta:hover {
-            background: var(--text);
-            color: var(--bg);
-        }
-
-        main {
-            padding: 70px 0 90px;
-        }
-
-        .hero {
-            text-align: center;
-            margin-bottom: 36px;
-        }
-
-        .eyebrow {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 16px;
-            border: 1px solid var(--line);
-            border-radius: 999px;
-            background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
-            font-size: 0.7rem;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: var(--muted);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
-        }
-
-        .eyebrow::before {
-            content: "";
-            width: 8px;
-            height: 8px;
-            background: var(--text);
-            border-radius: 50%;
-        }
-
-        h1 {
-            margin: 22px auto 16px;
-            max-width: 820px;
-            font-size: clamp(2.8rem, 5vw, 5.2rem);
-            line-height: 0.95;
-            letter-spacing: -0.08em;
-        }
-
-        .subtext {
-            max-width: 630px;
-            margin: 0 auto;
-            color: var(--muted);
-            font-size: 1.05rem;
-            line-height: 1.7;
-        }
-
-        .faq-wrap {
-            margin-top: 42px;
-            display: grid;
-            gap: 18px;
-        }
-
-        .faq-item {
-            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
-            border: 1px solid var(--line);
-            border-radius: 22px;
-            padding: 22px 20px;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
-        }
-
-        .faq-item h3 {
-            margin: 0 0 12px;
-            font-size: clamp(1.1rem, 1.7vw, 1.5rem);
-            letter-spacing: -0.04em;
-        }
-
-        .faq-item p {
-            margin: 0;
-            color: var(--muted);
-            line-height: 1.7;
-        }
-
-        .cta-row {
-            display: flex;
-            justify-content: center;
-            margin-top: 32px;
-        }
-
-        .contact-button {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 16px 26px;
-            border-radius: 999px;
-            background: var(--text);
-            color: var(--bg);
-            border: 1px solid rgba(255,255,255,0.18);
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 12px 26px rgba(0,0,0,0.18);
-            transition: transform 0.2s ease;
-        }
-
-        .contact-button:hover {
-            transform: translateY(-1px);
-        }
-
-        .contact-block {
-            margin-top: 48px;
-            padding-top: 20px;
-            border-top: 1px solid var(--line);
-        }
-
-        .contact-box {
-            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
-            border: 1px solid var(--line);
-            border-radius: 28px;
-            padding: 26px 22px;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 12px 30px rgba(0,0,0,0.12);
-        }
-
-        .contact-box h2 {
-            margin: 0 0 10px;
-            font-size: clamp(1.7rem, 3vw, 2.8rem);
-            letter-spacing: -0.06em;
-        }
-
-        .contact-email {
-            display: inline-block;
-            margin: 12px 0 18px;
-            font-size: clamp(1.1rem, 2vw, 1.5rem);
-            color: var(--text);
-            letter-spacing: -0.03em;
-        }
-
-        form {
-            display: grid;
-            gap: 18px;
-            margin-top: 18px;
-        }
-
-        .field {
-            display: grid;
-            gap: 8px;
-        }
-
-        label {
-            font-size: 0.72rem;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: var(--muted);
-        }
-
-        input, textarea {
-            width: 100%;
-            border-radius: 14px;
-            border: 1px solid var(--line);
-            background: rgba(255,255,255,0.02);
-            color: var(--text);
-            padding: 14px 14px;
-            font: inherit;
-            font-size: 16px;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        textarea {
-            min-height: 150px;
-            resize: vertical;
-        }
-
-        input:focus, textarea:focus {
-            outline: none;
-            border-color: rgba(255,255,255,0.26);
-            box-shadow: 0 0 0 3px rgba(255,255,255,0.06);
-        }
-
-        .submit-row {
-            display: flex;
-            justify-content: flex-start;
-        }
-
-        .submit-btn {
-            border: 1px solid rgba(255,255,255,0.18);
-            border-radius: 999px;
-            background: var(--text);
-            color: var(--bg);
-            padding: 14px 22px;
-            font-size: 0.76rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            cursor: pointer;
-        }
-
-        .footer {
-            margin-top: 36px;
-            text-align: center;
-            color: var(--muted);
-            font-size: 0.8rem;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-        }
-
-        @media (max-width: 980px) {
-            .page-shell {
-                width: min(100%, calc(100% - 18px));
-            }
-
-            .nav-links {
-                gap: 14px;
-                font-size: 0.72rem;
-            }
-        }
-
-        @media (max-width: 820px) {
-            .nav {
-                gap: 12px;
-                flex-wrap: wrap;
-            }
-
-            .nav-left {
-                flex: 1;
-                min-width: 0;
-            }
-
-            .nav-cta {
-                margin-left: auto;
-            }
-
-            .nav-links {
-                display: none;
-            }
-
-            .nav-cta {
-                padding: 10px 14px;
-                font-size: 0.68rem;
-            }
-
-            .brand-logo {
-                width: 104px;
-            }
-
-            .page-shell {
-                width: min(100%, calc(100% - 18px));
-            }
-
-            .hero {
-                text-align: center;
-            }
-
-            .subtext {
-                margin: 0 auto;
-                text-align: center;
-            }
-
-            .cta-row,
-            .submit-row {
-                justify-content: stretch;
-            }
-
-            .contact-button,
-            .submit-btn {
-                width: 100%;
-            }
-        }
-
-        @media (max-width: 560px) {
-            .nav {
-                gap: 8px;
-            }
-
-            .nav-left {
-                gap: 8px;
-            }
-
-            .account-trigger {
-                width: 34px;
-                height: 34px;
-            }
-
-            .account-menu {
-                width: 170px;
-            }
-
-            .brand-logo {
-                width: 92px;
-            }
-
-            .nav-cta {
-                padding: 9px 12px;
-                font-size: 0.62rem;
-                letter-spacing: 0.06em;
-            }
-
-            .hero {
-                text-align: center;
-            }
-
-            .subtext {
-                text-align: center;
-            }
-
-            .contact-box,
-            .faq-item {
-                padding-left: 16px;
-                padding-right: 16px;
-            }
-        }
+        .chat { max-width: 760px; margin: 34px auto 0; padding: 22px 22px 18px; }
+        .thread { display: grid; gap: 12px; min-height: 260px; max-height: 58vh; overflow-y: auto; padding: 4px 4px 10px; }
+        .brow { display: flex; gap: 10px; align-items: flex-end; }
+        .bav { width: 32px; height: 32px; border-radius: 10px; background: var(--grad); flex: none; }
+        .bub { max-width: 80%; padding: 13px 17px; border-radius: 20px; font-size: 0.95rem; line-height: 1.55; }
+        .bub.bot { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line-soft); border-bottom-left-radius: 6px; }
+        .bub.me { justify-self: end; background: var(--violet); color: #fff; border-bottom-right-radius: 6px; white-space: pre-wrap; }
+        .bub a { color: var(--violet-soft); }
+        .quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
+        .composer { display: flex; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+        .composer .inp { flex: 1; }
+        .fallback { margin-top: 18px; text-align: center; font-size: 0.85rem; color: var(--dim); }
+        .fallback a { color: var(--violet-soft); }
+        .typing { display: inline-flex; gap: 4px; }
+        .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: blink 1s infinite; }
+        .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+        @keyframes blink { 50% { opacity: .25; } }
+        @media (prefers-reduced-motion: reduce) { .typing i { animation: none; } }
+        @media (max-width: 640px) { .chat { padding: 16px; } .bub { max-width: 90%; } }
     </style>
-    <link rel="stylesheet" href="nav-menu.css" />
-    <link rel="stylesheet" href="theme.css" />
-    <link rel="stylesheet" href="redesign.css" />
-    <link rel="stylesheet" href="redesign-pages.css" />
-    <script src="page-transition.js"></script>
-    <script src="ribbons.js" defer></script>
 </head>
-<body class="page-contact" data-ribbons="rings">
+<body class="page-contact">
     <header>
         <div class="page-shell nav">
             <div class="nav-left">
@@ -583,7 +69,7 @@
                             <span class="tools-text"><strong>Workout Plans</strong><small>Your personal training plan</small></span>
                         </a>
                         <a href="food-plan.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="8" r="5.6"/><path d="M14.1 11.6 7.9 17.8l1.5 1.5 6.2-6.2z"/><circle cx="10.4" cy="20.1" r="2.2"/><circle cx="6.9" cy="16.6" r="2.2"/></svg></span>
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 2h1.6v6h1.3V2H11v6h1.3V2h1.6v6.6a3.9 3.9 0 0 1-2.6 3.7V22H9.5V12.3A3.9 3.9 0 0 1 6.5 8.6V2zm9.5 0c2.4 1.9 3.8 5 3.8 8.5 0 1.8-.9 3-2.4 3.5V22h-2V2h.6z"/></svg></span>
                             <span class="tools-text"><strong>Food Plans</strong><small>Calories and weekly nutrition</small></span>
                         </a>
                         <a href="calendar.html">
@@ -593,91 +79,49 @@
                     </div>
                 </div>
                 <a href="collaborations.html">Collaborations</a>
-                <a href="contact.html">Contact</a>
+                <a href="contact.html" aria-current="page">Contact</a>
                 <a href="social.html">Social</a>
             </nav>
 
             <div class="nav-right">
                 <div class="account-wrap">
-                    <button class="account-trigger" type="button" aria-label="Account menu">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
-                    </button>
-                    <div class="account-menu">
-                        <div class="account-name" id="accountName">Guest</div>
-                        <button class="menu-btn profile-btn" type="button">Profile</button>
+                <button class="account-trigger" type="button" aria-label="Account menu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
+                </button>
+                <div class="account-menu">
+                <div class="account-name" id="accountName">Guest</div>
+                <button class="menu-btn profile-btn" type="button">Profile</button>
                         <button class="menu-btn plans-btn" type="button">My plans</button>
-                        <button class="menu-btn admin-btn" type="button">Admin panel</button>
-                        <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
-                        <button class="menu-btn login-btn" type="button">Log in</button>
-                        <button class="menu-btn logout-btn" type="button">Log out</button>
-                    </div>
+                <button class="menu-btn admin-btn" type="button">Admin panel</button>
+                <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
+                <button class="menu-btn login-btn" type="button">Log in</button>
+                <button class="menu-btn logout-btn" type="button">Log out</button>
+                </div>
                 </div>
                 <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
             </div>
         </div>
     </header>
 
-    <main class="page-shell">
-        <section class="hero">
-            <div class="eyebrow">FAQ & Contact</div>
-            <h1>Questions, collabs, and the grind.</h1>
-            <p class="subtext">We keep things direct. If you want brand deals, content support, or a solid training plan, this is the place to reach out.</p>
+        <main class="wrapm pad">
+        <section class="center">
+            <span class="eyebrow">FAQ &amp; Contact</span>
+            <h1 class="h1">Questions, collabs, <span class="grad">and the grind.</span></h1>
+            <p class="lead">We keep things direct. If you want brand deals, content support, or a solid training plan, this is the place to reach out.</p>
         </section>
 
-        <section class="faq-wrap" aria-label="Frequently asked questions">
-            <article class="faq-item">
-                <h3>What kind of content do you post?</h3>
-                <p>Training advice, gym culture, and realistic workout planning designed for people who want results without the fluff.</p>
-            </article>
-
-            <article class="faq-item">
-                <h3>Do you offer coaching or workout plans?</h3>
-                <p>Yes. Brotein focuses on practical, no-BS training structure built around consistency, strength, and sustainable progress.</p>
-            </article>
-
-            <article class="faq-item">
-                <h3>Can I ask about sponsorships or partnerships?</h3>
-                <p>Absolutely. We’re open to brand collaborations, fitness partnerships, and creator opportunities that match the Brotein vibe and audience.</p>
-            </article>
-
-            <article class="faq-item">
-                <h3>Is this for beginners or advanced lifters?</h3>
-                <p>Both. The goal is to make training approachable, useful, and effective whether you’re just starting or trying to push your next PR.</p>
-            </article>
+        <section class="panel raised chat" aria-label="Chat with Brotein">
+            <div class="thread" id="thread" aria-live="polite"></div>
+            <div class="quick" id="quick"></div>
+            <form class="composer" id="composer" autocomplete="on" novalidate>
+                <label class="hide" for="entry">Your message</label>
+                <input class="inp" id="entry" type="text" placeholder="Write your message" />
+                <button class="btn white" type="submit">Send</button>
+            </form>
         </section>
 
-        <div class="cta-row">
-            <a href="#contact-form" class="contact-button">Contact us</a>
-        </div>
-
-        <section id="contact-form" class="contact-block" aria-label="Contact form">
-            <div class="contact-box">
-                <h2>Let’s talk.</h2>
-                <a href="mailto:contact@brotein.net" class="contact-email">contact@brotein.net</a>
-                <p class="subtext" style="margin: 0; text-align: left; max-width: 100%;">Send a message for training, collabs, content, or anything related to the Brotein brand.</p>
-
-                <form action="mailto:contact@brotein.net" method="post" enctype="text/plain">
-                    <div class="field">
-                        <label for="name">Name</label>
-                        <input id="name" name="name" type="text" placeholder="Your name" required />
-                    </div>
-
-                    <div class="field">
-                        <label for="email">Email</label>
-                        <input id="email" name="email" type="email" placeholder="you@example.com" required />
-                    </div>
-
-                    <div class="field">
-                        <label for="message">Message</label>
-                        <textarea id="message" name="message" placeholder="Tell us what you need..." required></textarea>
-                    </div>
-
-                    <div class="submit-row">
-                        <button type="submit" class="submit-btn">Send message</button>
-                    </div>
-                </form>
-            </div>
-        </section>
+        <p class="fallback">Or email us straight at <a href="mailto:contact@brotein.net">contact@brotein.net</a></p>
+        <noscript><p class="fallback">The chat needs JavaScript. Email <a href="mailto:contact@brotein.net">contact@brotein.net</a> instead.</p></noscript>
 
         <footer class="site-footer">
             <div class="site-footer-links">
@@ -801,7 +245,7 @@
         });
 
         document.querySelector('.profile-btn')?.addEventListener('click', function () {
-            window.location.href = 'profile.html';
+            window.location.href = 'dashboard.html';
         });
 
         document.querySelector('.plans-btn')?.addEventListener('click', function () {
@@ -815,7 +259,7 @@
         document.querySelector('.logout-btn')?.addEventListener('click', function () {
             localStorage.removeItem(CURRENT_USER_KEY);
             const signOut = window.broteinSupabase ? window.broteinSupabase.auth.signOut() : Promise.resolve();
-            signOut.finally(() => window.location.reload());
+            signOut.finally(() => { window.location.href = 'index.html'; });
         });
 
         // Keep the menu centred under the icon, nudging it only when it would go off-screen.
@@ -857,6 +301,106 @@
         });
 
         syncCurrentUserFromProfile().finally(() => updateAccountMenu());
+    </script>
+    <script>
+        // The contact chat. Questions from the FAQ answer themselves; a message
+        // gathers a name and an email, then opens your email app with it all
+        // filled in, which is what the old mailto form did.
+        (function () {
+            const FAQ = [["What kind of content do you post?", "Training advice, gym culture, and realistic workout planning designed for people who want results without the fluff."], ["Do you offer coaching or workout plans?", "Yes. Brotein focuses on practical, no-BS training structure built around consistency, strength, and sustainable progress."], ["Can I ask about sponsorships or partnerships?", "Absolutely. We’re open to brand collaborations, fitness partnerships, and creator opportunities that match the Brotein vibe and audience."], ["Is this for beginners or advanced lifters?", "Both. The goal is to make training approachable, useful, and effective whether you’re just starting or trying to push your next PR."]];
+            const TO = 'contact@brotein.net';
+            const $ = (id) => document.getElementById(id);
+            const thread = $('thread'), quick = $('quick'), entry = $('entry');
+            const draft = { message: '', name: '', email: '' };
+            let step = 'message';
+
+            const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+            function me(text) {
+                thread.insertAdjacentHTML('beforeend', '<div class="bub me">' + esc(text) + '</div>');
+                thread.scrollTop = thread.scrollHeight;
+            }
+
+            // A short pause with a typing indicator, so answers don't slam in.
+            function bot(html, then) {
+                const row = document.createElement('div');
+                row.className = 'brow';
+                row.innerHTML = '<span class="bav"></span><div class="bub bot"><span class="typing"><i></i><i></i><i></i></span></div>';
+                thread.appendChild(row);
+                thread.scrollTop = thread.scrollHeight;
+                setTimeout(() => {
+                    row.querySelector('.bub').innerHTML = html;
+                    thread.scrollTop = thread.scrollHeight;
+                    if (then) then();
+                }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450);
+            }
+
+            function chips() {
+                const asked = new Set([...thread.querySelectorAll('.bub.me')].map((b) => b.textContent));
+                quick.innerHTML = step === 'message'
+                    ? FAQ.filter(([q]) => !asked.has(q)).map(([q]) => '<button class="pick" type="button">' + esc(q) + '</button>').join('')
+                    : '<button class="pick" type="button" data-cancel>Start over</button>';
+            }
+
+            function ask(placeholder, type) {
+                entry.placeholder = placeholder;
+                entry.type = type || 'text';
+                entry.value = '';
+                entry.focus();
+                chips();
+            }
+
+            quick.addEventListener('click', (event) => {
+                const b = event.target.closest('button');
+                if (!b) return;
+                if (b.hasAttribute('data-cancel')) {
+                    step = 'message';
+                    bot('No problem. Ask something else, or write a new message.', () => ask('Write your message'));
+                    return;
+                }
+                const hit = FAQ.find(([q]) => q === b.textContent);
+                me(hit[0]);
+                chips();
+                bot(esc(hit[1]), chips);
+            });
+
+            $('composer').addEventListener('submit', (event) => {
+                event.preventDefault();
+                const text = entry.value.trim();
+                if (!text) return;
+
+                if (step === 'message') {
+                    draft.message = text;
+                    me(text);
+                    step = 'name';
+                    bot('Got it. What should we call you?', () => ask('Your name', 'text'));
+                } else if (step === 'name') {
+                    draft.name = text;
+                    me(text);
+                    step = 'email';
+                    bot('Thanks, ' + esc(text.split(' ')[0]) + '. And an email we can reply to?', () => ask('you@example.com', 'email'));
+                } else if (step === 'email') {
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) {
+                        me(text);
+                        bot('That doesn\'t look like an email address. Try again?', () => ask('you@example.com', 'email'));
+                        return;
+                    }
+                    draft.email = text;
+                    me(text);
+                    step = 'message';
+                    const body = draft.message + '\n\n' + draft.name + '\n' + draft.email;
+                    const href = 'mailto:' + TO + '?subject=' + encodeURIComponent('Message from ' + draft.name) +
+                                 '&body=' + encodeURIComponent(body);
+                    bot('Opening your email app with everything filled in. Just hit send there. ' +
+                        'If nothing opens, <a href="' + href + '">tap here</a> or write to ' + TO + '.', () => {
+                        window.location.href = href;
+                        ask('Write another message');
+                    });
+                }
+            });
+
+            bot('Hey. What can we help with? Tap a question, or write us a message.', () => ask('Write your message'));
+        })();
     </script>
     <script src="nav-menu.js"></script>
 </body>

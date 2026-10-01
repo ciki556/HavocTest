@@ -1,0 +1,413 @@
+/* The home site: every page that is not the profile site. Pure black, a
+   cream/pink/violet gradient for display type, near-black panels on hairline
+   borders, and a contour map behind it all.
+
+   Loaded after nav-menu.css so the Tools dropdown and the account menu keep
+   their mechanics and only take on the new paint. Each page adds its own
+   layout on top; index.html's lives in home.css. */
+
+:root {
+    --black: #000000;
+    --panel: rgba(255, 255, 255, 0.035);
+    --panel-solid: #0c0c0e;
+    --line: rgba(255, 255, 255, 0.09);
+    --line-soft: rgba(255, 255, 255, 0.055);
+    --text: #fafafa;
+    --muted: #a0a0a8;
+    --dim: #6b6b73;
+
+    --violet: #7c6cf5;
+    --violet-soft: #9a8dff;
+    --pink: #ec3b73;
+    --cream: #f0e2b6;
+
+    --grad: linear-gradient(100deg, var(--cream) 0%, var(--pink) 42%, var(--violet) 78%);
+    /* The same colours for small tiles: a smooth pink-to-violet diagonal with a soft cream light in the corner. */
+    --grad-tile: radial-gradient(circle at 18% 14%, rgba(240, 226, 182, 0.6), rgba(240, 226, 182, 0) 58%), linear-gradient(135deg, var(--pink) 0%, var(--violet) 100%);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { background: var(--black); }
+
+body {
+    margin: 0;
+    background: var(--black);
+    color: var(--text);
+    font-family: "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+}
+
+a { color: inherit; text-decoration: none; }
+
+.grad {
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* The header uses .page-shell, the sections use .shell. Same gutter. */
+.shell,
+.page-shell { width: min(1240px, calc(100% - 48px)); margin: 0 auto; }
+
+/* ==========================================================================
+   the contour map behind everything (topo.js)
+   ========================================================================== */
+
+.topo {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    /* Fades out towards the edges so it never competes with the content. */
+    -webkit-mask-image: radial-gradient(ellipse 120% 90% at 50% 40%, #000 35%, transparent 100%);
+    mask-image: radial-gradient(ellipse 120% 90% at 50% 40%, #000 35%, transparent 100%);
+}
+
+.topo svg { display: block; width: 100%; height: 100%; }
+
+.topo path {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.062);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+/* Everything sits above the map. */
+main, body > footer { position: relative; z-index: 1; }
+
+/* ==========================================================================
+   header
+   ========================================================================== */
+
+header { position: relative; z-index: 20; padding: 20px 0; }
+
+header .nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+header .nav-left { display: flex; align-items: center; gap: 30px; }
+.brand-logo { height: 34px; display: block; }
+
+/* Centred on the bar itself, so it stays put however wide the logo or the
+   right-hand group get. */
+header .nav { position: relative; }
+
+.nav-links {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    font-size: 0.95rem;
+    color: var(--muted);
+}
+.nav-links > a:hover { color: var(--text); }
+
+/* the Tools dropdown, repainted */
+.tools-trigger { color: var(--muted); font-size: 0.95rem; }
+.tools-trigger:hover, .tools-menu.is-open .tools-trigger { color: var(--text); }
+
+.tools-dropdown {
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    background: rgba(12, 12, 14, 0.96);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85);
+}
+
+.tools-dropdown a { border-radius: 14px; color: var(--text); }
+.tools-dropdown a:hover, .tools-dropdown a:focus-visible { background: rgba(255, 255, 255, 0.06); }
+.tools-icon { border-radius: 12px; background: var(--grad-tile); color: #13100c; }
+.tools-icon svg { fill: currentColor; }
+.tools-text strong { color: var(--text); }
+.tools-text small { color: var(--dim); }
+
+/* Signed-out visitors: the tools and Social are explained on the home page, not offered. gate.js sets the class. */
+html.is-guest .tools-menu, html.is-guest .nav-links a[href="social.html"] { display: none; }
+
+/* A wider gap here pushes the account icon left, clear of the Pricing pill. */
+.nav-right { display: flex; align-items: center; gap: 26px; }
+
+.account-trigger {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    border: 1px solid var(--line-soft);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0;
+}
+
+.account-trigger:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+.account-trigger svg { width: 19px; height: 19px; fill: currentColor; }
+
+.account-wrap { position: relative; }
+
+.account-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    min-width: 190px;
+    padding: 8px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: rgba(12, 12, 14, 0.96);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85);
+    display: none;
+    z-index: 40;
+}
+
+.account-wrap.is-open .account-menu { display: block; }
+
+.account-name {
+    padding: 9px 14px 11px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dim);
+}
+
+.menu-btn {
+    display: block;
+    width: 100%;
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.menu-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+
+.nav-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    background: #fff;
+    color: #000;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.nav-cta:hover { background: #e9e9e9; }
+
+.nav-cta svg { width: 15px; height: 15px; fill: currentColor; }
+
+/* ==========================================================================
+   buttons
+   ========================================================================== */
+
+.pill,
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 24px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.pill:hover, .btn:hover { background: rgba(255, 255, 255, 0.07); }
+.pill svg, .btn svg { width: 15px; height: 15px; fill: currentColor; }
+/* Line icons (the arrow) are drawn, not filled. */
+.btn svg.arr, .pill svg.arr { fill: none; stroke: currentColor; stroke-width: 2; }
+
+.pill.solid, .btn.white { background: #fff; border-color: #fff; color: #000; }
+.pill.solid:hover, .btn.white:hover { background: #e9e9e9; }
+
+/* Dark pill with a gradient hairline. */
+.pill.edge, .btn.edge { position: relative; background: #0a0a0c; border-color: transparent; }
+
+.pill.edge::before, .btn.edge::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: var(--grad);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+}
+
+
+/* ==========================================================================
+   footers
+   ========================================================================== */
+
+.site-footer { margin-top: 120px; padding: 40px 0 30px; border-top: 1px solid var(--line-soft); text-align: center; }
+.site-footer-links { display: flex; gap: 24px; justify-content: center; font-size: 0.86rem; color: var(--dim); }
+.site-footer-links a:hover { color: var(--text); }
+.site-footer-note { margin: 14px 0 0; font-size: 0.86rem; color: var(--dim); }
+
+.footer-row { display: flex; justify-content: space-between; gap: 20px; padding: 24px 0 60px; font-size: 0.82rem; color: var(--dim); flex-wrap: wrap; }
+
+@media (max-width: 720px) {
+    .nav-links { display: none; }
+}
+
+/* ==========================================================================
+   shared pieces the inner pages are built from
+   ========================================================================== */
+
+.btn.sm { padding: 9px 17px; font-size: 0.84rem; }
+.btn[disabled], .btn.is-disabled { opacity: 0.35; pointer-events: none; }
+button.btn { cursor: pointer; }
+
+.wrapw { width: min(1240px, calc(100% - 48px)); margin: 0 auto; }
+.wrapm { width: min(1060px, calc(100% - 48px)); margin: 0 auto; }
+.wraps { width: min(760px, calc(100% - 48px)); margin: 0 auto; }
+.pad { padding: 40px 0 120px; }
+.center { text-align: center; }
+.hide { display: none !important; }
+
+.eyebrow { display: block; margin: 0 0 12px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+.h1 { margin: 0; font-size: clamp(2.3rem, 5vw, 3.8rem); font-weight: 500; letter-spacing: -0.05em; line-height: 1.04; }
+.lead { margin: 16px 0 0; max-width: 600px; font-size: 1.02rem; line-height: 1.65; color: var(--muted); }
+.center .lead { margin-left: auto; margin-right: auto; }
+.h2 { margin: 0 0 6px; font-size: 1.12rem; font-weight: 600; letter-spacing: -0.02em; }
+.sub { margin: 0 0 18px; font-size: 0.8rem; color: var(--dim); }
+
+.panel {
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+}
+
+.panel.raised { background: var(--panel-solid); box-shadow: 0 40px 90px rgba(0, 0, 0, 0.85); }
+.card { padding: 24px; }
+.card-lg { padding: 32px; }
+
+.stack > * + * { margin-top: 16px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.between { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+.g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.g4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+
+/* ---- forms ---- */
+.fld { display: grid; gap: 7px; }
+.fld > label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.fields { display: grid; gap: 14px; }
+.fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.inp {
+    width: 100%;
+    padding: 13px 15px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.93rem;
+    outline: none;
+}
+
+.inp:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124, 108, 245, 0.18); }
+.inp::placeholder { color: var(--dim); }
+textarea.inp { min-height: 130px; resize: vertical; }
+select.inp { appearance: none; -webkit-appearance: none; cursor: pointer;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 20px) 55%, calc(100% - 15px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+select.inp option { background: #121214; color: var(--text); }
+.inp:-webkit-autofill { -webkit-text-fill-color: var(--text); -webkit-box-shadow: 0 0 0 40px #121214 inset; }
+
+/* A row of choices that behaves like one control. */
+.seg { display: flex; padding: 4px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); }
+.seg > * { flex: 1; padding: 9px 10px; border: 0; border-radius: 10px; background: none; color: var(--muted);
+           font: inherit; font-size: 0.86rem; text-align: center; cursor: pointer; }
+.seg > .on { background: var(--violet); color: #fff; font-weight: 600; }
+
+.pickrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { padding: 9px 15px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03);
+        color: var(--muted); font: inherit; font-size: 0.83rem; cursor: pointer; }
+.pick:hover { color: var(--text); }
+.pick.on { background: rgba(124, 108, 245, 0.18); border-color: rgba(124, 108, 245, 0.6); color: var(--violet-soft); font-weight: 600; }
+
+.tile { display: block; padding: 18px; border-radius: 18px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.03);
+        color: var(--text); font: inherit; text-align: left; }
+button.tile { cursor: pointer; width: 100%; }
+button.tile:hover { border-color: var(--line); background: rgba(255, 255, 255, 0.06); }
+.tile.on { border-color: var(--violet); background: rgba(124, 108, 245, 0.14); }
+.tile b { display: block; font-size: 0.98rem; font-weight: 600; }
+.tile > span { display: block; margin-top: 4px; font-size: 0.8rem; color: var(--dim); }
+
+/* ---- numbers and labels ---- */
+.kpi b { display: block; font-size: 2rem; font-weight: 600; letter-spacing: -0.04em; line-height: 1.05; }
+.kpi span { display: block; margin-top: 4px; font-size: 0.78rem; color: var(--dim); }
+.bignum { font-size: clamp(3.4rem, 9vw, 6rem); font-weight: 600; letter-spacing: -0.06em; line-height: 0.95; }
+
+.tag { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 0.7rem; font-weight: 600;
+       border: 1px solid var(--line); color: var(--muted); }
+.tag.good { border-color: rgba(159, 224, 165, 0.45); color: #9fe0a5; }
+.tag.warn { border-color: rgba(240, 190, 120, 0.45); color: #f0be78; }
+.tag.bad { border-color: rgba(240, 138, 138, 0.45); color: #f08a8a; }
+.tag.violet { border-color: rgba(154, 141, 255, 0.5); color: var(--violet-soft); }
+.tag.grad { background: var(--grad); border-color: transparent; color: #13100c; }
+
+/* ---- lists and tables ---- */
+.list > * { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 2px;
+            border-bottom: 1px solid var(--line-soft); font-size: 0.9rem; }
+.list > *:last-child { border-bottom: 0; }
+.list .m { color: var(--dim); font-size: 0.8rem; }
+.list .v { color: var(--violet-soft); font-weight: 600; white-space: nowrap; }
+
+.tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.tbl th { padding: 12px 14px; text-align: left; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em;
+          text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line); }
+.tbl td { padding: 14px; border-bottom: 1px solid var(--line-soft); color: var(--muted); }
+.tbl td:first-child { color: var(--text); }
+
+.av { width: 38px; height: 38px; border-radius: 12px; display: inline-grid; place-items: center; flex: none; overflow: hidden;
+      font-size: 0.8rem; color: #fff; border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(124, 108, 245, 0.3), rgba(236, 59, 115, 0.22)); }
+.av img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---- small charts ---- */
+.spark { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
+.spark i { flex: 1; min-height: 3px; border-radius: 6px 6px 2px 2px; background: var(--violet); }
+.spark i.dim { background: rgba(255, 255, 255, 0.08); }
+
+.ring-num { position: relative; width: 190px; height: 190px; margin: 0 auto; }
+.ring-num svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-num .in { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+
+.glow-bg { position: absolute; left: 50%; top: 0; width: min(900px, 120vw); aspect-ratio: 1; transform: translate(-50%, -38%);
+           background: radial-gradient(circle, rgba(236, 59, 115, 0.26) 0%, rgba(124, 108, 245, 0.18) 34%, transparent 66%);
+           filter: blur(30px); pointer-events: none; z-index: 0; }
+
+.status { margin: 10px 0 0; min-height: 20px; font-size: 0.86rem; }
+.status.ok { color: #9fe0a5; }
+.status.bad { color: #f08a8a; }
+
+@media (max-width: 900px) {
+    .g2, .g3, .g4 { grid-template-columns: 1fr; }
+    .fields.two, .fields.three { grid-template-columns: 1fr; }
+    .card-lg { padding: 24px; }
+}

@@ -220,9 +220,11 @@ function getPlanSessions(plan) {
 // gap since they're already spaced out by the trailing rest days. `overrides`, if given as an
 // array of 7 booleans, is used as-is (lets a user swap which weekdays they train).
 function getWeeklyTrainingLayout(totalDays, overrides) {
-    if (Array.isArray(overrides) && overrides.length === 7) return overrides;
-
     const days = Math.max(0, Math.min(7, Number(totalDays) || 0));
+
+    // A saved swap only counts while it still matches the plan: one left over
+    // from an older plan with a different number of days would hide sessions.
+    if (Array.isArray(overrides) && overrides.length === 7 && overrides.filter(Boolean).length === days) return overrides;
     if (days >= 7) return Array(7).fill(true);
 
     const block1 = days <= 3 ? days : Math.ceil(days / 2);

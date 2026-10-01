@@ -1,86 +1,103 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#2e3130">
-    <title>Privacy Policy — Brotein</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#000000">
+    <title>Brotein | Privacy Policy</title>
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Caveat:wght@600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="nav-menu.css?v=9" />
+    <link rel="stylesheet" href="site.css?v=10" />
+    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <script src="page-transition.js?v=12"></script>
+    <script src="gate.js?v=1"></script>
+    <script src="topo.js?v=9" defer></script>
     <style>
-        :root {
-            --bg: #000000;
-            --panel: #0f0f0f;
-            --panel-alt: #151515;
-            --text: #fafafa;
-            --muted: #a3a3a3;
-            --line: rgba(255, 255, 255, 0.1);
-            --chip: rgba(255, 255, 255, 0.06);
-        }
-
-        * { box-sizing: border-box; }
-
-        html { scroll-behavior: smooth; }
-
-        body {
-            margin: 0;
-            font-family: "Inter", sans-serif;
-            background:
-                radial-gradient(circle at top, rgba(255,255,255,0.12), transparent 28%),
-                linear-gradient(180deg, #000000 0%, var(--bg) 26%, #000000 100%);
-            color: var(--text);
-            position: relative;
-            overflow-x: hidden;
-            -webkit-text-size-adjust: 100%;
-        }
-
-        a { color: inherit; text-decoration: none; }
-        img { max-width: 100%; display: block; }
-
-        .page-shell { width: min(1200px, calc(100% - 24px)); max-width: 1200px; margin: 0 auto; }
-
-        header { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(16px); background: rgba(0,0,0,0.8); border-bottom: 1px solid var(--line); }
-
-        .brand { display: flex; align-items: center; gap: 12px; font-size: 1.1rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
-
-        section { padding: 38px 0 80px; }
-
-        .subtitle { color: var(--muted); margin-bottom: 18px; }
+        .legal { margin-top: 30px; }
+        .legal h2 { margin: 28px 0 8px; font-size: 1.05rem; font-weight: 600; letter-spacing: -0.02em; }
+        .legal > p:first-child { margin-bottom: 0; }
+        .legal p { margin: 0; font-size: 0.95rem; line-height: 1.75; color: var(--muted); }
+        .legal ul { margin: 6px 0 0; padding-left: 20px; font-size: 0.95rem; line-height: 1.75; color: var(--muted); }
+        .legal li + li { margin-top: 4px; }
+        .legal strong { color: var(--text); font-weight: 600; }
+        .legal a { color: var(--violet-soft); text-decoration: underline; }
+        .legal .contact { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line-soft); }
     </style>
-    <link rel="stylesheet" href="nav-menu.css" />
-    <link rel="stylesheet" href="theme.css" />
-    <link rel="stylesheet" href="redesign.css" />
-    <link rel="stylesheet" href="redesign-pages.css" />
-    <script src="page-transition.js"></script>
-    <script src="ribbons.js" defer></script>
 </head>
 <body class="page-privacy">
     <header>
         <div class="page-shell nav">
             <div class="nav-left">
+
                 <a href="index.html" class="brand" aria-label="Brotein home">
                     <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
                 </a>
-
-                <nav class="nav-links" aria-label="Main navigation">
-                    <a href="index.html">Home</a>
-                </nav>
             </div>
 
+            <nav class="nav-links" aria-label="Main navigation">
+                <a href="index.html">Home</a>
+                <div class="tools-menu">
+                    <button type="button" class="tools-trigger" aria-haspopup="true" aria-expanded="false">
+                        All Tools
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div class="tools-dropdown">
+                        <a href="gym-finder.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></span>
+                            <span class="tools-text"><strong>Gym Finder</strong><small>Gyms near you, open ones first</small></span>
+                        </a>
+                        <a href="calculators.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm1 3v4h8V5H8Zm0 7v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Zm-6 4v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Z"/></svg></span>
+                            <span class="tools-text"><strong>Calculators</strong><small>BMI and daily calories</small></span>
+                        </a>
+                        <a href="plan.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.57 14.86 22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43Z"/></svg></span>
+                            <span class="tools-text"><strong>Workout Plans</strong><small>Your personal training plan</small></span>
+                        </a>
+                        <a href="food-plan.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 2h1.6v6h1.3V2H11v6h1.3V2h1.6v6.6a3.9 3.9 0 0 1-2.6 3.7V22H9.5V12.3A3.9 3.9 0 0 1 6.5 8.6V2zm9.5 0c2.4 1.9 3.8 5 3.8 8.5 0 1.8-.9 3-2.4 3.5V22h-2V2h.6z"/></svg></span>
+                            <span class="tools-text"><strong>Food Plans</strong><small>Calories and weekly nutrition</small></span>
+                        </a>
+                        <a href="calendar.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 6H5v12h14V8ZM7 11h3v3H7v-3Z"/></svg></span>
+                            <span class="tools-text"><strong>Calendar</strong><small>This week's plan at a glance</small></span>
+                        </a>
+                    </div>
+                </div>
+                <a href="collaborations.html">Collaborations</a>
+                <a href="contact.html">Contact</a>
+                <a href="social.html">Social</a>
+            </nav>
+
             <div class="nav-right">
+                <div class="account-wrap">
+                <button class="account-trigger" type="button" aria-label="Account menu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
+                </button>
+                <div class="account-menu">
+                <div class="account-name" id="accountName">Guest</div>
+                <button class="menu-btn profile-btn" type="button">Profile</button>
+                        <button class="menu-btn plans-btn" type="button">My plans</button>
+                <button class="menu-btn admin-btn" type="button">Admin panel</button>
+                <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
+                <button class="menu-btn login-btn" type="button">Log in</button>
+                <button class="menu-btn logout-btn" type="button">Log out</button>
+                </div>
+                </div>
                 <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
             </div>
         </div>
     </header>
 
-    <main class="page-shell">
-        <section class="legal">
-            <span class="eyebrow">Your data</span>
-            <h1>Privacy Policy</h1>
-            <p class="subtitle">Effective date: 2026-01-01</p>
+    <main class="wraps pad">
+        <span class="eyebrow">Your data</span>
+        <h1 class="h1">Privacy <span class="grad">Policy.</span></h1>
+        <p class="lead">What we collect, what we do with it and what you can ask of us. Effective 1 January 2026.</p>
 
+        <section class="panel card-lg legal">
             <p>Welcome to Brotein. This Privacy Policy explains what information we collect, how we use it, and the choices you have. By using our website and services you agree to the practices described in this policy.</p>
 
             <h2>Information we collect</h2>
@@ -114,7 +131,7 @@
             <h2>Changes to this policy</h2>
             <p>We may update this policy from time to time. We will publish the changes on this page with a revised effective date.</p>
 
-            <p style="margin-top:18px;">Contact: <a href="mailto:contact@brotein.net">contact@brotein.net</a></p>
+            <p class="contact">Questions? Write to <a href="mailto:contact@brotein.net">contact@brotein.net</a></p>
         </section>
 
         <footer class="site-footer">
@@ -128,5 +145,8 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script src="account-menu.js"></script>
+    <script src="nav-menu.js"></script>
 </body>
 </html>

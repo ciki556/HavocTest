@@ -1,152 +1,184 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="has-rail">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#2e3130">
+    <meta name="theme-color" content="#000000">
     <title>Brotein | Social</title>
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Caveat:wght@600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="nav-menu.css" />
-    <link rel="stylesheet" href="theme.css" />
-    <link rel="stylesheet" href="redesign.css" />
-    <link rel="stylesheet" href="redesign-pages.css" />
-    <link rel="stylesheet" href="redesign-dark.css" />
-    <script src="page-transition.js"></script>
-    <script src="ribbons.js" defer></script>
+    <link rel="stylesheet" href="nav-menu.css?v=9" />
+    <link rel="stylesheet" href="site.css?v=10" />
+    <link rel="stylesheet" href="rail.css?v=1" />
+    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <script src="page-transition.js?v=12"></script>
+    <script src="gate.js?v=1"></script>
+    <script src="topo.js?v=9" defer></script>
     <style>
-        main { padding-top: 120px; padding-bottom: 90px; }
+        .shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 30px; }
+        .rail { position: sticky; top: 20px; padding: 12px; }
+        .rail button, .rail a { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; border-radius: 13px;
+                                background: none; color: var(--muted); font: inherit; font-size: 0.92rem; text-align: left; cursor: pointer; }
+        .rail button:hover, .rail a:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
+        .rail .on { background: var(--violet) !important; color: #fff !important; font-weight: 600; }
+        .rail .soon { opacity: 0.45; cursor: default; }
+        .rail .soon:hover { background: none; color: var(--muted); }
+        .rail .i { width: 18px; text-align: center; }
+        .rail em { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: var(--pink); color: #fff; font-style: normal; font-size: 0.7rem; font-weight: 700; }
+        .rail .on em { background: #fff; color: var(--violet); }
+        .rail em[hidden] { display: none; }
+        .rail .soon small { margin-left: auto; font-size: 0.66rem; color: var(--dim); }
+        .rail .sep { margin: 10px 6px; border-top: 1px solid var(--line-soft); }
 
-        .rooms {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 14px;
-            margin-top: 34px;
+        .av { width: 40px; height: 40px; }
+
+        /* ---- feed ---- */
+        .feedview { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+        .feedview[hidden], .mess[hidden] { display: none; }
+        .post { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 18px; border: 1px solid var(--line-soft);
+                background: rgba(255, 255, 255, 0.03); }
+        .post + .post { margin-top: 10px; }
+        .post p { margin: 2px 0 4px; font-size: 0.94rem; line-height: 1.5; color: var(--muted); }
+        .post p b { color: var(--text); font-weight: 600; }
+        .who-link { color: var(--text); font-weight: 600; }
+        .who-link:hover { text-decoration: underline; }
+        .when { font-size: 0.78rem; color: var(--dim); }
+        .post-foot { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+        .post-msg { padding: 5px 11px; font-size: 0.74rem; }
+        .empty-card { padding: 26px 24px; border-radius: 18px; border: 1px dashed var(--line); }
+        .empty-card b { display: block; font-size: 1.02rem; }
+        .empty-card p { margin: 6px 0 0; font-size: 0.9rem; line-height: 1.6; color: var(--muted); }
+        .req { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+        .req:last-child { border-bottom: 0; }
+        .req-who { flex: 1; min-width: 0; }
+        .req-who a { display: block; font-size: 0.92rem; }
+        .req-who span { display: block; font-size: 0.78rem; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        /* ---- messages ---- */
+        .mess { display: grid; grid-template-columns: 320px minmax(0, 1fr); height: min(640px, 75vh); overflow: hidden; }
+        .mess > * { min-height: 0; }
+        .lst { overflow-y: auto; padding: 12px; border-right: 1px solid var(--line-soft); }
+        .ci { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px; border: 0; border-radius: 14px; background: none;
+              color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+        .ci:hover { background: rgba(255, 255, 255, 0.05); }
+        .ci.on { background: rgba(124, 108, 245, 0.14); }
+        .ci div { flex: 1; min-width: 0; }
+        .ci b { display: block; font-size: 0.92rem; }
+        .ci div span { display: block; font-size: 0.8rem; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ci i { padding: 3px 8px; border-radius: 999px; background: var(--pink); color: #fff; font-style: normal; font-size: 0.7rem; font-weight: 700; }
+        .thread { display: flex; flex-direction: column; }
+        .th-head { display: flex; gap: 12px; align-items: center; min-height: 76px; padding: 16px 22px; border-bottom: 1px solid var(--line-soft); }
+        .msgs { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 20px 22px; overflow-y: auto; }
+        .b { max-width: 64%; padding: 11px 15px; border-radius: 18px; font-size: 0.92rem; line-height: 1.45; overflow-wrap: anywhere; }
+        .b.me { align-self: flex-end; background: var(--violet); color: #fff; border-bottom-right-radius: 6px; }
+        .b.them { align-self: flex-start; background: rgba(255, 255, 255, 0.06); border-bottom-left-radius: 6px; }
+        .b .t { display: block; margin-top: 4px; font-size: 0.68rem; opacity: 0.6; }
+        .day-line { align-self: center; margin: 8px 0; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+        .composer { display: flex; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--line-soft); }
+        .composer[hidden] { display: none; }
+        .composer .inp { flex: 1; }
+        #chatStatus { padding: 0 22px 12px; margin: 0; font-size: 0.82rem; color: #f08a8a; }
+
+        @media (max-width: 1100px) {
+            .shell { grid-template-columns: 1fr; }
+            .rail { position: static; display: flex; overflow-x: auto; }
+            .rail button, .rail a { width: auto; white-space: nowrap; }
+            .rail .sep { display: none; }
+            .feedview { grid-template-columns: 1fr; }
         }
-
-        .room {
-            display: block;
-            padding: 26px 24px 24px;
-            border-radius: 26px;
-            background: var(--panel-bg);
-            -webkit-backdrop-filter: var(--panel-blur);
-            backdrop-filter: var(--panel-blur);
-            box-shadow: 0 28px 60px rgba(18, 20, 19, 0.32);
-            transition: transform 0.2s ease;
-        }
-
-        a.room:hover { transform: translateY(-2px); }
-
-        .room .mark {
-            display: grid;
-            place-items: center;
-            width: 44px;
-            height: 44px;
-            margin-bottom: 16px;
-            border-radius: 14px;
-            border: 1px solid var(--hairline);
-            background: rgba(246, 245, 248, 0.06);
-            font-size: 1.1rem;
-            color: var(--tan-light);
-        }
-
-        .room h2 { margin: 0 0 6px; font-size: 1.2rem; font-weight: 300; letter-spacing: -0.035em; }
-        .room p { margin: 0; color: var(--paper-dim); font-size: 0.9rem; line-height: 1.65; }
-
-        .room.soon { opacity: 0.72; }
-
-        .soon-tag {
-            display: inline-block;
-            margin-top: 14px;
-            padding: 4px 11px;
-            border-radius: 999px;
-            border: 1px solid var(--hairline);
-            font-size: 0.7rem;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--paper-dim);
-        }
-
-        .go-tag {
-            display: inline-block;
-            margin-top: 14px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: var(--tan-light);
+        @media (max-width: 760px) {
+            .mess { grid-template-columns: 1fr; height: auto; }
+            .lst { max-height: 240px; border-right: 0; border-bottom: 1px solid var(--line-soft); }
+            .msgs { min-height: 320px; }
         }
     </style>
 </head>
-<body class="page-social" data-ribbons="wave">
-    <header>
-        <div class="page-shell nav">
-            <div class="nav-left">
-                <a href="index.html" class="brand" aria-label="Brotein home">
-                    <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
-                </a>
+<body class="page-social">
+    <aside class="rail">
+        <a href="home.html" class="brand">
+            <span class="mark"></span>
+            <div><b>Brotein</b><span>PROFILE</span></div>
+        </a>
 
-                <nav class="nav-links" aria-label="Main navigation">
-                    <a href="index.html">Home</a>
-                    <a href="social.html">Social</a>
-                </nav>
-            </div>
+        <a href="home.html"><i>&#8962;</i> Home</a>
+        <a href="dashboard.html"><i>&#9670;</i> Profile</a>
+        <a href="my-plans.html"><i>&#9636;</i> My plans</a>
+        <a href="achievements.html"><i>&#9733;</i> Achievements</a>
+        <a href="friends.html"><i>&#9823;</i> Friends</a>
+        <a href="social.html#messages" id="messagesLink" class="on"><i>&#9993;</i> Messages</a>
 
-            <div class="nav-right">
-                <div class="account-wrap">
-                    <button class="account-trigger" type="button" aria-label="Account menu">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
-                    </button>
-                    <div class="account-menu">
-                        <div class="account-name" id="accountName">Guest</div>
-                        <button class="menu-btn profile-btn" type="button">Profile</button>
-                        <button class="menu-btn plans-btn" type="button">My plans</button>
-                        <button class="menu-btn admin-btn" type="button">Admin panel</button>
-                        <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
-                        <button class="menu-btn login-btn" type="button">Log in</button>
-                        <button class="menu-btn logout-btn" type="button">Log out</button>
-                    </div>
-                </div>
-                <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
-            </div>
-        </div>
-    </header>
+        <div class="sep"></div>
 
-    <main class="page-shell">
-        <section class="hero">
-            <span class="eyebrow">Social</span>
-            <h1>Your corner of Brotein</h1>
-            <p class="subtext">Your profile, the people you train with, and the gyms and creators you follow. The rooms marked as coming are next on the list.</p>
+        <a href="workout.html"><i>&#9654;</i> Today's workout</a>
+        <a href="calendar.html"><i>&#9638;</i> Calendar</a>
+        <a href="plan.html"><i>&#9874;</i> Workout Plans</a>
+        <a href="food-plan.html"><i>&#9680;</i> Food Plans</a>
+        <a href="gym-finder.html"><i>&#8982;</i> Gym Finder</a>
+        <a href="calculators.html"><i>&#8721;</i> Calculators</a>
+
+        <div class="sep"></div>
+
+        <a href="upgrade.html" id="upgradeLink" style="display:none;"><i>&#9650;</i> Go Premium</a>
+        <a href="admin.html" id="adminLink" style="display:none;"><i>&#9888;</i> Admin panel</a>
+        <button type="button" id="logoutBtn" class="foot"><i>&#9211;</i> Log out</button>
+    </aside>
+
+        <main class="wrapw pad">
+        <span class="eyebrow">Social</span>
+        <h1 class="h1">Your corner <span class="grad">of Brotein.</span></h1>
+
+        <section class="panel card-lg center" id="guestCard" hidden style="margin-top:30px">
+            <h2 style="margin:0 0 8px;font-size:1.5rem;font-weight:300;letter-spacing:-.04em">See what your friends are up to</h2>
+            <p class="sub">Log in to see your feed, your friends and your messages.</p>
+            <a href="login.html" class="btn white">Log in <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </section>
 
-        <div class="rooms">
-            <a class="room" href="profile.html">
-                <span class="mark">&#9679;</span>
-                <h2>Profile</h2>
-                <p>Your level, your streak, what you have unlocked and the gym you call yours.</p>
-                <span class="go-tag">Open &rarr;</span>
-            </a>
+        <div class="shell" id="socialBody">
+            <nav class="panel rail" id="socialRail" aria-label="Social">
+                <button type="button" data-view="feed" class="on"><span class="i">&#9776;</span>Feed</button>
+                <button type="button" data-view="messages"><span class="i">&#9993;</span>Messages<em id="unreadBadge" hidden>0</em></button>
+                <a href="friends.html"><span class="i">&#9823;</span>Friends</a>
+                <a href="dashboard.html"><span class="i">&#9670;</span>Profile</a>
+                <div class="sep"></div>
+                <a class="soon" aria-disabled="true"><span class="i">&#9673;</span>Groups<small>soon</small></a>
+                <a class="soon" aria-disabled="true"><span class="i">&#9733;</span>Communities<small>soon</small></a>
+            </nav>
 
-            <a class="room" href="friends.html">
-                <span class="mark">&#9675;</span>
-                <h2>Friends</h2>
-                <p>Find people by username, send a request, and message the ones who accept.</p>
-                <span class="go-tag">Open &rarr;</span>
-            </a>
+            <div>
+                <div class="feedview" id="viewFeed">
+                    <section aria-labelledby="feedTitle">
+                        <div class="between" style="margin-bottom:14px"><h2 class="h2" style="margin:0" id="feedTitle">What your friends are up to</h2></div>
+                        <div id="feedList" aria-live="polite"><p class="sub">Loading&hellip;</p></div>
+                    </section>
+                    <aside class="stack">
+                        <section class="panel card" id="requestsCard" hidden>
+                            <h2 class="h2" id="requestsTitle">Friend request</h2>
+                            <div id="requests"></div>
+                        </section>
+                        <section class="panel card">
+                            <h2 class="h2">Find people</h2>
+                            <p class="sub">Search by username or name</p>
+                            <input class="inp" id="search" type="search" placeholder="@username" autocomplete="off" aria-label="Search for people" />
+                            <div id="results"></div>
+                        </section>
+                    </aside>
+                </div>
 
-            <div class="room soon">
-                <span class="mark">&#9633;</span>
-                <h2>Groups</h2>
-                <p>A handful of people, one shared streak. Miss a session and everyone knows.</p>
-                <span class="soon-tag">Coming</span>
-            </div>
-
-            <div class="room soon">
-                <span class="mark">&#9650;</span>
-                <h2>Communities</h2>
-                <p>Your gym and the creators you follow, with leaderboards, events and plans to adopt.</p>
-                <span class="soon-tag">Coming</span>
+                <section class="panel raised mess" id="viewMessages" hidden aria-label="Messages">
+                    <div class="lst" id="threadList"></div>
+                    <div class="thread">
+                        <div class="th-head" id="head"></div>
+                        <div class="msgs" id="messageList" aria-live="polite"></div>
+                        <p id="chatStatus" role="status"></p>
+                        <form class="composer" id="composer" autocomplete="off" hidden>
+                            <label class="hide" for="text">Message</label>
+                            <input class="inp" id="text" type="text" placeholder="Write a message" maxlength="2000" />
+                            <button class="btn white" type="submit">Send</button>
+                        </form>
+                    </div>
+                </section>
             </div>
         </div>
 
@@ -163,7 +195,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script src="xp-system.js"></script>
-    <script src="account-menu.js"></script>
-    <script src="nav-menu.js"></script>
+    <script src="social-feed.js?v=11"></script>
+    <script src="rail.js?v=2"></script>
 </body>
 </html>

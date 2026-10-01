@@ -1,1081 +1,248 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="has-rail">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#2e3130">
+    <meta name="theme-color" content="#000000">
     <title>Brotein | Calendar</title>
     <meta name="description" content="Your training week at a glance, with today's workout pulled straight from your plan." />
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="nav-menu.css?v=9" />
+    <link rel="stylesheet" href="site.css?v=10" />
+    <link rel="stylesheet" href="rail.css?v=1" />
+    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <script src="page-transition.js?v=12"></script>
+    <script src="gate.js?v=1"></script>
+    <script src="topo.js?v=9" defer></script>
     <style>
-        :root {
-            --bg: #000000;
-            --panel: #0f0f0f;
-            --text: #fafafa;
-            --muted: #a3a3a3;
-            --line: rgba(255,255,255,0.1);
-            --chip: rgba(255,255,255,0.06);
-            --gold: #d4f85e;
-        }
-
-        * { box-sizing: border-box; }
-
-        body {
-            margin: 0;
-            font-family: "Inter", sans-serif;
-            background:
-                radial-gradient(circle at top, rgba(255,255,255,0.12), transparent 28%),
-                linear-gradient(180deg, #000000 0%, var(--bg) 26%, #000000 100%);
-            color: var(--text);
-            position: relative;
-            overflow-x: hidden;
-            -webkit-text-size-adjust: 100%;
-        }
-
-        body::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            background: linear-gradient(120deg, rgba(255,255,255,0.08), transparent 24%, transparent 75%, rgba(255,255,255,0.04));
-            mix-blend-mode: screen;
-        }
-
-        a { color: inherit; text-decoration: none; }
-        img { max-width: 100%; display: block; }
-
-        .site-glow {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            background: radial-gradient(circle at 50% 0%, rgba(212,248,94,0.08), transparent 30%);
-            z-index: 0;
-        }
-
-        .page-shell {
-            width: min(1180px, calc(100% - 24px));
-            max-width: 1180px;
-            margin: 0 auto;
-        }
-
-        header {
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            backdrop-filter: blur(16px);
-            background: rgba(0, 0, 0, 0.8);
-            border-bottom: 1px solid var(--line);
-        }
-
-        .nav {
-            height: 76px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 18px;
-        }
-
-        .brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 12px;
-            color: var(--text);
-            font-size: 1.05rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            min-width: 0;
-        }
-
-        .nav-left {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .account-wrap {
-            position: relative;
-            padding-bottom: 14px;
-            margin-bottom: -14px;
-        }
-
-        .account-trigger {
-            width: 38px;
-            height: 38px;
-            border: 1px solid var(--line);
-            border-radius: 50%;
-            background: rgba(255,255,255,0.03);
-            color: var(--text);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            padding: 0;
-        }
-
-        .account-trigger:hover {
-            background: rgba(255,255,255,0.08);
-        }
-
-        .account-trigger svg {
-            width: 18px;
-            height: 18px;
-            fill: currentColor;
-        }
-
-        .account-menu {
-            position: absolute;
-            top: calc(100% + 10px);
-            left: 0;
-            opacity: 0;
-            pointer-events: none;
-            width: 190px;
-            background: rgba(15,15,15,0.98);
-            border: 1px solid var(--line);
-            border-radius: 16px;
-            padding: 12px;
-            box-shadow: 0 14px 28px rgba(0,0,0,0.28);
-            transition: opacity 0.2s ease, transform 0.2s ease;
-            transform: translateY(6px);
-            z-index: 20;
-        }
-
-        .account-wrap:hover .account-menu,
-        .account-wrap:focus-within .account-menu,
-        .account-wrap.is-open .account-menu {
-            opacity: 1;
-            pointer-events: auto;
-            transform: translateY(0);
-        }
-
-        .account-name {
-            font-size: 0.78rem;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--muted);
-            margin-bottom: 10px;
-            text-align: center;
-        }
-
-        .account-menu .menu-btn {
-            width: 100%;
-            border: 1px solid rgba(255,255,255,0.12);
-            background: rgba(255,255,255,0.04);
-            color: var(--text);
-            border-radius: 999px;
-            padding: 10px 12px;
-            font: inherit;
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            cursor: pointer;
-            margin-top: 8px;
-        }
-
-        .account-menu .upgrade-btn,
-        .account-menu .logout-btn,
-        .account-menu .profile-btn,
-        .account-menu .plans-btn,
-        .account-menu .admin-btn {
-            display: none;
-        }
-
-        .brand-logo {
-            display: block;
-            width: 110px;
-            height: auto;
-            object-fit: contain;
-            filter: brightness(1.05);
-        }
-
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 28px;
-            font-size: 0.8rem;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--muted);
-        }
-
-        .nav-cta {
-            border: 1px solid rgba(255,255,255,0.18);
-            padding: 12px 18px;
-            border-radius: 999px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            transition: all 0.2s ease;
-            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 6px 18px rgba(0,0,0,0.18);
-        }
-
-        .nav-cta:hover {
-            background: var(--text);
-            color: var(--bg);
-        }
-
-        main {
-            padding: 56px 0 80px;
-        }
-
-        .hero {
-            text-align: center;
-            margin-bottom: 42px;
-        }
-
-        .eyebrow {
-            display: inline-block;
-            padding: 10px 14px;
-            border: 1px solid var(--line);
-            border-radius: 999px;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            font-size: 0.7rem;
-            color: var(--muted);
-            margin-bottom: 18px;
-        }
-
-        h1 {
-            margin: 0;
-            font-size: clamp(2.4rem, 5.4vw, 4.6rem);
-            letter-spacing: -0.06em;
-            line-height: 0.95;
-        }
-
-        .subtitle {
-            max-width: 650px;
-            margin: 18px auto 0;
-            color: var(--muted);
-            font-size: 1.05rem;
-            line-height: 1.75;
-        }
-
-        /* ---- Week strip ---- */
-        .week-panel {
-            background: rgba(20,20,20,0.9);
-            border: 1px solid var(--line);
-            border-radius: 28px;
-            padding: 26px 22px 30px;
-            box-shadow: 0 18px 50px rgba(0,0,0,0.2);
-        }
-
-        .week-panel-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-            margin-bottom: 26px;
-            flex-wrap: wrap;
-        }
-
-        .week-panel-head-text {
-            display: flex;
-            align-items: baseline;
-            gap: 14px;
-            flex-wrap: wrap;
-        }
-
-        .week-panel-head h2 {
-            margin: 0;
-            font-size: 1.5rem;
-            letter-spacing: -0.03em;
-        }
-
-        .week-range {
-            color: var(--muted);
-            font-size: 0.85rem;
-            letter-spacing: 0.02em;
-        }
-
-        .notify-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            border: 1px solid rgba(255,255,255,0.18);
-            border-radius: 999px;
-            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
-            color: var(--text);
-            padding: 10px 16px;
-            font: inherit;
-            font-size: 0.76rem;
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 6px 18px rgba(0,0,0,0.18);
-        }
-
-        .notify-btn svg {
-            width: 15px;
-            height: 15px;
-            fill: currentColor;
-        }
-
-        .notify-btn:hover {
-            background: var(--text);
-            color: var(--bg);
-        }
-
-        .notify-btn.is-enabled {
-            border-color: rgba(212,248,94,0.48);
-            background: linear-gradient(135deg, #d4f85e, #b9e82e);
-            color: #0a0a0a;
-            box-shadow: 0 10px 24px rgba(197,242,63,0.11);
-        }
-
-        .notify-btn.is-enabled:hover {
-            background: linear-gradient(135deg, #d4f85e, #b9e82e);
-            color: #0a0a0a;
-            filter: brightness(1.05);
-        }
-
-        .notify-btn:disabled {
-            opacity: 0.55;
-            cursor: not-allowed;
-        }
-
-        @media (max-width: 480px) {
-            .notify-btn {
-                width: 100%;
-                justify-content: center;
-            }
-        }
-
-        /* ---- Week navigation ---- */
-        .week-nav {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .week-nav-btn {
-            width: 32px;
-            height: 32px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border: 1px solid var(--line);
-            border-radius: 50%;
-            background: rgba(255,255,255,0.03);
-            color: var(--text);
-            cursor: pointer;
-            transition: background 0.2s ease;
-        }
-
-        .week-nav-btn:hover {
-            background: rgba(255,255,255,0.1);
-        }
-
-        .week-nav-btn svg {
-            width: 14px;
-            height: 14px;
-            fill: currentColor;
-        }
-
-        .week-nav-today {
-            border: 1px solid var(--line);
-            border-radius: 999px;
-            background: transparent;
-            color: var(--muted);
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            padding: 7px 12px;
-            cursor: pointer;
-        }
-
-        .week-nav-today:hover {
-            color: var(--text);
-            border-color: rgba(255,255,255,0.3);
-        }
-
-        .edit-schedule-btn {
-            border: 1px solid rgba(255,255,255,0.18);
-            padding: 12px 18px;
-            border-radius: 999px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            transition: all 0.2s ease;
-            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 6px 18px rgba(0,0,0,0.18);
-            color: var(--text);
-            cursor: pointer;
-        }
-
-        .edit-schedule-btn.is-active {
-            border-color: rgba(212,248,94,0.5);
-            color: var(--gold);
-            background: rgba(212,248,94,0.08);
-        }
-
-        /* ---- Weekly summary strip ---- */
-        .summary-strip {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 14px;
-            margin-bottom: 24px;
-        }
-
-        .summary-chip {
-            border: 1px solid var(--line);
-            border-radius: 14px;
-            background: rgba(255,255,255,0.02);
-            padding: 12px 14px;
-        }
-
-        .summary-chip span {
-            display: block;
-            font-size: 0.62rem;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--muted);
-            margin-bottom: 6px;
-        }
-
-        .summary-chip strong {
-            font-size: 1rem;
-            letter-spacing: -0.02em;
-        }
-
-        .summary-chip.streak strong {
-            color: var(--gold);
-        }
-
-        @media (max-width: 640px) {
-            .summary-strip {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-
-        /* ---- Day type accents ---- */
-        .day-card.type-push { border-left: 3px solid #8fb8ff; }
-        .day-card.type-pull { border-left: 3px solid #e0a6ff; }
-        .day-card.type-legs { border-left: 3px solid #ffb86b; }
-        .day-card.type-conditioning { border-left: 3px solid #6bffc0; }
-        .day-card.type-fullbody { border-left: 3px solid var(--gold); }
-        .day-card.type-rest { border-left: 3px solid rgba(255,255,255,0.12); }
-
-        .day-card {
-            cursor: pointer;
-        }
-
-        .day-card.is-edit-mode {
-            cursor: pointer;
-            outline: 2px dashed transparent;
-        }
-
-        .day-card.is-edit-mode:hover {
-            outline-color: rgba(212,248,94,0.4);
-        }
-
-        .day-card.is-swap-selected {
-            outline: 2px dashed var(--gold);
-        }
-
-        .done-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 3px 8px;
-            border-radius: 999px;
-            background: rgba(212,248,94,0.16);
-            color: var(--gold);
-            font-size: 0.6rem;
-            font-weight: 800;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-        }
-
-        .done-badge svg {
-            width: 10px;
-            height: 10px;
-            fill: var(--gold);
-        }
-
-        .missed-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 3px 8px;
-            border-radius: 999px;
-            background: rgba(255,80,80,0.08);
-            color: #ff6b6b;
-            font-size: 0.6rem;
-            font-weight: 800;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            border: 1px solid rgba(255,80,80,0.12);
-        }
-
-        /* ---- Day detail modal ---- */
-        .day-modal-backdrop {
-            position: fixed;
-            inset: 0;
-            z-index: 100;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            background: rgba(0,0,0,0.6);
-            backdrop-filter: blur(6px);
-        }
-
-        .day-modal-backdrop.is-open {
-            display: flex;
-        }
-
-        .day-modal {
-            width: min(480px, 100%);
-            max-height: calc(100vh - 32px);
-            overflow-y: auto;
-            background: #101010;
-            border: 1px solid var(--line);
-            border-radius: 24px;
-            padding: 22px 20px;
-            box-shadow: 0 30px 70px rgba(0,0,0,0.5);
-        }
-
-        .day-modal-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 14px;
-        }
-
-        .day-modal-head h3 {
-            margin: 0;
-            font-size: 1.3rem;
-            letter-spacing: -0.03em;
-        }
-
-        .day-modal-close {
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            border: 1px solid var(--line);
-            background: transparent;
-            color: var(--text);
-            cursor: pointer;
-        }
-
-        .day-modal-section {
-            margin-bottom: 22px;
-        }
-
-        .day-modal-section h4 {
-            margin: 0 0 12px;
-            font-size: 0.7rem;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--muted);
-        }
-
-        .modal-exercise-list {
-            list-style: none;
-            margin: 0;
-            padding: 0;
-            display: grid;
-            gap: 8px;
-        }
-
-        .modal-exercise-list li {
-            font-size: 0.86rem;
-            padding: 8px 10px;
-            border-radius: 10px;
-            background: rgba(255,255,255,0.03);
-        }
-
-        .modal-done-toggle {
-            margin-top: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 12px 14px;
-            border-radius: 14px;
-            border: 1px solid var(--line);
-            background: rgba(255,255,255,0.02);
-        }
-
-        .modal-done-toggle button {
-            border: 1px solid rgba(212,248,94,0.5);
-            border-radius: 999px;
-            background: transparent;
-            color: var(--gold);
-            padding: 8px 14px;
-            font: inherit;
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            cursor: pointer;
-        }
-
-        .modal-done-toggle button.is-done {
-            background: var(--gold);
-            color: #0a0a0a;
-        }
-
-        /* Same bordered row as "Workout completed", with the unit inside the box. */
-        .modal-weight-section {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-            margin-top: 12px;
-            margin-bottom: 0;
-            padding: 10px 14px;
-            border-radius: 14px;
-            border: 1px solid var(--line);
-            background: rgba(255,255,255,0.02);
-        }
-
-        .modal-weight-section h4 {
-            margin: 0;
-            min-width: 0;
-        }
-
-        .modal-weight-field {
-            position: relative;
-            flex-shrink: 0;
-        }
-
-        .modal-weight-field input {
-            width: 112px;
-            border: 1px solid var(--line);
-            border-radius: 10px;
-            background: rgba(255,255,255,0.03);
-            color: var(--text);
-            padding: 9px 34px 9px 12px;
-            font: inherit;
-        }
-
-        .modal-weight-unit {
-            position: absolute;
-            right: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--muted);
-            font-size: 0.82rem;
-            pointer-events: none;
-        }
-
-        .modal-login-hint {
-            color: var(--muted);
-            font-size: 0.82rem;
-            text-align: center;
-            padding: 10px 0;
-        }
-
-        .week-grid {
-            display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
-            gap: 16px;
-        }
-
-        .day-card {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            border: 1px solid var(--line);
-            border-radius: 20px;
-            background: rgba(255,255,255,0.02);
-            padding: 14px 12px;
-            min-height: 150px;
-            transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
-        }
-
-        .day-card:hover {
-            transform: translateY(-2px);
-            border-color: rgba(255,255,255,0.22);
-        }
-
-        .day-card.is-today {
-            border-color: rgba(212,248,94,0.55);
-            background: linear-gradient(180deg, rgba(212,248,94,0.08), rgba(212,248,94,0.02));
-            box-shadow: 0 0 0 1px rgba(212,248,94,0.18), 0 18px 40px rgba(212,248,94,0.08);
-        }
-
-        .day-card-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .day-name {
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: var(--muted);
-        }
-
-        .is-today .day-name {
-            color: var(--gold);
-        }
-
-        .day-number {
-            font-size: 1.6rem;
-            font-weight: 800;
-            letter-spacing: -0.04em;
-        }
-
-        .today-badge {
-            display: none;
-            align-items: center;
-            gap: 5px;
-            align-self: flex-start;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: var(--gold);
-            color: #0a0a0a;
-            font-size: 0.62rem;
-            font-weight: 800;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-        }
-
-        .today-badge svg {
-            width: 11px;
-            height: 11px;
-            fill: #0a0a0a;
-        }
-
-        .is-today .today-badge {
-            display: inline-flex;
-        }
-
-        .day-section {
-            display: flex;
-            flex-direction: column;
-            gap: 9px;
-        }
-
-        .day-section-label {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            font-size: 0.62rem;
-            font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--muted);
-        }
-
-        .day-section-label svg {
-            width: 13px;
-            height: 13px;
-            flex-shrink: 0;
-        }
-
-        .day-section-label.workout svg { fill: #8fb8ff; }
-
-        .day-section-body {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 8px;
-            font-size: 0.78rem;
-            line-height: 1.4;
-            color: #e5e5e5;
-        }
-
-        .day-section-body.muted {
-            color: var(--muted);
-            font-style: italic;
-        }
-
-        .day-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 3px 8px;
-            border-radius: 999px;
-            background: var(--chip);
-            border: 1px solid rgba(255,255,255,0.08);
-            font-size: 0.68rem;
-            color: var(--muted);
-        }
-
-        .day-divider {
-            height: 1px;
-            background: rgba(255,255,255,0.07);
-            margin: 5px 0;
-        }
-
-        .legend {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 20px;
-            margin-top: 26px;
-            color: var(--muted);
-            font-size: 0.78rem;
-        }
-
-        .legend span {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-        }
-
-        .legend svg {
-            width: 14px;
-            height: 14px;
-        }
-
-        .legend .dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: var(--gold);
-            box-shadow: 0 0 0 3px rgba(212,248,94,0.18);
-        }
-
-        .empty-plans {
-            margin-top: 26px;
-            display: grid;
-            gap: 14px;
-        }
-
-        .empty-card {
-            border: 1px dashed rgba(255,255,255,0.16);
-            border-radius: 18px;
-            padding: 16px 18px;
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .empty-card svg {
-            width: 26px;
-            height: 26px;
-            flex-shrink: 0;
-        }
-
-        .empty-card.workout svg { fill: #8fb8ff; }
-
-        .empty-card-text strong {
-            display: block;
-            font-size: 0.9rem;
-            margin-bottom: 3px;
-        }
-
-        .empty-card-text span {
-            display: block;
-            color: var(--muted);
-            font-size: 0.78rem;
-            line-height: 1.4;
-        }
-
-        .empty-card-text a {
-            display: inline-block;
-            margin-top: 8px;
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--gold);
-        }
-
-        .empty-card-text a:hover {
-            text-decoration: underline;
-        }
-
-        .login-note {
-            margin-top: 26px;
-            text-align: center;
-            border: 1px solid var(--line);
-            border-radius: 18px;
-            padding: 20px;
-            color: var(--muted);
-            font-size: 0.9rem;
-        }
-
-        .login-note a {
-            color: var(--gold);
-            font-weight: 700;
-        }
-
-        @media (max-width: 980px) {
-            .week-grid {
-                grid-template-columns: repeat(4, minmax(0, 1fr));
-            }
-        }
-
-        @media (max-width: 820px) {
-            .nav { gap: 12px; flex-wrap: wrap; }
-            .nav-left { flex: 1; min-width: 0; }
-            .nav-links { display: none; }
-            .nav-cta { padding: 10px 14px; font-size: 0.68rem; }
-            .brand-logo { width: 90px; }
-            .week-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-            .empty-plans {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @media (max-width: 480px) {
-            main { padding: 36px 0 60px; }
-            .week-panel { padding: 20px 14px 24px; border-radius: 22px; }
-            .week-grid {
-                grid-template-columns: 1fr;
-            }
-            .day-card {
-                min-height: 0;
-                flex-direction: row;
-                flex-wrap: wrap;
-                align-items: center;
-            }
-            .day-card-top {
-                width: 84px;
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 4px;
-            }
-            .today-badge { align-self: flex-start; }
-            .day-section {
-                flex: 1;
-                min-width: 160px;
-            }
-        }
+        .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 26px; }
+        .acts { display: flex; gap: 10px; flex-wrap: wrap; }
+        .notify-btn svg { width: 15px; height: 15px; fill: currentColor; }
+        .notify-btn.is-enabled { border-color: rgba(159, 224, 165, 0.45) !important; color: #9fe0a5; }
+        .notify-btn.is-enabled::before { display: none; }
+        #editScheduleBtn.is-active { background: var(--violet); color: #fff; }
+        #editScheduleBtn.is-active::before { display: none; }
+
+        /* ---- the year ---- */
+        .heat-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+        .heat { display: grid; grid-template-columns: repeat(53, minmax(0, 1fr)); gap: 4px; }
+        .hw { display: grid; gap: 4px; }
+        .hw button, .hw i { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 3px; background: rgba(255, 255, 255, 0.05); }
+        .hw button { cursor: pointer; }
+        .hw button:hover, .hw button:focus-visible { outline: 1.5px solid #fff; outline-offset: 1px; }
+        .hw .l1 { background: rgba(124, 108, 245, 0.3); }
+        .hw .l4 { background: #9a8dff; }
+        .hw .today { outline: 1.5px solid var(--pink); outline-offset: 1px; }
+        .hw i { background: none; }
+        .months { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.72rem; color: var(--dim); }
+        .legend-h { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--dim); }
+        .legend-h i { width: 12px; height: 12px; border-radius: 3px; background: rgba(255, 255, 255, 0.05); }
+        .heat-note { margin: 14px 0 0; font-size: 0.8rem; color: var(--dim); }
+
+        /* ---- one day, open (this was a pop-up; it now takes the year's place) ---- */
+        #dayModalBackdrop { display: none; }
+        #dayModalBackdrop.is-open { display: block; }
+        #dayModalBackdrop.is-open + #yearPanel { display: none; }
+        .backlink { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 0; border: 0; background: none;
+                    color: var(--violet-soft); font: inherit; font-size: 0.92rem; cursor: pointer; }
+        .backlink:hover { color: var(--text); }
+        .day-split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: stretch; }
+        .day-main { position: relative; overflow: hidden; }
+        .day-main .glow-bg { top: 50%; }
+        .day-main > *:not(.glow-bg) { position: relative; }
+        #dayModalTitle { margin: 0 0 12px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+        .day-modal-section { margin-top: 18px; }
+        .day-modal-section:first-child { margin-top: 0; }
+        .day-modal-section h4 { margin: 0 0 12px; font-size: clamp(1.9rem, 4vw, 2.8rem); font-weight: 500; letter-spacing: -0.05em; line-height: 1.05; }
+        .day-modal-section p { font-size: 0.92rem !important; }
+        .modal-exercise-list { max-width: 560px; margin: 0; padding: 0; list-style: none; }
+        .modal-exercise-list li { padding: 13px 2px; border-bottom: 1px solid var(--line-soft); font-size: 0.93rem; }
+        .modal-exercise-list li:last-child { border-bottom: 0; }
+        .modal-done-toggle { display: flex; align-items: center; gap: 14px; margin-top: 22px; flex-wrap: wrap; }
+        .modal-done-toggle span { font-size: 0.86rem; color: var(--dim); }
+        #modalDoneBtn { order: -1; display: inline-flex; align-items: center; gap: 10px; padding: 13px 26px; border-radius: 999px; border: 1px solid #fff;
+                        background: #fff; color: #000; font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+        #modalDoneBtn:hover { background: #e9e9e9; }
+        #modalDoneBtn.is-done { background: var(--grad); border-color: transparent; color: #13100c; }
+        #modalDoneBtn:disabled { background: transparent; border-color: var(--line); color: var(--dim); cursor: default; }
+        .modal-exercise-list .logged { display: block; margin-top: 5px; font-size: 0.82rem; color: var(--violet-soft); }
+        .start-workout { order: -2; display: inline-flex; align-items: center; gap: 10px; padding: 13px 26px; border-radius: 999px; border: 1px solid #fff;
+                         background: #fff; color: #000; font-size: 0.95rem; font-weight: 600; }
+        .start-workout:hover { background: #e9e9e9; }
+        .start-workout svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+        .has-start #modalDoneBtn:not(.is-done):not(:disabled) { order: 0; background: transparent; border-color: var(--line); color: var(--text); }
+        .has-start #modalDoneBtn:not(.is-done):not(:disabled):hover { border-color: #fff; }
+        .modal-weight-section { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line-soft); }
+        .modal-weight-section h4 { margin: 0 0 10px; font-size: 0.7rem !important; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+        .modal-weight-field { display: flex; align-items: center; gap: 10px; max-width: 220px; }
+        .modal-weight-field input { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04);
+                                    color: var(--text); font: inherit; outline: none; }
+        .modal-weight-field input:focus { border-color: var(--violet); }
+        .modal-weight-unit { color: var(--dim); font-size: 0.88rem; }
+        .modal-login-hint { color: var(--muted); font-size: 0.9rem; }
+        .modal-login-hint a { color: var(--violet-soft) !important; }
+        .week-ring { display: grid; align-content: center; justify-items: center; text-align: center; }
+
+        /* ---- the week strip ---- */
+        .week-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin: 34px 0 14px; }
+        .week-head h2 { margin: 0; font-size: 1.12rem; font-weight: 600; letter-spacing: -0.02em; }
+        .week-range { margin-left: 10px; font-size: 0.82rem; color: var(--dim); }
+        .week-nav { display: flex; gap: 6px; align-items: center; }
+        .week-nav-btn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line);
+                        background: none; color: var(--text); cursor: pointer; }
+        .week-nav-btn svg { width: 18px; height: 18px; fill: currentColor; }
+        .week-nav-today { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--text);
+                          font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+        .week-nav-btn:hover, .week-nav-today:hover { background: rgba(255, 255, 255, 0.07); }
+
+        .summary-strip { display: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+        .summary-chip { padding: 14px 18px; border-radius: 16px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.03); }
+        .summary-chip span { display: block; font-size: 0.72rem; color: var(--dim); }
+        .summary-chip strong { display: block; margin-top: 3px; font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; }
+        .summary-chip.streak strong { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+        .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+        .day-card { padding: 16px 14px; border-radius: 18px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.03);
+                    cursor: pointer; transition: border-color .15s, background .15s; }
+        .day-card:hover { border-color: var(--line); background: rgba(255, 255, 255, 0.06); }
+        .day-card.is-today { border-color: var(--pink); }
+        .day-card.is-edit-mode { border-style: dashed; }
+        .day-card.is-swap-selected { border-color: var(--violet); background: rgba(124, 108, 245, 0.18); }
+        .day-card.is-open { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12); }
+        .day-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 12px; }
+        .day-name { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+        .day-number { margin-top: 2px; font-size: 1.3rem; font-weight: 600; letter-spacing: -0.03em; }
+        .today-badge, .done-badge, .missed-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px;
+                                                   font-size: 0.66rem; font-weight: 700; white-space: nowrap; }
+        .today-badge { background: rgba(236, 59, 115, 0.16); color: var(--pink); }
+        .done-badge { background: var(--grad); color: #13100c; }
+        .missed-badge { border: 1px solid rgba(240, 138, 138, 0.45); color: #f08a8a; }
+        .today-badge svg, .done-badge svg { width: 11px; height: 11px; fill: currentColor; }
+        .day-section-label { display: none; }
+        .day-section-body { font-size: 0.9rem; font-weight: 600; }
+        .day-section-body.muted { color: var(--dim); font-weight: 400; }
+        .day-chip { margin-top: 6px; font-size: 0.74rem; font-weight: 400; color: var(--dim); }
+
+        .legend { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 12px; font-size: 0.76rem; color: var(--dim); }
+        .legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--pink); margin-right: 6px; }
+        .legend svg { width: 12px; height: 12px; fill: currentColor; vertical-align: -1px; margin-right: 4px; }
+
+        .empty-plans { display: none; margin-top: 16px; }
+        .empty-card { display: flex; gap: 16px; align-items: center; padding: 20px; border-radius: 18px; border: 1px dashed var(--line); }
+        .empty-card svg { width: 28px; height: 28px; flex: none; fill: var(--violet-soft); }
+        .empty-card-text strong { display: block; font-size: 1rem; }
+        .empty-card-text span { display: block; margin-top: 3px; font-size: 0.86rem; color: var(--muted); }
+        .empty-card-text a { display: inline-block; margin-top: 8px; font-size: 0.86rem; color: var(--violet-soft); font-weight: 600; }
+        .login-note { margin-top: 16px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--line-soft); color: var(--muted); font-size: 0.9rem; }
+        .login-note a { color: var(--violet-soft); font-weight: 600; }
+
+        @media (max-width: 1000px) {
+            .day-split { grid-template-columns: 1fr; }
+            .week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .summary-strip { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) { .heat { gap: 2px; } .hw { gap: 2px; } }
     </style>
-    <link rel="stylesheet" href="nav-menu.css" />
-    <link rel="stylesheet" href="theme.css" />
-    <link rel="stylesheet" href="redesign.css" />
-    <link rel="stylesheet" href="redesign-pages.css" />
-    <script src="page-transition.js"></script>
-    <script src="ribbons.js" defer></script>
 </head>
-<body class="page-calendar" data-ribbons="chevron">
-    <header>
-        <div class="page-shell nav">
-            <div class="nav-left">
+<body class="page-calendar">
+    <aside class="rail">
+        <a href="home.html" class="brand">
+            <span class="mark"></span>
+            <div><b>Brotein</b><span>PROFILE</span></div>
+        </a>
 
-                <a href="index.html" class="brand" aria-label="Brotein home">
-                    <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
-                </a>
+        <a href="home.html"><i>&#8962;</i> Home</a>
+        <a href="dashboard.html"><i>&#9670;</i> Profile</a>
+        <a href="my-plans.html"><i>&#9636;</i> My plans</a>
+        <a href="achievements.html"><i>&#9733;</i> Achievements</a>
+        <a href="friends.html"><i>&#9823;</i> Friends</a>
+        <a href="social.html#messages" id="messagesLink"><i>&#9993;</i> Messages</a>
+
+        <div class="sep"></div>
+
+        <a href="workout.html"><i>&#9654;</i> Today's workout</a>
+        <a href="calendar.html" class="on"><i>&#9638;</i> Calendar</a>
+        <a href="plan.html"><i>&#9874;</i> Workout Plans</a>
+        <a href="food-plan.html"><i>&#9680;</i> Food Plans</a>
+        <a href="gym-finder.html"><i>&#8982;</i> Gym Finder</a>
+        <a href="calculators.html"><i>&#8721;</i> Calculators</a>
+
+        <div class="sep"></div>
+
+        <a href="upgrade.html" id="upgradeLink" style="display:none;"><i>&#9650;</i> Go Premium</a>
+        <a href="admin.html" id="adminLink" style="display:none;"><i>&#9888;</i> Admin panel</a>
+        <button type="button" id="logoutBtn" class="foot"><i>&#9211;</i> Log out</button>
+    </aside>
+
+        <main class="wrapw pad">
+        <div class="top">
+            <div>
+                <span class="eyebrow">Calendar &middot; free</span>
+                <h1 class="h1">Your week <span class="grad">at a glance.</span></h1>
             </div>
-
-            <nav class="nav-links" aria-label="Main navigation">
-                <a href="index.html">Home</a>
-                <div class="tools-menu">
-                    <button type="button" class="tools-trigger" aria-haspopup="true" aria-expanded="false">
-                        All Tools
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                    </button>
-                    <div class="tools-dropdown">
-                        <a href="gym-finder.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></span>
-                            <span class="tools-text"><strong>Gym Finder</strong><small>Gyms near you, open ones first</small></span>
-                        </a>
-                        <a href="calculators.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm1 3v4h8V5H8Zm0 7v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Zm-6 4v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Z"/></svg></span>
-                            <span class="tools-text"><strong>Calculators</strong><small>BMI and daily calories</small></span>
-                        </a>
-                        <a href="plan.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.57 14.86 22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43Z"/></svg></span>
-                            <span class="tools-text"><strong>Workout Plans</strong><small>Your personal training plan</small></span>
-                        </a>
-                        <a href="food-plan.html">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="8" r="5.6"/><path d="M14.1 11.6 7.9 17.8l1.5 1.5 6.2-6.2z"/><circle cx="10.4" cy="20.1" r="2.2"/><circle cx="6.9" cy="16.6" r="2.2"/></svg></span>
-                            <span class="tools-text"><strong>Food Plans</strong><small>Calories and weekly nutrition</small></span>
-                        </a>
-                        <a href="calendar.html" aria-current="page">
-                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 6H5v12h14V8ZM7 11h3v3H7v-3Z"/></svg></span>
-                            <span class="tools-text"><strong>Calendar</strong><small>This week's plan at a glance</small></span>
-                        </a>
-                    </div>
-                </div>
-                <a href="collaborations.html">Collaborations</a>
-                <a href="contact.html">Contact</a>
-                <a href="social.html">Social</a>
-            </nav>
-
-            <div class="nav-right">
-                <div class="account-wrap">
-                    <button class="account-trigger" type="button" aria-label="Account menu">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
-                    </button>
-                    <div class="account-menu">
-                        <div class="account-name" id="accountName">Guest</div>
-                        <button class="menu-btn profile-btn" type="button">Profile</button>
-                        <button class="menu-btn plans-btn" type="button">My plans</button>
-                        <button class="menu-btn admin-btn" type="button">Admin panel</button>
-                        <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
-                        <button class="menu-btn login-btn" type="button">Log in</button>
-                        <button class="menu-btn logout-btn" type="button">Log out</button>
-                    </div>
-                </div>
-                <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
+            <div class="acts">
+                <button type="button" class="btn edge sm" id="editScheduleBtn">Swap a day</button>
+                <button type="button" class="btn edge sm notify-btn" id="notifyBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3a1.5 1.5 0 0 0-3 0v1.16A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg><span id="notifyBtnText">Enable reminders</span></button>
             </div>
         </div>
-    </header>
 
-    <main class="page-shell">
-        <section class="hero">
-            <div class="eyebrow">Calendar</div>
-            <h1>Your week at a glance</h1>
-            <p class="subtitle">See today highlighted, and a quick peek at what your workout plan has lined up for every day this week.</p>
+        <!-- One day, open. It takes the year's place while it's up. -->
+        <div id="dayModalBackdrop" aria-live="polite">
+            <button type="button" class="backlink" id="dayModalClose">&larr; Back to your year</button>
+            <div class="day-split">
+                <section class="panel raised card-lg day-main" role="region" aria-labelledby="dayModalTitle">
+                    <div class="glow-bg"></div>
+                    <h3 id="dayModalTitle">Day</h3>
+                    <div id="dayModalBody"></div>
+                </section>
+                <aside class="panel card-lg week-ring" aria-label="This week so far">
+                    <div class="ring-num" style="width:180px;height:180px"><svg viewBox="0 0 200 200">
+                        <circle cx="100" cy="100" r="70" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="16"/>
+                        <circle id="ringArc" cx="100" cy="100" r="70" fill="none" stroke="#9a8dff" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 440"/></svg>
+                        <div class="in"><div class="kpi"><b id="ringNum">&ndash;</b><span>sessions this week</span></div></div>
+                    </div>
+                    <p style="margin:18px 0 0"><span class="tag grad" id="ringStreak"></span></p>
+                </aside>
+            </div>
+        </div>
+
+        <section class="panel raised card-lg" id="yearPanel" aria-labelledby="yearTitle">
+            <div class="heat-head">
+                <h2 class="h2" style="margin:0" id="yearTitle">A year of training</h2>
+                <div class="legend-h">Less <i></i><i style="background:rgba(124,108,245,.3)"></i><i style="background:#9a8dff"></i> More</div>
+            </div>
+            <div class="heat" id="heat"></div>
+            <div class="months" id="heatMonths"></div>
+            <p class="heat-note" id="heatNote">Tap any day to open it.</p>
         </section>
 
-        <section class="week-panel" aria-labelledby="calendar-heading">
-            <div class="week-panel-head">
-                <div class="week-panel-head-text">
-                    <h2 id="calendar-heading">This week</h2>
-                    <span class="week-range" id="weekRange"></span>
-                    <div class="week-nav">
-                        <button type="button" class="week-nav-btn" id="prevWeekBtn" aria-label="Previous week">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-                        </button>
-                        <button type="button" class="week-nav-today" id="todayWeekBtn">This week</button>
-                        <button type="button" class="week-nav-btn" id="nextWeekBtn" aria-label="Next week">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-                        </button>
-                    </div>
-                </div>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <button type="button" class="edit-schedule-btn" id="editScheduleBtn">Swap a day</button>
-                    <button type="button" class="notify-btn" id="notifyBtn">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a2 2 0 0 0-2 2v.34C7.09 4.98 5 7.6 5 10.7V15l-1.6 2.13A1 1 0 0 0 4.2 19h15.6a1 1 0 0 0 .8-1.87L19 15v-4.3c0-3.1-2.09-5.72-5-6.36V4a2 2 0 0 0-2-2Zm0 20a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Z"/></svg>
-                        <span id="notifyBtnText">Enable reminders</span>
-                    </button>
+        <section aria-labelledby="calendar-heading">
+            <div class="week-head">
+                <div><h2 id="calendar-heading" style="display:inline">This week</h2><span class="week-range" id="weekRange"></span></div>
+                <div class="week-nav">
+                    <button type="button" class="week-nav-btn" id="prevWeekBtn" aria-label="Previous week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button>
+                    <button type="button" class="week-nav-today" id="todayWeekBtn">This week</button>
+                    <button type="button" class="week-nav-btn" id="nextWeekBtn" aria-label="Next week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg></button>
                 </div>
             </div>
 
-            <div class="summary-strip" id="summaryStrip" style="display: none;">
-                <div class="summary-chip streak">
-                    <span>Streak</span>
-                    <strong id="summaryStreak">0 days</strong>
-                </div>
-                <div class="summary-chip">
-                    <span>Workouts done</span>
-                    <strong id="summaryDone">0 / 0</strong>
-                </div>
+            <div class="summary-strip" id="summaryStrip">
+                <div class="summary-chip streak"><span>Streak</span><strong id="summaryStreak">0 weeks</strong></div>
+                <div class="summary-chip"><span>Workouts done</span><strong id="summaryDone">0 / 0</strong></div>
+                <div class="summary-chip"><span>Exercises this week</span><strong id="summaryExercises">0</strong></div>
             </div>
 
             <div class="week-grid" id="weekGrid"></div>
 
             <div class="legend">
-                <span><span class="dot"></span> Today</span>
-                <span><svg viewBox="0 0 24 24" aria-hidden="true" fill="#8fb8ff"><path d="M20.57 14.86 22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43Z"/></svg> Workout plan</span>
+                <span><span class="dot"></span>Today</span>
                 <span>Tap a day for details</span>
             </div>
 
-            <div class="empty-plans" id="emptyPlans" style="display: none;">
+            <div class="empty-plans" id="emptyPlans">
                 <div class="empty-card workout" id="emptyWorkoutCard" style="display: none;">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.57 14.86 22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43Z"/></svg>
                     <div class="empty-card-text">
@@ -1090,6 +257,7 @@
                 Log in to see your workout plan mapped onto the calendar. <a href="login.html">Log in</a>
             </div>
         </section>
+
         <footer class="site-footer">
             <div class="site-footer-links">
                 <a href="privacy.html">Privacy Policy</a>
@@ -1100,22 +268,12 @@
         </footer>
     </main>
 
-    <div class="day-modal-backdrop" id="dayModalBackdrop">
-        <div class="day-modal" role="dialog" aria-modal="true" aria-labelledby="dayModalTitle">
-            <div class="day-modal-head">
-                <h3 id="dayModalTitle">Day</h3>
-                <button type="button" class="day-modal-close" id="dayModalClose" aria-label="Close">&times;</button>
-            </div>
-            <div id="dayModalBody"></div>
-        </div>
-    </div>
-
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script src="xp-system.js"></script>
     <script src="questionnaire.js"></script>
-    <script src="plan-builder.js"></script>
-    <script src="plan-engine.js"></script>
+    <script src="plan-builder.js?v=2"></script>
+    <script src="plan-engine.js?v=5"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -1133,6 +291,7 @@
         let editMode = false;
         let swapSelection = null;
         let lastRenderContext = { weekDates: [], workoutByDay: {} };
+        let openDayKey = null;
 
         function escapeHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -1334,6 +493,8 @@
             document.getElementById('emptyPlans').style.display = workoutPlan ? 'none' : 'grid';
 
             renderSummary(weekDates, workoutByDay);
+            renderHeatmap();
+            renderWeekRing();
         }
 
         // ---- Swap-a-day (edit schedule) ----
@@ -1401,6 +562,7 @@
             const dayName = DAY_NAMES[index];
             const workout = workoutByDay[index];
             const log = calendarLogsByDate[dateKey] || { workout_done: false, weight_kg: null };
+            openDayKey = dateKey;
 
             document.getElementById('dayModalTitle').textContent =
                 `${dayName}, ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
@@ -1415,7 +577,7 @@
                 html += `
                     <div class="day-modal-section">
                         <h4>${escapeHtml(workout.title)} day</h4>
-                        <ul class="modal-exercise-list">${workout.exercises.map((exercise) => `<li>${escapeHtml(exercise)}</li>`).join('')}</ul>
+                        <ul class="modal-exercise-list">${workout.exercises.map((exercise) => `<li data-ex="${escapeHtml(parseExerciseLine(exercise).name)}">${escapeHtml(exercise)}</li>`).join('')}</ul>
                     </div>
                 `;
                 if (currentUserId) {
@@ -1432,23 +594,29 @@
                     if (isBeforeRegistration) disabledAttrs = 'disabled title="Cannot mark workouts before account registration"';
                     if (isMissed) disabledAttrs = 'disabled title="This workout is missed and cannot be marked done"';
 
+                    // Today gets the workout logger; "Mark done" stays as the quick option.
+                    const isToday = formatDateKey(date) === formatDateKey(today);
+                    const startLink = isToday
+                        ? `<a class="start-workout" href="workout.html">${log.workout_done ? 'See your sets' : 'Start workout'} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>`
+                        : '';
                     html += `
-                        <div class="modal-done-toggle">
-                            <span>Workout completed</span>
+                        <div class="modal-done-toggle${isToday ? ' has-start' : ''}">
+                            ${startLink}
+                            <span>${isToday && !log.workout_done ? 'or just mark it done' : 'Workout completed'}</span>
                             <button type="button" id="modalDoneBtn" class="${log.workout_done ? 'is-done' : ''}" ${disabledAttrs}>${isFuture ? 'Not yet' : (log.workout_done ? 'Done ✓' : (isBeforeRegistration ? 'Unavailable' : (isMissed ? 'Missed' : 'Mark done')))}</button>
                         </div>
                     `;
 
                     if (isBeforeRegistration) {
                         const regText = userRegistrationDate ? new Date(userRegistrationDate).toLocaleDateString() : 'your registration';
-                        html += `<div style="margin-top:8px;color:#ff6b6b;font-size:0.9rem;">Cannot mark workouts before account registration (${escapeHtml(regText)}).</div>`;
+                        html += `<div style="margin-top:8px;color:#f08a8a;font-size:0.9rem;">Cannot mark workouts before account registration (${escapeHtml(regText)}).</div>`;
                     }
                     if (isMissed) {
-                        html += `<div style="margin-top:8px;color:#ff6b6b;font-size:0.9rem;">This workout is past and considered <strong>missed</strong>; it can no longer be marked as done.</div>`;
+                        html += `<div style="margin-top:8px;color:#f08a8a;font-size:0.9rem;">This workout is past and considered <strong>missed</strong>; it can no longer be marked as done.</div>`;
                     }
                 }
             } else if (currentWorkoutPlan) {
-                html += `<div class="day-modal-section"><h4>Rest day</h4><p style="color:var(--muted); font-size:0.86rem; margin:0;">No training scheduled. Recovery is part of the plan.</p></div>`;
+                html += `<div class="day-modal-section"><h4>Rest day</h4><p style="color:var(--muted); margin:0;">No training scheduled. Recovery is part of the plan.</p></div>`;
             }
 
             if (currentUserId) {
@@ -1466,8 +634,12 @@
             const body = document.getElementById('dayModalBody');
             body.innerHTML = html;
             document.getElementById('dayModalBackdrop').classList.add('is-open');
+            markOpenDay(index);
+            renderWeekRing();
+            document.getElementById('dayModalBackdrop').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
             if (!currentUserId) return;
+            if (workout) showLoggedSets(dateKey);
 
             const doneBtn = document.getElementById('modalDoneBtn');
             if (doneBtn && !doneBtn.disabled) {
@@ -1493,8 +665,27 @@
             }
         }
 
+        // Under each exercise of an open day: the sets logged on workout.html.
+        async function showLoggedSets(dateKey) {
+            const { data, error } = await window.broteinSupabase.from('set_logs')
+                .select('exercise, set_number, weight_kg, reps')
+                .eq('user_id', currentUserId)
+                .eq('log_date', dateKey)
+                .order('set_number', { ascending: true });
+            if (error || !data || !data.length || openDayKey !== dateKey) return;
+            document.querySelectorAll('#dayModalBody .modal-exercise-list li[data-ex]').forEach((li) => {
+                const sets = data.filter((row) => row.exercise === li.dataset.ex);
+                if (!sets.length || li.querySelector('.logged')) return;
+                const timed = parseExerciseLine(li.textContent).timed;
+                const text = sets.map((row) => timed ? `${row.reps} s`
+                    : `${row.weight_kg == null ? 'BW' : Number(row.weight_kg)} × ${row.reps}`).join(' · ');
+                li.insertAdjacentHTML('beforeend', `<span class="logged">${escapeHtml(text)}</span>`);
+            });
+        }
+
         function closeDayModal() {
             document.getElementById('dayModalBackdrop').classList.remove('is-open');
+            markOpenDay(null);
         }
 
         // Awards the +10xp "completed week" bonus once every scheduled training day
@@ -1522,6 +713,87 @@
             }
         }
 
+
+        // ---- the year, as a heatmap ----------------------------------------
+        // Every day of the last 53 weeks: a strong square for a workout logged,
+        // a faint one for a weigh-in with no workout. Tapping a day moves the
+        // week strip to that week and opens the day.
+        function renderHeatmap() {
+            const heat = document.getElementById('heat');
+            if (!heat) return;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const todayKey = formatDateKey(today);
+            const thisMonday = getWeekDates(today, 0)[0];
+            let sessions = 0;
+            let cols = '';
+
+            for (let w = 52; w >= 0; w--) {
+                let cells = '';
+                for (let d = 0; d < 7; d++) {
+                    const day = new Date(thisMonday);
+                    day.setDate(thisMonday.getDate() - w * 7 + d);
+                    const key = formatDateKey(day);
+                    if (key > todayKey) { cells += '<i></i>'; continue; }
+                    const log = calendarLogsByDate[key];
+                    const level = log && log.workout_done ? 'l4' : (log && log.weight_kg != null ? 'l1' : '');
+                    if (log && log.workout_done) sessions += 1;
+                    const label = day.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) +
+                                  (log && log.workout_done ? ', workout done' : '');
+                    cells += '<button type="button" class="' + level + (key === todayKey ? ' today' : '') + '" data-date="' + key +
+                             '" aria-label="' + label + '" title="' + label + '"></button>';
+                }
+                cols += '<div class="hw">' + cells + '</div>';
+            }
+            heat.innerHTML = cols;
+
+            // A month label at each column where a new month starts.
+            const labels = [];
+            for (let m = 11; m >= 0; m--) {
+                const d = new Date(today.getFullYear(), today.getMonth() - m, 1);
+                labels.push(d.toLocaleDateString(undefined, { month: 'short' }));
+            }
+            document.getElementById('heatMonths').innerHTML = labels.map((l) => '<span>' + l + '</span>').join('');
+            document.getElementById('yearTitle').textContent = currentUserId
+                ? 'A year of training · ' + sessions + ' session' + (sessions === 1 ? '' : 's')
+                : 'A year of training';
+            document.getElementById('heatNote').textContent = currentUserId
+                ? 'Tap any day to open it.'
+                : 'Log in and every workout you tick off fills in a square.';
+        }
+
+        document.getElementById('heat').addEventListener('click', (event) => {
+            const cell = event.target.closest('[data-date]');
+            if (!cell) return;
+            const target = new Date(cell.dataset.date + 'T00:00:00');
+            const thisMonday = getWeekDates(new Date(), 0)[0];
+            weekOffset = Math.floor((target - thisMonday) / (7 * 86400000));
+            renderWeekFromState();
+            openDayModal(todayIndex(target));
+        });
+
+        // The ring beside an open day follows the summary strip ("done / planned").
+        function renderWeekRing() {
+            const text = document.getElementById('summaryDone').textContent;
+            const match = text.match(/(\d+)\s*\/\s*(\d+)/);
+            const done = match ? Number(match[1]) : 0;
+            const planned = match ? Number(match[2]) : 0;
+            document.getElementById('ringNum').textContent = planned ? done + ' / ' + planned : '–';
+            document.getElementById('ringArc').setAttribute('stroke-dasharray', (planned ? Math.min(done / planned, 1) * 439.8 : 0) + ' 440');
+            const weeks = parseInt(document.getElementById('summaryStreak').textContent, 10) || 0;
+            document.getElementById('ringStreak').textContent = weeks
+                ? weeks + ' week streak'
+                : 'No streak yet';
+            document.getElementById('ringStreak').style.display = currentWorkoutPlan ? '' : 'none';
+        }
+
+        // The open day's card in the strip gets outlined.
+        function markOpenDay(index) {
+            document.querySelectorAll('#weekGrid .day-card').forEach((card) => {
+                card.classList.toggle('is-open', index !== null && Number(card.dataset.index) === index);
+            });
+        }
+
         document.getElementById('dayModalClose').addEventListener('click', closeDayModal);
         document.getElementById('dayModalBackdrop').addEventListener('click', (event) => {
             if (event.target.id === 'dayModalBackdrop') closeDayModal();
@@ -1536,7 +808,7 @@
         async function fetchCalendarLogs(userId) {
             const db = window.broteinSupabase;
             const since = new Date();
-            since.setDate(since.getDate() - 120);
+            since.setDate(since.getDate() - 372);
             const until = new Date();
             until.setDate(until.getDate() + 30);
 
@@ -1778,7 +1050,6 @@
 
         loadPlans();
     </script>
-    <script src="account-menu.js"></script>
-    <script src="nav-menu.js"></script>
+    <script src="rail.js?v=2"></script>
 </body>
 </html>

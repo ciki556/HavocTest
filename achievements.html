@@ -3,213 +3,138 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#2e3130">
+    <meta name="theme-color" content="#000000">
     <title>Brotein | Achievements</title>
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Caveat:wght@600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="nav-menu.css" />
-    <link rel="stylesheet" href="theme.css" />
-    <link rel="stylesheet" href="redesign.css" />
-    <link rel="stylesheet" href="redesign-pages.css" />
-    <link rel="stylesheet" href="redesign-dark.css" />
-    <link rel="stylesheet" href="achievements.css" />
-    <script src="page-transition.js"></script>
-    <script src="ribbons.js" defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="profile-site.css?v=5" />
+    <link rel="stylesheet" href="rail.css?v=1" />
+    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <script src="page-transition.js?v=12"></script>
+    <script src="gate.js?v=1"></script>
+    <script src="topo.js?v=9" defer></script>
     <style>
-        main { padding-top: 120px; padding-bottom: 90px; }
-
-        .card {
-            width: min(1040px, 100%);
-            margin: 0 auto;
-            border-radius: 30px;
-            background: var(--panel-bg);
-            -webkit-backdrop-filter: var(--panel-blur);
-            backdrop-filter: var(--panel-blur);
-            box-shadow: 0 34px 80px rgba(18, 20, 19, 0.4);
-            overflow: hidden;
-        }
-
-        .card-top {
-            padding: 30px 32px 26px;
-            border-bottom: 1px solid var(--hairline);
-            background: linear-gradient(120deg, rgba(203, 180, 159, 0.16), rgba(246, 245, 248, 0.03) 42%, transparent 70%);
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-between;
-            gap: 20px;
-            flex-wrap: wrap;
-        }
-
-        .card-top h1 {
-            margin: 0;
-            font-size: clamp(1.8rem, 4vw, 2.6rem);
-            font-weight: 300;
-            letter-spacing: -0.04em;
-            line-height: 1.05;
-        }
-
-        .whose { margin: 6px 0 0; color: var(--tan-light); font-size: 0.95rem; }
-
-        .mini {
-            padding: 10px 18px;
-            border-radius: 999px;
-            border: 1px solid rgba(246, 245, 248, 0.34);
-            background: transparent;
-            color: var(--paper);
-            font: inherit;
-            font-size: 0.84rem;
-            font-weight: 600;
-            text-align: center;
-            text-decoration: none;
-            white-space: nowrap;
-            cursor: pointer;
-        }
-
-        .mini:hover { background: rgba(246, 245, 248, 0.12); }
-        .mini.solid { background: var(--paper); border-color: var(--paper); color: var(--ink); }
-
-        /* Earned out of total, with a bar under it. */
-        .tally { padding: 22px 32px; border-bottom: 1px solid var(--hairline); }
-        .tally-line { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-        .tally-line b { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.03em; }
-        .tally-line span { font-size: 0.84rem; color: var(--paper-dim); }
-
-        .tally-track {
-            margin-top: 12px;
-            height: 7px;
-            border-radius: 999px;
-            background: rgba(246, 245, 248, 0.12);
-            overflow: hidden;
-        }
-
-        .tally-fill {
-            height: 100%;
-            width: 0;
-            border-radius: 999px;
-            background: linear-gradient(90deg, var(--tan), var(--tan-light));
-            transition: width 0.5s cubic-bezier(0.2, 0.8, 0.3, 1);
-        }
-
-        .card-body { padding: 26px 32px 32px; }
-
-        .card-body h2 {
-            margin: 0 0 14px;
-            font-size: 0.76rem;
-            font-weight: 600;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: var(--paper-dim);
-        }
-
-        .card-body h2 + .ach-grid + h2 { margin-top: 30px; }
-        .muted { color: var(--paper-dim); font-size: 0.88rem; }
-
-        @media (max-width: 560px) {
-            main { padding-top: 96px; }
-            .card-top, .card-body, .tally { padding-left: 20px; padding-right: 20px; }
-        }
+        .achpage { max-width: 980px; }
+        .tally { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: end; padding: 22px 24px; }
+        .tally b { display: block; font-size: 2.2rem; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+        .tally > div > span { display: block; margin-top: 6px; font-size: 0.8rem; color: var(--dim); }
+        .tally-track { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+        .tally-fill { height: 100%; width: 0; border-radius: 999px; background: var(--grad); transition: width 0.6s ease; }
+        .whose { margin: 3px 0 0; font-size: 0.82rem; color: var(--violet-soft); }
+        .sect { margin-top: 16px; }
+        .sect h2 { margin: 0 0 12px; font-size: 1.05rem; font-weight: 600; letter-spacing: -0.02em; }
+        .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+        /* `.achpage .ach …` throughout: profile-site.css styles `.ach span` for the
+           profile's small strip, and these have to outrank it. */
+        .achpage .ach { display: block; padding: 18px 14px 16px; border-radius: 16px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.03); text-align: center; }
+        .achpage .ach .ach-icon { position: relative; display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 15px;
+                                  border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.04); font-size: 1.5rem; line-height: 1; color: var(--muted); }
+        .achpage .ach b { display: block; font-size: 0.88rem; font-weight: 600; color: var(--muted); }
+        .achpage .ach .ach-note { display: block; margin-top: 4px; font-size: 0.74rem; line-height: 1.45; color: var(--dim); }
+        .achpage .ach .ach-xp { display: inline-block; margin-top: 10px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line-soft); font-size: 0.68rem; font-weight: 600; color: var(--dim); }
+        .achpage .ach .ach-when { display: block; margin-top: 7px; font-size: 0.68rem; letter-spacing: 0.04em; color: var(--dim); }
+        .achpage .ach.is-earned { border-color: rgba(124, 108, 245, 0.45); background: rgba(124, 108, 245, 0.1); }
+        .achpage .ach.is-earned .ach-icon { background: var(--grad-tile, var(--grad)); border-color: transparent; color: #13100c; }
+        .achpage .ach.is-earned b { color: var(--text); }
+        .achpage .ach.is-earned .ach-xp { border-color: rgba(154, 141, 255, 0.5); color: var(--violet-soft); }
+        .achpage .ach.is-locked { opacity: 0.6; }
+        .achpage .ach.is-repeat .ach-icon { color: var(--cream); }
+        .achpage .ach .ach-icon .lock { position: absolute; right: -7px; bottom: -7px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+                                        background: #0c0c0e; border: 1px solid var(--line); }
+        .achpage .ach .ach-icon .lock svg { width: 11px; height: 11px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .notice { text-align: center; padding: 44px 26px; }
+        .notice h3 { margin: 0 0 10px; font-size: 1.5rem; font-weight: 300; letter-spacing: -0.04em; }
+        @media (max-width: 600px) { .ach-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tally { grid-template-columns: 1fr; align-items: start; } }
     </style>
 </head>
-<body class="page-profile" data-ribbons="wave">
-    <header>
-        <div class="page-shell nav">
-            <div class="nav-left">
-                <a href="index.html" class="brand" aria-label="Brotein home">
-                    <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
-                </a>
+<body>
+    <div class="wrap shell">
+        <aside class="rail">
+            <a href="home.html" class="brand">
+                <span class="mark"></span>
+                <div><b>Brotein</b><span>PROFILE</span></div>
+            </a>
 
-                <nav class="nav-links" aria-label="Main navigation">
-                    <a href="index.html">Home</a>
-                    <a href="social.html">Social</a>
-                </nav>
-            </div>
+            <a href="home.html"><i>&#8962;</i> Home</a>
+            <a href="dashboard.html"><i>&#9670;</i> Profile</a>
+            <a href="my-plans.html"><i>&#9636;</i> My plans</a>
+            <a href="achievements.html" class="on"><i>&#9733;</i> Achievements</a>
+            <a href="friends.html"><i>&#9823;</i> Friends</a>
+            <a href="social.html#messages" id="messagesLink"><i>&#9993;</i> Messages</a>
 
-            <div class="nav-right">
-                <div class="account-wrap">
-                    <button class="account-trigger" type="button" aria-label="Account menu">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
-                    </button>
-                    <div class="account-menu">
-                        <div class="account-name" id="accountName">Guest</div>
-                        <button class="menu-btn profile-btn" type="button">Profile</button>
-                        <button class="menu-btn plans-btn" type="button">My plans</button>
-                        <button class="menu-btn admin-btn" type="button">Admin panel</button>
-                        <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
-                        <button class="menu-btn login-btn" type="button">Log in</button>
-                        <button class="menu-btn logout-btn" type="button">Log out</button>
-                    </div>
-                </div>
-                <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
-            </div>
-        </div>
-    </header>
+            <div class="sep"></div>
 
-    <main class="page-shell">
-        <div class="card" id="guestCard" style="display:none;">
-            <div class="card-body" style="text-align:center;">
-                <h1 style="margin:0 0 10px; font-weight:300; letter-spacing:-0.04em;">Achievements</h1>
-                <p class="muted" style="margin:0 0 22px;">Log in to see what you have earned.</p>
-                <a href="login.html" class="mini solid">Log in</a>
-            </div>
-        </div>
+            <a href="workout.html"><i>&#9654;</i> Today's workout</a>
+            <a href="calendar.html"><i>&#9638;</i> Calendar</a>
+            <a href="plan.html"><i>&#9874;</i> Workout Plans</a>
+            <a href="food-plan.html"><i>&#9680;</i> Food Plans</a>
+            <a href="gym-finder.html"><i>&#8982;</i> Gym Finder</a>
+            <a href="calculators.html"><i>&#8721;</i> Calculators</a>
 
-        <div class="card" id="missingCard" style="display:none;">
-            <div class="card-body" style="text-align:center;">
-                <h1 style="margin:0 0 10px; font-weight:300; letter-spacing:-0.04em;">Nobody here</h1>
-                <p class="muted" style="margin:0 0 22px;" id="missingNote">That username does not belong to anyone.</p>
-                <a href="friends.html" class="mini solid">Find people</a>
-            </div>
-        </div>
+            <div class="sep"></div>
 
-        <div class="card" id="listCard" style="display:none;">
-            <div class="card-top">
+            <a href="upgrade.html" id="upgradeLink" style="display:none;"><i>&#9650;</i> Go Premium</a>
+            <a href="admin.html" id="adminLink" style="display:none;"><i>&#9888;</i> Admin panel</a>
+            <button type="button" id="logoutBtn" class="foot"><i>&#9211;</i> Log out</button>
+        </aside>
+
+        <main class="main achpage">
+            <div class="topbar">
                 <div>
                     <h1 id="pageTitle">Achievements</h1>
                     <p class="whose" id="whose"></p>
                 </div>
-                <a class="mini" id="backLink" href="profile.html">Back to profile</a>
-            </div>
-
-            <div class="tally">
-                <div class="tally-line">
-                    <b id="tallyCount">0 of 0</b>
-                    <span id="tallyXp"></span>
-                </div>
-                <div class="tally-track" role="progressbar" aria-label="Achievements earned" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="tallyTrack">
-                    <div class="tally-fill" id="tallyFill"></div>
+                <div class="right">
+                    <a class="btn edge sm" id="backLink" href="dashboard.html" style="text-decoration:none;">Back to profile</a>
+                    <a class="avatar me" href="dashboard.html" id="topAvatar" title="Your profile">&ndash;</a>
                 </div>
             </div>
 
-            <div class="card-body">
-                <h2 id="earnedHeading">Earned</h2>
-                <div class="ach-grid" id="earnedGrid"></div>
-                <p class="muted" id="earnedNote" style="display:none;"></p>
+            <section class="panel card notice" id="guestCard" style="display:none;">
+                <h3>Achievements</h3>
+                <p class="sub" style="margin:0 0 22px;">Log in to see what you have earned.</p>
+                <a href="login.html" class="btn white" style="text-decoration:none;">Log in</a>
+            </section>
 
-                <h2 style="margin-top:30px;" id="lockedHeading">Still to earn</h2>
-                <div class="ach-grid" id="lockedGrid"></div>
+            <section class="panel card notice" id="missingCard" style="display:none;">
+                <h3>Nobody here</h3>
+                <p class="sub" style="margin:0 0 22px;" id="missingNote">That username does not belong to anyone.</p>
+                <a href="friends.html" class="btn white" style="text-decoration:none;">Find people</a>
+            </section>
 
-                <h2 style="margin-top:30px;">Earn again and again</h2>
-                <div class="ach-grid" id="repeatGrid"></div>
+            <div id="listCard" style="display:none;">
+                <section class="panel raised tally">
+                    <div><b id="tallyCount">0 of 0</b><span id="tallyXp"></span></div>
+                    <span class="eyebrow" style="margin:0 0 4px">Earned so far</span>
+                    <div class="tally-track" role="progressbar" aria-label="Achievements earned" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="tallyTrack">
+                        <div class="tally-fill" id="tallyFill"></div>
+                    </div>
+                </section>
+
+                <section class="panel card sect">
+                    <h2 id="earnedHeading">Earned</h2>
+                    <div class="ach-grid" id="earnedGrid"></div>
+                    <p class="sub" id="earnedNote" style="display:none; margin:0;"></p>
+                </section>
+
+                <section class="panel card sect">
+                    <h2 id="lockedHeading">Still to earn</h2>
+                    <div class="ach-grid" id="lockedGrid"></div>
+                </section>
+
+                <section class="panel card sect">
+                    <h2>Earn again and again</h2>
+                    <div class="ach-grid" id="repeatGrid"></div>
+                </section>
             </div>
-        </div>
-
-        <footer class="site-footer">
-            <div class="site-footer-links">
-                <a href="privacy.html">Privacy Policy</a>
-                <a href="tos.html">Terms of Service</a>
-                <a href="contact.html">Contact</a>
-            </div>
-            <p class="site-footer-note">The Only fitness app you need</p>
-        </footer>
-    </main>
+        </main>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script src="xp-system.js"></script>
-    <script src="achievements.js"></script>
-    <script src="account-menu.js"></script>
-    <script src="nav-menu.js"></script>
+    <script src="achievements.js?v=4"></script>
 </body>
 </html>

@@ -70,14 +70,14 @@
     }
 
     buttons.login?.addEventListener('click', () => { window.location.href = 'login.html'; });
-    buttons.profile?.addEventListener('click', () => { window.location.href = 'profile.html'; });
+    buttons.profile?.addEventListener('click', () => { window.location.href = 'dashboard.html'; });
     buttons.plans?.addEventListener('click', () => { window.location.href = 'my-plans.html'; });
     buttons.admin?.addEventListener('click', () => { window.location.href = 'admin.html'; });
     buttons.upgrade?.addEventListener('click', () => { window.location.href = 'upgrade.html'; });
     buttons.logout?.addEventListener('click', function () {
         localStorage.removeItem(CURRENT_USER_KEY);
         const signOut = window.broteinSupabase ? window.broteinSupabase.auth.signOut() : Promise.resolve();
-        signOut.finally(() => window.location.reload());
+        signOut.finally(() => { window.location.href = 'index.html'; });
     });
 
     // Keep the menu centred under the icon, nudging it only when it would go off-screen.

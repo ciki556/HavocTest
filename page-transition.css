@@ -1,0 +1,130 @@
+/* Page transitions, driven by page-transition.js: the blur dissolve for moves
+   inside one site, and the gradient ink for crossing between the home site
+   and the profile site.
+
+   Its own sheet because the two sites have different skins but share the
+   transition, and a page that loads the script must load this too. */
+
+/* ---- Blur dissolve for every move that isn't home <-> profile ----
+   The old page goes out of focus as it fades, the new one sharpens in. Only
+   the content layers take part: the background is fixed to the viewport and
+   identical on every page, so leaving it alone makes the site read as one
+   surface with the content swapping inside it. */
+@keyframes pfOut {
+    to {
+        opacity: 0;
+        filter: blur(14px);
+    }
+}
+
+@keyframes pfIn {
+    from {
+        opacity: 0;
+        filter: blur(14px);
+    }
+}
+
+html.pf-out header,
+html.pf-out main,
+html.pf-out footer,
+html.pf-out body > .page-shell {
+    animation: pfOut 320ms ease-in both;
+}
+
+html.pf-in header,
+html.pf-in main,
+html.pf-in footer,
+html.pf-in body > .page-shell {
+    animation: pfIn 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.pf-out header,
+    html.pf-out main,
+    html.pf-out footer,
+    html.pf-out body > .page-shell,
+    html.pf-in header,
+    html.pf-in main,
+    html.pf-in footer,
+    html.pf-in body > .page-shell {
+        animation: none;
+    }
+}
+
+/* ---- Gradient ink between the home and profile pages (page-transition.js) ----
+   A circle of the gradient grows from the click with the wordmark in the
+   middle; the next page arrives under it and the ink dissolves away. */
+
+/* Painted before the incoming page shows, so there's no flash of content. */
+html.pt-covered body {
+    visibility: hidden;
+}
+
+html.pt-covered::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: linear-gradient(135deg, #7c6cf5 0%, #ec3b73 52%, #f0e2b6 100%);
+}
+
+.pt-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #7c6cf5 0%, #ec3b73 52%, #f0e2b6 100%);
+    pointer-events: none;
+    clip-path: circle(0 at var(--pt-x, 50%) var(--pt-y, 50%));
+    transition: clip-path 520ms cubic-bezier(0.7, 0, 0.3, 1);
+}
+
+.pt-overlay.is-covering {
+    clip-path: circle(var(--pt-r, 150vmax) at var(--pt-x, 50%) var(--pt-y, 50%));
+}
+
+/* On arrival the ink is already full and simply dissolves. */
+.pt-overlay.is-dissolving {
+    opacity: 0;
+    transition: opacity 420ms ease-out;
+}
+
+/* Used for one frame on arrival: cover without animating. */
+.pt-overlay.is-instant,
+.pt-overlay.is-instant .pt-word {
+    transition: none;
+}
+
+/* Out of the way once the page is open, so nothing can trap clicks. */
+.pt-overlay.is-idle {
+    display: none;
+}
+
+.pt-word {
+    font-family: Inter, system-ui, sans-serif;
+    font-size: clamp(2.2rem, 7vw, 4.6rem);
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: #13100c;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 300ms ease, transform 420ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.pt-overlay.is-covering .pt-word {
+    opacity: 1;
+    transform: scale(1);
+    transition-delay: 180ms;
+}
+
+.pt-overlay.is-dissolving .pt-word {
+    transform: scale(1.05);
+    transition: transform 420ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pt-overlay {
+        display: none;
+    }
+}

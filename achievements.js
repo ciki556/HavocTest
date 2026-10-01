@@ -39,9 +39,13 @@
         </div>`;
     }
 
+    // The locked card shows the achievement's own mark, dimmed, with a small
+    // padlock in the corner. Drawn, not an emoji, so it matches the rest.
+    const LOCK = '<i class="lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i>';
+
     function lockedCard(item) {
         return `<div class="ach is-locked">
-            <span class="ach-icon">&#128274;</span>
+            <span class="ach-icon">${item.icon}${LOCK}</span>
             <b>${escapeHtml(item.title)}</b>
             <span class="ach-note">${escapeHtml(item.note)}</span>
             <span class="ach-xp">+${item.xp} XP</span>
@@ -76,6 +80,8 @@
         } else {
             $('pageTitle').textContent = 'Your achievements';
             $('whose').textContent = '';
+            $('backLink').setAttribute('href', 'dashboard.html');
+            $('backLink').textContent = 'Back to profile';
         }
 
         const xpEarned = earned.reduce((total, item) => total + item.xp, 0);
@@ -103,11 +109,34 @@
         show('listCard');
     }
 
+    // The rail and top bar, as on the other profile-site pages.
+    function initials(name) {
+        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        return parts.length ? (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase() : '–';
+    }
+
+    async function renderRail(session) {
+        const { data: me } = await db.from('profiles').select('name, avatar_url, is_admin, package').eq('id', session.user.id).maybeSingle();
+        if (!me) return;
+        $('topAvatar').innerHTML = me.avatar_url
+            ? `<img src="${escapeHtml(me.avatar_url)}" alt="" />`
+            : escapeHtml(initials(me.name || session.user.user_metadata?.name));
+        if (me.is_admin) $('adminLink').style.display = '';
+        if (String(me.package || 'FREE').toUpperCase() !== 'PREMIUM') document.getElementById('upgradeLink').style.display = '';
+    }
+
+    $('logoutBtn').addEventListener('click', function () {
+        localStorage.removeItem('brotein_current_user');
+        const done = db ? db.auth.signOut() : Promise.resolve();
+        done.finally(() => { window.location.href = 'index.html'; });
+    });
+
     async function start() {
         if (!db) return show('guestCard');
 
         const { data: { session } } = await db.auth.getSession();
         if (!session) return show('guestCard');
+        renderRail(session);
 
         if (wanted) {
             const { data, error } = await db.rpc('public_profile', { p_username: wanted });

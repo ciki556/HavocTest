@@ -3,360 +3,271 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#2e3130">
+    <meta name="theme-color" content="#000000">
     <meta name="robots" content="noindex, nofollow" />
     <title>Brotein | Admin</title>
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Caveat:wght@600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="nav-menu.css" />
-    <link rel="stylesheet" href="theme.css" />
-    <link rel="stylesheet" href="redesign.css" />
-    <link rel="stylesheet" href="redesign-pages.css" />
-    <script src="page-transition.js"></script>
-    <script src="ribbons.js" defer></script>
+    <link rel="stylesheet" href="nav-menu.css?v=9" />
+    <link rel="stylesheet" href="site.css?v=10" />
+    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <script src="page-transition.js?v=12"></script>
+    <script src="gate.js?v=1"></script>
+    <script src="topo.js?v=9" defer></script>
     <style>
-        .admin-section { margin-bottom: 26px; }
+        .console { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 30px; }
+        .rail { position: sticky; top: 20px; padding: 12px; }
+        .rail button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; border-radius: 13px;
+                       background: none; color: var(--muted); font: inherit; font-size: 0.92rem; text-align: left; cursor: pointer; }
+        .rail button:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
+        .rail button.on { background: var(--violet); color: #fff; font-weight: 600; }
+        .rail .i { width: 18px; text-align: center; }
+        .rail em { margin-left: auto; font-style: normal; font-size: 0.72rem; color: var(--dim); }
+        .rail button.on em { color: rgba(255, 255, 255, 0.75); }
 
-        .stat-strip {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 12px;
-            margin-bottom: 26px;
-        }
+        .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+        .stats .kpi { padding: 20px 22px; }
+        .stats .kpi.money b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-        .stat-box {
-            padding: 20px 20px 18px;
-            border-radius: 22px;
-            background: var(--panel-bg);
-            -webkit-backdrop-filter: var(--panel-blur);
-            backdrop-filter: var(--panel-blur);
-            box-shadow: 0 20px 44px rgba(18, 20, 19, 0.26);
-        }
+        .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+        .panel-head h2 { margin: 0; font-size: 1.12rem; font-weight: 600; letter-spacing: -0.02em; }
 
-        .stat-box b {
-            display: block;
-            font-size: 1.9rem;
-            font-weight: 600;
-            letter-spacing: -0.04em;
-            line-height: 1.1;
-        }
-
-        .stat-box span {
-            display: block;
-            margin-top: 4px;
-            font-size: 0.78rem;
-            color: var(--paper-dim);
-        }
-
-        .panel-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            flex-wrap: wrap;
-            margin-bottom: 18px;
-        }
-
-        .panel-head h2 {
-            margin: 0;
-            font-size: 1.25rem;
-            font-weight: 300;
-            letter-spacing: -0.035em;
-        }
-
-        .admin-panel {
-            padding: 24px 22px 26px;
-            border-radius: 26px;
-            background: var(--panel-bg);
-            -webkit-backdrop-filter: var(--panel-blur);
-            backdrop-filter: var(--panel-blur);
-            box-shadow: 0 28px 60px rgba(18, 20, 19, 0.32);
-        }
-
-        /* ---- toolbar ---- */
-        .toolbar {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 16px;
-        }
-
-        .toolbar input[type="search"] {
-            flex: 1 1 220px;
-            min-width: 180px;
-            padding: 11px 16px;
-            font: inherit;
-            font-size: 0.92rem;
-        }
-
+        /* ---- the pieces admin.js writes ---- */
         .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+        .filter-chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03);
+                       color: var(--muted); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+        .filter-chip:hover { color: var(--text); }
+        .filter-chip.is-on { background: rgba(124, 108, 245, 0.18); border-color: rgba(124, 108, 245, 0.6); color: var(--violet-soft); }
 
-        .filter-chip {
-            padding: 8px 14px;
-            border-radius: 999px;
-            border: 1px solid var(--hairline);
-            background: rgba(246, 245, 248, 0.06);
-            color: var(--paper-dim);
-            font: inherit;
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
+        .mini-btn { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line);
+                    background: transparent; color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+        .mini-btn:hover { background: rgba(255, 255, 255, 0.07); }
+        .mini-btn.danger { border-color: rgba(240, 138, 138, 0.45); color: #f08a8a; }
 
-        .filter-chip.is-on {
-            background: rgba(203, 180, 159, 0.16);
-            border-color: rgba(203, 180, 159, 0.55);
-            color: var(--tan-light);
-        }
+        .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+        .toolbar .inp { flex: 1 1 240px; }
 
-        .mini-btn {
-            padding: 8px 14px;
-            border-radius: 999px;
-            border: 1px solid rgba(246, 245, 248, 0.34);
-            background: transparent;
-            color: var(--paper);
-            font: inherit;
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .mini-btn:hover { background: rgba(246, 245, 248, 0.12); }
-
-        .mini-btn.danger {
-            border-color: rgba(232, 160, 140, 0.5);
-            color: #e8a08c;
-        }
-
-        /* ---- table ---- */
         .table-wrap { overflow-x: auto; }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.9rem;
-        }
-
-        th {
-            position: sticky;
-            top: 0;
-            padding: 10px 12px;
-            text-align: left;
-            font-size: 0.72rem;
-            font-weight: 600;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--paper-dim);
-            white-space: nowrap;
-            border-bottom: 1px solid var(--hairline);
-        }
-
-        th[data-sort] { cursor: pointer; user-select: none; }
-        th[data-sort]:hover { color: var(--paper); }
-        th .arrow { opacity: 0; margin-left: 4px; }
-        th.is-sorted .arrow { opacity: 1; color: var(--tan-light); }
-
-        td {
-            padding: 13px 12px;
-            border-bottom: 1px solid rgba(246, 245, 248, 0.07);
-            vertical-align: middle;
-        }
-
-        tr:hover td { background: rgba(246, 245, 248, 0.035); }
-
-        .cell-name { font-weight: 600; }
-        .cell-sub { display: block; font-size: 0.78rem; color: var(--paper-dim); }
+        #usersTable { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        #usersTable th { padding: 12px 14px; text-align: left; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em;
+                         text-transform: uppercase; color: var(--dim); white-space: nowrap; border-bottom: 1px solid var(--line); }
+        #usersTable th[data-sort] { cursor: pointer; user-select: none; }
+        #usersTable th[data-sort]:hover { color: var(--text); }
+        #usersTable th .arrow { opacity: 0; margin-left: 4px; }
+        #usersTable th.is-sorted .arrow { opacity: 1; color: var(--violet-soft); }
+        #usersTable td { padding: 14px; border-bottom: 1px solid var(--line-soft); color: var(--muted); vertical-align: middle; }
+        #usersTable tr:hover td { background: rgba(255, 255, 255, 0.03); }
+        .cell-name { font-weight: 600; color: var(--text); }
+        .cell-sub { display: block; font-size: 0.78rem; color: var(--dim); }
         .row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 
-        .tag-pill {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 999px;
-            border: 1px solid var(--hairline);
-            background: rgba(246, 245, 248, 0.07);
-            font-size: 0.72rem;
-            font-weight: 600;
-            color: var(--paper-dim);
-        }
-
-        .tag-pill.premium { background: var(--tan); border-color: var(--tan); color: #221b15; }
-        .tag-pill.admin { border-color: rgba(203, 180, 159, 0.55); color: var(--tan-light); }
+        .tag-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
+                    font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+        .tag-pill.premium { background: var(--grad); border-color: transparent; color: #13100c; }
+        .tag-pill.admin { border-color: rgba(154, 141, 255, 0.5); color: var(--violet-soft); }
 
         .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
-        .pager span { font-size: 0.82rem; color: var(--paper-dim); }
+        .pager span { font-size: 0.82rem; color: var(--dim); }
+        .empty { padding: 26px 4px; color: var(--dim); }
 
-        .empty { padding: 26px 4px; color: var(--paper-dim); }
-
-        /* ---- signups chart ---- */
-        .chart { width: 100%; height: 150px; display: block; }
-        .chart rect { fill: var(--tan); opacity: 0.75; }
-        .chart rect:hover { opacity: 1; }
-        .chart .base { fill: none; stroke: rgba(246, 245, 248, 0.14); stroke-width: 1; }
-        .chart-legend { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.74rem; color: var(--paper-dim); }
-
-        /* ---- dialog ---- */
-        .sheet {
-            position: fixed;
-            inset: 0;
-            z-index: 1000;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            background: rgba(8, 9, 9, 0.66);
-            -webkit-backdrop-filter: blur(6px);
-            backdrop-filter: blur(6px);
-        }
-
-        .sheet.is-open { display: flex; }
-
-        .sheet-card {
-            width: min(520px, 100%);
-            max-height: 84vh;
-            overflow-y: auto;
-            padding: 28px 26px 24px;
-            border-radius: 26px;
-            background: linear-gradient(165deg, #232322, #1a1a19);
-            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55);
-        }
-
-        .sheet-card h3 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 300; letter-spacing: -0.035em; }
-        .sheet-card p { margin: 0 0 20px; color: var(--paper-dim); line-height: 1.7; font-size: 0.92rem; }
-        .sheet-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
-
-        .detail-rows { display: grid; gap: 10px; margin: 0 0 22px; }
-        .detail-rows div { display: flex; justify-content: space-between; gap: 14px; padding-bottom: 9px; border-bottom: 1px solid rgba(246, 245, 248, 0.08); font-size: 0.9rem; }
-        .detail-rows dt, .detail-rows .k { color: var(--paper-dim); }
+        .chart { display: block; width: 100%; height: 190px; }
+        .chart rect { fill: var(--violet); opacity: 0.85; }
+        .chart rect:hover { fill: var(--pink); opacity: 1; }
+        .chart .base { fill: none; stroke: var(--line); stroke-width: 1; }
+        .chart-legend { display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.76rem; color: var(--dim); }
 
         .log-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-        .log-list li { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--hairline); background: rgba(246, 245, 248, 0.04); font-size: 0.85rem; }
-        .log-list .when { color: var(--paper-dim); font-size: 0.8rem; }
+        .log-list li { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 12px 16px; border-radius: 14px;
+                       border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.03); font-size: 0.86rem; color: var(--muted); }
+        .log-list .when { color: var(--dim); font-size: 0.8rem; }
 
+        .sheet { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px;
+                 background: rgba(0, 0, 0, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+        .sheet.is-open { display: flex; }
+        .sheet-card { width: min(520px, 100%); max-height: 86vh; overflow-y: auto; padding: 28px 26px 24px; border-radius: 26px;
+                      border: 1px solid var(--line); background: #0c0c0e; box-shadow: 0 40px 90px rgba(0, 0, 0, 0.85); }
+        .sheet-card h3 { margin: 0 0 8px; font-size: 1.35rem; font-weight: 300; letter-spacing: -0.035em; }
+        .sheet-card p { margin: 0 0 20px; color: var(--muted); line-height: 1.7; font-size: 0.92rem; }
+        .sheet-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+        .detail-rows { display: grid; gap: 10px; margin: 0 0 22px; }
+        .detail-rows div { display: flex; justify-content: space-between; gap: 14px; padding-bottom: 9px; border-bottom: 1px solid var(--line-soft); font-size: 0.9rem; }
+        .detail-rows .k { color: var(--dim); }
+
+        @media (max-width: 1000px) {
+            .console { grid-template-columns: 1fr; }
+            .rail { position: static; display: flex; overflow-x: auto; }
+            .rail button { width: auto; white-space: nowrap; }
+            .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
         @media (max-width: 720px) {
-            th:nth-child(4), td:nth-child(4) { display: none; }
+            #usersTable th:nth-child(4), #usersTable td:nth-child(4) { display: none; }
             .row-actions { justify-content: flex-start; }
         }
     </style>
 </head>
-<body class="page-admin" data-ribbons="grid">
+<body class="page-admin">
     <header>
         <div class="page-shell nav">
             <div class="nav-left">
+
                 <a href="index.html" class="brand" aria-label="Brotein home">
                     <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
                 </a>
-
-                <nav class="nav-links" aria-label="Main navigation">
-                    <a href="index.html">Home</a>
-                </nav>
             </div>
 
+            <nav class="nav-links" aria-label="Main navigation">
+                <a href="index.html">Home</a>
+                <div class="tools-menu">
+                    <button type="button" class="tools-trigger" aria-haspopup="true" aria-expanded="false">
+                        All Tools
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div class="tools-dropdown">
+                        <a href="gym-finder.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></span>
+                            <span class="tools-text"><strong>Gym Finder</strong><small>Gyms near you, open ones first</small></span>
+                        </a>
+                        <a href="calculators.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm1 3v4h8V5H8Zm0 7v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Zm-6 4v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Z"/></svg></span>
+                            <span class="tools-text"><strong>Calculators</strong><small>BMI and daily calories</small></span>
+                        </a>
+                        <a href="plan.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.57 14.86 22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43Z"/></svg></span>
+                            <span class="tools-text"><strong>Workout Plans</strong><small>Your personal training plan</small></span>
+                        </a>
+                        <a href="food-plan.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 2h1.6v6h1.3V2H11v6h1.3V2h1.6v6.6a3.9 3.9 0 0 1-2.6 3.7V22H9.5V12.3A3.9 3.9 0 0 1 6.5 8.6V2zm9.5 0c2.4 1.9 3.8 5 3.8 8.5 0 1.8-.9 3-2.4 3.5V22h-2V2h.6z"/></svg></span>
+                            <span class="tools-text"><strong>Food Plans</strong><small>Calories and weekly nutrition</small></span>
+                        </a>
+                        <a href="calendar.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 6H5v12h14V8ZM7 11h3v3H7v-3Z"/></svg></span>
+                            <span class="tools-text"><strong>Calendar</strong><small>This week's plan at a glance</small></span>
+                        </a>
+                    </div>
+                </div>
+                <a href="collaborations.html">Collaborations</a>
+                <a href="contact.html">Contact</a>
+                <a href="social.html">Social</a>
+            </nav>
+
             <div class="nav-right">
-                <a href="index.html" class="nav-cta">Back to site</a>
+                <div class="account-wrap">
+                <button class="account-trigger" type="button" aria-label="Account menu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
+                </button>
+                <div class="account-menu">
+                <div class="account-name" id="accountName">Guest</div>
+                <button class="menu-btn profile-btn" type="button">Profile</button>
+                        <button class="menu-btn plans-btn" type="button">My plans</button>
+                <button class="menu-btn admin-btn" type="button">Admin panel</button>
+                <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
+                <button class="menu-btn login-btn" type="button">Log in</button>
+                <button class="menu-btn logout-btn" type="button">Log out</button>
+                </div>
+                </div>
+                <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
             </div>
         </div>
     </header>
 
-    <main class="page-shell">
-        <section class="hero">
+        <main class="wrapw pad">
+        <section>
             <span class="eyebrow">Admin</span>
-            <h1>The console</h1>
-            <p class="subtext" id="adminIntro">Checking admin access&hellip;</p>
+            <h1 class="h1">The <span class="grad">console.</span></h1>
+            <p class="lead" id="adminIntro">Checking admin access&hellip;</p>
         </section>
 
-        <div class="admin-panel" id="deniedPanel" style="display:none;">
-            <p class="empty" id="deniedMessage"></p>
-            <div class="row-actions" style="justify-content:flex-start;">
-                <a href="index.html" class="mini-btn">Back to home</a>
-                <a href="login.html" class="mini-btn">Log in</a>
-            </div>
+        <div class="panel card" id="deniedPanel" style="display:none;margin-top:26px">
+            <p class="empty" id="deniedMessage" style="padding-top:0"></p>
+            <div class="row"><a href="index.html" class="btn edge sm">Back to home</a><a href="login.html" class="btn white sm">Log in</a></div>
         </div>
 
         <div id="adminBody" style="display:none;">
-            <div class="stat-strip">
-                <div class="stat-box"><b id="statTotal">0</b><span>accounts</span></div>
-                <div class="stat-box"><b id="statPremium">0</b><span>premium</span></div>
-                <div class="stat-box"><b id="statConversion">0%</b><span>on premium</span></div>
-                <div class="stat-box"><b id="statWeek">0</b><span>joined this week</span></div>
-                <div class="stat-box"><b id="statMonth">0</b><span>joined this month</span></div>
-                <div class="stat-box"><b id="statRevenue">$0</b><span>est. monthly income</span></div>
+            <div class="console">
+                <nav class="panel rail" aria-label="Console sections" id="consoleRail">
+                    <button type="button" class="on" data-tab="overview"><span class="i">&#9670;</span>Overview</button>
+                    <button type="button" data-tab="users"><span class="i">&#9823;</span>Users<em id="railUsers"></em></button>
+                    <button type="button" data-tab="ratings"><span class="i">&#9733;</span>Ratings</button>
+                    <button type="button" data-tab="log"><span class="i">&#9776;</span>Audit log</button>
+                </nav>
+
+                <div>
+                    <section data-panel="overview" class="stack">
+                        <div class="stats">
+                            <div class="panel kpi"><b id="statTotal">0</b><span>accounts</span></div>
+                            <div class="panel kpi"><b id="statPremium">0</b><span>premium</span></div>
+                            <div class="panel kpi money"><b id="statRevenue">$0</b><span>est. monthly income</span></div>
+                            <div class="panel kpi"><b id="statConversion">0%</b><span>on premium</span></div>
+                            <div class="panel kpi"><b id="statWeek">0</b><span>joined this week</span></div>
+                            <div class="panel kpi"><b id="statMonth">0</b><span>joined this month</span></div>
+                        </div>
+                        <section class="panel raised card-lg">
+                            <div class="panel-head">
+                                <h2>Signups</h2>
+                                <div class="chip-row">
+                                    <button type="button" class="filter-chip is-on" data-range="30">30 days</button>
+                                    <button type="button" class="filter-chip" data-range="90">90 days</button>
+                                    <button type="button" class="filter-chip" data-range="365">A year</button>
+                                </div>
+                            </div>
+                            <svg class="chart" id="signupChart" preserveAspectRatio="none" aria-label="Signups over time"></svg>
+                            <div class="chart-legend"><span id="chartFrom"></span><span id="chartTo"></span></div>
+                        </section>
+                    </section>
+
+                    <section data-panel="users" class="panel card-lg" hidden>
+                        <div class="panel-head">
+                            <h2>Users</h2>
+                            <button type="button" class="mini-btn" id="exportCsv">Export CSV</button>
+                        </div>
+                        <div class="toolbar">
+                            <input class="inp" type="search" id="userSearch" placeholder="Search name, username or email" autocomplete="off" />
+                            <div class="chip-row">
+                                <button type="button" class="filter-chip is-on" data-filter="all">All</button>
+                                <button type="button" class="filter-chip" data-filter="PREMIUM">Premium</button>
+                                <button type="button" class="filter-chip" data-filter="FREE">Free</button>
+                                <button type="button" class="filter-chip" data-filter="admin">Admins</button>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table id="usersTable" aria-label="Users">
+                                <thead>
+                                    <tr>
+                                        <th data-sort="name">Name <span class="arrow">&darr;</span></th>
+                                        <th data-sort="email">Email <span class="arrow">&darr;</span></th>
+                                        <th data-sort="package">Package <span class="arrow">&darr;</span></th>
+                                        <th data-sort="created_at">Joined <span class="arrow">&darr;</span></th>
+                                        <th style="text-align:right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersBody"></tbody>
+                            </table>
+                        </div>
+                        <p class="empty" id="usersEmpty" style="display:none;">No accounts match.</p>
+                        <div class="pager">
+                            <span id="pagerLabel"></span>
+                            <div class="row-actions">
+                                <button type="button" class="mini-btn" id="prevPage">Previous</button>
+                                <button type="button" class="mini-btn" id="nextPage">Next</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section data-panel="ratings" class="panel card-lg" hidden>
+                        <div class="panel-head"><h2>Recent gym ratings</h2><button type="button" class="mini-btn" id="reloadRatings">Reload</button></div>
+                        <ul class="log-list" id="ratingsList"></ul>
+                        <p class="empty" id="ratingsEmpty" style="display:none;">Nothing rated yet.</p>
+                    </section>
+
+                    <section data-panel="log" class="panel card-lg" hidden>
+                        <div class="panel-head"><h2>Admin actions</h2><button type="button" class="mini-btn" id="reloadLog">Reload</button></div>
+                        <ul class="log-list" id="auditList"></ul>
+                        <p class="empty" id="auditEmpty" style="display:none;">Nothing logged yet.</p>
+                    </section>
+                </div>
             </div>
-
-            <section class="admin-panel admin-section">
-                <div class="panel-head">
-                    <h2>Signups</h2>
-                    <div class="chip-row">
-                        <button type="button" class="filter-chip is-on" data-range="30">30 days</button>
-                        <button type="button" class="filter-chip" data-range="90">90 days</button>
-                        <button type="button" class="filter-chip" data-range="365">A year</button>
-                    </div>
-                </div>
-                <svg class="chart" id="signupChart" preserveAspectRatio="none" aria-label="Signups over time"></svg>
-                <div class="chart-legend"><span id="chartFrom"></span><span id="chartTo"></span></div>
-            </section>
-
-            <section class="admin-panel admin-section">
-                <div class="panel-head">
-                    <h2>Users</h2>
-                    <button type="button" class="mini-btn" id="exportCsv">Export CSV</button>
-                </div>
-
-                <div class="toolbar">
-                    <input type="search" id="userSearch" placeholder="Search name, username or email" autocomplete="off" />
-                    <div class="chip-row">
-                        <button type="button" class="filter-chip is-on" data-filter="all">All</button>
-                        <button type="button" class="filter-chip" data-filter="PREMIUM">Premium</button>
-                        <button type="button" class="filter-chip" data-filter="FREE">Free</button>
-                        <button type="button" class="filter-chip" data-filter="admin">Admins</button>
-                    </div>
-                </div>
-
-                <div class="table-wrap">
-                    <table id="usersTable" aria-label="Users">
-                        <thead>
-                            <tr>
-                                <th data-sort="name">Name <span class="arrow">&darr;</span></th>
-                                <th data-sort="email">Email <span class="arrow">&darr;</span></th>
-                                <th data-sort="package">Package <span class="arrow">&darr;</span></th>
-                                <th data-sort="created_at">Joined <span class="arrow">&darr;</span></th>
-                                <th style="text-align:right;">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="usersBody"></tbody>
-                    </table>
-                </div>
-
-                <p class="empty" id="usersEmpty" style="display:none;">No accounts match.</p>
-
-                <div class="pager">
-                    <span id="pagerLabel"></span>
-                    <div class="row-actions">
-                        <button type="button" class="mini-btn" id="prevPage">Previous</button>
-                        <button type="button" class="mini-btn" id="nextPage">Next</button>
-                    </div>
-                </div>
-            </section>
-
-            <section class="admin-panel admin-section">
-                <div class="panel-head">
-                    <h2>Recent gym ratings</h2>
-                    <button type="button" class="mini-btn" id="reloadRatings">Reload</button>
-                </div>
-                <ul class="log-list" id="ratingsList"></ul>
-                <p class="empty" id="ratingsEmpty" style="display:none;">Nothing rated yet.</p>
-            </section>
-
-            <section class="admin-panel admin-section">
-                <div class="panel-head">
-                    <h2>Admin actions</h2>
-                    <button type="button" class="mini-btn" id="reloadLog">Reload</button>
-                </div>
-                <ul class="log-list" id="auditList"></ul>
-                <p class="empty" id="auditEmpty" style="display:none;">Nothing logged yet.</p>
-            </section>
         </div>
 
         <footer class="site-footer">
@@ -379,7 +290,40 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
+    <script src="xp-system.js"></script>
     <script src="admin.js"></script>
+    <script>
+        // The console's sections. The hash keeps the tab across reloads and makes each one linkable.
+        (function () {
+            const rail = document.getElementById('consoleRail');
+            const TABS = ['overview', 'users', 'ratings', 'log'];
+
+            function show(tab) {
+                if (TABS.indexOf(tab) === -1) tab = 'overview';
+                rail.querySelectorAll('[data-tab]').forEach((b) => {
+                    const on = b.dataset.tab === tab;
+                    b.classList.toggle('on', on);
+                    b.setAttribute('aria-current', on ? 'page' : 'false');
+                });
+                document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
+            }
+
+            rail.addEventListener('click', (event) => {
+                const b = event.target.closest('[data-tab]');
+                if (!b) return;
+                history.replaceState(null, '', '#' + b.dataset.tab);
+                show(b.dataset.tab);
+            });
+
+            // The account count on the rail follows the one admin.js fills in.
+            const total = document.getElementById('statTotal');
+            const badge = document.getElementById('railUsers');
+            new MutationObserver(() => { badge.textContent = total.textContent; }).observe(total, { childList: true, characterData: true, subtree: true });
+
+            show(location.hash.slice(1));
+        })();
+    </script>
     <script src="nav-menu.js"></script>
+    <script src="account-menu.js"></script>
 </body>
 </html>

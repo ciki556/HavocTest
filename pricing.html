@@ -3,795 +3,170 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#2e3130">
+    <meta name="theme-color" content="#000000">
     <title>Brotein | Pricing</title>
     <meta name="description" content="Brotein pricing: start free, upgrade to Premium for your personal workout plan." />
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="nav-menu.css?v=9" />
+    <link rel="stylesheet" href="site.css?v=10" />
+    <link rel="stylesheet" href="page-transition.css?v=11" />
+    <script src="page-transition.js?v=12"></script>
+    <script src="gate.js?v=1"></script>
+    <script src="topo.js?v=9" defer></script>
     <style>
-        :root {
-            --bg: #000000;
-            --panel: #0f0f0f;
-            --panel-alt: #151515;
-            --text: #fafafa;
-            --muted: #a3a3a3;
-            --line: rgba(255, 255, 255, 0.1);
-            --chip: rgba(255, 255, 255, 0.06);
-        }
-
-        * { box-sizing: border-box; }
-
-        html {
-            scroll-behavior: smooth;
-        }
-
-        body {
-            margin: 0;
-            font-family: "Inter", sans-serif;
-            background:
-                radial-gradient(circle at top, rgba(255,255,255,0.12), transparent 28%),
-                linear-gradient(180deg, #000000 0%, var(--bg) 26%, #000000 100%);
-            color: var(--text);
-            min-height: 100vh;
-            overflow-x: hidden;
-            -webkit-text-size-adjust: 100%;
-        }
-
-        body::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            background: linear-gradient(120deg, rgba(255,255,255,0.08), transparent 24%, transparent 75%, rgba(255,255,255,0.04));
-            mix-blend-mode: screen;
-        }
-
-        a {
-            color: inherit;
-            text-decoration: none;
-        }
-
-        .page-shell {
-            width: min(1150px, calc(100% - 24px));
-            max-width: 1150px;
-            margin: 0 auto;
-            position: relative;
-            z-index: 1;
-        }
-
-        header {
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            backdrop-filter: blur(16px);
-            background: rgba(0, 0, 0, 0.8);
-            border-bottom: 1px solid var(--line);
-        }
-
-        .nav {
-            height: 76px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 18px;
-        }
-
-        .brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 12px;
-            font-size: 1.05rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            min-width: 0;
-        }
-
-        .nav-left {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .account-wrap {
-            position: relative;
-            padding-bottom: 14px;
-            margin-bottom: -14px;
-        }
-
-        .account-trigger {
-            width: 38px;
-            height: 38px;
-            border: 1px solid var(--line);
-            border-radius: 50%;
-            background: rgba(255,255,255,0.03);
-            color: var(--text);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            padding: 0;
-        }
-
-        .account-trigger:hover {
-            background: rgba(255,255,255,0.08);
-        }
-
-        .account-trigger svg {
-            width: 18px;
-            height: 18px;
-            fill: currentColor;
-        }
-
-        .account-menu {
-            position: absolute;
-            top: calc(100% + 10px);
-            left: 50%;
-            transform: translateX(calc(-50% + var(--menu-shift, 0px))) translateY(6px);
-            opacity: 0;
-            pointer-events: none;
-            width: 190px;
-            background: rgba(15,15,15,0.98);
-            border: 1px solid var(--line);
-            border-radius: 16px;
-            padding: 12px;
-            box-shadow: 0 14px 28px rgba(0,0,0,0.28);
-            transition: opacity 0.2s ease, transform 0.2s ease;
-            transition-delay: 0.08s;
-        }
-
-        .account-wrap:hover .account-menu,
-        .account-wrap:focus-within .account-menu,
-        .account-wrap.is-open .account-menu {
-            opacity: 1;
-            pointer-events: auto;
-            transform: translateX(calc(-50% + var(--menu-shift, 0px))) translateY(0);
-        }
-
-        .account-name {
-            font-size: 0.78rem;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--muted);
-            margin-bottom: 10px;
-            text-align: center;
-        }
-
-        .account-name.premium-user {
-            background: linear-gradient(135deg, #d4f85e, #b9e82e);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
-
-        .account-menu .menu-btn {
-            width: 100%;
-            border: 1px solid rgba(255,255,255,0.12);
-            background: rgba(255,255,255,0.04);
-            color: var(--text);
-            border-radius: 999px;
-            padding: 10px 12px;
-            font: inherit;
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            cursor: pointer;
-        }
-
-        .account-menu .upgrade-btn {
-            display: none;
-            margin-top: 10px;
-            background: linear-gradient(135deg, #d4f85e, #b9e82e);
-            border-color: rgba(197,242,63,0.48);
-            color: #0a0a0a;
-            box-shadow: 0 10px 20px rgba(197,242,63,0.09);
-        }
-
-        .account-menu .logout-btn {
-            display: none;
-            margin-top: 10px;
-        }
-
-        .account-menu .profile-btn,
-        .account-menu .plans-btn {
-            display: none;
-            margin-top: 10px;
-        }
-
-        .account-menu .admin-btn {
-            display: none;
-            margin-top: 10px;
-        }
-
-        .brand-logo {
-            display: block;
-            width: 110px;
-            height: auto;
-            object-fit: contain;
-            filter: brightness(1.05);
-        }
-
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 28px;
-            font-size: 0.8rem;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--muted);
-        }
-
-        .nav-cta {
-            border: 1px solid rgba(255,255,255,0.18);
-            padding: 12px 18px;
-            border-radius: 999px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            transition: all 0.2s ease;
-            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 6px 18px rgba(0,0,0,0.18);
-        }
-
-        .nav-cta:hover {
-            background: var(--text);
-            color: var(--bg);
-        }
-
-        main {
-            padding: 70px 0 90px;
-        }
-
-        .hero {
-            text-align: center;
-            margin-bottom: 36px;
-        }
-
-        .eyebrow {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 16px;
-            border: 1px solid var(--line);
-            border-radius: 999px;
-            background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
-            font-size: 0.7rem;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: var(--muted);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
-        }
-
-        .eyebrow::before {
-            content: "";
-            width: 8px;
-            height: 8px;
-            background: var(--text);
-            border-radius: 50%;
-        }
-
-        h1 {
-            margin: 22px auto 16px;
-            max-width: 820px;
-            font-size: clamp(2.8rem, 5vw, 5.2rem);
-            line-height: 0.95;
-            letter-spacing: -0.08em;
-        }
-
-        .subtext {
-            max-width: 630px;
-            margin: 0 auto;
-            color: var(--muted);
-            font-size: 1.05rem;
-            line-height: 1.7;
-        }
-
-        .faq-wrap {
-            margin-top: 42px;
-            display: grid;
-            gap: 18px;
-        }
-
-        .faq-item {
-            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
-            border: 1px solid var(--line);
-            border-radius: 22px;
-            padding: 22px 20px;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
-        }
-
-        .faq-item h3 {
-            margin: 0 0 12px;
-            font-size: clamp(1.1rem, 1.7vw, 1.5rem);
-            letter-spacing: -0.04em;
-        }
-
-        .faq-item p {
-            margin: 0;
-            color: var(--muted);
-            line-height: 1.7;
-        }
-
-        .cta-row {
-            display: flex;
-            justify-content: center;
-            margin-top: 32px;
-        }
-
-        .contact-button {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 16px 26px;
-            border-radius: 999px;
-            background: var(--text);
-            color: var(--bg);
-            border: 1px solid rgba(255,255,255,0.18);
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 12px 26px rgba(0,0,0,0.18);
-            transition: transform 0.2s ease;
-        }
-
-        .contact-button:hover {
-            transform: translateY(-1px);
-        }
-
-        .contact-block {
-            margin-top: 48px;
-            padding-top: 20px;
-            border-top: 1px solid var(--line);
-        }
-
-        .contact-box {
-            background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
-            border: 1px solid var(--line);
-            border-radius: 28px;
-            padding: 26px 22px;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 12px 30px rgba(0,0,0,0.12);
-        }
-
-        .contact-box h2 {
-            margin: 0 0 10px;
-            font-size: clamp(1.7rem, 3vw, 2.8rem);
-            letter-spacing: -0.06em;
-        }
-
-        .contact-email {
-            display: inline-block;
-            margin: 12px 0 18px;
-            font-size: clamp(1.1rem, 2vw, 1.5rem);
-            color: var(--text);
-            letter-spacing: -0.03em;
-        }
-
-        form {
-            display: grid;
-            gap: 18px;
-            margin-top: 18px;
-        }
-
-        .field {
-            display: grid;
-            gap: 8px;
-        }
-
-        label {
-            font-size: 0.72rem;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: var(--muted);
-        }
-
-        input, textarea {
-            width: 100%;
-            border-radius: 14px;
-            border: 1px solid var(--line);
-            background: rgba(255,255,255,0.02);
-            color: var(--text);
-            padding: 14px 14px;
-            font: inherit;
-            font-size: 16px;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        textarea {
-            min-height: 150px;
-            resize: vertical;
-        }
-
-        input:focus, textarea:focus {
-            outline: none;
-            border-color: rgba(255,255,255,0.26);
-            box-shadow: 0 0 0 3px rgba(255,255,255,0.06);
-        }
-
-        .submit-row {
-            display: flex;
-            justify-content: flex-start;
-        }
-
-        .submit-btn {
-            border: 1px solid rgba(255,255,255,0.18);
-            border-radius: 999px;
-            background: var(--text);
-            color: var(--bg);
-            padding: 14px 22px;
-            font-size: 0.76rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            cursor: pointer;
-        }
-
-        .footer {
-            margin-top: 36px;
-            text-align: center;
-            color: var(--muted);
-            font-size: 0.8rem;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-        }
-
-        @media (max-width: 980px) {
-            .page-shell {
-                width: min(100%, calc(100% - 18px));
-            }
-
-            .nav-links {
-                gap: 14px;
-                font-size: 0.72rem;
-            }
-        }
-
-        @media (max-width: 820px) {
-            .nav {
-                gap: 12px;
-                flex-wrap: wrap;
-            }
-
-            .nav-left {
-                flex: 1;
-                min-width: 0;
-            }
-
-            .nav-cta {
-                margin-left: auto;
-            }
-
-            .nav-links {
-                display: none;
-            }
-
-            .nav-cta {
-                padding: 10px 14px;
-                font-size: 0.68rem;
-            }
-
-            .brand-logo {
-                width: 104px;
-            }
-
-            .page-shell {
-                width: min(100%, calc(100% - 18px));
-            }
-
-            .hero {
-                text-align: center;
-            }
-
-            .subtext {
-                margin: 0 auto;
-                text-align: center;
-            }
-
-            .cta-row,
-            .submit-row {
-                justify-content: stretch;
-            }
-
-            .contact-button,
-            .submit-btn {
-                width: 100%;
-            }
-        }
-
-        @media (max-width: 560px) {
-            .nav {
-                gap: 8px;
-            }
-
-            .nav-left {
-                gap: 8px;
-            }
-
-            .account-trigger {
-                width: 34px;
-                height: 34px;
-            }
-
-            .account-menu {
-                width: 170px;
-            }
-
-            .brand-logo {
-                width: 92px;
-            }
-
-            .nav-cta {
-                padding: 9px 12px;
-                font-size: 0.62rem;
-                letter-spacing: 0.06em;
-            }
-
-            .hero {
-                text-align: center;
-            }
-
-            .subtext {
-                text-align: center;
-            }
-
-            .contact-box,
-            .faq-item {
-                padding-left: 16px;
-                padding-right: 16px;
-            }
-        }
-
-        .pricing-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 18px;
-            align-items: stretch;
-            margin-top: 8px;
-        }
-
-        .price-card {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            padding: 28px 24px 24px;
-            border-radius: 28px;
-            background: rgba(15,15,15,0.85);
-            border: 1px solid rgba(255,255,255,0.08);
-            backdrop-filter: blur(8px);
-        }
-
-        .price-card.is-featured {
-            border-color: rgba(197,242,63,0.55);
-            box-shadow: 0 0 0 1px rgba(197,242,63,0.25), 0 20px 50px rgba(197,242,63,0.08);
-        }
-
-        .price-badge {
-            position: absolute;
-            top: -13px;
-            left: 24px;
-            padding: 5px 12px;
-            border-radius: 999px;
-            background: #c5f23f;
-            color: #0a0a0a;
-            font-size: 0.74rem;
-            font-weight: 700;
-        }
-
-        .price-card h2 {
-            margin: 0;
-            font-size: 1.3rem;
-            font-weight: 600;
-            letter-spacing: -0.02em;
-        }
-
-        .price-card .price-tagline {
-            margin: 6px 0 22px;
-            color: var(--muted);
-            font-size: 0.92rem;
-            line-height: 1.5;
-        }
-
-        .price {
-            display: flex;
-            align-items: baseline;
-            gap: 8px;
-            margin-bottom: 22px;
-        }
-
-        .price strong {
-            font-size: 2.8rem;
-            font-weight: 600;
-            letter-spacing: -0.04em;
-        }
-
-        .price span {
-            color: var(--muted);
-            font-size: 0.9rem;
-        }
-
-        .price-features {
-            list-style: none;
-            margin: 0 0 26px;
-            padding: 0;
-            display: grid;
-            align-content: start;
-            gap: 12px;
-            flex: 1;
-        }
-
-        .price-features li {
-            display: flex;
-            gap: 10px;
-            align-items: flex-start;
-            font-size: 0.95rem;
-            line-height: 1.45;
-        }
-
-        .price-features svg {
-            flex-shrink: 0;
-            width: 18px;
-            height: 18px;
-            margin-top: 1px;
-            fill: #c5f23f;
-        }
-
-        .price-button {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            width: 100%;
-            padding: 14px 20px;
-            border-radius: 999px;
-            border: 1px solid rgba(255,255,255,0.12);
-            background: #151515;
-            color: #ffffff;
-            font-size: 1rem;
-            font-weight: 600;
-            text-decoration: none;
-            transition: filter 0.2s ease, transform 0.2s ease;
-        }
-
-        .price-button:hover {
-            transform: translateY(-1px);
-        }
-
-        .price-button.is-primary {
-            background: #c5f23f;
-            border-color: #c5f23f;
-            color: #0a0a0a;
-        }
-
-        .price-button.is-current {
-            pointer-events: none;
-            opacity: 0.7;
-        }
-
-        .price-card.is-soon {
-            border-style: dashed;
-            background: rgba(15,15,15,0.6);
-        }
-
-        .price-card.is-soon .price strong {
-            font-size: 1.6rem;
-            color: var(--muted);
-        }
-
-        .pricing-note {
-            margin: 26px auto 0;
-            max-width: 620px;
-            text-align: center;
-            color: var(--muted);
-            font-size: 0.86rem;
-            line-height: 1.6;
-        }
-
-        @media (max-width: 980px) {
-            .pricing-grid {
-                grid-template-columns: 1fr;
-                max-width: 480px;
-                margin-left: auto;
-                margin-right: auto;
-                gap: 26px;
-            }
+        .plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 44px; }
+        .plan { position: relative; display: flex; flex-direction: column; padding: 32px; }
+        .plan h2 { margin: 0; font-size: 1.4rem; font-weight: 600; letter-spacing: -0.02em; }
+        .plan > p { margin: 6px 0 0; font-size: 0.92rem; color: var(--muted); }
+        .price { display: flex; align-items: baseline; gap: 8px; margin: 20px 0 22px; }
+        .price b { font-size: 3.2rem; font-weight: 600; letter-spacing: -0.05em; line-height: 1; }
+        .price span { font-size: 0.9rem; color: var(--dim); }
+        .ticks { list-style: none; margin: 0 0 26px; padding: 0; display: grid; gap: 12px; }
+        .ticks li { display: flex; gap: 12px; font-size: 0.93rem; color: var(--muted); }
+        .ticks svg { flex: none; width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); fill: var(--text); }
+        .plan.hot .ticks svg { background: var(--grad); fill: #13100c; }
+        .plan .btn { margin-top: auto; justify-content: center; }
+
+        /* The Premium card: solid, lifted, with the gradient hairline. */
+        .plan.hot { background: #0c0c0e; border-color: transparent; box-shadow: 0 40px 90px rgba(0, 0, 0, 0.85); }
+        .plan.hot::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: var(--grad);
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+            mask-composite: exclude; pointer-events: none; }
+        .badge { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px;
+            background: var(--grad); color: #13100c; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+
+        /* Set by the script below when this is the package you already have. */
+        .btn.is-current { background: transparent; border-color: var(--line); color: var(--muted); pointer-events: none; }
+        .btn.is-current::before { display: none; }
+
+        .compare { margin-top: 16px; padding: 12px 22px 8px; }
+        .compare th:not(:first-child), .compare td:not(:first-child) { text-align: center; width: 150px; }
+        .compare tr:last-child td { border-bottom: 0; }
+        .yes { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--grad); }
+        .yes svg { width: 13px; height: 13px; fill: #13100c; }
+        .no { color: var(--dim); }
+        .more { margin: 22px 0 0; text-align: center; font-size: 0.9rem; color: var(--muted); }
+        .more a { color: var(--violet-soft); }
+        .more a:hover { text-decoration: underline; }
+
+        @media (max-width: 800px) {
+            .plans { grid-template-columns: 1fr; }
+            .compare { padding: 6px 8px; overflow-x: auto; }
+            .compare th:not(:first-child), .compare td:not(:first-child) { width: 90px; }
         }
     </style>
-    <link rel="stylesheet" href="nav-menu.css" />
-    <link rel="stylesheet" href="theme.css" />
-    <link rel="stylesheet" href="redesign.css" />
-    <link rel="stylesheet" href="redesign-pages.css" />
-    <link rel="stylesheet" href="redesign-dark.css" />
-    <script src="page-transition.js"></script>
-    <script src="ribbons.js" defer></script>
 </head>
-<body class="page-pricing" data-ribbons="wave">
+<body class="page-pricing">
     <header>
         <div class="page-shell nav">
             <div class="nav-left">
+
                 <a href="index.html" class="brand" aria-label="Brotein home">
                     <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
                 </a>
-
-                <nav class="nav-links" aria-label="Main navigation">
-                    <a href="index.html">Home</a>
-                </nav>
             </div>
 
+            <nav class="nav-links" aria-label="Main navigation">
+                <a href="index.html">Home</a>
+                <div class="tools-menu">
+                    <button type="button" class="tools-trigger" aria-haspopup="true" aria-expanded="false">
+                        All Tools
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div class="tools-dropdown">
+                        <a href="gym-finder.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></span>
+                            <span class="tools-text"><strong>Gym Finder</strong><small>Gyms near you, open ones first</small></span>
+                        </a>
+                        <a href="calculators.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm1 3v4h8V5H8Zm0 7v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Zm-6 4v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Z"/></svg></span>
+                            <span class="tools-text"><strong>Calculators</strong><small>BMI and daily calories</small></span>
+                        </a>
+                        <a href="plan.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.57 14.86 22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43Z"/></svg></span>
+                            <span class="tools-text"><strong>Workout Plans</strong><small>Your personal training plan</small></span>
+                        </a>
+                        <a href="food-plan.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 2h1.6v6h1.3V2H11v6h1.3V2h1.6v6.6a3.9 3.9 0 0 1-2.6 3.7V22H9.5V12.3A3.9 3.9 0 0 1 6.5 8.6V2zm9.5 0c2.4 1.9 3.8 5 3.8 8.5 0 1.8-.9 3-2.4 3.5V22h-2V2h.6z"/></svg></span>
+                            <span class="tools-text"><strong>Food Plans</strong><small>Calories and weekly nutrition</small></span>
+                        </a>
+                        <a href="calendar.html">
+                            <span class="tools-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 6H5v12h14V8ZM7 11h3v3H7v-3Z"/></svg></span>
+                            <span class="tools-text"><strong>Calendar</strong><small>This week's plan at a glance</small></span>
+                        </a>
+                    </div>
+                </div>
+                <a href="collaborations.html">Collaborations</a>
+                <a href="contact.html">Contact</a>
+                <a href="social.html">Social</a>
+            </nav>
 
             <div class="nav-right">
                 <div class="account-wrap">
-                    <button class="account-trigger" type="button" aria-label="Account menu">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
-                    </button>
-                    <div class="account-menu">
-                        <div class="account-name" id="accountName">Guest</div>
-                        <button class="menu-btn profile-btn" type="button">Profile</button>
+                <button class="account-trigger" type="button" aria-label="Account menu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
+                </button>
+                <div class="account-menu">
+                <div class="account-name" id="accountName">Guest</div>
+                <button class="menu-btn profile-btn" type="button">Profile</button>
                         <button class="menu-btn plans-btn" type="button">My plans</button>
-                        <button class="menu-btn admin-btn" type="button">Admin panel</button>
-                        <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
-                        <button class="menu-btn login-btn" type="button">Log in</button>
-                        <button class="menu-btn logout-btn" type="button">Log out</button>
-                    </div>
+                <button class="menu-btn admin-btn" type="button">Admin panel</button>
+                <button class="menu-btn upgrade-btn" type="button">Upgrade</button>
+                <button class="menu-btn login-btn" type="button">Log in</button>
+                <button class="menu-btn logout-btn" type="button">Log out</button>
+                </div>
                 </div>
                 <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
             </div>
         </div>
     </header>
 
-    <main class="page-shell">
-        <section class="hero">
-            <div class="eyebrow">Pricing</div>
-            <h1>Simple pricing. Serious gains.</h1>
-            <p class="subtext">Start free with the calculators and Gym Finder. Upgrade when you want a workout plan built around you.</p>
+        <main class="wrapm pad">
+        <section class="center">
+            <span class="eyebrow">Pricing</span>
+            <h1 class="h1">Simple pricing. <span class="grad">Serious gains.</span></h1>
+            <p class="lead">Start free with the calculators and Gym Finder. Upgrade when you want a workout plan built around you.</p>
         </section>
 
-        <section class="pricing-grid" aria-label="Packages">
-            <article class="price-card" id="planFree">
+        <section class="plans" aria-label="Packages">
+            <article class="panel plan" id="planFree">
                 <h2>Free</h2>
-                <p class="price-tagline">Everything you need to get started.</p>
-                <div class="price"><strong>0$</strong><span>forever</span></div>
-                <ul class="price-features">
-                        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg><span>BMI &amp; calorie calculators</span></li>
-                        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg><span>Gym Finder with today's opening hours</span></li>
-                        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg><span>Free account that saves your stats</span></li>
-                        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg><span>Your stats filled in across every tool</span></li>
+                <p>Everything you need to get started.</p>
+                <div class="price"><b>$0</b><span>forever</span></div>
+                <ul class="ticks">
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg>BMI &amp; calorie calculators</li>
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg>Gym Finder with today&rsquo;s opening hours</li>
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg>Your stats saved and filled in everywhere</li>
                 </ul>
-                <a href="login.html" class="price-button" data-plan-button="FREE">Create free account</a>
+                <a href="login.html" class="btn edge" data-plan-button="FREE">Create free account</a>
             </article>
 
-            <article class="price-card is-featured" id="planPremium">
-                <span class="price-badge">Most popular</span>
+            <article class="panel plan hot" id="planPremium">
+                <span class="badge">Most popular</span>
                 <h2>Premium</h2>
-                <p class="price-tagline">Your own training plan, built around your body.</p>
-                <div class="price"><strong>0.99$</strong></div>
-                <ul class="price-features">
-                        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg><span>Everything in Free</span></li>
-                        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg><span>Personal workout plan generator</span></li>
-                        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg><span>Plan saved to your profile</span></li>
-                        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg><span>Download your plan as a PDF</span></li>
-                        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg><span>Premium badge on your account</span></li>
+                <p>Your own training plan, built around your body.</p>
+                <div class="price"><b class="grad">$0.99</b></div>
+                <ul class="ticks">
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg>Everything in Free</li>
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg>Personal workout plan generator</li>
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg>Food plan with meals, as a PDF</li>
                 </ul>
-                <a href="upgrade.html" class="price-button is-primary" data-plan-button="PREMIUM"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.5h6.5L9 22l10-12h-6.5L13.5 2Z"/></svg>Get Premium</a>
-            </article>
-
-            <article class="price-card is-soon">
-                <h2>More packages</h2>
-                <p class="price-tagline">New packages with more tools are on the way.</p>
-                <div class="price"><strong>Coming soon</strong></div>
-                <ul class="price-features">
-                        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg><span>More tools and training content</span></li>
-                        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg><span>Something you'd want included? Tell us</span></li>
-                </ul>
-                <a href="contact.html" class="price-button">Tell us what you want</a>
+                <a href="upgrade.html" class="btn white" data-plan-button="PREMIUM">Get Premium <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
             </article>
         </section>
 
-        <p class="pricing-note">Prices are in US dollars. The calculators and Gym Finder stay free for everyone.</p>
+        <section class="panel compare" aria-label="What each package includes">
+            <table class="tbl">
+                <thead><tr><th>What you get</th><th>Free</th><th>Premium</th></tr></thead>
+                <tbody><tr><td>BMI &amp; calorie calculators</td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg></span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg></span></td></tr><tr><td>Gym Finder with today&rsquo;s opening hours</td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg></span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg></span></td></tr><tr><td>Calendar and week streaks</td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg></span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg></span></td></tr><tr><td>A free account that saves your stats</td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg></span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg></span></td></tr><tr><td>Your stats filled in across every tool</td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg></span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg></span></td></tr><tr><td>Personal workout plan generator</td><td><span class="no" aria-label="Not included">&mdash;</span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg></span></td></tr><tr><td>Food plan with daily targets and meals</td><td><span class="no" aria-label="Not included">&mdash;</span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg></span></td></tr><tr><td>Download your plans as a PDF</td><td><span class="no" aria-label="Not included">&mdash;</span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg></span></td></tr><tr><td>Premium badge on your account</td><td><span class="no" aria-label="Not included">&mdash;</span></td><td><span class="yes" aria-label="Included"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4-10.6 10.6Z"/></svg></span></td></tr></tbody>
+            </table>
+        </section>
+
+        <p class="more">More packages are on the way. <a href="contact.html">Tell us what you&rsquo;d want in one.</a></p>
+        <p class="sub center" style="margin-top:10px">Prices are in US dollars. The calculators and Gym Finder stay free for everyone.</p>
 
         <footer class="site-footer">
             <div class="site-footer-links">

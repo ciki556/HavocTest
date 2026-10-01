@@ -1,0 +1,515 @@
+// Today's workout: weight × reps for every set, nothing else. Each set is filled
+// in from the last time that exercise was done, so most sets take one tap. A set
+// is saved the moment it's ticked; "Finish workout" marks the day done in the
+// calendar and pays the same XP as "Mark done" there.
+(function () {
+    const $ = (id) => document.getElementById(id);
+    const db = window.broteinSupabase;
+    const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const ARROW = '<svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+    const now = new Date();
+    const today = dayKey(now);
+
+    let user = null;
+    let planRow = null;
+    let overrides = null;
+    let weekLogs = {};          // log_date -> calendar_logs row, for this week
+    let exercises = [];         // see buildExercises()
+    let canSave = true;         // false until supabase/schema.sql has created set_logs
+    let doneToday = false;
+
+    function dayKey(date) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    function weekdayIndex(date) {
+        return (date.getDay() + 6) % 7;
+    }
+
+    function mondayOf(date) {
+        const monday = new Date(date);
+        monday.setHours(0, 0, 0, 0);
+        monday.setDate(monday.getDate() - weekdayIndex(monday));
+        return monday;
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // Accepts "82,5" as well as "82.5".
+    function toNumber(value) {
+        const text = String(value ?? '').replace(',', '.').trim();
+        if (text === '') return null;
+        const n = Number(text);
+        return Number.isFinite(n) ? n : null;
+    }
+
+    function kg(value) {
+        return value == null ? '' : String(Math.round(Number(value) * 100) / 100);
+    }
+
+    function shortDate(key) {
+        return new Date(key + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    }
+
+    // ---- screens that aren't the workout ---------------------------------
+    function showCard(title, text, href, label) {
+        $('wkTitle').textContent = title;
+        $('wkBody').innerHTML = `<section class="panel card wk-card">
+            <p style="margin-top:0">${text}</p>
+            ${href ? `<a class="btn white" href="${href}">${label} ${ARROW}</a>` : ''}
+        </section>`;
+        $('wkFoot').style.display = 'none';
+        $('wkProgress').style.display = 'none';
+    }
+
+    function notice(html) {
+        $('wkNotice').innerHTML = html ? `<div class="wk-notice">${html}</div>` : '';
+    }
+
+    // ---- loading ----------------------------------------------------------
+    async function load() {
+        $('wkDate').textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+
+        const session = db ? (await db.auth.getSession()).data.session : null;
+        if (!session) {
+            showCard('Log in to train', 'Log in and today&rsquo;s workout from your plan shows up here, ready to tick off.', 'login.html', 'Log in');
+            return;
+        }
+        user = session.user;
+
+        const monday = mondayOf(now);
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+
+        const [planRes, profileRes, logsRes] = await Promise.all([
+            db.from('workout_plans').select('*').eq('user_id', user.id).maybeSingle(),
+            db.from('profiles').select('training_day_overrides').eq('id', user.id).maybeSingle(),
+            db.from('calendar_logs').select('log_date, workout_done, weight_kg')
+                .eq('user_id', user.id).gte('log_date', dayKey(monday)).lte('log_date', dayKey(sunday))
+        ]);
+
+        planRow = planRes.data || null;
+        overrides = Array.isArray(profileRes.data?.training_day_overrides) ? profileRes.data.training_day_overrides : null;
+        (logsRes.data || []).forEach((row) => { weekLogs[row.log_date] = row; });
+        doneToday = Boolean(weekLogs[today]?.workout_done);
+
+        if (!planRow) {
+            showCard('No plan yet', 'Build a workout plan first &mdash; then every training day shows up here with its exercises.', 'plan.html', 'Build my plan');
+            return;
+        }
+
+        const schedule = weeklyScheduleFromRow(planRow, overrides);
+        const slot = schedule[weekdayIndex(now)];
+        if (!slot || slot.type !== 'training') {
+            showCard('Rest day', 'Nothing is scheduled today &mdash; recovery is part of the plan. Training anyway? Swap a day in the calendar to move a session to today.', 'calendar.html', 'Open calendar');
+            return;
+        }
+
+        const lines = slot.session.exercises;
+        $('wkTitle').textContent = slot.session.title;
+        $('wkDate').textContent += ` · Day ${slot.dayNumber}`;
+        exercises = lines.map(parseExerciseLine);
+
+        const history = await loadHistory(exercises.map((e) => e.name));
+        buildExercises(history);
+        render();
+    }
+
+    // Today's sets and everything from the last year for these exercises.
+    async function loadHistory(names) {
+        const since = new Date(now);
+        since.setDate(since.getDate() - 365);
+        const { data, error } = await db.from('set_logs')
+            .select('exercise, log_date, set_number, weight_kg, reps')
+            .eq('user_id', user.id)
+            .in('exercise', names)
+            .gte('log_date', dayKey(since))
+            .lte('log_date', today)
+            .order('log_date', { ascending: false })
+            .order('set_number', { ascending: true })
+            .limit(2000);
+
+        if (error) {
+            const missing = error.code === '42P01' || error.code === 'PGRST205' || /set_logs/.test(error.message || '');
+            if (missing) {
+                canSave = false;
+                notice('Set logging isn&rsquo;t switched on yet &mdash; the database needs the latest <code>supabase/schema.sql</code>. ' +
+                       'You can still tick sets and finish the workout; the numbers just won&rsquo;t be kept.');
+            } else {
+                notice('Couldn&rsquo;t load your previous sets (' + escapeHtml(error.message) + '). Today&rsquo;s sets still save.');
+            }
+            return [];
+        }
+        return data || [];
+    }
+
+    // Each exercise gets rows to tick. Rows already saved today come back ticked;
+    // the rest are filled from the newest earlier session of the same exercise.
+    function buildExercises(history) {
+        exercises.forEach((ex) => {
+            const mine = history.filter((h) => h.exercise === ex.name);
+            const todays = mine.filter((h) => h.log_date === today);
+            const lastDate = mine.find((h) => h.log_date < today)?.log_date || null;
+            ex.lastDate = lastDate;
+            ex.last = lastDate
+                ? mine.filter((h) => h.log_date === lastDate).map((h) => ({ w: h.weight_kg == null ? null : Number(h.weight_kg), r: Number(h.reps) }))
+                : [];
+
+            const count = Math.max(ex.sets, ...todays.map((t) => t.set_number));
+            ex.rows = [];
+            let todaysWeight = null;   // coming back mid-workout, open sets follow today's weight
+            for (let i = 0; i < count; i++) {
+                const saved = todays.find((t) => t.set_number === i + 1);
+                if (saved) {
+                    todaysWeight = kg(saved.weight_kg);
+                    ex.rows.push({ w: todaysWeight, r: String(saved.reps), done: true, edited: true });
+                    continue;
+                }
+                const from = ex.last[i] || ex.last[ex.last.length - 1];
+                const row = from
+                    ? { w: kg(from.w), r: String(from.r), done: false, edited: false }
+                    : { w: '', r: ex.lowReps == null ? '' : String(ex.lowReps), done: false, edited: false };
+                if (todaysWeight !== null) row.w = todaysWeight;
+                ex.rows.push(row);
+            }
+        });
+    }
+
+    // ---- drawing ----------------------------------------------------------
+    function lastLine(ex) {
+        if (!ex.last.length) {
+            return ex.timed ? 'First time &mdash; enter the seconds and tick each set.'
+                            : 'First time &mdash; enter a weight once, the other sets follow.';
+        }
+        const sets = ex.last.map((s) => ex.timed ? `${s.r} s` : `${s.w == null ? 'BW' : kg(s.w)} &times; ${s.r}`).join(' &middot; ');
+        return `Last time <span style="color:var(--dim)">(${shortDate(ex.lastDate)})</span> &middot; <b>${sets}</b>`;
+    }
+
+    function rowHtml(ex, ei, row, si) {
+        const weight = ex.timed ? '' : `<label><input type="text" inputmode="decimal" autocomplete="off" data-f="w" value="${escapeHtml(row.w)}" placeholder="kg" aria-label="Set ${si + 1} weight in kilograms"><span>kg</span></label>`;
+        return `<div class="set${ex.timed ? ' timed' : ''}${row.done ? ' done' : ''}" data-e="${ei}" data-s="${si}">
+            <span class="no">${si + 1}</span>
+            ${weight}
+            <label><input type="text" inputmode="numeric" autocomplete="off" data-f="r" value="${escapeHtml(row.r)}" placeholder="${ex.timed ? 'sec' : 'reps'}" aria-label="Set ${si + 1} ${ex.timed ? 'seconds' : 'reps'}"><span>${ex.timed ? 'sec' : 'reps'}</span></label>
+            <button type="button" class="tick" aria-pressed="${row.done}" aria-label="Set ${si + 1} done">${TICK}</button>
+        </div>`;
+    }
+
+    function cardHtml(ex, ei) {
+        const complete = ex.rows.length && ex.rows.every((r) => r.done);
+        return `<section class="panel card ex${complete ? ' is-complete' : ''}" data-card="${ei}">
+            <div class="ex-top"><h2>${escapeHtml(ex.name)}</h2><span class="target">${ex.sets} &times; ${escapeHtml(ex.target)}</span></div>
+            ${ex.alternates.length ? `<p class="ex-alt">or ${ex.alternates.map(escapeHtml).join(' / ')}</p>` : ''}
+            <p class="ex-last">${lastLine(ex)}</p>
+            ${ex.rows.map((row, si) => rowHtml(ex, ei, row, si)).join('')}
+            <button type="button" class="add-set" data-add="${ei}">+ Add a set</button>
+        </section>`;
+    }
+
+    function render() {
+        $('wkBody').innerHTML = exercises.map(cardHtml).join('');
+        $('wkProgress').style.display = '';
+        $('wkFoot').style.display = '';
+        progress();
+    }
+
+    function redrawCard(ei) {
+        const old = document.querySelector(`[data-card="${ei}"]`);
+        if (old) old.outerHTML = cardHtml(exercises[ei], ei);
+    }
+
+    function progress() {
+        const total = exercises.reduce((n, ex) => n + ex.rows.length, 0);
+        const done = exercises.reduce((n, ex) => n + ex.rows.filter((r) => r.done).length, 0);
+        const pct = total ? Math.round(done / total * 100) : 0;
+        $('wkBar').firstElementChild.style.width = pct + '%';
+        $('wkBar').setAttribute('aria-valuenow', String(pct));
+        $('wkCount').textContent = `${done} of ${total} sets`;
+        $('wkHead').classList.toggle('is-done', doneToday);
+
+        exercises.forEach((ex, ei) => {
+            const card = document.querySelector(`[data-card="${ei}"]`);
+            if (card) card.classList.toggle('is-complete', ex.rows.every((r) => r.done));
+        });
+
+        const btn = $('finishBtn');
+        if (doneToday) {
+            btn.disabled = false;
+            btn.textContent = 'Done today ✓';
+            $('wkFootNote').textContent = 'Changes still save as you go.';
+        } else {
+            btn.disabled = done === 0;
+            btn.textContent = 'Finish workout';
+            $('wkFootNote').textContent = done ? `${done} set${done === 1 ? '' : 's'} saved.` : 'Every ticked set is saved straight away.';
+        }
+    }
+
+    function rowEl(ei, si) {
+        return document.querySelector(`.set[data-e="${ei}"][data-s="${si}"]`);
+    }
+
+    function paintRow(ei, si, state, message) {
+        const el = rowEl(ei, si);
+        if (!el) return;
+        const row = exercises[ei].rows[si];
+        el.classList.toggle('done', row.done);
+        el.classList.toggle('saving', state === 'saving');
+        el.classList.toggle('failed', state === 'failed');
+        el.querySelector('.tick').setAttribute('aria-pressed', String(row.done));
+        if (el.nextElementSibling?.classList.contains('set-err')) el.nextElementSibling.remove();
+        if (message) el.insertAdjacentHTML('afterend', `<p class="set-err">${message}</p>`);
+    }
+
+    // ---- saving -----------------------------------------------------------
+    function check(ex, row) {
+        const reps = toNumber(row.r);
+        if (reps == null || reps < 1 || reps > 999 || !Number.isInteger(reps)) {
+            return { field: 'r', message: ex.timed ? 'Add the seconds you held it.' : 'Add how many reps you did.' };
+        }
+        if (!ex.timed) {
+            const weight = toNumber(row.w);
+            if (row.w.trim() !== '' && (weight == null || weight < 0 || weight > 1000)) {
+                return { field: 'w', message: 'That weight doesn’t look right.' };
+            }
+        }
+        return null;
+    }
+
+    // Both return null when it worked, or a message to show under the set.
+    async function saveSet(ei, si) {
+        if (!canSave) return null;
+        const ex = exercises[ei];
+        const row = ex.rows[si];
+        const { error } = await db.from('set_logs').upsert({
+            user_id: user.id,
+            log_date: today,
+            exercise: ex.name,
+            set_number: si + 1,
+            weight_kg: ex.timed ? null : toNumber(row.w),
+            reps: Math.round(toNumber(row.r))
+        }, { onConflict: 'user_id,log_date,exercise,set_number' });
+        return error ? 'Not saved &mdash; check your connection and tap again.' : null;
+    }
+
+    async function removeSet(ei, si) {
+        if (!canSave) return null;
+        const { error } = await db.from('set_logs').delete()
+            .eq('user_id', user.id).eq('log_date', today)
+            .eq('exercise', exercises[ei].name).eq('set_number', si + 1);
+        return error ? 'Couldn&rsquo;t untick it &mdash; tap again.' : null;
+    }
+
+    async function toggle(ei, si) {
+        const ex = exercises[ei];
+        const row = ex.rows[si];
+        const el = rowEl(ei, si);
+        if (!el || el.classList.contains('saving')) return;
+
+        if (!row.done) {
+            const problem = check(ex, row);
+            if (problem) {
+                paintRow(ei, si, 'failed', problem.message);
+                el.querySelector(`[data-f="${problem.field}"]`)?.focus();
+                return;
+            }
+        }
+
+        const wasDone = row.done;
+        row.done = !wasDone;
+        if (row.done) row.edited = true;
+        paintRow(ei, si, 'saving');
+        const failure = wasDone ? await removeSet(ei, si) : await saveSet(ei, si);
+        if (failure) row.done = wasDone;
+        paintRow(ei, si, failure ? 'failed' : '', failure || '');
+        progress();
+    }
+
+    // ---- events -----------------------------------------------------------
+    $('wkBody').addEventListener('click', (event) => {
+        const tick = event.target.closest('.tick');
+        if (tick) {
+            const el = tick.closest('.set');
+            toggle(Number(el.dataset.e), Number(el.dataset.s));
+            return;
+        }
+        const add = event.target.closest('[data-add]');
+        if (add) {
+            const ei = Number(add.dataset.add);
+            const ex = exercises[ei];
+            if (ex.rows.length >= 20) return;
+            const prev = ex.rows[ex.rows.length - 1] || { w: '', r: '' };
+            ex.rows.push({ w: prev.w, r: prev.r, done: false, edited: false });
+            redrawCard(ei);
+            progress();
+        }
+    });
+
+    // Typing a weight carries it down to the sets below that haven't been
+    // touched yet, so one change covers the whole exercise.
+    $('wkBody').addEventListener('input', (event) => {
+        const input = event.target.closest('input[data-f]');
+        if (!input) return;
+        const el = input.closest('.set');
+        const ei = Number(el.dataset.e);
+        const si = Number(el.dataset.s);
+        const ex = exercises[ei];
+        const field = input.dataset.f;
+        ex.rows[si][field] = input.value;
+        ex.rows[si].edited = true;
+        if (field === 'w') {
+            for (let j = si + 1; j < ex.rows.length; j++) {
+                const next = ex.rows[j];
+                if (next.done || next.edited) continue;
+                next.w = input.value;
+                const target = rowEl(ei, j)?.querySelector('[data-f="w"]');
+                if (target) target.value = input.value;
+            }
+        }
+        if (el.classList.contains('failed') && !ex.rows[si].done) paintRow(ei, si, '');
+    });
+
+    // Fixing a number on a set that's already ticked saves it again.
+    $('wkBody').addEventListener('change', async (event) => {
+        const input = event.target.closest('input[data-f]');
+        if (!input) return;
+        const el = input.closest('.set');
+        const ei = Number(el.dataset.e);
+        const si = Number(el.dataset.s);
+        const ex = exercises[ei];
+        const row = ex.rows[si];
+        if (!row.done) return;
+        const problem = check(ex, row);
+        if (problem) {
+            paintRow(ei, si, 'failed', problem.message);
+            return;
+        }
+        paintRow(ei, si, 'saving');
+        const failure = await saveSet(ei, si);
+        paintRow(ei, si, failure ? 'failed' : '', failure || '');
+    });
+
+    // ---- finishing --------------------------------------------------------
+    async function maybeWeekXp() {
+        const layout = getWeeklyTrainingLayout(Number(planRow.days), overrides);
+        const monday = mondayOf(now);
+        let training = 0;
+        let done = 0;
+        for (let i = 0; i < 7; i++) {
+            if (!layout[i]) continue;
+            training++;
+            const d = new Date(monday);
+            d.setDate(monday.getDate() + i);
+            if (weekLogs[dayKey(d)]?.workout_done) done++;
+        }
+        if (training > 0 && done === training) {
+            await window.BroteinXP.grantWeekCompleteXp(dayKey(monday));
+            await window.BroteinXP.claim();
+        }
+    }
+
+    // What went up since last time: a heavier top set, or more reps at the same weight.
+    function wins() {
+        const list = [];
+        exercises.forEach((ex) => {
+            const done = ex.rows.filter((r) => r.done).map((r) => ({ w: toNumber(r.w), r: toNumber(r.r) }));
+            if (!done.length || !ex.last.length) return;
+            if (ex.timed) {
+                const best = Math.max(...done.map((s) => s.r));
+                const before = Math.max(...ex.last.map((s) => s.r));
+                if (best > before) list.push([ex.name, `+${best - before} s`]);
+                return;
+            }
+            const top = Math.max(...done.map((s) => s.w || 0));
+            const lastTop = Math.max(...ex.last.map((s) => s.w || 0));
+            if (top > lastTop) {
+                list.push([ex.name, `+${kg(top - lastTop)} kg`]);
+                return;
+            }
+            if (top === lastTop) {
+                const reps = done.filter((s) => (s.w || 0) === top).reduce((n, s) => n + s.r, 0);
+                const before = ex.last.filter((s) => (s.w || 0) === top).reduce((n, s) => n + s.r, 0);
+                if (reps > before) list.push([ex.name, `+${reps - before} rep${reps - before === 1 ? '' : 's'}`]);
+            }
+        });
+        return list;
+    }
+
+    function summary() {
+        const sets = exercises.reduce((n, ex) => n + ex.rows.filter((r) => r.done).length, 0);
+        const lifted = exercises.reduce((n, ex) => n + ex.rows.filter((r) => r.done && !ex.timed)
+            .reduce((m, r) => m + (toNumber(r.w) || 0) * (toNumber(r.r) || 0), 0), 0);
+        const moves = exercises.filter((ex) => ex.rows.some((r) => r.done)).length;
+        const firstEver = exercises.every((ex) => !ex.last.length);
+        const up = wins();
+
+        let winsHtml;
+        if (up.length) {
+            winsHtml = `<p class="sub" style="margin:22px 0 0">Better than last time</p><ul class="wins">${up.map(([name, gain]) => `<li><span>${escapeHtml(name)}</span><b>${gain}</b></li>`).join('')}</ul>`;
+        } else if (firstEver) {
+            winsHtml = '<p>First workout logged. Next time every number is filled in for you &mdash; just beat it.</p>';
+        } else {
+            winsHtml = '<p>Same numbers as last time. Next session, try one more rep or a little more weight.</p>';
+        }
+
+        $('wkProgress').style.display = 'none';
+        $('wkFoot').style.display = 'none';
+        $('wkBody').innerHTML = `<section class="panel raised done-card">
+            <div class="glow-bg"></div>
+            <span class="eyebrow">${escapeHtml($('wkTitle').textContent)} &middot; done</span>
+            <h2 class="h1" style="font-size:clamp(2rem,6vw,2.8rem)">Nice work.</h2>
+            <div class="done-stats">
+                <div><b>${sets}</b><span>sets</span></div>
+                <div><b>${Math.round(lifted).toLocaleString()}</b><span>kg lifted</span></div>
+                <div><b>${moves}</b><span>exercises</span></div>
+            </div>
+            ${winsHtml}
+            <div class="done-acts">
+                <a class="btn white" href="dashboard.html">Back to my hub ${ARROW}</a>
+                <button type="button" class="btn edge" id="editAgain">Edit sets</button>
+            </div>
+        </section>`;
+        $('editAgain').addEventListener('click', () => { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    $('finishBtn').addEventListener('click', async () => {
+        if (doneToday) {
+            summary();
+            return;
+        }
+        const btn = $('finishBtn');
+        btn.disabled = true;
+        btn.textContent = 'Saving…';
+        const { error } = await db.from('calendar_logs').upsert(
+            { user_id: user.id, log_date: today, workout_done: true },
+            { onConflict: 'user_id,log_date' }
+        );
+        if (error) {
+            btn.disabled = false;
+            btn.textContent = 'Finish workout';
+            $('wkFootNote').textContent = 'Couldn’t save — try again.';
+            return;
+        }
+        weekLogs[today] = { ...(weekLogs[today] || {}), workout_done: true };
+        doneToday = true;
+        summary();
+        try {
+            if (window.BroteinXP) {
+                await window.BroteinXP.grantWorkoutDoneXp(today);
+                await window.BroteinXP.claim();
+                await maybeWeekXp();
+            }
+        } catch (err) {
+            console.error('Workout XP failed:', err.message);
+        }
+    });
+
+    load().catch((error) => {
+        console.error('Workout page failed to load:', error);
+        showCard('Something went wrong', 'The workout couldn&rsquo;t load. Refresh the page to try again.', '', '');
+    });
+})();
