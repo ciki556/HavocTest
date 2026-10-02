@@ -41,6 +41,10 @@
         .plan-list li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-strong); flex: none; }
         .plan-list.off li { color: var(--ink-3); }
         .plan-list.off li::before { background: var(--line-2); }
+        .auth-divider { display: flex; align-items: center; gap: 12px; margin: 14px 0; color: var(--ink-3); font-size: 0.78rem; }
+        .auth-divider::before, .auth-divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+        .google-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .google-mark { font-family: Arial, sans-serif; font-size: 1.05rem; font-weight: 700; color: #4285f4; }
         .medical-disclaimer { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--bg-2); font-size: 0.8rem; line-height: 1.55; color: var(--ink-2); }
         .auth-status { text-align: center; margin-top: 14px; }
         .is-busy .submit-btn { opacity: 0.6; }
@@ -90,8 +94,16 @@
                         <label for="loginPassword">Password</label>
                         <input class="inp" id="loginPassword" name="loginPassword" type="password" placeholder="Your password" autocomplete="current-password" required />
                     </div>
+                    <label class="consent" for="loginGoogleConsent">
+                        <input id="loginGoogleConsent" type="checkbox" />
+                        <span class="age-consent-text">I am at least 13 years old. I agree to the <a href="tos.html">Terms of Service</a> and <a href="privacy.html">Privacy Policy</a>.</span>
+                    </label>
                     <div id="loginCaptcha" class="captcha-widget"></div>
                     <button type="submit" class="btn accent submit-btn">Log in</button>
+                    <div class="auth-divider" aria-hidden="true">or</div>
+                    <button type="button" id="loginGoogleBtn" class="btn quiet google-btn">
+                        <span class="google-mark" aria-hidden="true">G</span>Continue with Google
+                    </button>
                 </form>
             </div>
 
@@ -155,6 +167,10 @@
                     <p class="medical-disclaimer">Medical note: generated workout plans and nutritional figures are for information only and are not medical advice. Exercise carries risk. Talk to a doctor before starting a new routine or diet.</p>
 
                     <button type="submit" id="registerSubmitButton" class="btn accent submit-btn">Create account</button>
+                    <div class="auth-divider" aria-hidden="true">or</div>
+                    <button type="button" id="registerGoogleBtn" class="btn quiet google-btn">
+                        <span class="google-mark" aria-hidden="true">G</span>Sign up with Google
+                    </button>
                 </form>
             </div>
 
@@ -175,7 +191,7 @@
     <!-- /foot -->
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js"></script>
+    <script src="supabase-client.js?v=2"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
@@ -321,10 +337,107 @@
             }));
         }
 
+        async function startGoogleAuth(mode) {
+            const consent = document.getElementById(mode === 'register' ? 'registerAgeConfirm' : 'loginGoogleConsent');
+            if (!consent?.checked) {
+                setStatus('Confirm your age and agree to the Terms of Service and Privacy Policy to continue with Google.', 'error');
+                return;
+            }
+            if (!db) {
+                setStatus('Could not connect to the server. Please try again later.', 'error');
+                return;
+            }
+
+            const button = document.getElementById(mode + 'GoogleBtn');
+            button.disabled = true;
+            try {
+                sessionStorage.setItem('brotein_google_consent', JSON.stringify({
+                    ageConfirmed: true,
+                    termsAcceptedAt: new Date().toISOString(),
+                    privacyAcceptedAt: new Date().toISOString(),
+                    expiresAt: Date.now() + 10 * 60 * 1000
+                }));
+                const redirectUrl = new URL(location.href);
+                redirectUrl.hash = '';
+                redirectUrl.searchParams.set('tab', mode);
+                redirectUrl.searchParams.set('oauth', 'google');
+                const { error } = await db.auth.signInWithOAuth({
+                    provider: 'google',
+                    options: {
+                        redirectTo: redirectUrl.toString(),
+                        queryParams: { prompt: 'select_account' }
+                    }
+                });
+                if (error) throw error;
+            } catch (error) {
+                sessionStorage.removeItem('brotein_google_consent');
+                button.disabled = false;
+                setStatus('Could not start Google sign-in: ' + error.message, 'error');
+            }
+        }
+
+        async function finishGoogleAuth() {
+            const params = new URLSearchParams(location.search);
+            const fragment = new URLSearchParams(location.hash.replace(/^#/, ''));
+            if (params.get('oauth') !== 'google') return;
+
+            if (params.has('error') || params.has('error_description') || fragment.has('error') || fragment.has('error_description')) {
+                sessionStorage.removeItem('brotein_google_consent');
+                setStatus('Google sign-in was cancelled or could not be completed.', 'error');
+                return;
+            }
+
+            let consent = null;
+            try {
+                consent = JSON.parse(sessionStorage.getItem('brotein_google_consent') || 'null');
+            } catch (error) {
+                consent = null;
+            }
+            if (!consent?.ageConfirmed || !consent.termsAcceptedAt || !consent.privacyAcceptedAt || consent.expiresAt < Date.now()) {
+                const hasOAuthResult = params.has('code') || fragment.has('access_token');
+                if (hasOAuthResult) {
+                    await db?.auth.signOut();
+                    setStatus('Google sign-in was cancelled because age confirmation and consent are required.', 'error');
+                }
+                return;
+            }
+
+            const { data: { session }, error } = await db.auth.getSession();
+            if (error || !session) {
+                sessionStorage.removeItem('brotein_google_consent');
+                setStatus('Google sign-in did not complete. Please try again.', 'error');
+                return;
+            }
+
+            const { error: consentError } = await db.auth.updateUser({
+                data: {
+                    ...session.user.user_metadata,
+                    brotein_legal_consent: {
+                        age_confirmed: true,
+                        terms_accepted_at: consent.termsAcceptedAt,
+                        privacy_accepted_at: consent.privacyAcceptedAt
+                    }
+                }
+            });
+            if (consentError) {
+                await db.auth.signOut();
+                sessionStorage.removeItem('brotein_google_consent');
+                setStatus('Could not save your consent. Please try signing in again.', 'error');
+                return;
+            }
+
+            await saveCurrentUser(session.user);
+            sessionStorage.removeItem('brotein_google_consent');
+            window.location.replace(nextTarget());
+        }
+
         document.querySelectorAll('.tab-button').forEach((button) => {
             button.addEventListener('click', () => switchTab(button.dataset.tab));
         });
         if (new URLSearchParams(location.search).get('tab') === 'register') switchTab('register');
+        if (new URLSearchParams(location.search).has('expired')) {
+            setStatus('Your session expired. Please log in again.');
+        }
         if (new URLSearchParams(location.search).get('plan') === 'premium') {
             const premium = document.querySelector('input[name="planType"][value="PREMIUM"]');
             if (premium) premium.checked = true;
@@ -345,6 +458,9 @@
 
         updateRegisterButtonState();
         renderCaptcha(new URLSearchParams(location.search).get('tab') === 'register' ? 'register' : 'login');
+        document.getElementById('loginGoogleBtn').addEventListener('click', () => startGoogleAuth('login'));
+        document.getElementById('registerGoogleBtn').addEventListener('click', () => startGoogleAuth('register'));
+        finishGoogleAuth();
 
         function containsProfanity(text) {
             if (!text) return false;
