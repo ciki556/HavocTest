@@ -43,32 +43,49 @@ security definer set search_path = ''
 as $$
 declare
     chosen_package text := upper(coalesce(new.raw_user_meta_data ->> 'package', 'FREE'));
+    display_name text;
     wanted_username text;
+    base_username text;
+    suffix integer := 1;
 begin
     if chosen_package not in ('FREE', 'PREMIUM') then
         chosen_package := 'FREE';
     end if;
 
+    display_name := coalesce(
+        nullif(trim(new.raw_user_meta_data ->> 'name'), ''),
+        nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),
+        'Unknown'
+    );
     wanted_username := nullif(trim(coalesce(new.raw_user_meta_data ->> 'username', '')), '');
+    if wanted_username !~ '^[A-Za-z0-9_]{3,30}$' then
+        wanted_username := null;
+    end if;
 
-    -- The site checks availability before signing up, but two people can still
-    -- race for the same name. Losing that race must not fail account creation
-    -- with "Database error saving new user" -- drop the name instead, and the
-    -- user can pick another one on their profile.
+    base_username := left(regexp_replace(lower(display_name), '[^a-z0-9]', '', 'g'), 24);
+    if char_length(base_username) < 3 then
+        base_username := 'brotein';
+    end if;
+
     if wanted_username is not null
         and exists (select 1 from public.profiles where lower(username) = lower(wanted_username))
     then
         wanted_username := null;
     end if;
 
-    insert into public.profiles (id, name, email, package, username)
-    values (
-        new.id,
-        coalesce(new.raw_user_meta_data ->> 'name', 'Unknown'),
-        new.email,
-        chosen_package,
-        wanted_username
-    );
+    if wanted_username is null then
+        wanted_username := base_username;
+    end if;
+
+    loop
+        insert into public.profiles (id, name, email, package, username)
+        values (new.id, display_name, new.email, chosen_package, wanted_username)
+        on conflict do nothing;
+        exit when found;
+
+        suffix := suffix + 1;
+        wanted_username := left(base_username, greatest(1, 24 - length(suffix::text))) || suffix::text;
+    end loop;
     return new;
 end;
 $$;
@@ -1368,9 +1385,8 @@ grant execute on function public.conversation(text, integer) to authenticated;
 -- Usernames for accounts that never got one
 --
 -- Accounts created before the username field existed have none, so nobody can
--- find them. This fills those in from the display name: spaces become
--- underscores, anything that is not a letter, digit or underscore is dropped,
--- and a number is added if the name is already taken.
+-- find them. This fills those in from the display name, removing spaces and
+-- non-alphanumeric characters, and adds a number when a name is already taken.
 --
 -- Only touches rows where username is null, so it is safe to run again.
 -- ---------------------------------------------------------------------------
@@ -1380,28 +1396,35 @@ declare
     base text;
     candidate text;
     suffix integer;
+    display_name text;
 begin
     for person in
-        select id, name from public.profiles where username is null order by created_at
+        select p.id,
+            coalesce(
+                nullif(trim(u.raw_user_meta_data ->> 'name'), ''),
+                nullif(trim(u.raw_user_meta_data ->> 'full_name'), ''),
+                nullif(trim(p.name), ''),
+                'Unknown'
+            ) as display_name
+        from public.profiles p
+        left join auth.users u on u.id = p.id
+        where p.username is null or trim(p.username) = ''
+        order by p.created_at
     loop
-        base := lower(btrim(coalesce(person.name, '')));
-        base := regexp_replace(base, '\s+', '_', 'g');      -- spaces to underscores
-        base := regexp_replace(base, '[^a-z0-9_]', '', 'g'); -- drop the rest
-        base := regexp_replace(base, '_+', '_', 'g');        -- collapse runs
-        base := btrim(base, '_');
-        if base = '' then
+        display_name := person.display_name;
+        base := left(regexp_replace(lower(display_name), '[^a-z0-9]', '', 'g'), 24);
+        if char_length(base) < 3 then
             base := 'brotein';
         end if;
-        base := left(base, 24);
 
         candidate := base;
         suffix := 1;
         while exists (select 1 from public.profiles where lower(username) = candidate) loop
             suffix := suffix + 1;
-            candidate := left(base, greatest(1, 23 - length(suffix::text))) || '_' || suffix;
+            candidate := left(base, greatest(1, 24 - length(suffix::text))) || suffix::text;
         end loop;
 
-        update public.profiles set username = candidate where id = person.id;
+        update public.profiles set username = candidate where id = person.id and (username is null or trim(username) = '');
     end loop;
 end $$;
 

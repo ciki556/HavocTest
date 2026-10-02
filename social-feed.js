@@ -299,7 +299,7 @@
         searchTimer = setTimeout(() => runSearch(term), 250);
     });
 
-    // Accept, decline, add: then refresh whatever they touch.
+    // Accept, decline, add: only dismiss requests after the server confirms.
     document.addEventListener('click', async (event) => {
         const msg = event.target.closest('[data-message]');
         if (msg) {
@@ -309,19 +309,45 @@
         const b = event.target.closest('[data-act]');
         if (!b) return;
         const u = b.dataset.u;
+        const action = b.dataset.act;
+        if (action === 'decline' && !window.confirm('Decline the friend request from @' + u + '?')) return;
+
         b.disabled = true;
-        if (b.dataset.act === 'add') await db.rpc('send_friend_request', { p_username: u });
-        if (b.dataset.act === 'accept') await db.rpc('respond_friend_request', { p_username: u, p_accept: true });
-        if (b.dataset.act === 'decline') await db.rpc('respond_friend_request', { p_username: u, p_accept: false });
-        await Promise.all([loadRequests(), loadFriends()]);
+        let result;
+        try {
+            if (action === 'add') result = await db.rpc('send_friend_request', { p_username: u });
+            if (action === 'accept') result = await db.rpc('respond_friend_request', { p_username: u, p_accept: true });
+            if (action === 'decline') result = await db.rpc('respond_friend_request', { p_username: u, p_accept: false });
+        } catch (error) {
+            b.disabled = false;
+            window.alert('Could not update the friend request: ' + error.message);
+            return;
+        }
+        if (result?.error) {
+            b.disabled = false;
+            window.alert('Could not update the friend request: ' + result.error.message);
+            return;
+        }
+
+        if (action === 'accept' || action === 'decline') {
+            const requestRow = b.closest('.req');
+            requestRow?.classList.add('is-closing');
+            const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            await new Promise((resolve) => setTimeout(resolve, reducedMotion ? 0 : 240));
+        }
+
+        const [, refreshedFriends] = await Promise.all([loadRequests(), loadFriends()]);
+        if (action === 'accept' && (!refreshedFriends || !refreshedFriends.some((friend) => friend.username.toLowerCase() === u.toLowerCase()))) {
+            window.alert('The request was accepted, but Brotein could not confirm the friendship in your friends list. Refresh the page and check again.');
+        }
         if ($('search') && $('search').value.trim()) await runSearch($('search').value);
-        if (b.dataset.act === 'accept') loadFeed();
+        if (action === 'accept') loadFeed();
     });
 
     // ---- messages -------------------------------------------------------
     async function loadFriends() {
         const { data, error } = await db.rpc('my_friends');
-        if (error) return;
+        if (error) return null;
         friends = data || [];
 
         const unread = friends.reduce((sum, f) => sum + (Number(f.unread) || 0), 0);
@@ -348,6 +374,7 @@
                     (Number(f.unread) > 0 ? '<i>' + Number(f.unread) + '</i>' : '') + '</button>';
             }).join('')
             : '<p class="sub" style="padding:10px">No friends yet. Find people on the Feed.</p>';
+            return friends;
     }
 
     [$('threadList'), $('friendsRow')].forEach((list) => list?.addEventListener('click', (event) => {

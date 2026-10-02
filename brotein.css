@@ -90,7 +90,11 @@
    ========================================================================== */
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; background: var(--bg); }
+html { scroll-behavior: smooth; background: var(--bg); scrollbar-width: thin; scrollbar-color: var(--line-2) var(--bg); }
+html::-webkit-scrollbar { width: 10px; }
+html::-webkit-scrollbar-track { background: var(--bg); }
+html::-webkit-scrollbar-thumb { background: var(--line-2); border: 2px solid var(--bg); border-radius: var(--r-pill); }
+html::-webkit-scrollbar-thumb:hover { background: var(--ink-3); }
 body {
     margin: 0;
     background: var(--bg);
@@ -459,10 +463,10 @@ a.av:hover { filter: brightness(0.95); }
    ========================================================================== */
 
 .shell { display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); min-height: 100dvh; }
-.rail { position: sticky; top: 0; height: 100dvh; padding: 22px 16px; display: flex; flex-direction: column; gap: 3px; border-right: 1px solid var(--line); overflow-y: auto; background: var(--bg); scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.rail { position: sticky; top: 0; height: 100dvh; padding: 22px 16px; display: flex; flex-direction: column; gap: 3px; border-right: 1px solid var(--line); overflow-y: auto; background: var(--bg); scrollbar-width: thin; scrollbar-color: var(--line-2) var(--bg); }
 .rail::-webkit-scrollbar { width: 8px; }
-.rail::-webkit-scrollbar-track { background: transparent; }
-.rail::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: var(--r-pill); }
+.rail::-webkit-scrollbar-track { background: var(--bg); }
+.rail::-webkit-scrollbar-thumb { background: var(--line-2); border: 2px solid var(--bg); border-radius: var(--r-pill); }
 .rail::-webkit-scrollbar-thumb:hover { background: var(--ink-3); }
 .rail .logo { display: flex; align-items: center; gap: 10px; padding: 6px 10px 20px; }
 .rail a, .rail button.item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 0; background: none; color: var(--ink-2); font-weight: 500; font-size: 0.93rem; text-align: left; cursor: pointer; white-space: nowrap; }
@@ -585,6 +589,8 @@ a.av:hover { filter: brightness(0.95); }
 .requests h4 { margin: 0 0 4px; font-size: 0.9rem; font-weight: 600; }
 .req, .res { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .req:last-child, .res:last-child { border-bottom: 0; }
+.req { transition: opacity 220ms ease, transform 220ms ease; }
+.req.is-closing { opacity: 0; transform: translateX(12px); pointer-events: none; }
 .req-who, .fr-who { flex: 1; min-width: 0; }
 .req-who a, .fr-who b { display: block; font-size: 0.92rem; font-weight: 600; color: var(--ink); }
 .req-who span, .fr-who span { display: block; font-size: 0.78rem; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -778,7 +784,7 @@ h3 .unread { margin-left: 8px; }
 @media (prefers-reduced-motion: reduce) {
     .runner .row { animation: none; }
     .rise { animation: none; }
-    .tilt, .cell, .btn, .plates .p, .tile { transition: none; }
+   .tilt, .cell, .btn, .plates .p, .tile, .req { transition: none; }
     .plates:hover .p { transform: rotateX(62deg) translateZ(calc(var(--z) * 1px)); }
     html { scroll-behavior: auto; }
 }

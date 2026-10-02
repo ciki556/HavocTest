@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="brotein.css?v=9">
     <link rel="stylesheet" href="page-transition.css?v=12">
     <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
@@ -43,7 +43,12 @@
         .achpage .ach .ach-icon .lock svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         .notice { text-align: center; padding: 44px 26px; }
         .notice h3 { margin: 0 0 10px; }
-        @media (max-width: 600px) { .ach-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tally { grid-template-columns: 1fr; align-items: start; } }
+        @media (max-width: 600px) {
+            .ach-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .tally { grid-template-columns: 1fr; align-items: start; }
+            .achpage > .topbar { flex-wrap: wrap; }
+            .achpage > .topbar .right { width: 100%; justify-content: flex-start; }
+        }
     </style>
 </head>
 <body>
