@@ -90,6 +90,7 @@
                         <label for="loginPassword">Password</label>
                         <input class="inp" id="loginPassword" name="loginPassword" type="password" placeholder="Your password" autocomplete="current-password" required />
                     </div>
+                    <div id="loginCaptcha" class="captcha-widget"></div>
                     <button type="submit" class="btn accent submit-btn">Log in</button>
                 </form>
             </div>
@@ -113,13 +114,14 @@
                     <div class="fields two">
                         <div class="fld">
                             <label for="registerPassword">Password</label>
-                            <input class="inp" id="registerPassword" name="registerPassword" type="password" placeholder="At least 6 characters" autocomplete="new-password" required />
+                            <input class="inp" id="registerPassword" name="registerPassword" type="password" placeholder="At least 12 characters" minlength="12" autocomplete="new-password" required />
                         </div>
                         <div class="fld">
                             <label for="registerConfirmPassword">Confirm password</label>
                             <input class="inp" id="registerConfirmPassword" name="registerConfirmPassword" type="password" placeholder="Repeat it" autocomplete="new-password" required />
                         </div>
                     </div>
+                    <div id="registerCaptcha" class="captcha-widget"></div>
 
                     <div class="fld">
                         <label>Your plan</label>
@@ -136,12 +138,13 @@
                             <label class="plan-option">
                                 <input type="radio" name="planType" value="PREMIUM" />
                                 <span class="plan-card">
-                                    <span class="plan-top"><span class="plan-name">Premium</span><span class="tag grad">$0.99 a month</span></span>
+                                    <span class="plan-top"><span class="plan-name">Premium</span><span class="tag grad"><span data-local-price data-usd-price="7.99">$7.99</span> a month</span></span>
                                     <span class="plan-meta">For when you want a plan built for you</span>
                                     <ul class="plan-list"><li>Everything in Free</li><li>Workout plans around your week</li><li>Food plans to match</li><li>PDFs of both</li></ul>
                                 </span>
                             </label>
                         </div>
+                        <p class="plan-meta">Local price is an estimate. All transactions are processed in USD.</p>
                     </div>
 
                     <label class="consent" for="registerAgeConfirm">
@@ -176,6 +179,52 @@
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
+        const TURNSTILE_SITE_KEY = '0x4AAAAAAFLki3DWljUtqRr_';
+        const captchaTokens = { login: '', register: '' };
+        const captchaWidgets = {};
+        let turnstileLoading;
+
+        function loadTurnstile() {
+            if (window.turnstile) return Promise.resolve(window.turnstile);
+            if (!turnstileLoading) {
+                turnstileLoading = new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+                    script.async = true;
+                    script.onload = () => resolve(window.turnstile);
+                    script.onerror = reject;
+                    document.head.appendChild(script);
+                });
+            }
+            return turnstileLoading;
+        }
+
+        async function renderCaptcha(formName) {
+            if (captchaWidgets[formName] !== undefined) return;
+            captchaWidgets[formName] = null;
+            try {
+                const turnstile = await loadTurnstile();
+                captchaWidgets[formName] = turnstile.render('#' + formName + 'Captcha', {
+                    sitekey: TURNSTILE_SITE_KEY,
+                    callback: (token) => { captchaTokens[formName] = token; },
+                    'expired-callback': () => { captchaTokens[formName] = ''; },
+                    'error-callback': () => {
+                        captchaTokens[formName] = '';
+                        setStatus('Security check failed to load. Please refresh and try again.', 'error');
+                    }
+                });
+            } catch (error) {
+                delete captchaWidgets[formName];
+                setStatus('Security check failed to load. Please refresh and try again.', 'error');
+            }
+        }
+
+        function resetCaptcha(formName) {
+            captchaTokens[formName] = '';
+            if (captchaWidgets[formName] !== undefined && captchaWidgets[formName] !== null && window.turnstile) {
+                window.turnstile.reset(captchaWidgets[formName]);
+            }
+        }
 
         function setStatus(message, type = '') {
             const statusEl = document.getElementById('authStatus');
@@ -220,6 +269,7 @@
             });
 
             setStatus('');
+            renderCaptcha(isLogin ? 'login' : 'register');
         }
 
         // Where to go after signing in: the page that sent us here, or the hub.
@@ -294,6 +344,7 @@
             });
 
         updateRegisterButtonState();
+        renderCaptcha(new URLSearchParams(location.search).get('tab') === 'register' ? 'register' : 'login');
 
         function containsProfanity(text) {
             if (!text) return false;
@@ -404,8 +455,8 @@
                 return;
             }
 
-            if (password.length < 6) {
-                setStatus('Password must be at least 6 characters.', 'error');
+            if (password.length < 12) {
+                setStatus('Password must be at least 12 characters.', 'error');
                 return;
             }
 
@@ -416,6 +467,12 @@
 
             if (!db) {
                 setStatus('Could not connect to the server. Please try again later.', 'error');
+                return;
+            }
+
+            if (!captchaTokens.register) {
+                setStatus('Complete the security check before creating your account.', 'error');
+                renderCaptcha('register');
                 return;
             }
 
@@ -442,8 +499,9 @@
             const { data, error } = await db.auth.signUp({
                 email,
                 password,
-                options: { data: { name, package: selectedPlan, username } }
+                options: { captchaToken: captchaTokens.register, data: { name, package: selectedPlan, username } }
             });
+            resetCaptcha('register');
 
             if (error) {
                 setBusy(this, false);
@@ -489,8 +547,17 @@
                 return;
             }
 
+            if (!captchaTokens.login) {
+                setStatus('Complete the security check before logging in.', 'error');
+                renderCaptcha('login');
+                return;
+            }
+
             setBusy(this, true);
-            const { data, error } = await db.auth.signInWithPassword({ email, password });
+            const { data, error } = await db.auth.signInWithPassword({
+                email, password, options: { captchaToken: captchaTokens.login }
+            });
+            resetCaptcha('login');
 
             if (error) {
                 setBusy(this, false);
@@ -505,6 +572,7 @@
 
     </script>
 
+    <script src="local-price.js?v=1"></script>
     <script src="ui.js?v=1"></script>
 </body>
 </html>

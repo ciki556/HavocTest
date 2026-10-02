@@ -6,7 +6,7 @@
 
     const PAGE_SIZE = 25;
     // What one Premium account is worth per month. Change this if the price does.
-    const PREMIUM_PRICE = 0.99;
+    const PREMIUM_PRICE = 7.99;
 
     let users = [];
     let me = null;

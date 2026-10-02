@@ -141,10 +141,13 @@
         const premium = String(profile.package || 'FREE').toUpperCase() === 'PREMIUM';
         $('planChip').textContent = premium ? 'Premium' : 'Free';
         $('planChip').className = 'chip' + (premium ? ' premium' : '');
-        $('planPrice').innerHTML = premium ? '$0.99<small>a month</small>' : '$0';
+        $('planPrice').innerHTML = premium
+            ? '<span data-local-price data-usd-price="7.99">$7.99</span><small>a month</small>'
+            : '$0';
+        window.BroteinPrice?.refresh();
         $('planNote').textContent = premium
-            ? 'Workout plans, food plans and PDFs are on. Cancel any time; you keep Premium to the end of the month you paid for.'
-            : 'Everything you need to start. Premium adds a workout plan and a food plan built for you.';
+            ? 'Workout plans, food plans and PDFs are on. Local price is an estimate; all transactions are processed in USD. Cancel any time; you keep Premium to the end of the month you paid for.'
+            : 'Everything you need to start. Premium adds a workout plan and a food plan built for you. All transactions are processed in USD.';
         $('goPremium').hidden = premium;
         $('cancelPremium').hidden = !premium;
         mirror({ package: premium ? 'PREMIUM' : 'FREE' });

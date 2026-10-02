@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3f3ef">
     <title>Brotein | Go Premium</title>
-    <meta name="description" content="Premium adds a workout plan and a food plan built around you, for $0.99 a month." />
+    <meta name="description" content="Premium adds a workout plan and a food plan built around you, for USD 7.99 a month." />
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,7 +73,8 @@
             <aside class="tier rec" aria-label="Premium">
                 <h3>Premium</h3>
                 <p class="sub">Billed monthly.</p>
-                <div class="price num">$0.99<small>a month</small></div>
+                <div class="price num"><span data-local-price data-usd-price="7.99">$7.99</span><small>a month</small></div>
+                <p class="note">Local price is an estimate. All transactions are processed in USD.</p>
                 <button type="button" id="upgradeButton" class="btn">Go Premium <i class="ph ph-arrow-right"></i></button>
                 <p class="note">You can cancel any time from Settings and keep Premium until the end of the month you paid for.</p>
                 <div id="upgradeStatus" class="status" aria-live="polite"></div>
@@ -93,6 +94,7 @@
     </footer>
     <!-- /foot -->
 
+    <script src="local-price.js?v=1"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
     <script src="xp-system.js"></script>

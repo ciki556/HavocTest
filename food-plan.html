@@ -499,7 +499,7 @@
 
         async function generateFoodPlanPdf() {
             if (!(await isPremiumAccount())) {
-                setFoodPlanStatus('Food plans are part of Premium. <a href="pricing.html">See what you get for $0.99.</a>', 'error');
+                setFoodPlanStatus('Food plans are part of Premium. <a href="pricing.html">See Premium pricing.</a>', 'error');
                 return;
             }
 
@@ -536,7 +536,7 @@
                     if (saveError.code === '23505') {
                         showExistingPlanNotice();
                     } else if (saveError.code === '42501') {
-                        setFoodPlanStatus('Food plans are part of Premium. <a href="pricing.html">See what you get for $0.99.</a>', 'error');
+                        setFoodPlanStatus('Food plans are part of Premium. <a href="pricing.html">See Premium pricing.</a>', 'error');
                     } else {
                         setFoodPlanStatus('Could not save your plan: ' + saveError.message, 'error');
                     }

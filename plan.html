@@ -501,7 +501,7 @@
                 return;
             }
             if (String(user.package || 'FREE').toUpperCase() !== 'PREMIUM') {
-                setPlanStatus('Premium access required. Unlock your personal plan for only 0.99$.', 'error');
+                setPlanStatus('Premium access required. <a href="pricing.html">See Premium pricing.</a> Transactions are processed in USD.', 'error');
                 return;
             }
 
@@ -535,7 +535,7 @@
                     if (error.code === '23505') {
                         showExistingPlanNotice();
                     } else if (error.code === '42501') {
-                        setPlanStatus('Premium access required. Unlock your personal plan for only 0.99$.', 'error');
+                        setPlanStatus('Premium access required. <a href="pricing.html">See Premium pricing.</a> Transactions are processed in USD.', 'error');
                         nextButton.disabled = false;
                     } else {
                         setPlanStatus('Could not save your plan: ' + error.message, 'error');
