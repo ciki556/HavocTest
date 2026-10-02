@@ -173,6 +173,7 @@
         const monday = mondayOf(new Date());
         const today = dayKey(new Date());
         const done = new Set(logs.filter((l) => l.workout_done).map((l) => l.log_date));
+        const schedule = planRow ? weeklyScheduleFromRow(planRow, profile.training_day_overrides) : [];
         const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
         let count = 0;
 
@@ -181,9 +182,13 @@
             day.setDate(monday.getDate() + i);
             const key = dayKey(day);
             const isDone = done.has(key);
+            const isMissed = !isDone && key < today && schedule[i]?.type === 'training';
             if (isDone) count += 1;
-            const classes = [isDone ? 'on' : '', key === today ? 'today' : ''].filter(Boolean).join(' ');
-            return `<i class="${classes}">${label}</i>`;
+            const classes = [isDone ? 'on' : '', isMissed ? 'missed' : '', key === today ? 'today' : ''].filter(Boolean).join(' ');
+            const workout = schedule[i]?.type === 'training'
+                ? `<span class="week-workout">${escapeHtml(schedule[i].session.title)}</span>`
+                : '';
+            return `<i class="${classes}"><span>${label}</span>${workout}</i>`;
         }).join('');
 
         $('statWeek').textContent = count;

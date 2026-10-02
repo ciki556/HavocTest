@@ -115,6 +115,9 @@
         const { data: { session } } = await db.auth.getSession();
         if (!session) return show('guestCard');
 
+        // Pay out anything newly earned (e.g. one_year) before showing the list.
+        if (!wanted) await window.BroteinXP?.claim();
+
         if (wanted) {
             const { data, error } = await db.rpc('public_profile', { p_username: wanted });
 

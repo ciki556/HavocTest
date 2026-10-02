@@ -99,6 +99,7 @@
         $('usernameForm').hidden = true;
         $('usernameEdit').hidden = false;
         status('statsStatus', '');
+        window.BroteinXP?.claim();
     });
 
     function renderAccount() {
@@ -132,6 +133,7 @@
         mirror({ profile: { weight: payload.weight ?? '', weightUnit: payload.weight_unit, height: payload.height ?? '', age: payload.age ?? '', gender: payload.gender } });
         status('statsStatus', 'Saved.', 'ok');
         setTimeout(() => status('statsStatus', ''), 2500);
+        window.BroteinXP?.claim();
     });
 
     // ---- subscription -----------------------------------------------------

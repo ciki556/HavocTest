@@ -9,8 +9,12 @@
 (function () {
     var PUBLIC = ['index.html', 'login.html', 'pricing.html', 'collaborations.html', 'contact.html', 'privacy.html', 'tos.html', 'upgrade.html'];
     var KEY = 'brotein_current_user';
-    var page = location.pathname.split('/').pop() || 'index.html';
-    var here = page + location.search + location.hash;
+    var rawPage = location.pathname.split('/').pop() || 'index.html';
+    // Some hosts serve clean URLs (e.g. "/login" instead of "/login.html"),
+    // so compare and store names without the extension to avoid a redirect loop.
+    var page = /\.html$/i.test(rawPage) ? rawPage : rawPage + '.html';
+    if (rawPage === '') page = 'index.html';
+    var here = rawPage + location.search + location.hash;
 
     function localMember() {
         try {
@@ -39,6 +43,7 @@
     document.documentElement.classList.add(member ? 'is-member' : 'is-guest');
 
     function toLogin() {
+        if (page === 'login.html') return;
         location.replace('login.html?next=' + encodeURIComponent(here));
     }
 

@@ -17,10 +17,47 @@
 
     const logout = $('logoutBtn');
     if (logout) {
-        logout.addEventListener('click', function () {
+        function signOut() {
             localStorage.removeItem('brotein_current_user');
             const done = db ? db.auth.signOut() : Promise.resolve();
             done.finally(() => { window.location.href = 'index.html'; });
+        }
+
+        logout.addEventListener('click', function () {
+            let sheet = $('logoutConfirm');
+            if (!sheet) {
+                sheet = document.createElement('div');
+                sheet.id = 'logoutConfirm';
+                sheet.className = 'sheet';
+                sheet.setAttribute('role', 'dialog');
+                sheet.setAttribute('aria-modal', 'true');
+                sheet.setAttribute('aria-labelledby', 'logoutConfirmTitle');
+                sheet.innerHTML = `<div class="sheet-card">
+                    <h3 id="logoutConfirmTitle">Are you sure you want to log-out?</h3>
+                    <div class="sheet-actions">
+                        <button type="button" class="btn quiet sm" data-action="cancel">Cancel</button>
+                        <button type="button" class="btn danger sm" data-action="logout">Log out</button>
+                    </div>
+                </div>`;
+                document.body.appendChild(sheet);
+                sheet.addEventListener('click', (event) => {
+                    if (event.target === sheet || event.target.closest('[data-action="cancel"]')) {
+                        sheet.classList.remove('is-open');
+                        logout.focus();
+                    } else if (event.target.closest('[data-action="logout"]')) {
+                        signOut();
+                    }
+                });
+                sheet._escapeHandler = (event) => {
+                    if (event.key === 'Escape' && sheet.classList.contains('is-open')) {
+                        sheet.classList.remove('is-open');
+                        logout.focus();
+                    }
+                };
+                document.addEventListener('keydown', sheet._escapeHandler);
+            }
+            sheet.classList.add('is-open');
+            sheet.querySelector('[data-action="cancel"]').focus();
         });
     }
 
