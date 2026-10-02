@@ -1,86 +1,61 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#2e3130">
-    <title>Terms of Service — Brotein</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3f3ef">
+    <title>Brotein | Terms of Service</title>
+    <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Caveat:wght@600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="page-transition.css?v=12">
+    <script src="appearance.js?v=1"></script>
+    <script src="page-transition.js?v=12"></script>
+    <script src="gate.js?v=1"></script>
+    <script type="module" src="avatars.js?v=2"></script>
+    <!-- /head -->
     <style>
-        :root {
-            --bg: #000000;
-            --panel: #0f0f0f;
-            --panel-alt: #151515;
-            --text: #fafafa;
-            --muted: #a3a3a3;
-            --line: rgba(255, 255, 255, 0.1);
-            --chip: rgba(255, 255, 255, 0.06);
-        }
-
-        * { box-sizing: border-box; }
-
-        html { scroll-behavior: smooth; }
-
-        body {
-            margin: 0;
-            font-family: "Inter", sans-serif;
-            background:
-                radial-gradient(circle at top, rgba(255,255,255,0.12), transparent 28%),
-                linear-gradient(180deg, #000000 0%, var(--bg) 26%, #000000 100%);
-            color: var(--text);
-            position: relative;
-            overflow-x: hidden;
-            -webkit-text-size-adjust: 100%;
-        }
-
-        a { color: inherit; text-decoration: none; }
-        img { max-width: 100%; display: block; }
-
-        .page-shell { width: min(1200px, calc(100% - 24px)); max-width: 1200px; margin: 0 auto; }
-
-        header { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(16px); background: rgba(0,0,0,0.8); border-bottom: 1px solid var(--line); }
-
-        .brand { display: flex; align-items: center; gap: 12px; font-size: 1.1rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
-
-        section { padding: 38px 0 80px; }
-
-        .subtitle { color: var(--muted); margin-bottom: 18px; }
+        .legal { margin-top: 28px; padding: 32px; }
+        .legal h2 { margin: 26px 0 8px; font-size: 1.15rem; }
+        .legal h2:first-child { margin-top: 0; }
+        .legal p { margin: 0; font-size: 0.98rem; line-height: 1.7; color: var(--ink-2); }
+        .legal ul { margin: 6px 0 0; padding-left: 20px; font-size: 0.98rem; line-height: 1.7; color: var(--ink-2); }
+        .legal li + li { margin-top: 4px; }
+        .legal strong { color: var(--ink); font-weight: 600; }
+        .legal a { color: var(--accent-text); font-weight: 600; }
+        .legal .contact { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
     </style>
-    <link rel="stylesheet" href="nav-menu.css" />
-    <link rel="stylesheet" href="theme.css" />
-    <link rel="stylesheet" href="redesign.css" />
-    <link rel="stylesheet" href="redesign-pages.css" />
-    <script src="page-transition.js"></script>
-    <script src="ribbons.js" defer></script>
 </head>
-<body class="page-tos">
-    <header>
-        <div class="page-shell nav">
-            <div class="nav-left">
-                <a href="index.html" class="brand" aria-label="Brotein home">
-                    <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
-                </a>
-
-                <nav class="nav-links" aria-label="Main navigation">
-                    <a href="index.html">Home</a>
-                </nav>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <!-- header -->
+    <header class="wrap">
+        <nav class="nav" aria-label="Main">
+            <a class="logo" href="index.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <div class="links">
+                <a href="index.html#tools">Tools</a>
+                <a href="pricing.html">Pricing</a>
+                <a href="collaborations.html">Collaborations</a>
+                <a href="contact.html">Contact</a>
             </div>
-
-            <div class="nav-right">
-                <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
+            <div class="acts">
+                <a class="btn quiet sm guest-only" href="login.html">Log in</a>
+                <a class="btn accent sm guest-only" href="login.html?tab=register">Create a free account</a>
+                <a class="btn accent sm member-only" href="home.html">Open Brotein <i class="ph ph-arrow-right"></i></a>
             </div>
-        </div>
+        </nav>
     </header>
+    <!-- /header -->
 
-    <main class="page-shell">
-        <section class="legal">
-            <span class="eyebrow">The rules</span>
-            <h1>Terms of Service</h1>
-            <p class="subtitle">Effective date: 2026-01-01</p>
+    <main class="wraps pad" id="main">
+        <h1 class="display">Terms of Service</h1>
+        <p class="lead">The short, plain version of what you agree to by using Brotein. Effective 1 January 2026.</p>
 
+        <section class="card legal">
             <h2>Agreement to terms</h2>
             <p>These Terms of Service govern your access and use of Brotein (the "Service"). By using the Service you agree to these terms.</p>
 
@@ -91,33 +66,35 @@
             <p>When you create an account you must provide accurate information. Usernames must follow our rules and must not contain profanity or other banned content. We reserve the right to disable or remove usernames that violate our policies.</p>
 
             <h2>Payments and subscriptions</h2>
-            <p>Paid features are offered via Stripe Checkout. By purchasing you agree to Stripe’s terms. All charges are billed in USD unless otherwise stated. Refunds are at the discretion of Brotein—contact support to request a refund.</p>
+            <p>Premium is a monthly subscription offered via Stripe Checkout. By purchasing you agree to Stripe's terms. All charges are billed in USD unless otherwise stated. You can cancel at any time from Settings and keep Premium until the end of the period you paid for. Refunds are at the discretion of Brotein; contact support to request one.</p>
 
             <h2>User content and conduct</h2>
-            <p>You are responsible for content you submit (ratings, reviews, profile info). Do not post illegal content, hate speech, or content that violates others’ rights. We may remove content or suspend accounts at our discretion.</p>
+            <p>You are responsible for content you submit (ratings, reviews, profile info, messages). Do not post illegal content, hate speech, or content that violates others' rights. We may remove content or suspend accounts at our discretion.</p>
 
             <h2>Intellectual property</h2>
             <p>All site content is owned by Brotein or its licensors. You may not reproduce or redistribute proprietary content without permission.</p>
 
             <h2>Disclaimer and limitation of liability</h2>
-            <p>The Service is provided "as is" without warranties. To the maximum extent permitted by law, Brotein is not liable for indirect, incidental, or consequential damages arising from your use of the Service.</p>
+            <p>The Service is provided "as is" without warranties. Generated workout plans and nutritional figures are for information only and are not medical advice. To the maximum extent permitted by law, Brotein is not liable for indirect, incidental, or consequential damages arising from your use of the Service.</p>
 
             <h2>Modifications</h2>
             <p>We may change these terms at any time. Continued use after changes means you accept the updated terms.</p>
 
-            <p style="margin-top:18px;">Contact: <a href="mailto:contact@brotein.net">contact@brotein.net</a></p>
+            <p class="contact">Questions? Write to <a href="mailto:contact@brotein.net">contact@brotein.net</a></p>
         </section>
-
-        <footer class="site-footer">
-            <div class="site-footer-links">
-                <a href="privacy.html">Privacy Policy</a>
-                <a href="tos.html">Terms of Service</a>
-                <a href="contact.html">Contact</a>
-            </div>
-            <p class="site-footer-note">The Only fitness app you need</p>
-        </footer>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- foot -->
+    <footer class="wrap foot">
+        <a class="logo" href="index.html"><img src="broteinlogo.png" alt="Brotein"></a>
+        <nav aria-label="Footer"><a href="collaborations.html">Collaborations</a><a href="contact.html">Contact</a><a href="contact.html#credits">Credits</a><a href="privacy.html">Privacy</a><a href="tos.html">Terms</a></nav>
+        <div class="theme-seg" role="group" aria-label="Appearance">
+            <button type="button" data-theme-pick="light">Light</button>
+            <button type="button" data-theme-pick="dark">Dark</button>
+            <button type="button" data-theme-pick="auto">Auto</button>
+        </div>
+    </footer>
+    <!-- /foot -->
+    <script src="ui.js?v=1"></script>
 </body>
 </html>

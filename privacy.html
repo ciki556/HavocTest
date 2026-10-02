@@ -1,93 +1,68 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#2e3130">
-    <title>Privacy Policy — Brotein</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3f3ef">
+    <title>Brotein | Privacy Policy</title>
+    <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Caveat:wght@600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="page-transition.css?v=12">
+    <script src="appearance.js?v=1"></script>
+    <script src="page-transition.js?v=12"></script>
+    <script src="gate.js?v=1"></script>
+    <script type="module" src="avatars.js?v=2"></script>
+    <!-- /head -->
     <style>
-        :root {
-            --bg: #000000;
-            --panel: #0f0f0f;
-            --panel-alt: #151515;
-            --text: #fafafa;
-            --muted: #a3a3a3;
-            --line: rgba(255, 255, 255, 0.1);
-            --chip: rgba(255, 255, 255, 0.06);
-        }
-
-        * { box-sizing: border-box; }
-
-        html { scroll-behavior: smooth; }
-
-        body {
-            margin: 0;
-            font-family: "Inter", sans-serif;
-            background:
-                radial-gradient(circle at top, rgba(255,255,255,0.12), transparent 28%),
-                linear-gradient(180deg, #000000 0%, var(--bg) 26%, #000000 100%);
-            color: var(--text);
-            position: relative;
-            overflow-x: hidden;
-            -webkit-text-size-adjust: 100%;
-        }
-
-        a { color: inherit; text-decoration: none; }
-        img { max-width: 100%; display: block; }
-
-        .page-shell { width: min(1200px, calc(100% - 24px)); max-width: 1200px; margin: 0 auto; }
-
-        header { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(16px); background: rgba(0,0,0,0.8); border-bottom: 1px solid var(--line); }
-
-        .brand { display: flex; align-items: center; gap: 12px; font-size: 1.1rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
-
-        section { padding: 38px 0 80px; }
-
-        .subtitle { color: var(--muted); margin-bottom: 18px; }
+        .legal { margin-top: 28px; padding: 32px; }
+        .legal h2 { margin: 26px 0 8px; font-size: 1.15rem; }
+        .legal > p:first-child { margin-bottom: 0; }
+        .legal p { margin: 0; font-size: 0.98rem; line-height: 1.7; color: var(--ink-2); }
+        .legal ul { margin: 6px 0 0; padding-left: 20px; font-size: 0.98rem; line-height: 1.7; color: var(--ink-2); }
+        .legal li + li { margin-top: 4px; }
+        .legal strong { color: var(--ink); font-weight: 600; }
+        .legal a { color: var(--accent-text); font-weight: 600; }
+        .legal .contact { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
     </style>
-    <link rel="stylesheet" href="nav-menu.css" />
-    <link rel="stylesheet" href="theme.css" />
-    <link rel="stylesheet" href="redesign.css" />
-    <link rel="stylesheet" href="redesign-pages.css" />
-    <script src="page-transition.js"></script>
-    <script src="ribbons.js" defer></script>
 </head>
-<body class="page-privacy">
-    <header>
-        <div class="page-shell nav">
-            <div class="nav-left">
-                <a href="index.html" class="brand" aria-label="Brotein home">
-                    <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
-                </a>
-
-                <nav class="nav-links" aria-label="Main navigation">
-                    <a href="index.html">Home</a>
-                </nav>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <!-- header -->
+    <header class="wrap">
+        <nav class="nav" aria-label="Main">
+            <a class="logo" href="index.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <div class="links">
+                <a href="index.html#tools">Tools</a>
+                <a href="pricing.html">Pricing</a>
+                <a href="collaborations.html">Collaborations</a>
+                <a href="contact.html">Contact</a>
             </div>
-
-            <div class="nav-right">
-                <a href="pricing.html" class="nav-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9A1.5 1.5 0 1 0 7.5 6a1.5 1.5 0 0 0 0 3Z"/></svg>Pricing</a>
+            <div class="acts">
+                <a class="btn quiet sm guest-only" href="login.html">Log in</a>
+                <a class="btn accent sm guest-only" href="login.html?tab=register">Create a free account</a>
+                <a class="btn accent sm member-only" href="home.html">Open Brotein <i class="ph ph-arrow-right"></i></a>
             </div>
-        </div>
+        </nav>
     </header>
+    <!-- /header -->
 
-    <main class="page-shell">
-        <section class="legal">
-            <span class="eyebrow">Your data</span>
-            <h1>Privacy Policy</h1>
-            <p class="subtitle">Effective date: 2026-01-01</p>
+    <main class="wraps pad" id="main">
+        <h1 class="display">Privacy Policy</h1>
+        <p class="lead">What we collect, what we do with it and what you can ask of us. Effective 1 January 2026.</p>
 
+        <section class="card legal">
             <p>Welcome to Brotein. This Privacy Policy explains what information we collect, how we use it, and the choices you have. By using our website and services you agree to the practices described in this policy.</p>
 
             <h2>Information we collect</h2>
             <ul>
                 <li><strong>Account data:</strong> When you sign up we store your email, display name and the username you provide.</li>
-                <li><strong>Profile data:</strong> Optional profile fields, workout plan choices, favourite gyms and gym ratings are stored in our database.</li>
-                <li><strong>Payment data:</strong> We use Stripe to process payments. We never store full card numbers on our servers—Stripe handles payment card information.</li>
+                <li><strong>Profile data:</strong> Optional profile fields, body stats, workout and food plan choices, logged sets, favourite gyms, gym ratings, friendships and messages are stored in our database.</li>
+                <li><strong>Payment data:</strong> We use Stripe to process payments. We never store full card numbers on our servers; Stripe handles payment card information.</li>
                 <li><strong>Usage data:</strong> Logs and analytics to help us improve the site (errors, pages visited, feature usage).</li>
             </ul>
 
@@ -99,34 +74,36 @@
             <ul>
                 <li><strong>Supabase:</strong> Stores your account, profile, and app data.</li>
                 <li><strong>Stripe:</strong> Processes payments and provides transaction records.</li>
-                <li><strong>CDNs and hosting:</strong> GitHub Pages and public CDNs host static assets.</li>
+                <li><strong>CDNs and hosting:</strong> GitHub Pages and public CDNs host static assets, fonts and icons.</li>
             </ul>
 
             <h2>Security</h2>
             <p>We take reasonable measures to protect your data, including using TLS for data in transit and access controls for our databases. No method is 100% secure; if you have concerns, contact us at contact@brotein.net.</p>
 
-            <h2>Children’s privacy</h2>
+            <h2>Children's privacy</h2>
             <p>Brotein is not intended for children under 13. We do not knowingly collect personal information from children under 13. If you believe we have collected such data, please contact us and we will remove it.</p>
 
             <h2>Your rights</h2>
-            <p>You may request access, correction, or deletion of your personal data. To make a request, contact contact@brotein.net. We may need to retain certain information for legal or security reasons.</p>
+            <p>You may request access, correction, or deletion of your personal data. You can delete your account and everything in it yourself from <a href="settings.html">Settings</a>; for anything else, contact contact@brotein.net. We may need to retain certain information for legal or security reasons.</p>
 
             <h2>Changes to this policy</h2>
             <p>We may update this policy from time to time. We will publish the changes on this page with a revised effective date.</p>
 
-            <p style="margin-top:18px;">Contact: <a href="mailto:contact@brotein.net">contact@brotein.net</a></p>
+            <p class="contact">Questions? Write to <a href="mailto:contact@brotein.net">contact@brotein.net</a></p>
         </section>
-
-        <footer class="site-footer">
-            <div class="site-footer-links">
-                <a href="privacy.html">Privacy Policy</a>
-                <a href="tos.html">Terms of Service</a>
-                <a href="contact.html">Contact</a>
-            </div>
-            <p class="site-footer-note">The Only fitness app you need</p>
-        </footer>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- foot -->
+    <footer class="wrap foot">
+        <a class="logo" href="index.html"><img src="broteinlogo.png" alt="Brotein"></a>
+        <nav aria-label="Footer"><a href="collaborations.html">Collaborations</a><a href="contact.html">Contact</a><a href="contact.html#credits">Credits</a><a href="privacy.html">Privacy</a><a href="tos.html">Terms</a></nav>
+        <div class="theme-seg" role="group" aria-label="Appearance">
+            <button type="button" data-theme-pick="light">Light</button>
+            <button type="button" data-theme-pick="dark">Dark</button>
+            <button type="button" data-theme-pick="auto">Auto</button>
+        </div>
+    </footer>
+    <!-- /foot -->
+    <script src="ui.js?v=1"></script>
 </body>
 </html>

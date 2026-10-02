@@ -25,9 +25,9 @@
     }
 
     function formatDate(value) {
-        if (!value) return '—';
+        if (!value) return 'Unknown';
         const date = new Date(value);
-        if (Number.isNaN(date.getTime())) return '—';
+        if (Number.isNaN(date.getTime())) return 'Unknown';
         return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
     }
 
@@ -199,7 +199,7 @@
                     <span class="cell-name">${escapeHtml(user.name || 'Unknown')}</span>
                     ${user.username ? `<span class="cell-sub">@${escapeHtml(user.username)}</span>` : ''}
                 </td>
-                <td>${escapeHtml(user.email || '—')}</td>
+                <td>${escapeHtml(user.email || 'No email')}</td>
                 <td>
                     <span class="tag-pill ${isPremium ? 'premium' : ''}">${isPremium ? 'Premium' : 'Free'}</span>
                     ${user.is_admin ? '<span class="tag-pill admin">Admin</span>' : ''}
@@ -245,8 +245,8 @@
         const p = data.profile || {};
         const row = (k, v) => `<div><span class="k">${k}</span><span>${escapeHtml(v)}</span></div>`;
         $('sheetBody').innerHTML = `<div class="detail-rows">
-            ${row('Email', p.email || '—')}
-            ${row('Username', p.username ? '@' + p.username : '—')}
+            ${row('Email', p.email || 'No email')}
+            ${row('Username', p.username ? '@' + p.username : 'None')}
             ${row('Package', p.package || 'FREE')}
             ${row('Admin', p.is_admin ? 'yes' : 'no')}
             ${row('Joined', formatDate(p.created_at))}

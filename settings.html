@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3f3ef">
+    <title>Brotein | Settings</title>
+    <!-- head -->
+    <link rel="icon" type="image/x-icon" href="broteinico.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="page-transition.css?v=12">
+    <script src="appearance.js?v=1"></script>
+    <script src="page-transition.js?v=12"></script>
+    <script src="gate.js?v=1"></script>
+    <script type="module" src="avatars.js?v=2"></script>
+    <!-- /head -->
+    <style>
+        /* The column sits in the middle of the screen, rail included: centred in
+           the space beside the rail, then moved left by half the rail. On small
+           screens the rail is a row across the top, so it is simply centred. */
+        .settings { display: grid; gap: 16px; width: min(860px, 100%); margin-left: max(0px, calc((100% - min(860px, 100%)) / 2 - var(--rail-w) / 2)); }
+        @media (max-width: 1080px) { .settings { margin-left: auto; margin-right: auto; } }
+        .settings .card h3 { font-size: 1.3rem; }
+        .handle-form { display: grid; gap: 10px; margin-top: 10px; max-width: 420px; }
+        .handle-form .row { gap: 8px; }
+        .handle-form .inp { max-width: 300px; }
+        .handle-note { display: block; margin-top: 4px; font-size: 0.84rem; color: var(--ink-3); }
+        .settings .card > .sub { margin-bottom: 18px; }
+        .stats-form .fields { margin-top: 4px; }
+        .stats-form .actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+        .plan-line { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .plan-line .price { font-family: var(--font-display); font-stretch: 108%; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em; }
+        .plan-line .price small { font-family: var(--font-ui); font-stretch: normal; font-weight: 500; font-size: 0.86rem; letter-spacing: 0; margin-left: 4px; color: var(--ink-3); }
+        .danger-card h3 { color: var(--bad); }
+        .confirm { display: grid; gap: 10px; margin-top: 14px; max-width: 420px; }
+        .confirm[hidden] { display: none; }
+        .confirm label { font-size: 0.9rem; color: var(--ink-2); }
+        .confirm code { font-family: var(--font-ui); font-weight: 700; color: var(--ink); }
+    </style>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="shell">
+        <!-- rail -->
+        <aside class="rail" aria-label="Menu">
+            <a class="logo" href="home.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <a href="home.html"><i class="ph ph-house"></i> Home</a>
+            <a href="dashboard.html"><i class="ph ph-user"></i> Profile</a>
+            <a href="my-plans.html"><i class="ph ph-notebook"></i> My plans</a>
+            <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
+            <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
+            <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
+            <div class="sep"></div>
+            <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
+            <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="plan.html"><i class="ph ph-barbell"></i> Workout plans</a>
+            <a href="food-plan.html"><i class="ph ph-fork-knife"></i> Food plans</a>
+            <a href="gym-finder.html"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="calculators.html"><i class="ph ph-calculator"></i> Calculators</a>
+            <div class="grow"></div>
+            <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
+            <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
+            <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
+            <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
+        </aside>
+        <!-- /rail -->
+
+        <main class="main" id="main">
+          <div class="settings">
+            <div class="topbar">
+                <div>
+                    <h1>Settings</h1>
+                    <p class="sub">How Brotein looks, who you are to it, and your subscription.</p>
+                </div>
+                <a class="avatar me" href="dashboard.html" id="topAvatar" title="Your profile"></a>
+            </div>
+
+            <section class="card" id="appearance" aria-labelledby="appearanceTitle">
+                <h3 id="appearanceTitle">Appearance</h3>
+                <p class="sub">Your choice is kept on this account, so it follows you between devices.</p>
+                <div class="settings-row">
+                    <div><b>Theme</b><span>Auto follows your device.</span></div>
+                    <div class="theme-seg" role="group" aria-label="Theme">
+                        <button type="button" data-theme-pick="light">Light</button>
+                        <button type="button" data-theme-pick="dark">Dark</button>
+                        <button type="button" data-theme-pick="auto">Auto</button>
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <div><b>Accent colour</b><span>Buttons, rings, badges and the ink between pages.</span></div>
+                    <div class="swatches" role="group" aria-label="Accent colour">
+                        <button type="button" class="swatch" data-accent-pick="lime" style="--sw:#b7d83a"><i></i>Lime</button>
+                        <button type="button" class="swatch" data-accent-pick="orange" style="--sw:#ea7a3a"><i></i>Orange</button>
+                        <button type="button" class="swatch" data-accent-pick="cobalt" style="--sw:#3b74f0"><i></i>Cobalt</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card" id="account" aria-labelledby="accountTitle">
+                <h3 id="accountTitle">Account</h3>
+                <p class="sub">Your name and bio are edited on your <a href="dashboard.html" style="color:var(--accent-text);font-weight:600">profile</a>. Your username can change once every 14 days.</p>
+                <div class="settings-row">
+                    <div><b>Email</b><span id="accountEmail">Loading</span></div>
+                </div>
+                <div class="settings-row" style="flex-wrap:wrap">
+                    <div style="flex:1 1 260px"><b>Username</b><span id="accountUsername">Loading</span><span class="handle-note" id="usernameNote"></span></div>
+                    <button type="button" class="btn quiet sm" id="usernameEdit">Change</button>
+                    <form class="handle-form" id="usernameForm" hidden style="flex-basis:100%">
+                        <label class="lbl" for="usernameInput">New username</label>
+                        <input class="inp" id="usernameInput" type="text" maxlength="30" autocomplete="off" spellcheck="false" placeholder="letters, numbers, _" />
+                        <div class="row">
+                            <button type="submit" class="btn accent sm">Save username</button>
+                            <button type="button" class="btn quiet sm" id="usernameCancel">Cancel</button>
+                        </div>
+                        <p class="status" id="usernameStatus" style="margin:0"></p>
+                    </form>
+                </div>
+                <div class="settings-row">
+                    <div><b>Member since</b><span id="accountSince">Loading</span></div>
+                </div>
+
+                <form class="stats-form" id="statsForm" style="margin-top:20px">
+                    <b style="display:block;margin-bottom:4px">Body stats</b>
+                    <p class="sub">Weight, height, age and gender feed every plan and calculator.</p>
+                    <div class="fields two">
+                        <div class="fld">
+                            <label for="statWeight">Weight</label>
+                            <div style="display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px">
+                                <input class="inp" id="statWeight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0" />
+                                <div class="seg" id="statWeightUnit" role="radiogroup" aria-label="Weight unit">
+                                    <button type="button" data-v="kg" class="on" role="radio" aria-checked="true">kg</button>
+                                    <button type="button" data-v="lbs" role="radio" aria-checked="false">lbs</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="fld">
+                            <label for="statHeight">Height (cm)</label>
+                            <input class="inp" id="statHeight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0" />
+                        </div>
+                        <div class="fld">
+                            <label for="statAge">Age</label>
+                            <input class="inp" id="statAge" type="number" min="0" max="120" inputmode="numeric" placeholder="0" />
+                        </div>
+                        <div class="fld">
+                            <label>Gender</label>
+                            <div class="seg" id="statGender" role="radiogroup" aria-label="Gender">
+                                <button type="button" data-v="male" class="on" role="radio" aria-checked="true">Male</button>
+                                <button type="button" data-v="female" role="radio" aria-checked="false">Female</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="actions">
+                        <button type="submit" class="btn accent sm">Save stats</button>
+                        <span class="status" id="statsStatus" style="margin:0"></span>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card" id="subscription" aria-labelledby="subscriptionTitle">
+                <h3 id="subscriptionTitle">Subscription</h3>
+                <p class="sub">Premium adds workout plans, food plans and PDFs of both.</p>
+                <div class="plan-line">
+                    <span class="chip" id="planChip">Free</span>
+                    <span class="price" id="planPrice">$0</span>
+                    <span class="sub" id="planNote" style="flex-basis:100%">Everything you need to start.</span>
+                </div>
+                <div class="row" style="margin-top:18px">
+                    <a class="btn accent sm" href="upgrade.html" id="goPremium">Go Premium <i class="ph ph-arrow-right"></i></a>
+                    <button type="button" class="btn quiet sm" id="cancelPremium" hidden>Cancel Premium</button>
+                </div>
+                <p class="status" id="planStatus"></p>
+            </section>
+
+            <section class="card" id="privacy" aria-labelledby="privacyTitle">
+                <h3 id="privacyTitle">Your data</h3>
+                <p class="sub">What Brotein keeps, and the rules it keeps it under.</p>
+                <div class="row">
+                    <a class="btn quiet sm" href="privacy.html">Privacy policy</a>
+                    <a class="btn quiet sm" href="tos.html">Terms of service</a>
+                    <a class="btn quiet sm" href="contact.html">Contact us</a>
+                </div>
+            </section>
+
+            <section class="card danger-card" id="delete" aria-labelledby="deleteTitle">
+                <h3 id="deleteTitle">Delete account</h3>
+                <p class="sub" style="margin-bottom:0">Removes your profile, plans, logs, friends and messages for good. There is no undo.</p>
+                <div class="row" style="margin-top:16px">
+                    <button type="button" class="btn danger sm" id="deleteStart">Delete my account</button>
+                </div>
+                <div class="confirm" id="deleteConfirm" hidden>
+                    <label for="deleteWord">Type <code>DELETE</code> to confirm.</label>
+                    <input class="inp" id="deleteWord" type="text" autocomplete="off" spellcheck="false" placeholder="DELETE" />
+                    <div class="row">
+                        <button type="button" class="btn danger sm" id="deleteGo" disabled>Delete everything</button>
+                        <button type="button" class="btn quiet sm" id="deleteCancel">Keep my account</button>
+                    </div>
+                    <p class="status" id="deleteStatus" style="margin:0"></p>
+                </div>
+            </section>
+
+            <div class="row" style="margin-top:8px">
+                <button type="button" class="btn quiet sm" id="logoutBtn2"><i class="ph ph-sign-out"></i> Log out</button>
+            </div>
+          </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script src="settings.js?v=2"></script>
+    <script src="rail.js?v=4"></script>
+    <script src="ui.js?v=1"></script>
+</body>
+</html>

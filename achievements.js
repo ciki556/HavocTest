@@ -39,9 +39,13 @@
         </div>`;
     }
 
+    // The locked card shows the achievement's own mark, dimmed, with a small
+    // padlock in the corner. Drawn, not an emoji, so it matches the rest.
+    const LOCK = '<i class="lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i>';
+
     function lockedCard(item) {
         return `<div class="ach is-locked">
-            <span class="ach-icon">&#128274;</span>
+            <span class="ach-icon">${item.icon}${LOCK}</span>
             <b>${escapeHtml(item.title)}</b>
             <span class="ach-note">${escapeHtml(item.note)}</span>
             <span class="ach-xp">+${item.xp} XP</span>
@@ -76,6 +80,8 @@
         } else {
             $('pageTitle').textContent = 'Your achievements';
             $('whose').textContent = '';
+            $('backLink').setAttribute('href', 'dashboard.html');
+            $('backLink').textContent = 'Back to profile';
         }
 
         const xpEarned = earned.reduce((total, item) => total + item.xp, 0);

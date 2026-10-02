@@ -1,3 +1,9 @@
+// Marker colours follow the page theme (brotein.css tokens).
+function themeColor(name, fallback) {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return value || fallback;
+}
+
 // Gym Finder: finds gyms around the user's location (or a searched place) using
 // OpenStreetMap's free Nominatim search. No API keys; the location is only used in the
 // browser to search and is never saved.
@@ -342,9 +348,9 @@
             favoriteLayer.clearLayers();
             const marker = L.circleMarker([lat, lon], {
                 radius: 9,
-                color: '#8a7161',
+                color: '#ffffff',
                 weight: 2,
-                fillColor: '#cbb49f',
+                fillColor: '#ec3b73',
                 fillOpacity: 0.95
             }).addTo(favoriteLayer);
             marker.bindPopup(favoritePopupContent(favorite));
@@ -718,7 +724,7 @@ function applyRatingUiStateForFinder(gymId, info = {}, containerOverride) {
   const saveBtn = container.querySelector('.save-rating-btn');
   const userRated = info?.user_rating != null;
 
-  avgEl.textContent = `${info?.avg ?? '—'} / 5 (${info?.count ?? 0})`;
+  avgEl.textContent = `${info?.avg ?? '0'} / 5 (${info?.count ?? 0})`;
 
   // Clear all
   stars.forEach(s => s.classList.remove('filled', 'disabled'));
@@ -779,7 +785,7 @@ const ratingMarkup = (gym) => `
       <button type="button" class="star" data-value="4" aria-label="4 stars">${starSvg(16)}</button>
       <button type="button" class="star" data-value="5" aria-label="5 stars">${starSvg(16)}</button>
     </div>
-    <span class="avg">—</span>
+    <span class="avg">No ratings yet</span>
     <button type="button" class="save-rating-btn" hidden>Save</button>
   </div>
 `;
@@ -801,7 +807,7 @@ async function refreshAndWireRatingsForRenderedList() {
     function applyRatingUiState(gymId, ratingInfo = { avg: null, count: 0, user_rating: null }) {
         // update avg text if present
         const avgEl = document.querySelector(`[data-gym-avg="${gymId}"]`);
-        if (avgEl) avgEl.textContent = ratingInfo.avg ? `${ratingInfo.avg} • ${ratingInfo.count}` : '—';
+        if (avgEl) avgEl.textContent = ratingInfo.avg ? `${ratingInfo.avg} / 5 (${ratingInfo.count})` : 'No ratings yet';
 
         // update any star buttons (gym-finder results & profile favorites use data attributes)
         const starButtons = document.querySelectorAll(`[data-gym="${gymId}"]`);
@@ -835,7 +841,7 @@ async function refreshAndWireRatingsForRenderedList() {
         markersByGymId.clear();
 
         L.circleMarker([origin.lat, origin.lon], {
-            radius: 8, color: '#fafafa', weight: 3, fillColor: '#000000', fillOpacity: 1
+            radius: 8, color: themeColor('--surface', '#fafafa'), weight: 3, fillColor: themeColor('--ink', '#15161a'), fillOpacity: 1
         }).bindPopup(origin.isUser ? 'You are here' : origin.label).addTo(resultsLayer);
 
         if (activeFilters.size && lastGyms.length) {
@@ -868,9 +874,9 @@ async function refreshAndWireRatingsForRenderedList() {
             const isClosed = gym.today.status === 'closed';
             const marker = L.circleMarker([gym.lat, gym.lon], {
                 radius: 8,
-                color: isClosed ? '#6b6b66' : '#8fb81f',
+                color: isClosed ? themeColor('--ink-3', '#777a83') : themeColor('--accent-strong', '#a3c52c'),
                 weight: 2,
-                fillColor: isClosed ? '#8a8a85' : '#c5f23f',
+                fillColor: isClosed ? themeColor('--line-2', '#cfcfc8') : themeColor('--accent', '#b7d83a'),
                 fillOpacity: isClosed ? 0.7 : 0.95
             }).bindPopup(popupContent(gym)).addTo(resultsLayer);
             marker.on('click', () => highlightListItem(gym.id));
@@ -971,7 +977,7 @@ async function refreshAndWireRatingsForRenderedList() {
                   <button type="button" class="star" data-value="4" aria-label="4 stars">${starSvg(16)}</button>
                   <button type="button" class="star" data-value="5" aria-label="5 stars">${starSvg(16)}</button>
                 </div>
-                <span class="avg">—</span>
+                <span class="avg">No ratings yet</span>
                 <button type="button" class="save-rating-btn" hidden>Save</button>
             `;
             item.appendChild(ratingWrap);
@@ -1043,7 +1049,7 @@ async function refreshAndWireRatingsForRenderedList() {
 
         try {
             const results = await fetchGyms(origin.lat, origin.lon, radiusKm, (step, total) => {
-                setStatus(`Busy area — searching part ${step} of ${total}...`);
+                setStatus(`Busy area. Searching part ${step} of ${total}`);
             });
             const timeZone = origin.isUser ? Intl.DateTimeFormat().resolvedOptions().timeZone : timeZoneAt(origin.lat, origin.lon);
             const now = localNow(timeZone);

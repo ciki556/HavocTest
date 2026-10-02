@@ -23,184 +23,51 @@
         return Boolean(profile && profile.weight > 0 && profile.height > 0 && profile.age > 0 && profile.gender);
     }
 
-    const STYLES = `
-        .bq-backdrop {
-            position: fixed;
-            inset: 0;
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            background: rgba(0, 0, 0, 0.45);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            font-family: Inter, sans-serif;
-            animation: bq-fade 0.2s ease;
-        }
-
-        .bq-card {
-            width: min(100%, 380px);
-            max-height: calc(100vh - 32px);
-            overflow-y: auto;
-            background: #0f0f0f;
-            color: #fafafa;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 22px;
-            padding: 22px 20px 18px;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-        }
-
-        .bq-card h2 {
-            margin: 0 0 6px;
-            font-size: 1.35rem;
-            letter-spacing: -0.04em;
-        }
-
-        .bq-card p {
-            margin: 0 0 16px;
-            color: #a3a3a3;
-            font-size: 0.88rem;
-            line-height: 1.5;
-        }
-
-        .bq-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px;
-        }
-
-        .bq-field {
-            display: grid;
-            gap: 6px;
-        }
-
-        .bq-field label {
-            font-size: 0.66rem;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: #a3a3a3;
-        }
-
-        .bq-field input,
-        .bq-field select {
-            width: 100%;
-            box-sizing: border-box;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 12px;
-            background: rgba(255, 255, 255, 0.04);
-            color: #fafafa;
-            padding: 11px 12px;
-            font: inherit;
-            font-size: 16px;
-            color-scheme: dark;
-        }
-
-        .bq-field input:focus,
-        .bq-field select:focus {
-            outline: none;
-            border-color: rgba(255, 255, 255, 0.3);
-        }
-
-        .bq-field select option {
-            background: #151515;
-        }
-
-        .bq-status {
-            min-height: 18px;
-            margin-top: 10px;
-            font-size: 0.72rem;
-            color: #ff6b6b;
-        }
-
-        .bq-actions {
-            display: flex;
-            gap: 10px;
-            margin-top: 6px;
-        }
-
-        .bq-actions button {
-            flex: 1;
-            border-radius: 999px;
-            padding: 12px 16px;
-            font: inherit;
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            cursor: pointer;
-        }
-
-        .bq-save {
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            background: #fafafa;
-            color: #000000;
-        }
-
-        .bq-save:disabled {
-            opacity: 0.6;
-            cursor: wait;
-        }
-
-        .bq-skip {
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            background: transparent;
-            color: #a3a3a3;
-        }
-
-        @keyframes bq-fade {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-    `;
-
     function valueOrEmpty(value) {
         return value === null || typeof value === 'undefined' ? '' : value;
     }
 
     function show(profile, userId) {
-        const style = document.createElement('style');
-        style.textContent = STYLES;
-        document.head.appendChild(style);
-
+        // Drawn with the site's own pieces (brotein.css): the dialog card, the
+        // inputs, the segmented choices and the pill buttons.
         const backdrop = document.createElement('div');
         backdrop.className = 'bq-backdrop';
         backdrop.innerHTML = `
-            <form class="bq-card" role="dialog" aria-modal="true" aria-labelledby="bqTitle" novalidate>
-                <h2 id="bqTitle">Quick setup</h2>
-                <p>Tell us a bit about yourself and we'll fill in the calculators and your plan for you.</p>
-                <div class="bq-grid">
-                    <div class="bq-field">
+            <form class="sheet-card bq-card" role="dialog" aria-modal="true" aria-labelledby="bqTitle" novalidate>
+                <h3 id="bqTitle">Quick setup</h3>
+                <p class="bq-lead">Tell us a bit about yourself and the calculators and your plan are filled in for you.</p>
+                <div class="fields two">
+                    <div class="fld">
                         <label for="bqWeight">Weight</label>
-                        <input id="bqWeight" type="number" min="1" step="0.1" inputmode="decimal" placeholder="75" />
+                        <input class="inp" id="bqWeight" type="number" min="1" step="0.1" inputmode="decimal" placeholder="75" />
                     </div>
-                    <div class="bq-field">
-                        <label for="bqWeightUnit">Unit</label>
-                        <select id="bqWeightUnit">
-                            <option value="kg">Kgs</option>
-                            <option value="lbs">Lbs</option>
-                        </select>
+                    <div class="fld">
+                        <label id="bqUnitLabel">Unit</label>
+                        <div class="seg" id="bqWeightUnit" role="radiogroup" aria-labelledby="bqUnitLabel">
+                            <button type="button" role="radio" data-v="kg">kg</button>
+                            <button type="button" role="radio" data-v="lbs">lbs</button>
+                        </div>
                     </div>
-                    <div class="bq-field">
+                    <div class="fld">
                         <label for="bqHeight">Height (cm)</label>
-                        <input id="bqHeight" type="number" min="1" max="250" step="0.1" inputmode="decimal" placeholder="180" />
+                        <input class="inp" id="bqHeight" type="number" min="1" max="250" step="0.1" inputmode="decimal" placeholder="180" />
                     </div>
-                    <div class="bq-field">
+                    <div class="fld">
                         <label for="bqAge">Age</label>
-                        <input id="bqAge" type="number" min="1" max="100" step="1" inputmode="numeric" placeholder="25" />
+                        <input class="inp" id="bqAge" type="number" min="1" max="100" step="1" inputmode="numeric" placeholder="25" />
                     </div>
-                    <div class="bq-field" style="grid-column: 1 / -1;">
-                        <label for="bqGender">Gender</label>
-                        <select id="bqGender">
-                            <option value="male">Male</option>
-                            <option value="female">Female</option>
-                        </select>
+                    <div class="fld bq-wide">
+                        <label id="bqGenderLabel">Gender</label>
+                        <div class="seg" id="bqGender" role="radiogroup" aria-labelledby="bqGenderLabel">
+                            <button type="button" role="radio" data-v="male">Male</button>
+                            <button type="button" role="radio" data-v="female">Female</button>
+                        </div>
                     </div>
                 </div>
-                <div class="bq-status" aria-live="polite"></div>
-                <div class="bq-actions">
-                    <button type="button" class="bq-skip">Skip</button>
-                    <button type="submit" class="bq-save">Save</button>
+                <p class="status bad bq-status" aria-live="polite"></p>
+                <div class="sheet-actions">
+                    <button type="button" class="btn quiet bq-skip">Skip for now</button>
+                    <button type="submit" class="btn accent bq-save">Save</button>
                 </div>
             </form>
         `;
@@ -209,20 +76,44 @@
         const status = backdrop.querySelector('.bq-status');
         const field = (id) => backdrop.querySelector(`#${id}`);
 
+        // The two segmented choices keep their value on the pressed button.
+        const choice = { bqWeightUnit: profile.weight_unit || 'kg', bqGender: profile.gender || 'male' };
+        function paintChoice(id) {
+            field(id).querySelectorAll('[data-v]').forEach((button) => {
+                const on = button.dataset.v === choice[id];
+                button.classList.toggle('on', on);
+                button.setAttribute('aria-checked', on ? 'true' : 'false');
+            });
+        }
+        ['bqWeightUnit', 'bqGender'].forEach((id) => {
+            field(id).addEventListener('click', (event) => {
+                const button = event.target.closest('[data-v]');
+                if (!button) return;
+                choice[id] = button.dataset.v;
+                paintChoice(id);
+            });
+            paintChoice(id);
+        });
+
         field('bqWeight').value = valueOrEmpty(profile.weight);
-        field('bqWeightUnit').value = profile.weight_unit || 'kg';
         field('bqHeight').value = valueOrEmpty(profile.height);
         field('bqAge').value = valueOrEmpty(profile.age);
-        field('bqGender').value = profile.gender || 'male';
 
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
 
         function close() {
             backdrop.remove();
-            style.remove();
             document.body.style.overflow = previousOverflow;
+            document.removeEventListener('keydown', onKey);
         }
+
+        // Escape puts it away for now; it comes back on the next page until
+        // the stats are saved or "Skip for now" is pressed.
+        function onKey(event) {
+            if (event.key === 'Escape') close();
+        }
+        document.addEventListener('keydown', onKey);
 
         backdrop.querySelector('.bq-skip').addEventListener('click', function () {
             try {
@@ -241,16 +132,16 @@
             const age = Number(field('bqAge').value);
 
             if (!(weight > 0) || !(height > 0) || height > 250 || !Number.isInteger(age) || age < 1 || age > 100) {
-                status.textContent = 'Enter your weight, height (up to 250 cm) and age (1–100).';
+                status.textContent = 'Enter your weight, your height (up to 250 cm) and your age (1 to 100).';
                 return;
             }
 
             const saved = {
                 weight,
-                weightUnit: field('bqWeightUnit').value,
+                weightUnit: choice.bqWeightUnit,
                 height,
                 age,
-                gender: field('bqGender').value
+                gender: choice.bqGender
             };
 
             const saveButton = backdrop.querySelector('.bq-save');

@@ -1,0 +1,62 @@
+// The rail on every member page: log out, the admin link, Go Premium for
+// FREE accounts, a badge when a friend request is waiting, and your face in
+// the top bar where the page has one. One script, so every page's rail does
+// exactly the same thing.
+(function () {
+    const db = window.broteinSupabase;
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    }
+
+    function initials(name) {
+        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        return parts.length ? (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase() : '?';
+    }
+
+    const logout = $('logoutBtn');
+    if (logout) {
+        logout.addEventListener('click', function () {
+            localStorage.removeItem('brotein_current_user');
+            const done = db ? db.auth.signOut() : Promise.resolve();
+            done.finally(() => { window.location.href = 'index.html'; });
+        });
+    }
+
+    // Marks the link to the page we are on.
+    const here = location.pathname.split('/').pop() || 'index.html';
+    document.querySelectorAll('.rail a[href]:not(.logo)').forEach((a) => {
+        if ((a.getAttribute('href') || '').split('#')[0].split('?')[0] === here) {
+            a.classList.add('on');
+            a.setAttribute('aria-current', 'page');
+        }
+    });
+
+    async function decorate() {
+        if (!db) return;
+        const { data: { session } } = await db.auth.getSession();
+        if (!session) return;
+        const [me, requests] = await Promise.all([
+            db.from('profiles').select('name, username, is_admin, package').eq('id', session.user.id).maybeSingle(),
+            db.rpc('my_friend_requests')
+        ]);
+        const profile = me.data || {};
+        if (profile.is_admin && $('adminLink')) $('adminLink').hidden = false;
+        if (String(profile.package || 'FREE').toUpperCase() !== 'PREMIUM' && $('upgradeLink')) $('upgradeLink').hidden = false;
+
+        const incoming = (requests.data || []).filter((r) => r.direction === 'incoming').length;
+        if (incoming && $('messagesLink') && !$('messagesLink').querySelector('.badge')) {
+            $('messagesLink').insertAdjacentHTML('beforeend', `<span class="badge">${incoming}</span>`);
+        }
+
+        const face = $('topAvatar');
+        if (face) {
+            // avatars.js draws the face in; the initials are the fallback.
+            face.textContent = initials(profile.name || session.user.user_metadata?.name);
+            face.dataset.avatar = profile.username || session.user.id;
+        }
+    }
+
+    decorate().catch(() => {});
+})();

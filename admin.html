@@ -3,371 +3,203 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#2e3130">
-    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#f3f3ef">
     <title>Brotein | Admin</title>
+    <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Caveat:wght@600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="nav-menu.css" />
-    <link rel="stylesheet" href="theme.css" />
-    <link rel="stylesheet" href="redesign.css" />
-    <link rel="stylesheet" href="redesign-pages.css" />
-    <script src="page-transition.js"></script>
-    <script src="ribbons.js" defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="page-transition.css?v=12">
+    <script src="appearance.js?v=1"></script>
+    <script src="page-transition.js?v=12"></script>
+    <script src="gate.js?v=1"></script>
+    <script type="module" src="avatars.js?v=2"></script>
+    <!-- /head -->
     <style>
-        .admin-section { margin-bottom: 26px; }
+        .console-nav { display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: var(--bg-2); margin-bottom: 20px; }
+        .console-nav button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink-2); font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
+        .console-nav button.on { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
+        .console-nav em { font-style: normal; font-size: 0.78rem; color: var(--ink-3); }
 
-        .stat-strip {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 12px;
-            margin-bottom: 26px;
-        }
+        .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+        .stats .kpi { padding: 20px 22px; }
+        .stats .kpi.money b { color: var(--accent-text); }
 
-        .stat-box {
-            padding: 20px 20px 18px;
-            border-radius: 22px;
-            background: var(--panel-bg);
-            -webkit-backdrop-filter: var(--panel-blur);
-            backdrop-filter: var(--panel-blur);
-            box-shadow: 0 20px 44px rgba(18, 20, 19, 0.26);
-        }
+        .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+        .panel-head h2 { margin: 0; font-size: 1.2rem; }
 
-        .stat-box b {
-            display: block;
-            font-size: 1.9rem;
-            font-weight: 600;
-            letter-spacing: -0.04em;
-            line-height: 1.1;
-        }
+        .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+        .toolbar .inp { flex: 1 1 240px; }
 
-        .stat-box span {
-            display: block;
-            margin-top: 4px;
-            font-size: 0.78rem;
-            color: var(--paper-dim);
-        }
-
-        .panel-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            flex-wrap: wrap;
-            margin-bottom: 18px;
-        }
-
-        .panel-head h2 {
-            margin: 0;
-            font-size: 1.25rem;
-            font-weight: 300;
-            letter-spacing: -0.035em;
-        }
-
-        .admin-panel {
-            padding: 24px 22px 26px;
-            border-radius: 26px;
-            background: var(--panel-bg);
-            -webkit-backdrop-filter: var(--panel-blur);
-            backdrop-filter: var(--panel-blur);
-            box-shadow: 0 28px 60px rgba(18, 20, 19, 0.32);
-        }
-
-        /* ---- toolbar ---- */
-        .toolbar {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 16px;
-        }
-
-        .toolbar input[type="search"] {
-            flex: 1 1 220px;
-            min-width: 180px;
-            padding: 11px 16px;
-            font: inherit;
-            font-size: 0.92rem;
-        }
-
-        .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
-
-        .filter-chip {
-            padding: 8px 14px;
-            border-radius: 999px;
-            border: 1px solid var(--hairline);
-            background: rgba(246, 245, 248, 0.06);
-            color: var(--paper-dim);
-            font: inherit;
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .filter-chip.is-on {
-            background: rgba(203, 180, 159, 0.16);
-            border-color: rgba(203, 180, 159, 0.55);
-            color: var(--tan-light);
-        }
-
-        .mini-btn {
-            padding: 8px 14px;
-            border-radius: 999px;
-            border: 1px solid rgba(246, 245, 248, 0.34);
-            background: transparent;
-            color: var(--paper);
-            font: inherit;
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .mini-btn:hover { background: rgba(246, 245, 248, 0.12); }
-
-        .mini-btn.danger {
-            border-color: rgba(232, 160, 140, 0.5);
-            color: #e8a08c;
-        }
-
-        /* ---- table ---- */
         .table-wrap { overflow-x: auto; }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.9rem;
-        }
-
-        th {
-            position: sticky;
-            top: 0;
-            padding: 10px 12px;
-            text-align: left;
-            font-size: 0.72rem;
-            font-weight: 600;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--paper-dim);
-            white-space: nowrap;
-            border-bottom: 1px solid var(--hairline);
-        }
-
-        th[data-sort] { cursor: pointer; user-select: none; }
-        th[data-sort]:hover { color: var(--paper); }
-        th .arrow { opacity: 0; margin-left: 4px; }
-        th.is-sorted .arrow { opacity: 1; color: var(--tan-light); }
-
-        td {
-            padding: 13px 12px;
-            border-bottom: 1px solid rgba(246, 245, 248, 0.07);
-            vertical-align: middle;
-        }
-
-        tr:hover td { background: rgba(246, 245, 248, 0.035); }
-
-        .cell-name { font-weight: 600; }
-        .cell-sub { display: block; font-size: 0.78rem; color: var(--paper-dim); }
+        #usersTable { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        #usersTable th { padding: 12px 14px; text-align: left; font-size: 0.78rem; font-weight: 600; color: var(--ink-3); white-space: nowrap; border-bottom: 1px solid var(--line); }
+        #usersTable th[data-sort] { cursor: pointer; user-select: none; }
+        #usersTable th[data-sort]:hover { color: var(--ink); }
+        #usersTable th .arrow { opacity: 0; margin-left: 4px; }
+        #usersTable th.is-sorted .arrow { opacity: 1; color: var(--accent-text); }
+        #usersTable td { padding: 14px; border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: middle; }
+        #usersTable tr:hover td { background: var(--bg-2); }
+        .cell-name { font-weight: 600; color: var(--ink); }
+        .cell-sub { display: block; font-size: 0.8rem; color: var(--ink-3); }
         .row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-
-        .tag-pill {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 999px;
-            border: 1px solid var(--hairline);
-            background: rgba(246, 245, 248, 0.07);
-            font-size: 0.72rem;
-            font-weight: 600;
-            color: var(--paper-dim);
-        }
-
-        .tag-pill.premium { background: var(--tan); border-color: var(--tan); color: #221b15; }
-        .tag-pill.admin { border-color: rgba(203, 180, 159, 0.55); color: var(--tan-light); }
+        .mini-btn { height: 34px; padding: 0 13px; font-size: 0.82rem; }
 
         .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
-        .pager span { font-size: 0.82rem; color: var(--paper-dim); }
+        .pager span { font-size: 0.84rem; color: var(--ink-3); }
+        .empty { padding: 26px 4px; color: var(--ink-3); text-align: left; }
 
-        .empty { padding: 26px 4px; color: var(--paper-dim); }
-
-        /* ---- signups chart ---- */
-        .chart { width: 100%; height: 150px; display: block; }
-        .chart rect { fill: var(--tan); opacity: 0.75; }
-        .chart rect:hover { opacity: 1; }
-        .chart .base { fill: none; stroke: rgba(246, 245, 248, 0.14); stroke-width: 1; }
-        .chart-legend { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.74rem; color: var(--paper-dim); }
-
-        /* ---- dialog ---- */
-        .sheet {
-            position: fixed;
-            inset: 0;
-            z-index: 1000;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            background: rgba(8, 9, 9, 0.66);
-            -webkit-backdrop-filter: blur(6px);
-            backdrop-filter: blur(6px);
-        }
-
-        .sheet.is-open { display: flex; }
-
-        .sheet-card {
-            width: min(520px, 100%);
-            max-height: 84vh;
-            overflow-y: auto;
-            padding: 28px 26px 24px;
-            border-radius: 26px;
-            background: linear-gradient(165deg, #232322, #1a1a19);
-            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55);
-        }
-
-        .sheet-card h3 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 300; letter-spacing: -0.035em; }
-        .sheet-card p { margin: 0 0 20px; color: var(--paper-dim); line-height: 1.7; font-size: 0.92rem; }
-        .sheet-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
-
-        .detail-rows { display: grid; gap: 10px; margin: 0 0 22px; }
-        .detail-rows div { display: flex; justify-content: space-between; gap: 14px; padding-bottom: 9px; border-bottom: 1px solid rgba(246, 245, 248, 0.08); font-size: 0.9rem; }
-        .detail-rows dt, .detail-rows .k { color: var(--paper-dim); }
+        .chart { display: block; width: 100%; height: 190px; }
+        .chart rect { fill: var(--accent); }
+        .chart rect:hover { fill: var(--ink); }
+        .chart .base { fill: none; stroke: var(--line); stroke-width: 1; }
+        .chart-legend { display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.78rem; color: var(--ink-3); }
 
         .log-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-        .log-list li { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--hairline); background: rgba(246, 245, 248, 0.04); font-size: 0.85rem; }
-        .log-list .when { color: var(--paper-dim); font-size: 0.8rem; }
+        .log-list li { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 12px 16px; border-radius: 12px; background: var(--bg-2); font-size: 0.88rem; color: var(--ink-2); }
+        .log-list .when { color: var(--ink-3); font-size: 0.82rem; }
 
+        .sheet-card p { margin: 0 0 20px; color: var(--ink-2); line-height: 1.7; font-size: 0.94rem; }
+        .detail-rows { display: grid; gap: 10px; margin: 0 0 22px; }
+        .detail-rows div { display: flex; justify-content: space-between; gap: 14px; padding-bottom: 9px; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+        .detail-rows .k { color: var(--ink-3); }
+
+        @media (max-width: 1000px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 720px) {
-            th:nth-child(4), td:nth-child(4) { display: none; }
+            #usersTable th:nth-child(4), #usersTable td:nth-child(4) { display: none; }
             .row-actions { justify-content: flex-start; }
+            .console-nav { display: flex; overflow-x: auto; }
         }
     </style>
 </head>
-<body class="page-admin" data-ribbons="grid">
-    <header>
-        <div class="page-shell nav">
-            <div class="nav-left">
-                <a href="index.html" class="brand" aria-label="Brotein home">
-                    <img src="broteinlogo.png" alt="Brotein logo" class="brand-logo" />
-                </a>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="shell">
+        <!-- rail -->
+        <aside class="rail" aria-label="Menu">
+            <a class="logo" href="home.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <a href="home.html"><i class="ph ph-house"></i> Home</a>
+            <a href="dashboard.html"><i class="ph ph-user"></i> Profile</a>
+            <a href="my-plans.html"><i class="ph ph-notebook"></i> My plans</a>
+            <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
+            <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
+            <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
+            <div class="sep"></div>
+            <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
+            <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="plan.html"><i class="ph ph-barbell"></i> Workout plans</a>
+            <a href="food-plan.html"><i class="ph ph-fork-knife"></i> Food plans</a>
+            <a href="gym-finder.html"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="calculators.html"><i class="ph ph-calculator"></i> Calculators</a>
+            <div class="grow"></div>
+            <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
+            <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
+            <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
+            <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
+        </aside>
+        <!-- /rail -->
 
-                <nav class="nav-links" aria-label="Main navigation">
-                    <a href="index.html">Home</a>
+        <main class="main" id="main">
+            <div class="page-head">
+                <div>
+                    <h1>Admin</h1>
+                    <p class="sub" id="adminIntro">Checking admin access</p>
+                </div>
+            </div>
+
+            <div class="card" id="deniedPanel" style="display:none;">
+                <p class="empty" id="deniedMessage" style="padding-top:0"></p>
+                <div class="row"><a href="home.html" class="btn quiet sm">Back home</a><a href="login.html" class="btn accent sm">Log in</a></div>
+            </div>
+
+            <div id="adminBody" style="display:none;">
+                <nav class="console-nav" aria-label="Console sections" id="consoleRail">
+                    <button type="button" class="on" data-tab="overview"><i class="ph ph-chart-bar"></i> Overview</button>
+                    <button type="button" data-tab="users"><i class="ph ph-users"></i> Users <em id="railUsers"></em></button>
+                    <button type="button" data-tab="ratings"><i class="ph ph-star"></i> Ratings</button>
+                    <button type="button" data-tab="log"><i class="ph ph-list-bullets"></i> Audit log</button>
                 </nav>
+
+                <div>
+                    <section data-panel="overview" class="stack">
+                        <div class="stats">
+                            <div class="card kpi"><b id="statTotal">0</b><span>accounts</span></div>
+                            <div class="card kpi"><b id="statPremium">0</b><span>premium</span></div>
+                            <div class="card kpi money"><b id="statRevenue">$0</b><span>est. monthly income</span></div>
+                            <div class="card kpi"><b id="statConversion">0%</b><span>on premium</span></div>
+                            <div class="card kpi"><b id="statWeek">0</b><span>joined this week</span></div>
+                            <div class="card kpi"><b id="statMonth">0</b><span>joined this month</span></div>
+                        </div>
+                        <section class="card-lg">
+                            <div class="panel-head">
+                                <h2>Signups</h2>
+                                <div class="chip-row">
+                                    <button type="button" class="filter-chip is-on" data-range="30">30 days</button>
+                                    <button type="button" class="filter-chip" data-range="90">90 days</button>
+                                    <button type="button" class="filter-chip" data-range="365">A year</button>
+                                </div>
+                            </div>
+                            <svg class="chart" id="signupChart" preserveAspectRatio="none" aria-label="Signups over time"></svg>
+                            <div class="chart-legend"><span id="chartFrom"></span><span id="chartTo"></span></div>
+                        </section>
+                    </section>
+
+                    <section data-panel="users" class="card-lg" hidden>
+                        <div class="panel-head">
+                            <h2>Users</h2>
+                            <button type="button" class="mini-btn" id="exportCsv">Export CSV</button>
+                        </div>
+                        <div class="toolbar">
+                            <input class="inp" type="search" id="userSearch" placeholder="Search name, username or email" autocomplete="off" />
+                            <div class="chip-row">
+                                <button type="button" class="filter-chip is-on" data-filter="all">All</button>
+                                <button type="button" class="filter-chip" data-filter="PREMIUM">Premium</button>
+                                <button type="button" class="filter-chip" data-filter="FREE">Free</button>
+                                <button type="button" class="filter-chip" data-filter="admin">Admins</button>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table id="usersTable" aria-label="Users">
+                                <thead>
+                                    <tr>
+                                        <th data-sort="name">Name <span class="arrow">&darr;</span></th>
+                                        <th data-sort="email">Email <span class="arrow">&darr;</span></th>
+                                        <th data-sort="package">Package <span class="arrow">&darr;</span></th>
+                                        <th data-sort="created_at">Joined <span class="arrow">&darr;</span></th>
+                                        <th style="text-align:right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersBody"></tbody>
+                            </table>
+                        </div>
+                        <p class="empty" id="usersEmpty" style="display:none;">No accounts match.</p>
+                        <div class="pager">
+                            <span id="pagerLabel"></span>
+                            <div class="row-actions">
+                                <button type="button" class="mini-btn" id="prevPage">Previous</button>
+                                <button type="button" class="mini-btn" id="nextPage">Next</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section data-panel="ratings" class="card-lg" hidden>
+                        <div class="panel-head"><h2>Recent gym ratings</h2><button type="button" class="mini-btn" id="reloadRatings">Reload</button></div>
+                        <ul class="log-list" id="ratingsList"></ul>
+                        <p class="empty" id="ratingsEmpty" style="display:none;">Nothing rated yet.</p>
+                    </section>
+
+                    <section data-panel="log" class="card-lg" hidden>
+                        <div class="panel-head"><h2>Admin actions</h2><button type="button" class="mini-btn" id="reloadLog">Reload</button></div>
+                        <ul class="log-list" id="auditList"></ul>
+                        <p class="empty" id="auditEmpty" style="display:none;">Nothing logged yet.</p>
+                    </section>
+                </div>
             </div>
-
-            <div class="nav-right">
-                <a href="index.html" class="nav-cta">Back to site</a>
-            </div>
-        </div>
-    </header>
-
-    <main class="page-shell">
-        <section class="hero">
-            <span class="eyebrow">Admin</span>
-            <h1>The console</h1>
-            <p class="subtext" id="adminIntro">Checking admin access&hellip;</p>
-        </section>
-
-        <div class="admin-panel" id="deniedPanel" style="display:none;">
-            <p class="empty" id="deniedMessage"></p>
-            <div class="row-actions" style="justify-content:flex-start;">
-                <a href="index.html" class="mini-btn">Back to home</a>
-                <a href="login.html" class="mini-btn">Log in</a>
-            </div>
-        </div>
-
-        <div id="adminBody" style="display:none;">
-            <div class="stat-strip">
-                <div class="stat-box"><b id="statTotal">0</b><span>accounts</span></div>
-                <div class="stat-box"><b id="statPremium">0</b><span>premium</span></div>
-                <div class="stat-box"><b id="statConversion">0%</b><span>on premium</span></div>
-                <div class="stat-box"><b id="statWeek">0</b><span>joined this week</span></div>
-                <div class="stat-box"><b id="statMonth">0</b><span>joined this month</span></div>
-                <div class="stat-box"><b id="statRevenue">$0</b><span>est. monthly income</span></div>
-            </div>
-
-            <section class="admin-panel admin-section">
-                <div class="panel-head">
-                    <h2>Signups</h2>
-                    <div class="chip-row">
-                        <button type="button" class="filter-chip is-on" data-range="30">30 days</button>
-                        <button type="button" class="filter-chip" data-range="90">90 days</button>
-                        <button type="button" class="filter-chip" data-range="365">A year</button>
-                    </div>
-                </div>
-                <svg class="chart" id="signupChart" preserveAspectRatio="none" aria-label="Signups over time"></svg>
-                <div class="chart-legend"><span id="chartFrom"></span><span id="chartTo"></span></div>
-            </section>
-
-            <section class="admin-panel admin-section">
-                <div class="panel-head">
-                    <h2>Users</h2>
-                    <button type="button" class="mini-btn" id="exportCsv">Export CSV</button>
-                </div>
-
-                <div class="toolbar">
-                    <input type="search" id="userSearch" placeholder="Search name, username or email" autocomplete="off" />
-                    <div class="chip-row">
-                        <button type="button" class="filter-chip is-on" data-filter="all">All</button>
-                        <button type="button" class="filter-chip" data-filter="PREMIUM">Premium</button>
-                        <button type="button" class="filter-chip" data-filter="FREE">Free</button>
-                        <button type="button" class="filter-chip" data-filter="admin">Admins</button>
-                    </div>
-                </div>
-
-                <div class="table-wrap">
-                    <table id="usersTable" aria-label="Users">
-                        <thead>
-                            <tr>
-                                <th data-sort="name">Name <span class="arrow">&darr;</span></th>
-                                <th data-sort="email">Email <span class="arrow">&darr;</span></th>
-                                <th data-sort="package">Package <span class="arrow">&darr;</span></th>
-                                <th data-sort="created_at">Joined <span class="arrow">&darr;</span></th>
-                                <th style="text-align:right;">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="usersBody"></tbody>
-                    </table>
-                </div>
-
-                <p class="empty" id="usersEmpty" style="display:none;">No accounts match.</p>
-
-                <div class="pager">
-                    <span id="pagerLabel"></span>
-                    <div class="row-actions">
-                        <button type="button" class="mini-btn" id="prevPage">Previous</button>
-                        <button type="button" class="mini-btn" id="nextPage">Next</button>
-                    </div>
-                </div>
-            </section>
-
-            <section class="admin-panel admin-section">
-                <div class="panel-head">
-                    <h2>Recent gym ratings</h2>
-                    <button type="button" class="mini-btn" id="reloadRatings">Reload</button>
-                </div>
-                <ul class="log-list" id="ratingsList"></ul>
-                <p class="empty" id="ratingsEmpty" style="display:none;">Nothing rated yet.</p>
-            </section>
-
-            <section class="admin-panel admin-section">
-                <div class="panel-head">
-                    <h2>Admin actions</h2>
-                    <button type="button" class="mini-btn" id="reloadLog">Reload</button>
-                </div>
-                <ul class="log-list" id="auditList"></ul>
-                <p class="empty" id="auditEmpty" style="display:none;">Nothing logged yet.</p>
-            </section>
-        </div>
-
-        <footer class="site-footer">
-            <div class="site-footer-links">
-                <a href="privacy.html">Privacy Policy</a>
-                <a href="tos.html">Terms of Service</a>
-                <a href="contact.html">Contact</a>
-            </div>
-            <p class="site-footer-note">The Only fitness app you need</p>
-        </footer>
-    </main>
+        </main>
+    </div>
 
     <div class="sheet" id="sheet" role="dialog" aria-modal="true">
         <div class="sheet-card">
@@ -379,7 +211,40 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js"></script>
-    <script src="admin.js"></script>
-    <script src="nav-menu.js"></script>
+    <script src="xp-system.js"></script>
+    <script src="admin.js?v=2"></script>
+    <script>
+        // The console's sections. The hash keeps the tab across reloads and makes each one linkable.
+        (function () {
+            const rail = document.getElementById('consoleRail');
+            const TABS = ['overview', 'users', 'ratings', 'log'];
+
+            function show(tab) {
+                if (TABS.indexOf(tab) === -1) tab = 'overview';
+                rail.querySelectorAll('[data-tab]').forEach((b) => {
+                    const on = b.dataset.tab === tab;
+                    b.classList.toggle('on', on);
+                    b.setAttribute('aria-current', on ? 'page' : 'false');
+                });
+                document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
+            }
+
+            rail.addEventListener('click', (event) => {
+                const b = event.target.closest('[data-tab]');
+                if (!b) return;
+                history.replaceState(null, '', '#' + b.dataset.tab);
+                show(b.dataset.tab);
+            });
+
+            // The account count on the rail follows the one admin.js fills in.
+            const total = document.getElementById('statTotal');
+            const badge = document.getElementById('railUsers');
+            new MutationObserver(() => { badge.textContent = total.textContent; }).observe(total, { childList: true, characterData: true, subtree: true });
+
+            show(location.hash.slice(1));
+        })();
+    </script>
+    <script src="rail.js?v=4"></script>
+    <script src="ui.js?v=1"></script>
 </body>
 </html>

@@ -1,34 +1,25 @@
 // Page transitions.
 //
-// A few pairs of pages get the ink ripple: a circle grows from the click with
-// the logo in the middle, and opens again from the same point on the other side.
-// Every other move around the site gets a quiet fade and lift, where only the
-// content layers move -- the ribbons are fixed and identical on every page, so
-// leaving them alone makes the site read as one surface.
+// Crossing between the two sites gets the gradient ink: a circle of the
+// gradient grows from the click with the wordmark in the middle, and dissolves
+// away once the other page is underneath it. Every other move around the site
+// gets a blur dissolve, where only the content layers take part -- the
+// background is fixed and identical on every page, so leaving it alone makes
+// the site read as one surface.
 //
 // Loaded in <head> (not deferred) so an incoming page can be dressed before it paints.
 (function () {
     const KEY = 'brotein_transition';
-    // The site is two places: the home site (the tools and the pages around
-    // them) and the profile site (your profile, your plans, the social rooms).
-    // Crossing between them plays the ink ripple; moving around inside one of
-    // them gets the quiet fade.
-    const PROFILE_SITE = ['profile.html', 'my-plans.html', 'social.html', 'friends.html', 'chat.html', 'achievements.html'];
+    // The gradient ink is kept for one move: going to your own profile. Every
+    // other move, including between the two halves of the site, is the quiet
+    // blur, so the rail reads as a menu that stays put while the page changes.
+    const INK_TO = ['dashboard.html'];
 
-    // Pairs that ripple even though both sides sit in the same place.
-    const EXTRA_RIPPLE_PAIRS = [
-        ['index.html', 'pricing.html']
-    ];
-
-    function siteOf(page) {
-        return PROFILE_SITE.indexOf(page) === -1 ? 'home' : 'profile';
-    }
-
-    const COVER_MS = 560;
-    const HOLD_MS = 140;
-    const REVEAL_MS = 560;
-    const FADE_OUT_MS = 180;
-    const FADE_IN_MS = 300;
+    const COVER_MS = 520;
+    const HOLD_MS = 160;
+    const REVEAL_MS = 420;
+    const FADE_OUT_MS = 320;
+    const FADE_IN_MS = 420;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const root = document.documentElement;
@@ -66,10 +57,10 @@
         const overlay = document.createElement('div');
         overlay.className = 'pt-overlay';
         overlay.setAttribute('aria-hidden', 'true');
-        const logo = document.createElement('img');
-        logo.src = 'broteinlogo.png';
-        logo.alt = '';
-        overlay.appendChild(logo);
+        const word = document.createElement('span');
+        word.className = 'pt-word';
+        word.textContent = 'BROTEIN';
+        overlay.appendChild(word);
         document.body.appendChild(overlay);
         return overlay;
     }
@@ -98,7 +89,7 @@
     // Buttons that navigate with JavaScript instead of being links. Without
     // these the account menu would jump straight there with no transition.
     const BUTTON_TARGETS = [
-        ['.profile-btn', 'profile.html'],
+        ['.profile-btn', 'dashboard.html'],
         ['.plans-btn', 'my-plans.html'],
         ['.upgrade-btn', 'upgrade.html']
     ];
@@ -123,14 +114,7 @@
     }
 
     function modeFor(destination) {
-        const from = currentPage();
-        if (siteOf(from) !== siteOf(destination)) return 'ripple';
-
-        const paired = EXTRA_RIPPLE_PAIRS.some(function (pair) {
-            return (pair[0] === from && pair[1] === destination) ||
-                (pair[1] === from && pair[0] === destination);
-        });
-        return paired ? 'ripple' : 'fade';
+        return INK_TO.indexOf(destination) !== -1 ? 'ripple' : 'fade';
     }
 
     function store(data) {
@@ -151,18 +135,20 @@
 
         const overlay = onRipplePage ? buildOverlay() : null;
 
-        // Arriving on the ripple: start covered, then open away from the click point.
+        // Arriving on the ink: start fully covered, then dissolve the ink away.
         if (overlay && handoff && handoff.mode === 'ripple') {
             setOrigin(overlay, handoff.x, handoff.y);
             overlay.classList.add('is-covering', 'is-instant');
-            // Next frame: swap the instant cover for the animated one and open it.
+            // Next frame: swap the instant cover for the animated one and dissolve it.
             nextFrame(function () {
                 overlay.classList.remove('is-instant');
                 root.classList.remove('pt-covered');
                 nextFrame(function () {
-                    overlay.classList.remove('is-covering');
+                    overlay.classList.add('is-dissolving');
                     setTimeout(function () {
+                        // Parked and reset, ready to grow from the next click.
                         overlay.classList.add('is-idle');
+                        overlay.classList.remove('is-covering', 'is-dissolving');
                     }, REVEAL_MS);
                 });
             });
@@ -216,7 +202,7 @@
             if (!event.persisted) return;
             root.classList.remove('pt-covered', 'pf-in', 'pf-out');
             if (overlay) {
-                overlay.classList.remove('is-covering');
+                overlay.classList.remove('is-covering', 'is-dissolving');
                 overlay.classList.add('is-idle');
             }
         });
