@@ -5,6 +5,62 @@
 (function () {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const appearance = window.BroteinAppearance;
+    const noticeStyles = document.createElement('link');
+    noticeStyles.rel = 'stylesheet';
+    noticeStyles.href = 'notifications.css?v=1';
+    document.head.appendChild(noticeStyles);
+
+    const noticeQueue = [];
+    let activeNotice = null;
+    const noticeDialog = document.createElement('dialog');
+    noticeDialog.className = 'app-notice';
+    noticeDialog.setAttribute('aria-labelledby', 'appNoticeTitle');
+    noticeDialog.setAttribute('aria-describedby', 'appNoticeMessage');
+    noticeDialog.innerHTML = '<section class="app-notice__panel">' +
+        '<span class="app-notice__brand">Brotein</span>' +
+        '<h2 id="appNoticeTitle"></h2><p id="appNoticeMessage"></p>' +
+        '<div class="app-notice__actions">' +
+        '<button type="button" class="btn quiet" data-notice-cancel>Cancel</button>' +
+        '<button type="button" class="btn accent" data-notice-confirm>Okay</button>' +
+        '</div></section>';
+    document.body.appendChild(noticeDialog);
+
+    const noticeTitle = noticeDialog.querySelector('#appNoticeTitle');
+    const noticeMessage = noticeDialog.querySelector('#appNoticeMessage');
+    const noticeCancel = noticeDialog.querySelector('[data-notice-cancel]');
+    const noticeConfirm = noticeDialog.querySelector('[data-notice-confirm]');
+
+    function openNextNotice() {
+        if (activeNotice || !noticeQueue.length) return;
+        activeNotice = noticeQueue.shift();
+        noticeTitle.textContent = activeNotice.options.title || (activeNotice.type === 'confirm' ? 'Please confirm' : 'Notice');
+        noticeMessage.textContent = activeNotice.message;
+        noticeCancel.hidden = activeNotice.type !== 'confirm';
+        noticeCancel.textContent = activeNotice.options.cancelLabel || 'Cancel';
+        noticeConfirm.textContent = activeNotice.options.confirmLabel || (activeNotice.type === 'confirm' ? 'Continue' : 'Okay');
+        noticeConfirm.classList.toggle('is-danger', Boolean(activeNotice.options.danger));
+        noticeDialog.showModal();
+        (activeNotice.type === 'confirm' ? noticeCancel : noticeConfirm).focus();
+    }
+
+    function enqueueNotice(type, message, options = {}) {
+        return new Promise((resolve) => {
+            noticeQueue.push({ type, message: String(message ?? ''), options, resolve });
+            openNextNotice();
+        });
+    }
+
+    noticeCancel.addEventListener('click', () => noticeDialog.close('cancel'));
+    noticeConfirm.addEventListener('click', () => noticeDialog.close('confirm'));
+    noticeDialog.addEventListener('click', (event) => {
+        if (event.target === noticeDialog) noticeDialog.close('cancel');
+    });
+    noticeDialog.addEventListener('close', () => {
+        const finished = activeNotice;
+        activeNotice = null;
+        finished?.resolve(noticeDialog.returnValue === 'confirm');
+        window.setTimeout(openNextNotice, 0);
+    });
 
     // ---- theme and accent controls ----
     function reflect() {
@@ -58,6 +114,12 @@
 
     // ---- the ring: data-pct on the fill circle ----
     window.BroteinUI = {
+        notify(message, options) {
+            return enqueueNotice('alert', message, options);
+        },
+        confirm(message, options) {
+            return enqueueNotice('confirm', message, options);
+        },
         ring(circle, pct) {
             if (!circle) return;
             const r = Number(circle.getAttribute('r')), len = 2 * Math.PI * r;
@@ -66,5 +128,6 @@
             requestAnimationFrame(() => requestAnimationFrame(() => { circle.style.strokeDasharray = `${len * target / 100} ${len}`; }));
         }
     };
+    window.alert = (message) => { window.BroteinUI.notify(message); };
     document.querySelectorAll('.ring .fill[data-pct]').forEach((c) => window.BroteinUI.ring(c, c.dataset.pct));
 })();

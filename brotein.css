@@ -598,12 +598,33 @@ a.av:hover { filter: brightness(0.95); }
 .feed { display: grid; gap: 10px; }
 .post { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; padding: 18px; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); scroll-snap-align: start; }
 .post .av, .post img.av { width: 44px; height: 44px; border-radius: 12px; }
+.av.online { position: relative; }
+.av.online::after { content: ""; position: absolute; right: -2px; bottom: -2px; z-index: 2; width: 11px; height: 11px; border: 2px solid var(--surface); border-radius: 50%; background: #2fc56f; }
 .post > div { min-width: 0; }
 .post p { margin: 2px 0 0; font-size: 0.96rem; line-height: 1.5; color: var(--ink-2); }
 .post p b { color: var(--ink); font-weight: 600; }
 .post .who { font-weight: 600; }
 .post .who span { font-weight: 400; color: var(--ink-3); margin-left: 6px; font-size: 0.9rem; }
 .post .meta, .post-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; font-size: 0.82rem; color: var(--ink-3); }
+.post-foot { flex-wrap: wrap; }
+.post-actions { display: flex; align-items: center; justify-content: flex-end; flex: 1; flex-wrap: wrap; gap: 3px; }
+.post-action { display: inline-flex; align-items: center; gap: 5px; padding: 5px 7px; border: 0; border-radius: 8px; background: none; color: var(--ink-3); font: inherit; font-size: 0.8rem; cursor: pointer; }
+.post-action:hover:not(:disabled) { background: var(--bg-2); color: var(--ink); }
+.post-action:disabled { cursor: default; opacity: 0.75; }
+.post-action.is-liked { color: var(--bad); }
+.post-action.is-reported { color: var(--ink-3); }
+.post-action i { font-size: 1rem; }
+.post-replies { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.post-replies[hidden] { display: none; }
+.post-reply-list { display: grid; gap: 8px; max-height: 260px; overflow-y: auto; }
+.post-reply { padding: 10px 12px; border-radius: 10px; background: var(--bg-2); }
+.post-reply-head { display: flex; align-items: baseline; gap: 10px; font-size: 0.82rem; }
+.post-reply-head > span { color: var(--ink-3); font-size: 0.74rem; }
+.post-reply p { margin: 4px 0 0; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.reply-composer { display: flex; gap: 8px; margin-top: 10px; }
+.reply-composer .inp { flex: 1; min-width: 0; height: 38px; }
+.reply-composer .btn { flex: 0 0 38px; width: 38px; height: 38px; padding: 0; }
+.post-replies .status:empty { display: none; }
 .who-link { color: var(--ink); font-weight: 600; }
 .who-link:hover { text-decoration: underline; }
 .when { font-size: 0.8rem; color: var(--ink-3); }
@@ -631,7 +652,11 @@ h3 .unread { margin-left: 8px; }
 .b { max-width: 78%; padding: 9px 13px; border-radius: 16px; font-size: 0.9rem; line-height: 1.4; overflow-wrap: anywhere; }
 .b.me { align-self: flex-end; background: var(--ink); color: var(--bg); border-bottom-right-radius: 5px; }
 .b.them { align-self: flex-start; background: var(--bg-2); border-bottom-left-radius: 5px; }
-.b .t { display: block; margin-top: 3px; font-size: 0.66rem; opacity: 0.6; }
+.b .t { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 7px; margin-top: 3px; font-size: 0.66rem; opacity: 0.6; }
+.b .t time, .b .receipt { white-space: nowrap; }
+.b .receipt { display: inline-flex; flex: 0 0 auto; align-items: center; margin: 0; line-height: 1; }
+.b .receipt i { font-size: 0.82rem; }
+.b .receipt.is-seen { color: var(--accent-text); }
 .day-line { align-self: center; margin: 6px 0; font-size: 0.72rem; font-weight: 600; color: var(--ink-3); }
 .composer { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
 .composer .inp { flex: 1; min-width: 0; height: 40px; }
@@ -807,6 +832,22 @@ h3 .unread { margin-left: 8px; }
 .compose textarea.inp { min-height: 48px; height: 48px; padding: 11px 14px; resize: none; line-height: 1.45; overflow: hidden; }
 .compose-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
 .compose-foot .sub { font-variant-numeric: tabular-nums; }
+.compose-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.compose-gif-preview { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; }
+.compose-gif-preview img { display: block; width: min(220px, 100%); max-height: 150px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; }
+.gif-picker { width: min(680px, calc(100vw - 32px)); max-height: min(760px, calc(100vh - 32px)); padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.gif-picker::backdrop { background: rgb(0 0 0 / 58%); }
+.gif-picker__inner { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; max-height: min(760px, calc(100vh - 32px)); padding: 18px; }
+.gif-picker__head, .gif-picker__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gif-picker__head h2 { margin: 0; font-size: 1.1rem; }
+.gif-picker__search { display: flex; gap: 8px; margin: 14px 0 8px; }
+.gif-picker__search input { min-width: 0; flex: 1; }
+.gif-picker__status { min-height: 1.4em; margin: 4px 0 10px; color: var(--ink-2); font-size: 0.88rem; }
+.gif-picker__results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 8px; min-height: 110px; overflow-y: auto; }
+.gif-picker__result { min-width: 0; aspect-ratio: 1.35; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-2); cursor: pointer; }
+.gif-picker__result img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gif-picker__foot { padding-top: 12px; color: var(--ink-3); font-size: 0.78rem; }
+.post-gif { display: block; width: min(420px, 100%); max-height: 320px; margin-top: 10px; border-radius: 8px; object-fit: contain; object-position: left center; background: var(--bg-2); }
 .compose .status:empty { display: none; }
 .post .body { margin: 6px 0 0; font-size: 1rem; line-height: 1.5; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .post .handle { font-size: 0.84rem; color: var(--ink-3); }

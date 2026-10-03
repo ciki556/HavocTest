@@ -3,6 +3,7 @@
 // The anon (public) key is meant to be used in the browser; never put the service_role key here.
 const SUPABASE_URL = 'https://hpemrvjavsvvfxrnifgn.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_afMjg5owhWJv8FWe5HAp0A_TyQURvfr';
+window.BROTEIN_GIPHY_API_KEY = 'nA4okfBQ9QyT5QFKT3XHARThIpccDNbN';
 
 window.broteinSupabase = null;
 try {
@@ -15,6 +16,24 @@ try {
         let guardState = null;
         let signingOutForExpiry = false;
         let lastGuardWriteAt = 0;
+        let presenceHeartbeat = null;
+
+        function updatePresenceHeartbeat() {
+            window.broteinSupabase.rpc('heartbeat_presence').then(({ error }) => {
+                if (error) console.warn('Presence heartbeat failed:', error.message);
+            }).catch((error) => console.warn('Presence heartbeat failed:', error));
+        }
+
+        function startPresenceHeartbeat() {
+            if (presenceHeartbeat) return;
+            updatePresenceHeartbeat();
+            presenceHeartbeat = window.setInterval(updatePresenceHeartbeat, 25000);
+        }
+
+        function stopPresenceHeartbeat() {
+            if (presenceHeartbeat) window.clearInterval(presenceHeartbeat);
+            presenceHeartbeat = null;
+        }
 
         function sessionGuardKey(session) {
             let sessionId = '';
@@ -80,11 +99,14 @@ try {
 
         window.broteinSupabase.auth.onAuthStateChange((event, session) => {
             if (!session) {
+                stopPresenceHeartbeat();
                 if (activeGuardKey) localStorage.removeItem(activeGuardKey);
                 activeGuardKey = null;
                 guardState = null;
                 return;
             }
+
+            startPresenceHeartbeat();
 
             const key = sessionGuardKey(session);
             if (key !== activeGuardKey) {
@@ -102,6 +124,15 @@ try {
                 }
             }
             checkSessionAge();
+        });
+
+        window.broteinSupabase.auth.getSession().then(({ data: { session }, error }) => {
+            if (error) console.warn('Could not initialize presence:', error.message);
+            else if (session) startPresenceHeartbeat();
+        }).catch((error) => console.warn('Could not initialize presence:', error));
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && presenceHeartbeat) updatePresenceHeartbeat();
         });
 
         ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach((eventName) => {

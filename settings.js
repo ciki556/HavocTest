@@ -154,7 +154,9 @@
     }
 
     $('cancelPremium').addEventListener('click', async function () {
-        if (!window.confirm('Cancel Premium? Your saved plans stay, but you will not be able to build new ones.')) return;
+        if (!await window.BroteinUI.confirm('Cancel Premium? Your saved plans stay, but you will not be able to build new ones.', {
+            title: 'Cancel Premium', confirmLabel: 'Cancel Premium', danger: true
+        })) return;
         this.disabled = true;
         const { error } = await db.rpc('cancel_premium');
         this.disabled = false;

@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="brotein.css?v=9">
+    <link rel="stylesheet" href="brotein.css?v=14">
     <link rel="stylesheet" href="page-transition.css?v=12">
     <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
@@ -90,7 +90,14 @@
                             <textarea class="inp" id="postText" maxlength="500" rows="1" placeholder="What did you do today?"></textarea>
                             <div class="compose-foot">
                                 <span class="sub" id="postCount">500</span>
-                                <button class="btn accent sm" type="submit" id="postBtn" disabled>Post</button>
+                                <div class="compose-actions">
+                                    <button class="btn quiet sm" type="button" id="gifBtn" aria-haspopup="dialog" title="Add a GIF"><i class="ph ph-image" aria-hidden="true"></i> GIF</button>
+                                    <button class="btn accent sm" type="submit" id="postBtn" disabled>Post</button>
+                                </div>
+                                <div class="compose-gif-preview" id="composeGifPreview" hidden>
+                                    <img id="composeGifImage" alt="Selected GIF preview">
+                                    <button type="button" id="removeGifBtn" class="btn quiet xs" aria-label="Remove selected GIF" title="Remove GIF"><i class="ph ph-x" aria-hidden="true"></i></button>
+                                </div>
                             </div>
                             <p class="status" id="postStatus" style="margin:8px 0 0"></p>
                         </div>
@@ -148,13 +155,13 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js?v=2"></script>
+    <script src="supabase-client.js?v=4"></script>
     <script src="plan-builder.js?v=2"></script>
     <script src="plan-engine.js?v=6"></script>
     <script src="xp-system.js"></script>
     <script src="home.js?v=3"></script>
-    <script src="social-feed.js?v=15"></script>
+    <script src="social-feed.js?v=26"></script>
     <script src="rail.js?v=4"></script>
-    <script src="ui.js?v=1"></script>
+    <script src="ui.js?v=2"></script>
 </body>
 </html>

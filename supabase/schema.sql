@@ -397,6 +397,200 @@ create policy "Users or admins delete a rating"
     to authenticated
     using (auth.uid() = user_id or public.is_admin());
 
+create table if not exists public.gym_reviews (
+    id bigint generated always as identity primary key,
+    gym_osm_id text not null,
+    gym_name text not null,
+    lat numeric not null check (lat between -90 and 90),
+    lon numeric not null check (lon between -180 and 180),
+    address text,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    rating smallint not null check (rating between 1 and 5),
+    body text not null check (char_length(btrim(body)) between 1 and 2000),
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    unique (gym_osm_id, user_id)
+);
+
+create index if not exists gym_reviews_gym_idx on public.gym_reviews (gym_osm_id, created_at desc);
+
+create table if not exists public.gym_review_likes (
+    review_id bigint not null references public.gym_reviews (id) on delete cascade,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    created_at timestamptz not null default now(),
+    primary key (review_id, user_id)
+);
+
+create table if not exists public.gym_review_replies (
+    id bigint generated always as identity primary key,
+    review_id bigint not null references public.gym_reviews (id) on delete cascade,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    body text not null check (char_length(btrim(body)) between 1 and 1000),
+    created_at timestamptz not null default now()
+);
+
+create index if not exists gym_review_replies_review_idx on public.gym_review_replies (review_id, created_at);
+
+alter table public.gym_reviews enable row level security;
+alter table public.gym_review_likes enable row level security;
+alter table public.gym_review_replies enable row level security;
+
+create or replace function public.save_gym_review(
+    p_gym_osm_id text,
+    p_gym_name text,
+    p_lat numeric,
+    p_lon numeric,
+    p_address text,
+    p_rating smallint,
+    p_body text
+)
+returns bigint
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    review_id bigint;
+    review_body text := btrim(coalesce(p_body, ''));
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    if nullif(btrim(p_gym_osm_id), '') is null then raise exception 'Gym identity is required'; end if;
+    if nullif(btrim(p_gym_name), '') is null then raise exception 'Gym name is required'; end if;
+    if p_rating not between 1 and 5 then raise exception 'Rating must be between 1 and 5'; end if;
+    if char_length(review_body) not between 1 and 2000 then raise exception 'Reviews must be between 1 and 2000 characters'; end if;
+    if p_lat not between -90 and 90 or p_lon not between -180 and 180 then raise exception 'Gym coordinates are invalid'; end if;
+
+    insert into public.gym_ratings (gym_osm_id, user_id, rating)
+    values (p_gym_osm_id, me, p_rating)
+    on conflict (gym_osm_id, user_id) do update
+        set rating = excluded.rating, updated_at = now();
+
+    insert into public.gym_reviews (gym_osm_id, gym_name, lat, lon, address, user_id, rating, body)
+    values (p_gym_osm_id, btrim(p_gym_name), p_lat, p_lon, nullif(btrim(coalesce(p_address, '')), ''), me, p_rating, review_body)
+    on conflict (gym_osm_id, user_id) do update
+        set gym_name = excluded.gym_name, lat = excluded.lat, lon = excluded.lon,
+            address = excluded.address, rating = excluded.rating, body = excluded.body, updated_at = now()
+    returning id into review_id;
+
+    return review_id;
+end;
+$$;
+
+revoke execute on function public.save_gym_review(text, text, numeric, numeric, text, smallint, text) from public, anon;
+grant execute on function public.save_gym_review(text, text, numeric, numeric, text, smallint, text) to authenticated;
+
+
+create or replace function public.gym_reviews_for_gym(p_gym_osm_id text)
+returns table (
+    id bigint,
+    gym_osm_id text,
+    gym_name text,
+    lat numeric,
+    lon numeric,
+    address text,
+    username text,
+    name text,
+    rating smallint,
+    body text,
+    created_at timestamptz,
+    like_count integer,
+    liked_by_me boolean,
+    reply_count integer,
+    mine boolean
+)
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if auth.uid() is null then raise exception 'You must be logged in'; end if;
+
+    return query
+    select r.id, r.gym_osm_id, r.gym_name, r.lat, r.lon, r.address,
+           p.username, p.name, r.rating, r.body, r.created_at,
+           (select count(*)::integer from public.gym_review_likes l where l.review_id = r.id),
+           exists (select 1 from public.gym_review_likes l where l.review_id = r.id and l.user_id = auth.uid()),
+           (select count(*)::integer from public.gym_review_replies reply where reply.review_id = r.id),
+           r.user_id = auth.uid()
+    from public.gym_reviews r
+    join public.profiles p on p.id = r.user_id
+    where r.gym_osm_id = p_gym_osm_id
+    order by r.created_at desc
+    limit 200;
+end;
+$$;
+
+revoke execute on function public.gym_reviews_for_gym(text) from public, anon;
+grant execute on function public.gym_reviews_for_gym(text) to authenticated;
+
+
+create or replace function public.toggle_gym_review_like(p_review_id bigint)
+returns boolean
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    removed boolean;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    if not exists (select 1 from public.gym_reviews r where r.id = p_review_id) then raise exception 'Review not found'; end if;
+
+    delete from public.gym_review_likes where review_id = p_review_id and user_id = me returning true into removed;
+    if coalesce(removed, false) then return false; end if;
+
+    insert into public.gym_review_likes (review_id, user_id) values (p_review_id, me)
+    on conflict (review_id, user_id) do nothing;
+    return true;
+end;
+$$;
+
+revoke execute on function public.toggle_gym_review_like(bigint) from public, anon;
+grant execute on function public.toggle_gym_review_like(bigint) to authenticated;
+
+
+create or replace function public.add_gym_review_reply(p_review_id bigint, p_body text)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    reply_body text := btrim(coalesce(p_body, ''));
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    if char_length(reply_body) not between 1 and 1000 then raise exception 'Replies must be between 1 and 1000 characters'; end if;
+    if not exists (select 1 from public.gym_reviews r where r.id = p_review_id) then raise exception 'Review not found'; end if;
+
+    insert into public.gym_review_replies (review_id, user_id, body) values (p_review_id, me, reply_body);
+end;
+$$;
+
+revoke execute on function public.add_gym_review_reply(bigint, text) from public, anon;
+grant execute on function public.add_gym_review_reply(bigint, text) to authenticated;
+
+
+create or replace function public.gym_review_replies(p_review_id bigint)
+returns table (username text, name text, body text, created_at timestamptz, mine boolean)
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if auth.uid() is null then raise exception 'You must be logged in'; end if;
+    if not exists (select 1 from public.gym_reviews r where r.id = p_review_id) then raise exception 'Review not found'; end if;
+
+    return query
+    select p.username, p.name, reply.body, reply.created_at, reply.user_id = auth.uid()
+    from public.gym_review_replies reply
+    join public.profiles p on p.id = reply.user_id
+    where reply.review_id = p_review_id
+    order by reply.created_at
+    limit 200;
+end;
+$$;
+
+revoke execute on function public.gym_review_replies(bigint) from public, anon;
+grant execute on function public.gym_review_replies(bigint) to authenticated;
+
 
 -- ---------------------------------------------------------------------------
 -- Admin console
@@ -1101,8 +1295,12 @@ create table if not exists public.messages (
     recipient_id uuid not null references auth.users (id) on delete cascade,
     body text not null check (char_length(btrim(body)) between 1 and 2000),
     created_at timestamptz not null default now(),
+    delivered_at timestamptz not null default now(),
     read_at timestamptz
 );
+
+alter table public.messages
+    add column if not exists delivered_at timestamptz not null default now();
 
 create index if not exists messages_pair_idx on public.messages (sender_id, recipient_id, created_at desc);
 create index if not exists messages_inbox_idx on public.messages (recipient_id, created_at desc);
@@ -1236,7 +1434,12 @@ begin
     if me is null then raise exception 'You must be logged in'; end if;
 
     select p.id into them from public.profiles p where lower(p.username) = lower(btrim(btrim(p_username), '@'));
-    if them is null then raise exception 'No one goes by that name'; end if;
+    if them is null then
+        delete from public.friendships f
+        where f.addressee_id = me and f.status = 'pending'
+          and not exists (select 1 from public.profiles p where p.id = f.requester_id);
+        return 'stale';
+    end if;
 
     if p_accept then
         update public.friendships set status = 'accepted', responded_at = now()
@@ -1319,31 +1522,91 @@ revoke execute on function public.my_friends() from public, anon;
 grant execute on function public.my_friends() to authenticated;
 
 
-create or replace function public.my_friend_requests()
+drop function if exists public.my_friend_requests();
+create function public.my_friend_requests()
 returns table (
+    user_id uuid,
     username text,
     name text,
     avatar_url text,
     direction text,
     created_at timestamptz
 )
-language sql
-stable
+language plpgsql
 security definer set search_path = ''
 as $$
-    select p.username, p.name, p.avatar_url,
-        case when f.addressee_id = auth.uid() then 'incoming' else 'outgoing' end,
+declare
+    me uuid := auth.uid();
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+
+    delete from public.friendships f
+    where f.status = 'pending'
+      and (f.addressee_id = me or f.requester_id = me)
+            and not exists (
+                    select 1 from public.profiles p
+                    where p.id = case when f.addressee_id = me then f.requester_id else f.addressee_id end
+                        and nullif(btrim(p.username), '') is not null
+            );
+
+    return query
+    select p.id, p.username, p.name, p.avatar_url,
+        case when f.addressee_id = me then 'incoming' else 'outgoing' end,
         f.created_at
     from public.friendships f
     join public.profiles p
-        on p.id = case when f.addressee_id = auth.uid() then f.requester_id else f.addressee_id end
+        on p.id = case when f.addressee_id = me then f.requester_id else f.addressee_id end
     where f.status = 'pending'
-      and (f.addressee_id = auth.uid() or f.requester_id = auth.uid())
+      and (f.addressee_id = me or f.requester_id = me)
+            and nullif(btrim(p.username), '') is not null
     order by f.created_at desc;
+end;
 $$;
 
 revoke execute on function public.my_friend_requests() from public, anon;
 grant execute on function public.my_friend_requests() to authenticated;
+
+
+create or replace function public.respond_friend_request_by_id(p_requester_id uuid, p_accept boolean)
+returns text
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+
+    if not exists (
+        select 1 from public.friendships f
+        where f.requester_id = p_requester_id and f.addressee_id = me and f.status = 'pending'
+    ) then
+        return 'missing';
+    end if;
+
+    if not exists (
+        select 1 from public.profiles p
+        where p.id = p_requester_id and nullif(btrim(p.username), '') is not null
+    ) then
+        delete from public.friendships
+        where requester_id = p_requester_id and addressee_id = me and status = 'pending';
+        return 'stale';
+    end if;
+
+    if p_accept then
+        update public.friendships set status = 'accepted', responded_at = now()
+        where requester_id = p_requester_id and addressee_id = me and status = 'pending';
+        return 'friend';
+    end if;
+
+    delete from public.friendships
+    where requester_id = p_requester_id and addressee_id = me and status = 'pending';
+    return 'declined';
+end;
+$$;
+
+revoke execute on function public.respond_friend_request_by_id(uuid, boolean) from public, anon;
+grant execute on function public.respond_friend_request_by_id(uuid, boolean) to authenticated;
 
 
 -- You can only message someone you are actually friends with.
@@ -1363,6 +1626,9 @@ begin
     if them is null then raise exception 'No one goes by that name'; end if;
     if not public.are_friends(me, them) then raise exception 'You can only message friends'; end if;
 
+    update public.messages set read_at = coalesce(read_at, now())
+        where sender_id = them and recipient_id = me and read_at is null;
+
     insert into public.messages (sender_id, recipient_id, body)
     values (me, them, btrim(p_body));
 end;
@@ -1372,8 +1638,9 @@ revoke execute on function public.send_message(text, text) from public, anon;
 grant execute on function public.send_message(text, text) to authenticated;
 
 
-create or replace function public.conversation(p_username text, p_limit integer default 100)
-returns table (id bigint, mine boolean, body text, created_at timestamptz)
+drop function if exists public.conversation(text, integer);
+create function public.conversation(p_username text, p_limit integer default 100)
+returns table (id bigint, mine boolean, body text, created_at timestamptz, delivered_at timestamptz, read_at timestamptz)
 language plpgsql
 security definer set search_path = ''
 as $$
@@ -1391,7 +1658,7 @@ begin
         where recipient_id = me and sender_id = them and read_at is null;
 
     return query
-    select m.id, m.sender_id = me, m.body, m.created_at
+    select m.id, m.sender_id = me, m.body, m.created_at, m.delivered_at, m.read_at
     from public.messages m
     where (m.sender_id = me and m.recipient_id = them)
        or (m.sender_id = them and m.recipient_id = me)
@@ -1402,6 +1669,89 @@ $$;
 
 revoke execute on function public.conversation(text, integer) from public, anon;
 grant execute on function public.conversation(text, integer) to authenticated;
+
+
+create table if not exists public.user_presence (
+    user_id uuid primary key references auth.users (id) on delete cascade,
+    last_active_at timestamptz not null default now(),
+    typing_to uuid references auth.users (id) on delete cascade,
+    typing_at timestamptz
+);
+
+alter table public.user_presence enable row level security;
+
+create or replace function public.update_presence(p_typing_to text default null)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    them uuid;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+
+    if nullif(btrim(p_typing_to), '') is not null then
+        select p.id into them from public.profiles p
+        where lower(p.username) = lower(btrim(btrim(p_typing_to), '@'));
+        if them is null or not public.are_friends(me, them) then
+            raise exception 'You can only show presence to friends';
+        end if;
+    end if;
+
+    insert into public.user_presence (user_id, last_active_at, typing_to, typing_at)
+    values (me, now(), them, case when them is null then null else now() end)
+    on conflict (user_id) do update
+    set last_active_at = excluded.last_active_at,
+        typing_to = excluded.typing_to,
+        typing_at = excluded.typing_at;
+end;
+$$;
+
+revoke execute on function public.update_presence(text) from public, anon;
+grant execute on function public.update_presence(text) to authenticated;
+
+
+create or replace function public.heartbeat_presence()
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+
+    insert into public.user_presence (user_id, last_active_at)
+    values (me, now())
+    on conflict (user_id) do update
+    set last_active_at = excluded.last_active_at;
+end;
+$$;
+
+revoke execute on function public.heartbeat_presence() from public, anon;
+grant execute on function public.heartbeat_presence() to authenticated;
+
+
+create or replace function public.friend_presence()
+returns table (username text, online boolean, typing boolean)
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select p.username,
+        coalesce(up.last_active_at > now() - interval '75 seconds', false),
+        coalesce(up.typing_to = auth.uid() and up.typing_at > now() - interval '8 seconds', false)
+    from public.friendships f
+    join public.profiles p
+        on p.id = case when f.requester_id = auth.uid() then f.addressee_id else f.requester_id end
+    left join public.user_presence up on up.user_id = p.id
+    where f.status = 'accepted'
+      and (f.requester_id = auth.uid() or f.addressee_id = auth.uid());
+$$;
+
+revoke execute on function public.friend_presence() from public, anon;
+grant execute on function public.friend_presence() to authenticated;
 
 
 -- ---------------------------------------------------------------------------
@@ -1821,10 +2171,136 @@ revoke all on public.posts from anon;
 grant select, insert, delete on public.posts to authenticated;
 grant usage on sequence public.posts_id_seq to authenticated;
 
+create table if not exists public.post_likes (
+    post_id bigint not null references public.posts (id) on delete cascade,
+    user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+    created_at timestamptz not null default now(),
+    primary key (post_id, user_id)
+);
+
+create table if not exists public.post_replies (
+    id bigint generated always as identity primary key,
+    post_id bigint not null references public.posts (id) on delete cascade,
+    user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+    body text not null check (char_length(btrim(body)) between 1 and 500),
+    created_at timestamptz not null default now()
+);
+
+create index if not exists post_replies_post_idx on public.post_replies (post_id, created_at);
+
+create table if not exists public.post_reports (
+    id bigint generated always as identity primary key,
+    post_id bigint not null references public.posts (id) on delete cascade,
+    reporter_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+    reason text not null default 'Other' check (char_length(reason) <= 200),
+    created_at timestamptz not null default now(),
+    unique (post_id, reporter_id)
+);
+
+alter table public.post_likes enable row level security;
+alter table public.post_replies enable row level security;
+alter table public.post_reports enable row level security;
+
+create or replace function public.toggle_post_like(p_post_id bigint)
+returns boolean
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    removed boolean;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    if not exists (select 1 from public.posts p where p.id = p_post_id) then raise exception 'Post not found'; end if;
+
+    delete from public.post_likes where post_id = p_post_id and user_id = me returning true into removed;
+    if coalesce(removed, false) then return false; end if;
+
+    insert into public.post_likes (post_id, user_id) values (p_post_id, me)
+    on conflict (post_id, user_id) do nothing;
+    return true;
+end;
+$$;
+
+revoke execute on function public.toggle_post_like(bigint) from public, anon;
+grant execute on function public.toggle_post_like(bigint) to authenticated;
+
+
+create or replace function public.create_post_reply(p_post_id bigint, p_body text)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    reply_body text := btrim(coalesce(p_body, ''));
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    if char_length(reply_body) not between 1 and 500 then raise exception 'Replies must be between 1 and 500 characters'; end if;
+    if not exists (select 1 from public.posts p where p.id = p_post_id) then raise exception 'Post not found'; end if;
+
+    insert into public.post_replies (post_id, user_id, body) values (p_post_id, me, reply_body);
+end;
+$$;
+
+revoke execute on function public.create_post_reply(bigint, text) from public, anon;
+grant execute on function public.create_post_reply(bigint, text) to authenticated;
+
+
+create or replace function public.post_replies(p_post_id bigint)
+returns table (user_id uuid, username text, name text, avatar_url text, body text, created_at timestamptz, mine boolean)
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    if not exists (select 1 from public.posts p where p.id = p_post_id) then raise exception 'Post not found'; end if;
+
+    return query
+    select p.id, p.username, p.name, p.avatar_url, r.body, r.created_at, r.user_id = me
+    from public.post_replies r
+    join public.profiles p on p.id = r.user_id
+    where r.post_id = p_post_id
+    order by r.created_at
+    limit 200;
+end;
+$$;
+
+revoke execute on function public.post_replies(bigint) from public, anon;
+grant execute on function public.post_replies(bigint) to authenticated;
+
+
+create or replace function public.report_post(p_post_id bigint, p_reason text default 'Other')
+returns text
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    post_owner uuid;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    select p.user_id into post_owner from public.posts p where p.id = p_post_id;
+    if post_owner is null then raise exception 'Post not found'; end if;
+    if post_owner = me then raise exception 'You cannot report your own post'; end if;
+
+    insert into public.post_reports (post_id, reporter_id, reason)
+    values (p_post_id, me, left(coalesce(nullif(btrim(p_reason), ''), 'Other'), 200))
+    on conflict (post_id, reporter_id) do nothing;
+    return case when found then 'reported' else 'already_reported' end;
+end;
+$$;
+
+revoke execute on function public.report_post(bigint, text) from public, anon;
+grant execute on function public.report_post(bigint, text) to authenticated;
+
 -- The posts for the feed, newest first. 'friends' is your friends and you;
 -- 'all' is everyone. Joins profiles here because RLS keeps one person out of
 -- another's row.
-create or replace function public.post_feed(p_scope text default 'friends', p_limit integer default 40)
+drop function if exists public.post_feed(text, integer);
+create function public.post_feed(p_scope text default 'friends', p_limit integer default 40)
 returns table (
     id bigint,
     username text,
@@ -1833,7 +2309,11 @@ returns table (
     level integer,
     body text,
     created_at timestamptz,
-    mine boolean
+    mine boolean,
+    like_count integer,
+    liked_by_me boolean,
+    reply_count integer,
+    reported_by_me boolean
 )
 language sql
 stable
@@ -1845,7 +2325,11 @@ as $$
          where f.status = 'accepted'
            and auth.uid() in (f.requester_id, f.addressee_id)
     )
-    select p.id, pr.username, pr.name, pr.avatar_url, pr.level, p.body, p.created_at, p.user_id = auth.uid() as mine
+        select p.id, pr.username, pr.name, pr.avatar_url, pr.level, p.body, p.created_at, p.user_id = auth.uid() as mine,
+            (select count(*)::integer from public.post_likes l where l.post_id = p.id),
+            exists (select 1 from public.post_likes l where l.post_id = p.id and l.user_id = auth.uid()),
+            (select count(*)::integer from public.post_replies r where r.post_id = p.id),
+            exists (select 1 from public.post_reports r where r.post_id = p.id and r.reporter_id = auth.uid())
       from public.posts p
       join public.profiles pr on pr.id = p.user_id
      where auth.uid() is not null

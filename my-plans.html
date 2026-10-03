@@ -193,7 +193,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js?v=2"></script>
+    <script src="supabase-client.js?v=4"></script>
     <script src="xp-system.js"></script>
     <script src="questionnaire.js?v=2"></script>
     <script src="plan-builder.js?v=2"></script>
@@ -614,7 +614,9 @@ async function loadFavoritesForProfile() {
 
         document.getElementById('deleteFoodButton').addEventListener('click', async function () {
             if (!savedFoodPlan) return;
-            if (!confirm('Delete your food plan? You can generate a new one afterwards.')) return;
+            if (!await window.BroteinUI.confirm('Delete your food plan? You can generate a new one afterwards.', {
+                title: 'Delete food plan', confirmLabel: 'Delete', danger: true
+            })) return;
 
             this.disabled = true;
             const { error } = await db.from('food_plans').delete().eq('id', savedFoodPlan.id);
@@ -735,7 +737,9 @@ async function loadFavoritesForProfile() {
 
         document.getElementById('deletePlanButton').addEventListener('click', async function () {
             if (!savedPlan) return;
-            if (!confirm('Delete your workout plan? You can generate a new one afterwards.')) return;
+            if (!await window.BroteinUI.confirm('Delete your workout plan? You can generate a new one afterwards.', {
+                title: 'Delete workout plan', confirmLabel: 'Delete', danger: true
+            })) return;
 
             this.disabled = true;
             const { error } = await db.from('workout_plans').delete().eq('id', savedPlan.id);
@@ -760,6 +764,6 @@ async function loadFavoritesForProfile() {
         loadProfile();
     </script>
     <script src="rail.js?v=4"></script>
-    <script src="ui.js?v=1"></script>
+    <script src="ui.js?v=2"></script>
 </body>
 </html>

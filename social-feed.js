@@ -13,14 +13,22 @@
     const $ = (id) => document.getElementById(id);
 
     const POLL_MS = 5000;
+    const MESSAGE_NOTIFY_POLL_MS = 10000;
+    let messageNotificationPollInFlight = false;
     let friends = [];
     let me = null;          // your own profile row: name, username, avatar
     let scope = 'friends';  // whose posts the feed shows: 'friends' or 'all'
     const SCOPE_KEY = 'brotein-feed-scope';
     let openWith = '';
     let lastMessageId = 0;
+    let lastReceiptAt = null;
+    let lastTypingRendered = null;
+    let presenceByUsername = Object.create(null);
     let polling = null;
     let searchTimer = null;
+    let typingTimer = null;
+    let typingUntil = 0;
+    let lastTypingSentAt = 0;
 
     // social.html switches between a feed view and a messages view; the hub
     // shows both at once and has none of the view furniture.
@@ -42,7 +50,7 @@
     function avatar(person) {
         // data-avatar: avatars.js draws this person's face in; the initials
         // show until it has, or if it never loads.
-        return '<a class="av" data-avatar="' + escapeHtml(person.username) + '" href="profile.html?u=' + encodeURIComponent(person.username) + '">' +
+        return '<a class="av" data-avatar="' + escapeHtml(person.username) + '" data-presence="' + escapeHtml(person.username) + '" href="profile.html?u=' + encodeURIComponent(person.username) + '">' +
             escapeHtml(initials(person.name, person.username)) + '</a>';
     }
 
@@ -136,14 +144,34 @@
 
     function postHtml(post) {
         const u = escapeHtml(post.username);
+        const id = escapeHtml(post.id);
+        const rawBody = String(post.body || '');
+        const gifMatch = rawBody.match(/\n*\[giphy:([A-Za-z0-9_-]{1,80})\]\s*$/);
+        const bodyText = gifMatch ? rawBody.slice(0, gifMatch.index).trimEnd() : rawBody;
+        const gifHtml = gifMatch
+            ? '<img class="post-gif" src="https://media.giphy.com/media/' + encodeURIComponent(gifMatch[1]) + '/giphy.gif" alt="GIF shared by ' + u + '" loading="lazy">'
+            : '';
         const isFriend = friends.some((f) => f.username === post.username);
+        const liked = Boolean(post.liked_by_me);
+        const reported = Boolean(post.reported_by_me);
         const action = post.mine
             ? '<button type="button" class="del" data-del="' + post.id + '">Delete</button>'
             : (isFriend ? '<button type="button" class="btn quiet xs post-msg" data-message="' + u + '">Message</button>' : '');
         return '<article class="post" data-post="' + post.id + '">' + avatar(post) +
             '<div><div class="who">' + profileLink(post) + ' <span class="handle">@' + u + '</span></div>' +
-            '<p class="body">' + escapeHtml(post.body) + '</p>' +
-            '<div class="post-foot"><span class="when">' + escapeHtml(ago(post.created_at)) + '</span>' + action + '</div></div></article>';
+            (bodyText ? '<p class="body">' + escapeHtml(bodyText) + '</p>' : '') + gifHtml +
+            '<div class="post-foot"><span class="when">' + escapeHtml(ago(post.created_at)) + '</span>' +
+            '<div class="post-actions">' +
+            '<button type="button" class="post-action like-action' + (liked ? ' is-liked' : '') + '" data-like="' + id + '" aria-pressed="' + liked + '" title="Like post">' +
+            '<i class="ph ph-heart" aria-hidden="true"></i><span data-like-label>' + (liked ? 'Liked' : 'Like') + '</span> <span data-like-count>' + (Number(post.like_count) || 0) + '</span></button>' +
+            '<button type="button" class="post-action" data-replies="' + id + '" aria-expanded="false"><i class="ph ph-chat-circle" aria-hidden="true"></i> Reply <span data-reply-count>' + (Number(post.reply_count) || 0) + '</span></button>' +
+            (post.mine ? '' : '<button type="button" class="post-action' + (reported ? ' is-reported' : '') + '" data-report="' + id + '"' + (reported ? ' disabled' : '') + '><i class="ph ph-flag" aria-hidden="true"></i> ' + (reported ? 'Reported' : 'Report') + '</button>') +
+            action + '</div></div>' +
+            '<div class="post-replies" data-reply-panel hidden><div class="post-reply-list" data-reply-list></div>' +
+            '<form class="reply-composer" data-reply-form data-post-id="' + id + '"><label class="hide" for="reply-' + id + '">Write a reply</label>' +
+            '<input class="inp" id="reply-' + id + '" type="text" maxlength="500" placeholder="Write a reply" required />' +
+            '<button class="btn accent" type="submit" aria-label="Send reply" title="Send reply"><i class="ph ph-paper-plane-right" aria-hidden="true"></i></button></form>' +
+            '<p class="status" data-reply-status aria-live="polite"></p></div></div></article>';
     }
 
     function eventHtml(event) {
@@ -151,6 +179,27 @@
             '<div><p>' + profileLink(event) + ' ' + describe(event) + '</p>' +
             '<div class="post-foot"><span class="when">' + escapeHtml(ago(event.happened_at)) + '</span>' +
             '<button type="button" class="btn quiet xs post-msg" data-message="' + escapeHtml(event.username) + '">Message</button></div></div></article>';
+    }
+
+    function replyHtml(reply) {
+        return '<div class="post-reply"><div class="post-reply-head">' + profileLink(reply) +
+            '<span>' + escapeHtml(ago(reply.created_at)) + '</span></div><p>' + escapeHtml(reply.body) + '</p></div>';
+    }
+
+    async function loadReplies(postId, postElement) {
+        const { data, error } = await db.rpc('post_replies', { p_post_id: Number(postId) });
+        const list = postElement.querySelector('[data-reply-list]');
+        const status = postElement.querySelector('[data-reply-status]');
+        if (error) {
+            status.textContent = error.message;
+            return false;
+        }
+
+        const rows = data || [];
+        status.textContent = '';
+        list.innerHTML = rows.map(replyHtml).join('') || '<p class="sub">No replies yet.</p>';
+        postElement.querySelector('[data-reply-panel]').dataset.loaded = 'true';
+        return true;
     }
 
     // Posts people wrote and the things friends did, newest first.
@@ -186,6 +235,117 @@
     // ---- writing a post -------------------------------------------------
     const postForm = $('postForm');
     const postText = $('postText');
+    const giphyApiKey = window.BROTEIN_GIPHY_API_KEY || '';
+    let selectedGif = null;
+    let gifSearchTimer = null;
+    let gifSearchController = null;
+
+    const gifPicker = document.createElement('dialog');
+    gifPicker.className = 'gif-picker';
+    gifPicker.setAttribute('aria-labelledby', 'gifPickerTitle');
+    gifPicker.innerHTML = '<div class="gif-picker__inner"><div class="gif-picker__head"><h2 id="gifPickerTitle">Choose a GIF</h2>' +
+        '<button type="button" class="btn quiet xs" data-gif-close aria-label="Close GIF picker" title="Close"><i class="ph ph-x" aria-hidden="true"></i></button></div>' +
+        '<form class="gif-picker__search" data-gif-search><label class="hide" for="gifSearchInput">Search GIFs</label>' +
+        '<input class="inp" id="gifSearchInput" type="search" maxlength="80" placeholder="Search GIPHY" autocomplete="off">' +
+        '<button class="btn accent sm" type="submit">Search</button></form>' +
+        '<p class="gif-picker__status" data-gif-status aria-live="polite"></p>' +
+        '<div class="gif-picker__results" data-gif-results></div>' +
+        '<div class="gif-picker__foot"><span>Powered by GIPHY</span><span>Select a GIF to attach</span></div></div>';
+    document.body.appendChild(gifPicker);
+
+    function gifMarker() {
+        return selectedGif ? '\n\n[giphy:' + selectedGif.id + ']' : '';
+    }
+
+    function updateGifAttachment() {
+        const preview = $('composeGifPreview');
+        preview.hidden = !selectedGif;
+        if (selectedGif) $('composeGifImage').src = selectedGif.preview;
+        postText.maxLength = Math.max(0, 500 - gifMarker().length);
+        if (postText.value.length > postText.maxLength) postText.value = postText.value.slice(0, postText.maxLength);
+        countDown();
+    }
+
+    function safeGiphyImage(url) {
+        try {
+            const parsed = new URL(url);
+            return parsed.protocol === 'https:' && /(^|\.)giphy\.com$/i.test(parsed.hostname) ? parsed.href : '';
+        } catch (error) {
+            return '';
+        }
+    }
+
+    function renderGifResults(items) {
+        const results = gifPicker.querySelector('[data-gif-results]');
+        results.innerHTML = (items || []).map((gif) => {
+            const id = String(gif.id || '');
+            const preview = safeGiphyImage(gif.images?.fixed_width_small?.webp || gif.images?.fixed_width_small?.url || '');
+            if (!/^[A-Za-z0-9_-]{1,80}$/.test(id) || !preview) return '';
+            return '<button type="button" class="gif-picker__result" data-gif-id="' + escapeHtml(id) + '" data-gif-preview="' + escapeHtml(preview) + '" aria-label="Select GIF: ' + escapeHtml(gif.title || 'GIF') + '">' +
+                '<img src="' + escapeHtml(preview) + '" alt="" loading="lazy"></button>';
+        }).join('');
+    }
+
+    async function searchGifs(query) {
+        const status = gifPicker.querySelector('[data-gif-status]');
+        const results = gifPicker.querySelector('[data-gif-results]');
+        if (!giphyApiKey) {
+            status.textContent = 'GIPHY search needs an API key. Configure BROTEIN_GIPHY_API_KEY in supabase-client.js.';
+            results.replaceChildren();
+            return;
+        }
+        if (gifSearchController) gifSearchController.abort();
+        gifSearchController = new AbortController();
+        const endpoint = query
+            ? 'https://api.giphy.com/v1/gifs/search'
+            : 'https://api.giphy.com/v1/gifs/trending';
+        const params = new URLSearchParams({ api_key: giphyApiKey, limit: '24', rating: 'g' });
+        if (query) params.set('q', query);
+        status.textContent = 'Loading GIFs...';
+        results.replaceChildren();
+        try {
+            const response = await fetch(endpoint + '?' + params, { signal: gifSearchController.signal });
+            if (!response.ok) throw new Error('GIPHY search could not be loaded. Check the API key and try again.');
+            const payload = await response.json();
+            const items = payload.data || [];
+            renderGifResults(items);
+            status.textContent = items.length ? '' : 'No GIFs found. Try another search.';
+        } catch (error) {
+            if (error.name === 'AbortError') return;
+            status.textContent = error.message || 'GIF search failed. Try again.';
+        }
+    }
+
+    $('gifBtn')?.addEventListener('click', () => {
+        gifPicker.showModal();
+        const input = $('gifSearchInput');
+        input.value = '';
+        searchGifs('');
+        input.focus();
+    });
+    gifPicker.querySelector('[data-gif-close]').addEventListener('click', () => gifPicker.close());
+    gifPicker.querySelector('[data-gif-search]').addEventListener('submit', (event) => {
+        event.preventDefault();
+        clearTimeout(gifSearchTimer);
+        searchGifs($('gifSearchInput').value.trim());
+    });
+    $('gifSearchInput').addEventListener('input', () => {
+        clearTimeout(gifSearchTimer);
+        const query = $('gifSearchInput').value.trim();
+        if (query) gifSearchTimer = setTimeout(() => searchGifs(query), 350);
+    });
+    gifPicker.querySelector('[data-gif-results]').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-gif-id]');
+        if (!button) return;
+        selectedGif = { id: button.dataset.gifId, preview: button.dataset.gifPreview };
+        updateGifAttachment();
+        gifPicker.close();
+    });
+    $('removeGifBtn')?.addEventListener('click', () => {
+        selectedGif = null;
+        $('composeGifImage').removeAttribute('src');
+        updateGifAttachment();
+    });
 
     function grow() {
         postText.style.height = 'auto';
@@ -193,9 +353,9 @@
     }
 
     function countDown() {
-        const left = 500 - postText.value.length;
+        const left = 500 - postText.value.length - gifMarker().length;
         $('postCount').textContent = left;
-        $('postBtn').disabled = postText.value.trim().length === 0;
+        $('postBtn').disabled = postText.value.trim().length === 0 && !selectedGif;
     }
 
     function postStatus(message, kind) {
@@ -214,8 +374,9 @@
         });
         postForm.addEventListener('submit', async (event) => {
             event.preventDefault();
-            const body = postText.value.trim();
-            if (!body) return;
+            const text = postText.value.trim();
+            if (!text && !selectedGif) return;
+            const body = text + gifMarker();
             $('postBtn').disabled = true;
             postStatus('');
             const { error } = await db.from('posts').insert({ body });
@@ -227,6 +388,9 @@
                 return;
             }
             postText.value = '';
+            selectedGif = null;
+            $('composeGifImage').removeAttribute('src');
+            updateGifAttachment();
             grow();
             countDown();
             loadFeed();
@@ -238,7 +402,9 @@
     document.addEventListener('click', async (event) => {
         const b = event.target.closest('[data-del]');
         if (!b) return;
-        if (!window.confirm('Delete this post?')) return;
+        if (!await window.BroteinUI.confirm('Delete this post?', {
+            title: 'Delete post', confirmLabel: 'Delete', danger: true
+        })) return;
         b.disabled = true;
         const { error } = await db.from('posts').delete().eq('id', b.dataset.del);
         if (error) {
@@ -249,19 +415,105 @@
         loadFeed();
     });
 
+    document.addEventListener('click', async (event) => {
+        const like = event.target.closest('[data-like]');
+        if (like) {
+            const wasLiked = like.getAttribute('aria-pressed') === 'true';
+            like.disabled = true;
+            const { data, error } = await db.rpc('toggle_post_like', { p_post_id: Number(like.dataset.like) });
+            if (error) {
+                like.disabled = false;
+                const message = error.code === 'PGRST202'
+                    ? 'Likes are not enabled in the database yet. Run supabase/post-likes-migration.sql in Supabase SQL Editor, then retry.'
+                    : 'Could not update the like: ' + error.message;
+                window.alert(message);
+                return;
+            }
+            const isLiked = Boolean(data);
+            const count = like.querySelector('[data-like-count]');
+            count.textContent = Math.max(0, (Number(count.textContent) || 0) + (isLiked === wasLiked ? 0 : isLiked ? 1 : -1));
+            like.setAttribute('aria-pressed', String(isLiked));
+            like.classList.toggle('is-liked', isLiked);
+            like.querySelector('[data-like-label]').textContent = isLiked ? 'Liked' : 'Like';
+            like.disabled = false;
+            return;
+        }
+
+        const replyButton = event.target.closest('[data-replies]');
+        if (replyButton) {
+            const post = replyButton.closest('[data-post]');
+            const panel = post.querySelector('[data-reply-panel]');
+            panel.hidden = !panel.hidden;
+            replyButton.setAttribute('aria-expanded', String(!panel.hidden));
+            if (!panel.hidden && panel.dataset.loaded !== 'true') {
+                replyButton.disabled = true;
+                await loadReplies(replyButton.dataset.replies, post);
+                replyButton.disabled = false;
+            }
+            return;
+        }
+
+        const report = event.target.closest('[data-report]');
+        if (!report) return;
+        if (!await window.BroteinUI.confirm('Report this post?', {
+            title: 'Report post', confirmLabel: 'Report'
+        })) return;
+        report.disabled = true;
+        const { error } = await db.rpc('report_post', { p_post_id: Number(report.dataset.report) });
+        if (error) {
+            report.disabled = false;
+            window.alert('Could not report this post: ' + error.message);
+            return;
+        }
+        report.classList.add('is-reported');
+        report.innerHTML = '<i class="ph ph-flag" aria-hidden="true"></i> Reported';
+    });
+
+    document.addEventListener('submit', async (event) => {
+        const form = event.target.closest('[data-reply-form]');
+        if (!form) return;
+        event.preventDefault();
+        const input = form.querySelector('input');
+        const body = input.value.trim();
+        if (!body) return;
+
+        const button = form.querySelector('button[type="submit"]');
+        const status = form.closest('[data-post]').querySelector('[data-reply-status]');
+        button.disabled = true;
+        status.textContent = '';
+        const { error } = await db.rpc('create_post_reply', {
+            p_post_id: Number(form.dataset.postId),
+            p_body: body
+        });
+        if (error) {
+            button.disabled = false;
+            status.textContent = error.message;
+            return;
+        }
+
+        input.value = '';
+        button.disabled = false;
+        const post = form.closest('[data-post]');
+        const replyCount = post.querySelector('[data-reply-count]');
+        replyCount.textContent = (Number(replyCount.textContent) || 0) + 1;
+        await loadReplies(form.dataset.postId, post);
+    });
+
     // ---- requests -------------------------------------------------------
     async function loadRequests() {
         const { data, error } = await db.rpc('my_friend_requests');
         if (error) return;
-        const incoming = (data || []).filter((r) => r.direction === 'incoming');
+        const incoming = (data || []).filter((request) =>
+            request.direction === 'incoming' && String(request.username || '').trim());
         $('requestsCard').hidden = !incoming.length;
         $('requestsTitle').textContent = incoming.length === 1 ? 'Friend request' : incoming.length + ' friend requests';
         $('requests').innerHTML = incoming.map((person) => {
             const u = escapeHtml(person.username);
+            const id = escapeHtml(person.user_id);
             return '<div class="req">' + avatar(person) +
                 '<div class="req-who">' + profileLink(person) + '<span>@' + u + '</span></div>' +
-                '<div class="row" style="gap:6px"><button class="btn accent xs" data-act="accept" data-u="' + u + '">Accept</button>' +
-                '<button class="btn quiet xs" data-act="decline" data-u="' + u + '">Decline</button></div></div>';
+                '<div class="row" style="gap:6px"><button class="btn accent xs" data-act="accept" data-u="' + u + '" data-requester-id="' + id + '">Accept</button>' +
+                '<button class="btn quiet xs" data-act="decline" data-u="' + u + '" data-requester-id="' + id + '">Decline</button></div></div>';
         }).join('');
     }
 
@@ -310,14 +562,20 @@
         if (!b) return;
         const u = b.dataset.u;
         const action = b.dataset.act;
-        if (action === 'decline' && !window.confirm('Decline the friend request from @' + u + '?')) return;
+        if (action === 'decline' && !await window.BroteinUI.confirm('Decline the friend request from @' + u + '?', {
+            title: 'Decline friend request', confirmLabel: 'Decline', danger: true
+        })) return;
 
         b.disabled = true;
         let result;
         try {
             if (action === 'add') result = await db.rpc('send_friend_request', { p_username: u });
-            if (action === 'accept') result = await db.rpc('respond_friend_request', { p_username: u, p_accept: true });
-            if (action === 'decline') result = await db.rpc('respond_friend_request', { p_username: u, p_accept: false });
+            if (action === 'accept') result = b.dataset.requesterId
+                ? await db.rpc('respond_friend_request_by_id', { p_requester_id: b.dataset.requesterId, p_accept: true })
+                : await db.rpc('respond_friend_request', { p_username: u, p_accept: true });
+            if (action === 'decline') result = b.dataset.requesterId
+                ? await db.rpc('respond_friend_request_by_id', { p_requester_id: b.dataset.requesterId, p_accept: false })
+                : await db.rpc('respond_friend_request', { p_username: u, p_accept: false });
         } catch (error) {
             b.disabled = false;
             window.alert('Could not update the friend request: ' + error.message);
@@ -326,6 +584,10 @@
         if (result?.error) {
             b.disabled = false;
             window.alert('Could not update the friend request: ' + result.error.message);
+            return;
+        }
+        if (result?.data === 'stale' || result?.data === 'missing') {
+            await Promise.all([loadRequests(), loadFriends()]);
             return;
         }
 
@@ -345,21 +607,82 @@
     });
 
     // ---- messages -------------------------------------------------------
+    function updateUnreadUi(rows) {
+        const unreadByUsername = Object.create(null);
+        const totalUnread = (rows || []).reduce((sum, friend) => {
+            const username = String(friend.username || '').toLowerCase();
+            const unread = Number(friend.unread) || 0;
+            if (username) unreadByUsername[username] = unread;
+            return sum + unread;
+        }, 0);
+        const badge = $('unreadBadge');
+        if (badge) {
+            badge.textContent = totalUnread;
+            badge.hidden = totalUnread === 0;
+        }
+
+        document.querySelectorAll('#friendsRow [data-open], #threadList [data-open]').forEach((button) => {
+            const unread = unreadByUsername[String(button.dataset.open || '').toLowerCase()] || 0;
+            if (button.classList.contains('ci')) {
+                let count = button.querySelector('.ci-unread');
+                if (unread && !count) {
+                    count = document.createElement('i');
+                    count.className = 'ci-unread';
+                    button.appendChild(count);
+                }
+                if (count) {
+                    count.textContent = unread;
+                    count.hidden = unread === 0;
+                }
+            } else {
+                button.classList.toggle('has-new', unread > 0);
+            }
+        });
+    }
+
+    async function pollMessageNotifications() {
+        if (document.hidden || messageNotificationPollInFlight) return;
+        messageNotificationPollInFlight = true;
+        try {
+            const { data, error } = await db.rpc('my_friends');
+            if (error) {
+                console.warn('Could not refresh message notifications:', error.message);
+                return;
+            }
+
+            const previousUnread = new Map(friends.map((friend) => [
+                String(friend.username || '').toLowerCase(), Number(friend.unread) || 0
+            ]));
+            const updatedFriends = data || [];
+            const newlyUnread = updatedFriends.filter((friend) =>
+                (Number(friend.unread) || 0) > (previousUnread.get(String(friend.username || '').toLowerCase()) || 0));
+            friends = updatedFriends;
+            updateUnreadUi(friends);
+
+            const viewingThread = Boolean(openWith && (!onSocialPage || !$('viewMessages').hidden));
+            newlyUnread.forEach((friend) => {
+                if (viewingThread && String(friend.username).toLowerCase() === openWith.toLowerCase()) return;
+                window.BroteinUI?.notify('You have a new message from ' + (friend.name || '@' + friend.username) + '.', {
+                    title: 'New message'
+                });
+            });
+        } finally {
+            messageNotificationPollInFlight = false;
+        }
+    }
+
     async function loadFriends() {
         const { data, error } = await db.rpc('my_friends');
         if (error) return null;
         friends = data || [];
-
-        const unread = friends.reduce((sum, f) => sum + (Number(f.unread) || 0), 0);
-        $('unreadBadge').textContent = unread;
-        $('unreadBadge').hidden = !unread;
+        updateUnreadUi(friends);
 
         // The home page's row of faces: tap one to open the chat.
         if ($('friendsRow')) {
             $('friendsRow').innerHTML = friends.map((f) => {
                 const u = escapeHtml(f.username);
                 return '<button type="button" class="fr' + (Number(f.unread) > 0 ? ' has-new' : '') + '" data-open="' + u + '" title="Message ' + u + '">' +
-                    '<span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span>' +
+                    '<span class="av" data-avatar="' + u + '" data-presence="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span>' +
                     '<b>' + escapeHtml((f.name || f.username).split(' ')[0]) + '</b></button>';
             }).join('') + '<a class="fr add" href="friends.html" title="Find people"><span class="av">+</span><b>Add</b></a>';
         }
@@ -368,13 +691,40 @@
             ? friends.map((f) => {
                 const u = escapeHtml(f.username);
                 return '<button type="button" class="ci ' + (f.username === openWith ? 'on' : '') + '" data-open="' + u + '">' +
-                    '<span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span>' +
+                    '<span class="av" data-avatar="' + u + '" data-presence="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span>' +
                     '<div><b>' + escapeHtml(f.name || f.username) + '</b><span>' +
                     (f.last_message ? escapeHtml(f.last_message).slice(0, 60) : '@' + u) + '</span></div>' +
-                    (Number(f.unread) > 0 ? '<i>' + Number(f.unread) + '</i>' : '') + '</button>';
+                    (Number(f.unread) > 0 ? '<i class="ci-unread">' + Number(f.unread) + '</i>' : '') + '</button>';
             }).join('')
             : '<p class="sub" style="padding:10px">No friends yet. Find people on the Feed.</p>';
             return friends;
+    }
+
+    function applyPresence(rows) {
+        presenceByUsername = Object.create(null);
+        (rows || []).forEach((row) => {
+            presenceByUsername[String(row.username).toLowerCase()] = row;
+        });
+        document.querySelectorAll('[data-presence]').forEach((element) => {
+            const state = presenceByUsername[element.dataset.presence.toLowerCase()];
+            element.classList.toggle('online', Boolean(state && state.online));
+        });
+
+        const state = presenceByUsername[String(openWith).toLowerCase()];
+        const isTyping = Boolean(state && state.typing);
+        if (isTyping !== lastTypingRendered) {
+            lastTypingRendered = isTyping;
+            renderTypingIndicator(isTyping);
+        }
+    }
+
+    async function refreshPresence() {
+        const { data, error } = await db.rpc('friend_presence');
+        if (!error) applyPresence(data || []);
+    }
+
+    async function updatePresence(typingUsername) {
+        await db.rpc('update_presence', { p_typing_to: typingUsername || null });
     }
 
     [$('threadList'), $('friendsRow')].forEach((list) => list?.addEventListener('click', (event) => {
@@ -400,7 +750,13 @@
             return;
         }
         const rows = data || [];
-        if (rows.length && rows[rows.length - 1].id === lastMessageId) return;
+        const latestMine = [...rows].reverse().find((row) => row.mine);
+        const receiptAt = latestMine ? latestMine.read_at : null;
+        const repliedAfterLatestMine = latestMine && rows.some((row) =>
+            !row.mine && new Date(row.created_at) > new Date(latestMine.created_at));
+        const latestWasSeen = Boolean(latestMine && (latestMine.read_at || repliedAfterLatestMine));
+        const typingNow = Boolean(presenceByUsername[String(openWith).toLowerCase()]?.typing);
+        if (rows.length && String(rows[rows.length - 1].id) === String(lastMessageId) && receiptAt === lastReceiptAt && typingNow === lastTypingRendered) return;
 
         const box = $('messageList');
         const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
@@ -409,19 +765,41 @@
             const day = dayLabel(row.created_at);
             const divider = day === lastDay ? '' : '<span class="day-line">' + day + '</span>';
             lastDay = day;
+            const receipt = row.mine && latestMine && row.id === latestMine.id
+                ? '<span class="receipt' + (latestWasSeen ? ' is-seen' : '') + '" role="img" aria-label="' + (latestWasSeen ? 'Seen' : 'Delivered') + '" title="' + (latestWasSeen ? 'Seen' : 'Delivered') + '"><i class="ph ph-' + (latestWasSeen ? 'checks' : 'check') + '" aria-hidden="true"></i></span>' : '';
             return divider + '<div class="b ' + (row.mine ? 'me' : 'them') + '">' + escapeHtml(row.body) +
-                '<span class="t">' + new Date(row.created_at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + '</span></div>';
-        }).join('') || '<p class="sub" style="margin:auto">No messages yet. Say something.</p>';
+                '<span class="t"><time>' + new Date(row.created_at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + '</time>' + receipt + '</span></div>';
+        }).join('') + (typingNow ? '<div class="typing-indicator" aria-label="' + escapeHtml(openWith) + ' is typing"><i></i><i></i><i></i></div>' : '');
+        if (!rows.length && !typingNow) box.innerHTML = '<p class="sub" style="margin:auto">No messages yet. Say something.</p>';
 
         lastMessageId = rows.length ? rows[rows.length - 1].id : 0;
+        lastReceiptAt = receiptAt;
+        lastTypingRendered = typingNow;
         if (atBottom || rows.length <= 1) box.scrollTop = box.scrollHeight;
+    }
+
+    function renderTypingIndicator(isTyping) {
+        const box = $('messageList');
+        if (!box || !openWith) return;
+        const existing = box.querySelector('.typing-indicator');
+        if (isTyping && !existing) {
+            box.insertAdjacentHTML('beforeend', '<div class="typing-indicator" aria-label="' + escapeHtml(openWith) + ' is typing"><i></i><i></i><i></i></div>');
+            box.scrollTop = box.scrollHeight;
+        } else if (!isTyping && existing) {
+            existing.remove();
+        }
     }
 
     async function openThread(username) {
         clearInterval(polling);
+        updatePresence(null);
         const person = friends.find((f) => f.username.toLowerCase() === String(username).toLowerCase());
         openWith = person ? person.username : '';
         lastMessageId = 0;
+        lastReceiptAt = null;
+        lastTypingRendered = null;
+        typingUntil = 0;
+        clearTimeout(typingTimer);
         $('chatStatus').textContent = '';
 
         if (!person) {
@@ -441,14 +819,37 @@
         await loadThread();
         // Opening it marks it read, so the badges follow.
         await loadFriends();
+        await refreshPresence();
         polling = setInterval(loadThread, POLL_MS);
     }
+
+    $('text').addEventListener('input', () => {
+        if (!$('text').value.trim() || !openWith) {
+            typingUntil = 0;
+            clearTimeout(typingTimer);
+            updatePresence(null);
+            return;
+        }
+        typingUntil = Date.now() + 7000;
+        if (Date.now() - lastTypingSentAt >= 2000) {
+            lastTypingSentAt = Date.now();
+            updatePresence(openWith);
+        }
+        clearTimeout(typingTimer);
+        typingTimer = setTimeout(() => {
+            typingUntil = 0;
+            updatePresence(null);
+        }, 3500);
+    });
 
     $('composer').addEventListener('submit', async (event) => {
         event.preventDefault();
         const input = $('text');
         const body = input.value.trim();
         if (!body || !openWith) return;
+        typingUntil = 0;
+        clearTimeout(typingTimer);
+        updatePresence(null);
         input.value = '';
         $('chatStatus').textContent = '';
         const { error } = await db.rpc('send_message', { p_username: openWith, p_body: body });
@@ -464,9 +865,12 @@
     document.addEventListener('visibilitychange', () => {
         clearInterval(polling);
         if (!document.hidden && (!onSocialPage || !$('viewMessages').hidden) && openWith) {
+            updatePresence(null);
             loadThread();
             polling = setInterval(loadThread, POLL_MS);
         }
+        if (!document.hidden) refreshPresence();
+        if (!document.hidden) pollMessageNotifications();
     });
 
     // ---- start ----------------------------------------------------------
@@ -481,12 +885,16 @@
 
         const mine = await db.from('profiles').select('name, username').eq('id', session.user.id).maybeSingle();
         me = mine.data || {};
+        updatePresence(null);
         if ($('composeAvatar')) {
             $('composeAvatar').textContent = initials(me.name, me.username);
             $('composeAvatar').dataset.avatar = me.username || session.user.id;
         }
 
         await Promise.all([loadFriends(), loadRequests()]);
+        await refreshPresence();
+        setInterval(refreshPresence, POLL_MS);
+        setInterval(pollMessageNotifications, MESSAGE_NOTIFY_POLL_MS);
         // Your friends' posts when you have friends, everyone's when you don't,
         // unless you picked one yourself.
         let saved = '';

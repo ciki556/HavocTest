@@ -52,7 +52,6 @@
         .verification-heading { margin-bottom: 8px; }
         .verification-heading h2 { margin: 0 0 6px; font-size: 1.25rem; }
         .verification-heading p { margin: 0; }
-        .verification-code { height: 56px; text-align: center; font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
         .verification-secondary { width: 100%; }
         .is-busy .submit-btn { opacity: 0.6; }
         @media (max-width: 520px) { .plan-picker { grid-template-columns: 1fr; } .auth-card { padding: 20px 16px; } }
@@ -175,20 +174,15 @@
                         <span class="google-mark" aria-hidden="true">G</span>Sign up with Google
                     </button>
                 </form>
-                <form id="emailOtpForm" class="fields" hidden>
+                <div id="emailLinkNotice" class="fields" hidden>
                     <div class="verification-heading">
                         <h2>Check your email</h2>
-                        <p class="sub">Enter the 6-digit code sent to <strong id="verificationEmail"></strong>.</p>
-                    </div>
-                    <div class="fld">
-                        <label for="emailOtp">Verification code</label>
-                        <input class="inp verification-code" id="emailOtp" name="emailOtp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" placeholder="000000" required />
+                        <p class="sub">Open the verification link sent to <strong id="verificationEmail"></strong> to finish creating your account.</p>
                     </div>
                     <div id="verifyCaptcha" class="captcha-widget" hidden></div>
-                    <button type="submit" class="btn accent submit-btn">Verify email</button>
-                    <button type="button" id="resendEmailCodeBtn" class="btn quiet verification-secondary">Resend code</button>
+                    <button type="button" id="resendEmailLinkBtn" class="btn quiet verification-secondary">Resend verification link</button>
                     <button type="button" id="changeVerificationEmailBtn" class="btn quiet verification-secondary">Use a different email</button>
-                </form>
+                </div>
             </div>
 
             <div id="authStatus" class="auth-status" aria-live="polite"></div>
@@ -209,7 +203,7 @@
     <!-- /foot -->
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js?v=2"></script>
+    <script src="supabase-client.js?v=4"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
@@ -275,12 +269,10 @@
             if (!pendingVerificationEmail) return;
             try { sessionStorage.setItem(PENDING_EMAIL_KEY, pendingVerificationEmail); } catch (error) {}
             document.getElementById('registerForm').hidden = true;
-            document.getElementById('emailOtpForm').hidden = false;
+            document.getElementById('emailLinkNotice').hidden = false;
             document.getElementById('verificationEmail').textContent = pendingVerificationEmail;
-            document.getElementById('emailOtp').value = '';
             document.getElementById('verifyCaptcha').hidden = true;
-            setStatus('We sent a 6-digit code. Enter it below to finish creating your account.', 'success');
-            document.getElementById('emailOtp').focus();
+            setStatus('We sent a verification link. Open it to finish creating your account.', 'success');
         }
 
         function clearEmailVerification() {
@@ -288,7 +280,7 @@
             try { sessionStorage.removeItem(PENDING_EMAIL_KEY); } catch (error) {}
             resetCaptcha('verify');
             document.getElementById('verifyCaptcha').hidden = true;
-            document.getElementById('emailOtpForm').hidden = true;
+            document.getElementById('emailLinkNotice').hidden = true;
             document.getElementById('registerForm').hidden = false;
             setStatus('');
             renderCaptcha('register');
@@ -338,6 +330,16 @@
             const next = new URLSearchParams(location.search).get('next') || '';
             const ok = /^[a-z0-9-]+\.html(\?[^#\s]*)?(#[^\s]*)?$/i.test(next) && !/^login\.html/i.test(next);
             return ok ? next : 'home.html';
+        }
+
+        function emailConfirmationRedirectUrl() {
+            if (!['http:', 'https:'].includes(location.protocol)) return '';
+            const redirectUrl = new URL(location.href);
+            redirectUrl.hash = '';
+            redirectUrl.searchParams.delete('tab');
+            redirectUrl.searchParams.delete('oauth');
+            redirectUrl.searchParams.set('email_verified', '1');
+            return redirectUrl.toString();
         }
 
         function setBusy(form, busy) {
@@ -499,6 +501,33 @@
             window.location.replace(nextTarget());
         }
 
+        async function finishEmailConfirmation() {
+            const params = new URLSearchParams(location.search);
+            if (params.get('email_verified') !== '1') return;
+
+            const cleanUrl = new URL(location.href);
+            cleanUrl.searchParams.delete('email_verified');
+            history.replaceState(null, '', cleanUrl.toString());
+
+            const email = pendingVerificationEmail;
+            pendingVerificationEmail = '';
+            try { sessionStorage.removeItem(PENDING_EMAIL_KEY); } catch (error) {}
+
+            if (db) {
+                const { data: { session }, error } = await db.auth.getSession();
+                if (!error && session?.user?.email_confirmed_at) {
+                    await saveCurrentUser(session.user);
+                    setStatus('Email verified. Redirecting...', 'success');
+                    window.location.replace(nextTarget());
+                    return;
+                }
+            }
+
+            switchTab('login');
+            if (email) document.getElementById('loginEmail').value = email;
+            setStatus('Your email is verified. Log in to continue.', 'success');
+        }
+
         document.querySelectorAll('.tab-button').forEach((button) => {
             button.addEventListener('click', () => switchTab(button.dataset.tab));
         });
@@ -530,9 +559,12 @@
         document.getElementById('registerGoogleBtn').addEventListener('click', () => startGoogleAuth('register'));
         finishGoogleAuth();
         if (pendingVerificationEmail && new URLSearchParams(location.search).get('oauth') !== 'google') {
-            switchTab('register');
-            showEmailVerification(pendingVerificationEmail);
+            if (!new URLSearchParams(location.search).has('email_verified')) {
+                switchTab('register');
+                showEmailVerification(pendingVerificationEmail);
+            }
         }
+        finishEmailConfirmation();
 
         function containsProfanity(text) {
             if (!text) return false;
@@ -687,7 +719,11 @@
             const { data, error } = await db.auth.signUp({
                 email,
                 password,
-                options: { captchaToken: captchaTokens.register, data: { name, package: selectedPlan, username } }
+                options: {
+                    captchaToken: captchaTokens.register,
+                    data: { name, package: selectedPlan, username },
+                    ...(emailConfirmationRedirectUrl() ? { emailRedirectTo: emailConfirmationRedirectUrl() } : {})
+                }
             });
             resetCaptcha('register');
 
@@ -716,43 +752,7 @@
             showEmailVerification(email);
         });
 
-        document.getElementById('emailOtp').addEventListener('input', function () {
-            this.value = this.value.replace(/\D/g, '').slice(0, 6);
-        });
-
-        document.getElementById('emailOtpForm').addEventListener('submit', async function (event) {
-            event.preventDefault();
-            const token = document.getElementById('emailOtp').value.trim();
-            if (!pendingVerificationEmail || !/^\d{6}$/.test(token)) {
-                setStatus('Enter the 6-digit code from your email.', 'error');
-                return;
-            }
-
-            if (!db) {
-                setStatus('Could not connect to the server. Please try again later.', 'error');
-                return;
-            }
-
-            setBusy(this, true);
-            const { data, error } = await db.auth.verifyOtp({
-                email: pendingVerificationEmail,
-                token,
-                type: 'signup'
-            });
-
-            if (error || !data.user || !data.session) {
-                setBusy(this, false);
-                setStatus(error?.message || 'Email verification could not be completed. Request a new code and try again.', 'error');
-                return;
-            }
-
-            try { sessionStorage.removeItem(PENDING_EMAIL_KEY); } catch (storageError) {}
-            await saveCurrentUser(data.user);
-            setStatus('Email verified. Redirecting...', 'success');
-            window.location.replace(nextTarget());
-        });
-
-        document.getElementById('resendEmailCodeBtn').addEventListener('click', async function () {
+        document.getElementById('resendEmailLinkBtn').addEventListener('click', async function () {
             if (!pendingVerificationEmail || !db) {
                 setStatus('Could not connect to the server. Please try again later.', 'error');
                 return;
@@ -762,7 +762,7 @@
             captcha.hidden = false;
             if (!captchaTokens.verify) {
                 await renderCaptcha('verify');
-                setStatus('Complete the security check above, then select Resend code.', '');
+                setStatus('Complete the security check above, then select Resend verification link.', '');
                 return;
             }
 
@@ -770,7 +770,10 @@
             const { error } = await db.auth.resend({
                 type: 'signup',
                 email: pendingVerificationEmail,
-                options: { captchaToken: captchaTokens.verify }
+                options: {
+                    captchaToken: captchaTokens.verify,
+                    ...(emailConfirmationRedirectUrl() ? { emailRedirectTo: emailConfirmationRedirectUrl() } : {})
+                }
             });
             resetCaptcha('verify');
             this.disabled = false;
@@ -779,7 +782,7 @@
                 setStatus(error.message, 'error');
                 return;
             }
-            setStatus('A new 6-digit code has been sent. Check your inbox.', 'success');
+            setStatus('A new verification link has been sent. Check your inbox.', 'success');
         });
 
         document.getElementById('changeVerificationEmailBtn').addEventListener('click', clearEmailVerification);
@@ -818,7 +821,7 @@
                     pendingVerificationEmail = email;
                     switchTab('register');
                     showEmailVerification(email);
-                    setStatus('This email still needs verification. Enter your code or request a new one.', 'error');
+                    setStatus('This email still needs verification. Open the link in your inbox or request a new one.', 'error');
                     return;
                 }
                 setStatus(error.message === 'Invalid login credentials' ? 'Incorrect email or password.' : error.message, 'error');
@@ -833,6 +836,6 @@
     </script>
 
     <script src="local-price.js?v=1"></script>
-    <script src="ui.js?v=1"></script>
+    <script src="ui.js?v=2"></script>
 </body>
 </html>

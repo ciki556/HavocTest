@@ -51,6 +51,12 @@ function themeColor(name, fallback) {
         statusEl.className = 'gym-status' + (type ? ` ${type}` : '');
     }
 
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     function setBusy(busy) {
         locateButton.disabled = busy;
         searchForm.querySelector('button').disabled = busy;
@@ -308,14 +314,39 @@ function themeColor(name, fallback) {
         return `https://www.google.com/maps/dir/?api=1&destination=${gym.lat},${gym.lon}`;
     }
 
-    function popupContent(gym) {
+    function popupContent(gym, ratingInfo, reviewRows = []) {
         const wrap = document.createElement('div');
         const title = document.createElement('strong');
         title.textContent = gym.name;
         wrap.appendChild(title);
+        const rating = document.createElement('div');
+        rating.textContent = ratingInfo && ratingInfo.count
+            ? `Average rating ${Number(ratingInfo.avg).toFixed(1)} / 5 (${ratingInfo.count} ratings)`
+            : 'No ratings yet';
+        wrap.appendChild(rating);
+        const otherReviews = reviewRows.filter((review) => !review.mine).slice(0, 2);
+        otherReviews.forEach((review) => {
+            const excerpt = document.createElement('div');
+            const body = String(review.body || '');
+            excerpt.textContent = `${review.name || review.username}: ${body.slice(0, 180)}${body.length > 180 ? '…' : ''}`;
+            wrap.appendChild(excerpt);
+        });
+        if (reviewRows.length && !otherReviews.length) {
+            const note = document.createElement('div');
+            note.textContent = 'No other reviews yet.';
+            wrap.appendChild(note);
+        }
         const meta = document.createElement('div');
         meta.textContent = [formatDistance(gym.distance), gym.today.text, gym.address].filter(Boolean).join(' • ');
         wrap.appendChild(meta);
+        const reviews = document.createElement('a');
+        reviews.href = '#gym-reviews-' + encodeURIComponent(gym.id);
+        reviews.textContent = 'Read reviews';
+        reviews.addEventListener('click', (event) => {
+            event.preventDefault();
+            openGymReviews(gym.id);
+        });
+        wrap.appendChild(reviews);
         const link = document.createElement('a');
         link.href = directionsUrl(gym);
         link.target = '_blank';
@@ -323,6 +354,86 @@ function themeColor(name, fallback) {
         link.textContent = 'Directions';
         wrap.appendChild(link);
         return wrap;
+    }
+
+    function reviewCardHtml(review) {
+        const id = escapeHtml(review.id);
+        const gymId = escapeHtml(review.gym_osm_id);
+        const rating = Number(review.rating) || 0;
+        const stars = starSvg(13).repeat(Math.max(0, Math.min(5, rating)));
+        const date = new Date(review.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        return '<article class="gym-review" data-review-id="' + id + '">' +
+            '<div class="gym-review-head"><div><a class="gym-review-gym" href="#gym-reviews-' + encodeURIComponent(review.gym_osm_id) + '" data-open-gym-reviews="' + gymId + '">' + escapeHtml(review.gym_name) + '</a>' +
+            '<span class="gym-review-author">' + escapeHtml(review.name || review.username) + ' · ' + escapeHtml(date) + '</span></div>' +
+            '<span class="gym-review-stars" aria-label="' + rating + ' out of 5 stars">' + stars + '</span></div>' +
+            '<p class="gym-review-body">' + escapeHtml(review.body) + '</p>' +
+            '<div class="gym-review-actions"><button type="button" class="gym-review-action' + (review.liked_by_me ? ' is-liked' : '') + '" data-review-like="' + id + '" aria-pressed="' + Boolean(review.liked_by_me) + '">' +
+            '<i class="ph ph-heart" aria-hidden="true"></i> Like <span data-review-like-count>' + (Number(review.like_count) || 0) + '</span></button>' +
+            '<button type="button" class="gym-review-action" data-review-replies="' + id + '" aria-expanded="false"><i class="ph ph-chat-circle" aria-hidden="true"></i> Reply <span data-review-reply-count>' + (Number(review.reply_count) || 0) + '</span></button></div>' +
+            '<div class="gym-review-thread" data-review-thread hidden><div class="gym-review-reply-list" data-review-reply-list></div>' +
+            '<form class="gym-review-reply-form" data-review-reply-form data-review-id="' + id + '">' +
+            '<input class="inp" type="text" maxlength="1000" placeholder="Write a reply" aria-label="Write a reply" required />' +
+            '<button class="btn accent" type="submit" aria-label="Send reply" title="Send reply"><i class="ph ph-paper-plane-right" aria-hidden="true"></i></button></form>' +
+            '<p class="gym-review-reply-status" data-review-reply-status aria-live="polite"></p></div></article>';
+    }
+
+    async function loadGymReviews(gymId, item) {
+        const panel = item.querySelector('.gym-reviews');
+        const list = panel.querySelector('.gym-review-list');
+        panel.dataset.loading = 'true';
+        const { data, error } = await db.rpc('gym_reviews_for_gym', { p_gym_osm_id: gymId });
+        if (error) {
+            delete panel.dataset.loading;
+            list.textContent = 'Reviews could not be loaded.';
+            console.error('Could not load gym reviews:', error.message);
+            return null;
+        }
+
+        const reviews = data || [];
+        delete panel.dataset.loading;
+        item._gymReviewRows = reviews;
+        panel.querySelector('summary').textContent = `Reviews (${reviews.length})`;
+        list.innerHTML = reviews.map(reviewCardHtml).join('') || '<p class="gym-review-empty">No written reviews yet.</p>';
+        panel.dataset.loaded = 'true';
+
+        const ownReview = reviews.find((review) => review.mine);
+        const input = item.querySelector('.gym-review-input');
+        if (ownReview && !input.value) {
+            input.value = ownReview.body;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        return reviews;
+    }
+
+    async function loadGymReviewReplies(reviewId, card) {
+        const { data, error } = await db.rpc('gym_review_replies', { p_review_id: Number(reviewId) });
+        const list = card.querySelector('[data-review-reply-list]');
+        const status = card.querySelector('[data-review-reply-status]');
+        if (error) {
+            status.textContent = error.message;
+            return false;
+        }
+        status.textContent = '';
+        list.innerHTML = (data || []).map((reply) => '<div class="gym-review-reply"><b>' + escapeHtml(reply.name || reply.username) + '</b><p>' + escapeHtml(reply.body) + '</p></div>').join('') || '<p class="gym-review-empty">No replies yet.</p>';
+        card.querySelector('[data-review-thread]').dataset.loaded = 'true';
+        return true;
+    }
+
+    async function openGymReviews(gymId) {
+        const item = Array.from(listEl.querySelectorAll('.gym-item')).find((candidate) => candidate.dataset.gymId === gymId);
+        if (!item) return;
+        const panel = item.querySelector('.gym-reviews');
+        panel.open = true;
+        const reviews = panel.dataset.loaded === 'true' ? (item._gymReviewRows || []) : await loadGymReviews(gymId, item);
+        const marker = markersByGymId.get(gymId);
+        if (marker && map) {
+            const gym = lastGyms.find((candidate) => candidate.id === gymId);
+            marker.setPopupContent(popupContent(gym, item._ratingInfo, reviews || []));
+            map.setView(marker.getLatLng(), 16);
+            marker.openPopup();
+            highlightListItem(gymId);
+        }
+        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     // Opens a saved gym on the map: its own marker if it is in the current
@@ -508,11 +619,10 @@ function themeColor(name, fallback) {
     // ---- Favorite gyms (signed-in accounts only) ----
     async function initFavorites() {
         if (!db) return;
-        const { data: { session } } = await db.auth.getSession();
-        if (!session) return;
-        currentUserId = session.user.id;
+        const userId = await ensureCurrentUserId();
+        if (!userId) return;
 
-        const { data, error } = await db.from('favorite_gyms').select('*').eq('user_id', currentUserId);
+        const { data, error } = await db.from('favorite_gyms').select('*').eq('user_id', userId);
         if (error) {
             console.error('Could not load favorite gyms:', error.message);
             return;
@@ -613,8 +723,16 @@ function themeColor(name, fallback) {
     }
 
     // ---- Ratings support ----
+    async function ensureCurrentUserId() {
+        if (!db || currentUserId) return currentUserId;
+        const { data: { session } } = await db.auth.getSession();
+        currentUserId = session?.user?.id || null;
+        return currentUserId;
+    }
+
     async function fetchRatingsForGymIds(gymIds = []) {
         if (!db || !gymIds.length) return {};
+        const userId = await ensureCurrentUserId();
         const { data, error } = await db
             .from('gym_ratings')
             .select('gym_osm_id, rating, user_id')
@@ -629,7 +747,7 @@ function themeColor(name, fallback) {
             if (!agg[id]) agg[id] = { sum: 0, count: 0, avg: 0, byUser: null };
             agg[id].sum += Number(r.rating);
             agg[id].count += 1;
-            if (r.user_id === currentUserId) agg[id].byUser = Number(r.rating);
+            if (userId && r.user_id === userId) agg[id].byUser = Number(r.rating);
         });
         Object.keys(agg).forEach((id) => agg[id].avg = agg[id].sum / agg[id].count);
         return agg;
@@ -681,10 +799,13 @@ async function fetchRatingsForGymIds(gymIds = []) {
     const map = {};
     for (const row of data) {
       const id = row.gym_osm_id;
-      if (!map[id]) map[id] = { sum: 0, count: 0, user_rating: null };
+            if (!map[id]) map[id] = { sum: 0, count: 0, byUser: null, user_rating: null };
       map[id].sum += row.rating;
       map[id].count += 1;
-      if (userId && row.user_id === userId) map[id].user_rating = row.rating;
+            if (userId && row.user_id === userId) {
+                map[id].byUser = row.rating;
+                map[id].user_rating = row.rating;
+            }
     }
     Object.keys(map).forEach(id => {
       map[id].avg = +(map[id].sum / map[id].count).toFixed(1);
@@ -878,7 +999,7 @@ async function refreshAndWireRatingsForRenderedList() {
                 weight: 2,
                 fillColor: isClosed ? themeColor('--line-2', '#cfcfc8') : themeColor('--accent', '#b7d83a'),
                 fillOpacity: isClosed ? 0.7 : 0.95
-            }).bindPopup(popupContent(gym)).addTo(resultsLayer);
+            }).bindPopup(popupContent(gym, ratingsMap[gym.id])).addTo(resultsLayer);
             marker.on('click', () => highlightListItem(gym.id));
             markersByGymId.set(gym.id, marker);
             bounds.push([gym.lat, gym.lon]);
@@ -886,6 +1007,7 @@ async function refreshAndWireRatingsForRenderedList() {
             const item = document.createElement('li');
             item.className = 'gym-item';
             item.dataset.gymId = gym.id;
+            item._ratingInfo = ratingsMap[gym.id];
 
             const head = document.createElement('div');
             head.className = 'gym-item-head';
@@ -978,15 +1100,36 @@ async function refreshAndWireRatingsForRenderedList() {
                   <button type="button" class="star" data-value="5" aria-label="5 stars">${starSvg(16)}</button>
                 </div>
                 <span class="avg">No ratings yet</span>
-                <button type="button" class="save-rating-btn" hidden>Save</button>
+                <button type="button" class="save-rating-btn" hidden>Save rating</button>
             `;
             item.appendChild(ratingWrap);
 
             const avgEl = ratingWrap.querySelector('.avg');
             const starButtons = ratingWrap.querySelectorAll('.star');
             const saveBtn = ratingWrap.querySelector('.save-rating-btn');
+            const reviewInput = document.createElement('textarea');
+            reviewInput.className = 'inp gym-review-input';
+            reviewInput.rows = 3;
+            reviewInput.maxLength = 2000;
+            reviewInput.placeholder = 'Write a review (optional)';
+            reviewInput.setAttribute('aria-label', `Write a review for ${gym.name}`);
+            item.appendChild(reviewInput);
 
-            const ratingInfo = ratingsMap[gym.id];
+            const reviewStatus = document.createElement('p');
+            reviewStatus.className = 'gym-review-status';
+            reviewStatus.setAttribute('aria-live', 'polite');
+            item.appendChild(reviewStatus);
+
+            const reviewsPanel = document.createElement('details');
+            reviewsPanel.className = 'gym-reviews';
+            reviewsPanel.id = 'gym-reviews-' + encodeURIComponent(gym.id);
+            reviewsPanel.innerHTML = '<summary>Reviews</summary><div class="gym-review-list"></div>';
+            reviewsPanel.addEventListener('toggle', () => {
+                if (reviewsPanel.open && reviewsPanel.dataset.loaded !== 'true' && reviewsPanel.dataset.loading !== 'true') loadGymReviews(gym.id, item);
+            });
+            item.appendChild(reviewsPanel);
+
+            let ratingInfo = ratingsMap[gym.id];
             if (ratingInfo && ratingInfo.avg != null) {
                 avgEl.textContent = `${Number(ratingInfo.avg).toFixed(1)} / 5 (${ratingInfo.count})`;
                 if (ratingInfo.byUser != null) {
@@ -998,6 +1141,17 @@ async function refreshAndWireRatingsForRenderedList() {
                 avgEl.textContent = 'No ratings';
             }
 
+            function updateReviewSaveState() {
+                const hasSavedRating = ratingInfo && ratingInfo.byUser != null;
+                const hasRating = hasSavedRating || Number(ratingWrap.dataset.selected || 0) > 0;
+                saveBtn.hidden = !currentUserId || !hasRating || (hasSavedRating && !reviewInput.value.trim());
+                saveBtn.textContent = hasSavedRating
+                    ? 'Save review'
+                    : (reviewInput.value.trim() ? 'Save rating & review' : 'Save rating');
+            }
+
+            reviewInput.addEventListener('input', updateReviewSaveState);
+
             // Selection (client-side) — show save when user chooses and hasn't rated
             starButtons.forEach((btn) => {
                 btn.addEventListener('click', () => {
@@ -1005,26 +1159,64 @@ async function refreshAndWireRatingsForRenderedList() {
                     const val = Number(btn.dataset.value);
                     starButtons.forEach((b) => b.classList.toggle('filled', Number(b.dataset.value) <= val));
                     ratingWrap.dataset.selected = String(val);
-                    saveBtn.hidden = !currentUserId || (ratingInfo && ratingInfo.byUser != null);
+                    updateReviewSaveState();
                 });
             });
 
             saveBtn.addEventListener('click', async () => {
-                const r = Number(ratingWrap.dataset.selected || 0);
+                const r = Number(ratingWrap.dataset.selected || ratingInfo?.byUser || 0);
                 if (!r) return;
-                saveBtn.disabled = true;
-                await submitRating(gym.id, r, item);
-                const refreshed = await fetchRatingsForGymIds([gym.id]);
-                const info = refreshed[gym.id];
-                if (info && info.avg != null) {
-                    avgEl.textContent = `${Number(info.avg).toFixed(1)} / 5 (${info.count})`;
-                    if (info.byUser != null) {
-                        starButtons.forEach((b) => b.classList.toggle('filled', Number(b.dataset.value) <= Number(info.byUser)));
-                        starButtons.forEach((b) => b.classList.add('disabled'));
-                        saveBtn.hidden = true;
-                    }
+                if (!currentUserId) {
+                    window.location.href = 'login.html';
+                    return;
                 }
-                saveBtn.disabled = false;
+                const body = reviewInput.value.trim();
+                const hadRating = ratingInfo && ratingInfo.byUser != null;
+                saveBtn.disabled = true;
+                reviewStatus.textContent = '';
+                try {
+                    if (body) {
+                        const { error } = await db.rpc('save_gym_review', {
+                            p_gym_osm_id: gym.id,
+                            p_gym_name: gym.name,
+                            p_lat: gym.lat,
+                            p_lon: gym.lon,
+                            p_address: gym.address || null,
+                            p_rating: r,
+                            p_body: body
+                        });
+                        if (error) throw error;
+                    } else {
+                        const { error } = await db.from('gym_ratings').upsert({
+                            gym_osm_id: gym.id,
+                            user_id: currentUserId,
+                            rating: r
+                        }, { onConflict: 'gym_osm_id,user_id' });
+                        if (error) throw error;
+                    }
+
+                    const refreshed = await fetchRatingsForGymIds([gym.id]);
+                    ratingInfo = refreshed[gym.id] || { avg: r, count: 1, byUser: r };
+                    avgEl.textContent = `${Number(ratingInfo.avg).toFixed(1)} / 5 (${ratingInfo.count})`;
+                    ratingWrap.dataset.selected = '';
+                    starButtons.forEach((star) => {
+                        const value = Number(star.dataset.value);
+                        star.classList.toggle('filled', value <= Number(ratingInfo.byUser || 0));
+                        star.classList.toggle('disabled', ratingInfo.byUser != null);
+                    });
+                    reviewStatus.textContent = body ? 'Review saved.' : 'Rating saved.';
+                    if (!hadRating) await window.BroteinXP?.claim();
+                    if (body) reviewsPanel.open = true;
+                    const reviewRows = body ? await loadGymReviews(gym.id, item) : (item._gymReviewRows || []);
+                    const marker = markersByGymId.get(gym.id);
+                    if (marker) marker.setPopupContent(popupContent(gym, ratingInfo, reviewRows || []));
+                } catch (error) {
+                    console.error('Could not save gym rating or review:', error);
+                    reviewStatus.textContent = error.message || 'Could not save your review. Try again.';
+                } finally {
+                    saveBtn.disabled = false;
+                    updateReviewSaveState();
+                }
             });
 
             listEl.appendChild(item);
@@ -1190,6 +1382,76 @@ async function refreshAndWireRatingsForRenderedList() {
 
     document.addEventListener('click', function (event) {
         if (!event.target.closest('.gym-search-wrap')) hideSuggestions();
+    });
+
+    document.addEventListener('click', async (event) => {
+        const gymLink = event.target.closest('[data-open-gym-reviews]');
+        if (gymLink) {
+            event.preventDefault();
+            await openGymReviews(gymLink.dataset.openGymReviews);
+            return;
+        }
+
+        const like = event.target.closest('[data-review-like]');
+        if (like) {
+            const wasLiked = like.getAttribute('aria-pressed') === 'true';
+            like.disabled = true;
+            const { data, error } = await db.rpc('toggle_gym_review_like', { p_review_id: Number(like.dataset.reviewLike) });
+            if (error) {
+                like.disabled = false;
+                setStatus('Could not update the review like. Try again.', 'error');
+                return;
+            }
+            const isLiked = Boolean(data);
+            const count = like.querySelector('[data-review-like-count]');
+            count.textContent = Math.max(0, (Number(count.textContent) || 0) + (isLiked === wasLiked ? 0 : isLiked ? 1 : -1));
+            like.setAttribute('aria-pressed', String(isLiked));
+            like.classList.toggle('is-liked', isLiked);
+            like.disabled = false;
+            return;
+        }
+
+        const replyButton = event.target.closest('[data-review-replies]');
+        if (!replyButton) return;
+        const card = replyButton.closest('[data-review-id]');
+        const thread = card.querySelector('[data-review-thread]');
+        thread.hidden = !thread.hidden;
+        replyButton.setAttribute('aria-expanded', String(!thread.hidden));
+        if (!thread.hidden && thread.dataset.loaded !== 'true') {
+            replyButton.disabled = true;
+            await loadGymReviewReplies(replyButton.dataset.reviewReplies, card);
+            replyButton.disabled = false;
+        }
+    });
+
+    document.addEventListener('submit', async (event) => {
+        const form = event.target.closest('[data-review-reply-form]');
+        if (!form) return;
+        event.preventDefault();
+        const input = form.querySelector('input');
+        const body = input.value.trim();
+        if (!body) return;
+
+        const card = form.closest('[data-review-id]');
+        const status = card.querySelector('[data-review-reply-status]');
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        status.textContent = '';
+        const { error } = await db.rpc('add_gym_review_reply', {
+            p_review_id: Number(form.dataset.reviewId),
+            p_body: body
+        });
+        if (error) {
+            button.disabled = false;
+            status.textContent = error.message;
+            return;
+        }
+
+        input.value = '';
+        button.disabled = false;
+        const count = card.querySelector('[data-review-reply-count]');
+        count.textContent = (Number(count.textContent) || 0) + 1;
+        await loadGymReviewReplies(form.dataset.reviewId, card);
     });
 
     // ---- Sort / unit / filter toolbar ----

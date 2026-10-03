@@ -9,6 +9,7 @@
     const $ = (id) => document.getElementById(id);
 
     let searchTimer = null;
+    let presenceByUsername = Object.create(null);
 
     function escapeHtml(value) {
         return String(value ?? '')
@@ -24,8 +25,21 @@
     }
 
     function avatar(person) {
-        return '<a class="av" data-avatar="' + escapeHtml(person.username) + '" href="profile.html?u=' + encodeURIComponent(person.username) + '" tabindex="-1">' +
+        const online = presenceByUsername[String(person.username).toLowerCase()];
+        return '<a class="av' + (online ? ' online' : '') + '" data-avatar="' + escapeHtml(person.username) + '" data-presence="' + escapeHtml(person.username) + '" href="profile.html?u=' + encodeURIComponent(person.username) + '" tabindex="-1">' +
             escapeHtml(initials(person.name, person.username)) + '</a>';
+    }
+
+    async function refreshPresence() {
+        const { data, error } = await db.rpc('friend_presence');
+        if (error) return;
+        presenceByUsername = Object.create(null);
+        (data || []).forEach((person) => {
+            presenceByUsername[String(person.username).toLowerCase()] = Boolean(person.online);
+        });
+        document.querySelectorAll('[data-presence]').forEach((element) => {
+            element.classList.toggle('online', Boolean(presenceByUsername[element.dataset.presence.toLowerCase()]));
+        });
     }
 
     // The chat lives on the Social page now; this opens it on this person.
@@ -64,7 +78,9 @@
     $('friends').addEventListener('click', async (event) => {
         const b = event.target.closest('[data-remove]');
         if (!b) return;
-        if (!window.confirm('Remove ' + b.dataset.name + ' from your friends?')) return;
+        if (!await window.BroteinUI.confirm('Remove ' + b.dataset.name + ' from your friends?', {
+            title: 'Remove friend', confirmLabel: 'Remove', danger: true
+        })) return;
         b.disabled = true;
         const { error } = await db.rpc('remove_friend', { p_username: b.dataset.remove });
         if (error) {
@@ -159,7 +175,9 @@
             ? 'People find you as <b>@' + escapeHtml(data.username) + '</b>'
             : 'You have no username yet, so nobody can find you.';
 
-        loadFriends();
+        await loadFriends();
+        await refreshPresence();
+        setInterval(refreshPresence, 10000);
     }
 
     start();

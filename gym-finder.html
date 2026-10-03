@@ -108,6 +108,31 @@
         .gym-rating .avg { margin-left: 4px; font-size: 0.86rem; font-weight: 600; color: var(--ink-2); }
         .gym-rating .user-note { font-size: 0.8rem; color: var(--ink-3); }
         .save-rating-btn { height: 32px; padding: 0 12px; border-radius: var(--r-pill); border: 0; background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+        .gym-review-input { display: block; width: 100%; min-height: 74px; margin-top: 8px; resize: vertical; }
+        .gym-review-status { margin: 6px 0 0; color: var(--bad); font-size: 0.8rem; }
+        .gym-reviews { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); }
+        .gym-reviews summary { color: var(--ink-2); cursor: pointer; font-size: 0.84rem; font-weight: 600; }
+        .gym-review-list { display: grid; gap: 9px; margin-top: 10px; }
+        .gym-review { min-width: 0; padding: 12px; border-radius: 10px; background: var(--bg-2); }
+        .gym-review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+        .gym-review-gym { display: block; color: var(--ink); font-size: 0.88rem; font-weight: 600; }
+        .gym-review-author { display: block; margin-top: 3px; color: var(--ink-3); font-size: 0.76rem; }
+        .gym-review-stars { display: inline-flex; flex: none; gap: 1px; color: var(--accent-strong); }
+        .gym-review-stars svg { width: 13px; height: 13px; }
+        .gym-review-body { margin: 9px 0 0; color: var(--ink-2); font-size: 0.88rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .gym-review-actions { display: flex; gap: 12px; margin-top: 9px; }
+        .gym-review-action { display: inline-flex; align-items: center; gap: 5px; padding: 3px 0; border: 0; background: none; color: var(--ink-3); font: inherit; font-size: 0.78rem; cursor: pointer; }
+        .gym-review-action.is-liked { color: var(--bad); }
+        .gym-review-action:disabled { opacity: 0.65; cursor: default; }
+        .gym-review-thread { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+        .gym-review-thread[hidden] { display: none; }
+        .gym-review-reply-list { display: grid; gap: 7px; }
+        .gym-review-reply { font-size: 0.8rem; }
+        .gym-review-reply p { margin: 2px 0 0; color: var(--ink-2); overflow-wrap: anywhere; }
+        .gym-review-reply-form { display: flex; gap: 6px; margin-top: 8px; }
+        .gym-review-reply-form .inp { flex: 1; min-width: 0; height: 36px; }
+        .gym-review-reply-form .btn { flex: 0 0 36px; width: 36px; height: 36px; padding: 0; }
+        .gym-review-empty { margin: 0; color: var(--ink-3); font-size: 0.82rem; }
 
         /* Favourites sit in the narrow column: just the name and the star. */
         .gym-favorites-section h2 { margin: 0 0 10px; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
@@ -252,7 +277,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js?v=2"></script>
+    <script src="supabase-client.js?v=4"></script>
     <script src="xp-system.js"></script>
     <script src="questionnaire.js?v=2"></script>
     <script>
@@ -497,8 +522,8 @@ async function refreshAndWireRatingsForRenderedList() {
         syncCurrentUserFromProfile().finally(() => updateAccountMenu());
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-    <script src="gym-finder.js?v=10"></script>
+    <script src="gym-finder.js?v=13"></script>
     <script src="rail.js?v=4"></script>
-    <script src="ui.js?v=1"></script>
+    <script src="ui.js?v=2"></script>
 </body>
 </html>
