@@ -43,7 +43,7 @@
         }
 
         aim();
-        const t0 = performance.now(), dur = 1000;
+        const t0 = performance.now(), dur = 600;
         function step() {
             const k = Math.min(1, (performance.now() - t0) / dur), e = 1 - Math.pow(1 - k, 3);
             num.textContent = Math.round(e * 100);
@@ -52,8 +52,8 @@
             setTimeout(() => {
                 aim();
                 cover.classList.add('is-folding');
-                setTimeout(done, 660);
-            }, 140);
+                setTimeout(done, 440);
+            }, 80);
         }
         nextFrame(step);
     })();

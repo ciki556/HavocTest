@@ -103,11 +103,22 @@
         .day-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 12px; }
         .day-name { font-size: 0.74rem; font-weight: 600; color: var(--ink-3); }
         .day-number { margin-top: 2px; font-family: var(--font-display); font-stretch: 108%; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
-        .today-badge, .done-badge, .missed-badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: 0.68rem; font-weight: 700; white-space: nowrap; }
+        .today-badge, .done-badge, .missed-badge, .moved-badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: 0.68rem; font-weight: 700; white-space: nowrap; }
         .today-badge { background: var(--accent-soft); color: var(--accent-text); }
         .done-badge { background: var(--accent); color: var(--accent-ink); }
         .missed-badge { background: var(--bad-soft); color: var(--bad); }
+        .moved-badge { background: var(--accent-soft); color: var(--accent-text); }
         .today-badge svg, .done-badge svg { width: 11px; height: 11px; fill: currentColor; }
+        .reschedule-panel { margin-top: 20px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); }
+        .reschedule-panel h4 { margin: 0 0 6px; font-size: 1rem; }
+        .reschedule-panel p { margin: 0 0 14px; color: var(--ink-2); font-size: 0.9rem; }
+        .reschedule-controls { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+        .reschedule-field { display: grid; flex: 1; gap: 6px; min-width: min(100%, 210px); }
+        .reschedule-field label { color: var(--ink-3); font-size: 0.8rem; font-weight: 600; }
+        .reschedule-field select { width: 100%; height: 44px; }
+        .reschedule-status { margin: 10px 0 0 !important; font-size: 0.86rem !important; }
+        .reschedule-status.is-error { color: var(--bad); }
+        .moved-note { margin: 0 0 12px; color: var(--accent-text); font-size: 0.88rem; font-weight: 600; }
         .day-section-label { display: none; }
         .day-section-body { font-size: 0.92rem; font-weight: 600; }
         .day-section-body.muted { color: var(--ink-3); font-weight: 400; }
@@ -260,6 +271,10 @@
         let currentUserId = null;
         let userRegistrationDate = null;
         let trainingOverrides = null;
+        let calendarReschedules = [];
+        let reschedulesBySource = {};
+        let reschedulesByTarget = {};
+        let rescheduleFeatureReady = false;
         let calendarLogsByDate = {};
         let weekOffset = 0;
         let editMode = false;
@@ -305,13 +320,25 @@
             });
         }
 
-        // Spreads training days across the week starting Monday, with rest days worked
-        // into the middle (via getWeeklyTrainingLayout) unless the user swapped a day.
-        function getWorkoutByDayIndex(plan) {
+        function getBaseWorkoutForDate(date) {
             const schedule = weeklyScheduleFromRow(currentWorkoutRow || {}, trainingOverrides);
+            const entry = schedule[todayIndex(date)];
+            return entry?.type === 'training' ? entry.session : null;
+        }
+
+        function getWorkoutForDate(date) {
+            const dateKey = formatDateKey(date);
+            const movedToDate = reschedulesByTarget[dateKey];
+            if (movedToDate) return movedToDate.session_data;
+            if (reschedulesBySource[dateKey]) return null;
+            return getBaseWorkoutForDate(date);
+        }
+
+        function getWorkoutMapForDates(dates) {
             const map = {};
-            schedule.forEach((entry, index) => {
-                if (entry.type === 'training') map[index] = entry.session;
+            dates.forEach((date, index) => {
+                const workout = getWorkoutForDate(date);
+                if (workout) map[index] = workout;
             });
             return map;
         }
@@ -406,7 +433,7 @@
             const currentIndex = todayIndex(today);
             const grid = document.getElementById('weekGrid');
 
-            const workoutByDay = workoutPlan ? getWorkoutByDayIndex(workoutPlan) : {};
+            const workoutByDay = workoutPlan ? getWorkoutMapForDates(weekDates) : {};
             lastRenderContext = { weekDates, workoutByDay };
 
             document.getElementById('weekRange').textContent =
@@ -418,6 +445,8 @@
                 const dateKey = formatDateKey(date);
                 const log = calendarLogsByDate[dateKey];
                 const typeClass = workout ? workoutTypeClass(workout.title) : 'type-rest';
+                const movedWorkout = reschedulesByTarget[dateKey];
+                const movedFromDay = reschedulesBySource[dateKey];
 
                 const doneBadge = (workout && log?.workout_done)
                     ? `<span class="done-badge">${todayIcon()} Done</span>`
@@ -428,7 +457,9 @@
                 const missedBadge = isMissed ? `<span class="missed-badge">Missed</span>` : '';
 
                 const workoutBody = workout
-                    ? `<div class="day-section-body">${escapeHtml(workout.title)}<div class="day-chip">${workout.exercises.length} exercises</div></div>`
+                    ? `<div class="day-section-body">${escapeHtml(workout.title)}<div class="day-chip">${movedWorkout ? 'Moved session · ' : ''}${workout.exercises.length} exercises</div></div>`
+                    : movedFromDay
+                        ? `<div class="day-section-body muted">Moved workout<div class="day-chip">To ${escapeHtml(formatRescheduleDate(new Date(movedFromDay.rescheduled_date + 'T00:00:00')))}</div></div>`
                     : workoutPlan
                         ? `<div class="day-section-body muted">Rest day</div>`
                         : `<div class="day-section-body muted">No plan yet</div>`;
@@ -445,7 +476,7 @@
                                 <div class="day-name">${DAY_SHORT[index]}</div>
                                 <div class="day-number">${date.getDate()}</div>
                             </div>
-                            ${isToday ? `<div class="today-badge">${todayIcon()} Today</div>` : (log?.workout_done ? doneBadge : (isMissed ? missedBadge : ''))}
+                            ${isToday ? `<div class="today-badge">${todayIcon()} Today</div>` : (log?.workout_done ? doneBadge : (isMissed ? missedBadge : (movedWorkout || movedFromDay ? '<span class="moved-badge">Moved</span>' : '')))}
                         </div>
                         <div class="day-section">
                             <div class="day-section-label workout">${workoutIcon()} Workout</div>
@@ -508,6 +539,18 @@
             layout[swapSelection] = layout[index];
             layout[index] = temp;
 
+            const conflict = calendarReschedules.find((row) => {
+                if (row.rescheduled_date < formatDateKey(new Date()) || calendarLogsByDate[row.rescheduled_date]?.workout_done) return false;
+                const movedDate = new Date(row.rescheduled_date + 'T00:00:00');
+                return Boolean(layout[todayIndex(movedDate)]);
+            });
+            if (conflict) {
+                alert(`This swap conflicts with your moved workout on ${formatRescheduleDate(new Date(conflict.rescheduled_date + 'T00:00:00'))}. Finish or undo that move first.`);
+                swapSelection = null;
+                renderWeekFromState();
+                return;
+            }
+
             trainingOverrides = layout;
             swapSelection = null;
             editMode = false;
@@ -528,6 +571,179 @@
             if (error) console.error('Could not save schedule swap:', error.message);
         }
 
+        function isTrainingDate(date, ignoredRescheduleId = null) {
+            const dateKey = formatDateKey(date);
+            const movedToDate = reschedulesByTarget[dateKey];
+            if (movedToDate && movedToDate.id !== ignoredRescheduleId) return true;
+            if (movedToDate && movedToDate.id === ignoredRescheduleId) return Boolean(getBaseWorkoutForDate(date));
+            if (reschedulesBySource[dateKey]) return false;
+            return Boolean(getBaseWorkoutForDate(date));
+        }
+
+        function wouldCreateFourTrainingDays(candidate, ignoredRescheduleId) {
+            const candidateKey = formatDateKey(candidate);
+            for (let startOffset = -3; startOffset <= 0; startOffset++) {
+                let consecutive = true;
+                for (let offset = 0; offset < 4; offset++) {
+                    const date = new Date(candidate);
+                    date.setDate(candidate.getDate() + startOffset + offset);
+                    const active = formatDateKey(date) === candidateKey || isTrainingDate(date, ignoredRescheduleId);
+                    if (!active) {
+                        consecutive = false;
+                        break;
+                    }
+                }
+                if (consecutive) return true;
+            }
+            return false;
+        }
+
+        function getRescheduleCandidates(ignoredRescheduleId = null) {
+            if (!currentWorkoutPlan) return [];
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const candidates = [];
+
+            for (let daysAhead = 1; daysAhead <= 14; daysAhead++) {
+                const date = new Date(today);
+                date.setDate(today.getDate() + daysAhead);
+                const dateKey = formatDateKey(date);
+                const currentMove = reschedulesByTarget[dateKey];
+
+                if (getBaseWorkoutForDate(date)) continue;
+                if (calendarLogsByDate[dateKey]?.workout_done) continue;
+                if (currentMove && currentMove.id !== ignoredRescheduleId) continue;
+                if (reschedulesBySource[dateKey]) continue;
+                if (wouldCreateFourTrainingDays(date, ignoredRescheduleId)) continue;
+
+                candidates.push({ date, dateKey });
+            }
+            return candidates;
+        }
+
+        function formatRescheduleDate(date) {
+            return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+        }
+
+        function renderReschedulePanel(ignoredRescheduleId = null) {
+            if (!rescheduleFeatureReady) {
+                return `<section class="reschedule-panel"><h4>Rescheduling unavailable</h4><p role="status">Apply the calendar database update to enable one-off workout moves.</p></section>`;
+            }
+
+            const candidates = getRescheduleCandidates(ignoredRescheduleId);
+            if (!candidates.length) {
+                return `<section class="reschedule-panel"><h4>No suitable day yet</h4><p role="status">There isn't an open rest day in the next two weeks that preserves your recovery spacing. Your weekly plan hasn't changed.</p></section>`;
+            }
+
+            const options = candidates.map(({ date, dateKey }, index) => {
+                const suggested = index === 0 ? ' (suggested)' : '';
+                return `<option value="${dateKey}">${escapeHtml(formatRescheduleDate(date) + suggested)}</option>`;
+            }).join('');
+
+            return `
+                <section class="reschedule-panel" aria-labelledby="rescheduleTitle">
+                    <h4 id="rescheduleTitle">Move this session</h4>
+                    <p>Your regular weekly schedule stays the same. We’ve suggested the nearest suitable rest day.</p>
+                    <div class="reschedule-controls">
+                        <div class="reschedule-field">
+                            <label for="rescheduleDateSelect">New training day</label>
+                            <select class="inp" id="rescheduleDateSelect">${options}</select>
+                        </div>
+                        <button type="button" class="btn accent sm" id="rescheduleSaveBtn">Reschedule</button>
+                    </div>
+                    <p class="reschedule-status" id="rescheduleStatus" role="status"></p>
+                </section>
+            `;
+        }
+
+        function indexCalendarReschedules(rows) {
+            calendarReschedules = rows;
+            reschedulesBySource = {};
+            reschedulesByTarget = {};
+            rows.forEach((row) => {
+                reschedulesBySource[row.original_date] = row;
+                reschedulesByTarget[row.rescheduled_date] = row;
+            });
+        }
+
+        function showCalendarDate(date) {
+            const thisMonday = getWeekDates(new Date(), 0)[0];
+            weekOffset = Math.floor((date - thisMonday) / (7 * 86400000));
+            renderWeekFromState();
+            openDayModal(todayIndex(date));
+        }
+
+        async function saveRescheduledWorkout(dateKey, targetKey, session, existingMove) {
+            const button = document.getElementById('rescheduleSaveBtn');
+            const status = document.getElementById('rescheduleStatus');
+            const candidates = getRescheduleCandidates(existingMove?.id || null);
+            if (!candidates.some((candidate) => candidate.dateKey === targetKey)) {
+                status.textContent = 'That day is no longer available. Choose another rest day.';
+                status.classList.add('is-error');
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = 'Saving';
+            status.textContent = '';
+            status.classList.remove('is-error');
+
+            const db = window.broteinSupabase;
+            const request = existingMove
+                ? db.from('calendar_reschedules')
+                    .update({ rescheduled_date: targetKey })
+                    .eq('id', existingMove.id)
+                    .select('id, original_date, rescheduled_date, session_data')
+                    .single()
+                : db.from('calendar_reschedules')
+                    .insert({
+                        user_id: currentUserId,
+                        original_date: dateKey,
+                        rescheduled_date: targetKey,
+                        session_data: session
+                    })
+                    .select('id, original_date, rescheduled_date, session_data')
+                    .single();
+            const { data, error } = await request;
+
+            if (error || !data) {
+                console.error('Could not reschedule workout:', error?.message);
+                status.textContent = 'Could not save that change. Please try again.';
+                status.classList.add('is-error');
+                button.disabled = false;
+                button.textContent = 'Reschedule';
+                return;
+            }
+
+            indexCalendarReschedules([
+                ...calendarReschedules.filter((row) => row.id !== data.id),
+                data
+            ]);
+            showCalendarDate(new Date(targetKey + 'T00:00:00'));
+        }
+
+        async function undoRescheduledWorkout(row) {
+            const button = document.getElementById('undoRescheduleBtn');
+            const status = document.getElementById('undoRescheduleStatus');
+            button.disabled = true;
+            status.textContent = '';
+            const { error } = await window.broteinSupabase
+                .from('calendar_reschedules')
+                .delete()
+                .eq('id', row.id)
+                .eq('user_id', currentUserId);
+
+            if (error) {
+                console.error('Could not undo workout reschedule:', error.message);
+                status.textContent = 'Could not undo that change. Please try again.';
+                button.disabled = false;
+                return;
+            }
+
+            indexCalendarReschedules(calendarReschedules.filter((item) => item.id !== row.id));
+            showCalendarDate(new Date(row.original_date + 'T00:00:00'));
+        }
+
         // ---- Day detail modal ----
         function openDayModal(index) {
             const { weekDates, workoutByDay } = lastRenderContext;
@@ -535,6 +751,8 @@
             const dateKey = formatDateKey(date);
             const dayName = DAY_NAMES[index];
             const workout = workoutByDay[index];
+            const sourceMove = reschedulesBySource[dateKey] || null;
+            const targetMove = reschedulesByTarget[dateKey] || null;
             const log = calendarLogsByDate[dateKey] || { workout_done: false, weight_kg: null };
             openDayKey = dateKey;
 
@@ -551,6 +769,7 @@
                 html += `
                     <div class="day-modal-section">
                         <h4>${escapeHtml(workout.title)} day</h4>
+                        ${targetMove ? `<p class="moved-note">Moved from ${escapeHtml(formatRescheduleDate(new Date(targetMove.original_date + 'T00:00:00')))}</p>` : ''}
                         <ul class="modal-exercise-list">${workout.exercises.map((exercise) => `<li data-ex="${escapeHtml(parseExerciseLine(exercise).name)}">${escapeHtml(exercise)}</li>`).join('')}</ul>
                     </div>
                 `;
@@ -559,9 +778,7 @@
                     const isFuture = formatDateKey(date) > formatDateKey(new Date());
                     const isBeforeRegistration = userRegistrationDate && formatDateKey(date) < formatDateKey(userRegistrationDate);
                     const isPast = formatDateKey(date) < formatDateKey(today);
-                    const layout = currentWorkoutPlan ? getWeeklyTrainingLayout(Number(currentWorkoutPlan.days), trainingOverrides) : null;
-                    const scheduled = layout ? Boolean(layout[todayIndex(date)]) : Boolean(workout);
-                    const isMissed = scheduled && !log.workout_done && isPast && (!isBeforeRegistration) && userRegistrationDate && formatDateKey(date) >= formatDateKey(userRegistrationDate);
+                    const isMissed = Boolean(workout) && !log.workout_done && isPast && !isBeforeRegistration && userRegistrationDate && formatDateKey(date) >= formatDateKey(userRegistrationDate);
 
                     let disabledAttrs = '';
                     if (isFuture) disabledAttrs = 'disabled title="Can\'t mark a future workout done yet"';
@@ -586,9 +803,21 @@
                         html += `<div style="margin-top:8px;color:var(--bad);font-size:0.9rem;">Cannot mark workouts before account registration (${escapeHtml(regText)}).</div>`;
                     }
                     if (isMissed) {
-                        html += `<div style="margin-top:8px;color:var(--bad);font-size:0.9rem;">This workout is past and considered <strong>missed</strong>; it can no longer be marked as done.</div>`;
+                        html += `<div style="margin-top:8px;color:var(--bad);font-size:0.9rem;">This session was missed and can no longer be marked done.</div>`;
+                        const daysPast = Math.floor((today.getTime() - new Date(dateKey + 'T00:00:00').getTime()) / 86400000);
+                        if (daysPast <= 7) html += renderReschedulePanel(targetMove?.id || null);
                     }
                 }
+            } else if (sourceMove) {
+                const destination = new Date(sourceMove.rescheduled_date + 'T00:00:00');
+                const destinationDone = calendarLogsByDate[sourceMove.rescheduled_date]?.workout_done;
+                html += `
+                    <div class="day-modal-section">
+                        <h4>Workout moved</h4>
+                        <p>This one-time session is now on ${escapeHtml(formatRescheduleDate(destination))}. Your regular weekly plan is unchanged.</p>
+                        ${destinationDone ? '' : '<button type="button" class="btn quiet sm" id="undoRescheduleBtn">Undo move</button><p class="reschedule-status" id="undoRescheduleStatus" role="status"></p>'}
+                    </div>
+                `;
             } else if (currentWorkoutPlan) {
                 html += `<div class="day-modal-section"><h4>Rest day</h4><p style="color:var(--muted); margin:0;">No training scheduled. Recovery is part of the plan.</p></div>`;
             }
@@ -629,6 +858,17 @@
                     renderWeekFromState();
                 });
             }
+
+            const rescheduleBtn = document.getElementById('rescheduleSaveBtn');
+            if (rescheduleBtn) {
+                rescheduleBtn.addEventListener('click', () => {
+                    const targetKey = document.getElementById('rescheduleDateSelect').value;
+                    saveRescheduledWorkout(dateKey, targetKey, workout, targetMove);
+                });
+            }
+
+            const undoBtn = document.getElementById('undoRescheduleBtn');
+            if (undoBtn) undoBtn.addEventListener('click', () => undoRescheduledWorkout(sourceMove));
 
             const weightInput = document.getElementById('modalWeightInput');
             if (weightInput) {
@@ -805,6 +1045,19 @@
             return map;
         }
 
+        async function fetchCalendarReschedules(userId) {
+            const { data, error } = await window.broteinSupabase
+                .from('calendar_reschedules')
+                .select('id, original_date, rescheduled_date, session_data')
+                .eq('user_id', userId);
+
+            if (error) {
+                console.error('Could not load calendar reschedules:', error.message);
+                return { rows: [], ready: false };
+            }
+            return { rows: data || [], ready: true };
+        }
+
         async function upsertCalendarLog(dateKey, patch) {
             if (!currentUserId) return;
             if (userRegistrationDate && dateKey < formatDateKey(userRegistrationDate)) {
@@ -818,9 +1071,7 @@
                 const dateKeyOnly = formatDateKey(target);
                 const isPast = dateKeyOnly < formatDateKey(today);
                 if (isPast && currentWorkoutPlan) {
-                    const idx = todayIndex(target);
-                    const layout = getWeeklyTrainingLayout(Number(currentWorkoutPlan.days), trainingOverrides);
-                    const scheduled = Boolean(layout[idx]);
+                    const scheduled = Boolean(getWorkoutForDate(target));
                     const existing = calendarLogsByDate[dateKey] || { workout_done: false };
                     if (scheduled && !existing.workout_done) {
                         console.warn('Attempt to save calendar log for missed workout blocked:', dateKey);
@@ -853,22 +1104,19 @@
 
             const yesterday = new Date();
             yesterday.setDate(yesterday.getDate() - 1);
-            const layout = getWeeklyTrainingLayout(Number(currentWorkoutPlan.days), trainingOverrides);
-            if (!layout[todayIndex(yesterday)]) return;
-
             const yesterdayKey = formatDateKey(yesterday);
+            const session = getWorkoutForDate(yesterday);
+            if (!session) return;
             if (calendarLogsByDate[yesterdayKey]?.workout_done) return;
 
             const nudgeKey = `brotein_missed_nudge_${yesterdayKey}`;
             if (localStorage.getItem(nudgeKey) === 'true') return;
 
-            const schedule = weeklyScheduleFromRow(currentWorkoutRow || {}, trainingOverrides);
-            const entry = schedule[todayIndex(yesterday)];
-            const title = entry?.session?.title ? friendlyWorkoutName(entry.session.title) : 'workout';
+            const title = friendlyWorkoutName(session.title || 'workout');
 
             try {
                 new Notification('Missed yesterday\u2019s workout', {
-                    body: `You skipped ${title} day yesterday, jump back in today!`,
+                    body: `You missed ${title} yesterday. Open your calendar to find a new rest day.`,
                     icon: 'broteinico.ico'
                 });
             } catch (error) {
@@ -890,10 +1138,11 @@
 
             currentUserId = session.user.id;
 
-            const [workoutRes, profileRes, logsMap] = await Promise.all([
+            const [workoutRes, profileRes, logsMap, rescheduleResult] = await Promise.all([
                 db.from('workout_plans').select('*').eq('user_id', session.user.id).maybeSingle(),
                 db.from('profiles').select('notifications_enabled, training_day_overrides, created_at').eq('id', session.user.id).maybeSingle(),
-                fetchCalendarLogs(session.user.id)
+                fetchCalendarLogs(session.user.id),
+                fetchCalendarReschedules(session.user.id)
             ]);
 
             currentWorkoutRow = workoutRes.data || null;
@@ -901,6 +1150,8 @@
             trainingOverrides = Array.isArray(profileRes.data?.training_day_overrides) ? profileRes.data.training_day_overrides : null;
             userRegistrationDate = profileRes.data?.created_at ? new Date(profileRes.data.created_at) : null;
             calendarLogsByDate = logsMap;
+            rescheduleFeatureReady = rescheduleResult.ready;
+            indexCalendarReschedules(rescheduleResult.rows);
 
             localStorage.setItem(NOTIFY_ENABLED_KEY, profileRes.data?.notifications_enabled ? 'true' : 'false');
             updateNotifyButton();
@@ -919,7 +1170,7 @@
                 return { title: 'Time to lock in 💪', body: "You don't have a workout plan yet. Create a plan now and lock in!" };
             }
 
-            const session = getWorkoutByDayIndex(workoutPlan)[todayIndex(new Date())];
+            const session = getWorkoutForDate(new Date());
             if (!session) {
                 return { title: 'Rest day', body: 'No training scheduled today, recovery is part of the plan. See you tomorrow!' };
             }

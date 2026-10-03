@@ -56,7 +56,7 @@
                 if (sessionStorage.getItem('brotein-counted')) return;
                 if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
                 document.documentElement.classList.add('countin');
-                setTimeout(function () { document.documentElement.classList.remove('countin'); }, 5000);
+                setTimeout(function () { document.documentElement.classList.remove('countin'); }, 1800);
             } catch (error) {}
         })();
     </script>
@@ -74,8 +74,8 @@
         .countin .track { stroke: var(--bg-2); }
         .countin .fill { stroke: var(--accent); stroke-linecap: round; }
         .countin b { font-family: var(--font-display); font-stretch: 110%; font-weight: 800; font-size: 2rem; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-        .countin.is-folding { clip-path: circle(0 at var(--cx, 50%) var(--cy, 50%)); transition: clip-path 620ms cubic-bezier(0.7, 0, 0.3, 1); }
-        .countin.is-folding .dial { transform: translate(var(--dx, 0), var(--dy, 0)) scale(0.16); transition: transform 620ms cubic-bezier(0.7, 0, 0.3, 1); }
+        .countin.is-folding { clip-path: circle(0 at var(--cx, 50%) var(--cy, 50%)); transition: clip-path 400ms cubic-bezier(0.7, 0, 0.3, 1); }
+        .countin.is-folding .dial { transform: translate(var(--dx, 0), var(--dy, 0)) scale(0.16); transition: transform 400ms cubic-bezier(0.7, 0, 0.3, 1); }
 
         /* ---- the backdrop: the name in a huge one pixel outline behind the hero,
            cut off by the running names, and a fine dot grid from there down.
@@ -470,6 +470,7 @@
             <button type="button" data-theme-pick="dark">Dark</button>
             <button type="button" data-theme-pick="auto">Auto</button>
         </div>
+        <small class="copyright">© 2026 Brotein. All rights reserved.</small>
     </footer>
     <!-- /foot -->
 

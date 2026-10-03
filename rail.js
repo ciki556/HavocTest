@@ -70,6 +70,15 @@
         }
     });
 
+    const main = document.querySelector('main');
+    if (main) {
+        const copyright = document.createElement('small');
+        copyright.className = 'sub';
+        copyright.textContent = '© 2026 Brotein. All rights reserved.';
+        copyright.style.cssText = 'display:block;margin-top:28px;padding-top:14px;border-top:1px solid var(--line)';
+        main.appendChild(copyright);
+    }
+
     async function decorate() {
         if (!db) return;
         const { data: { session } } = await db.auth.getSession();
