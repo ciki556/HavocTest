@@ -614,6 +614,11 @@ a.av:hover { filter: brightness(0.95); }
 .post-action.is-liked { color: var(--bad); }
 .post-action.is-reported { color: var(--ink-3); }
 .post-action i { font-size: 1rem; }
+@media (max-width: 600px) {
+   .post-foot { align-items: flex-start; gap: 6px; }
+   .post-foot .when { width: 100%; }
+   .post-actions { justify-content: flex-start; flex: 0 0 auto; width: 100%; }
+}
 .post-replies { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .post-replies[hidden] { display: none; }
 .post-reply-list { display: grid; gap: 8px; max-height: 260px; overflow-y: auto; }
