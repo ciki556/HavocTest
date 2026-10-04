@@ -23,11 +23,25 @@
         return first ? `${part}, ${first}` : part;
     }
 
+    function promptIcon(title) {
+        const name = String(title || '').toLowerCase();
+        if (/\b(leg|legs|lower)\b/.test(name)) return 'ph-person-simple-run';
+        if (/\b(chest|push|upper)\b/.test(name)) return 'ph-barbell';
+        if (/\b(pull|back)\b/.test(name)) return 'ph-hand-grabbing';
+        if (/\b(arm|arms|biceps|triceps)\b/.test(name)) return 'ph-hand-fist';
+        return 'ph-barbell';
+    }
+
+    function setPromptIcon(icon) {
+        $('promptIcon').className = 'day-icon ph ' + icon;
+    }
+
     // What today asks of you: the session's name big, one button under it.
     function renderPrompt(planRow, overrides, doneToday) {
         const kicker = $('promptKicker'), title = $('promptTitle'), text = $('promptText'), btn = $('promptBtn');
         if (!planRow) {
             kicker.textContent = 'Today';
+            setPromptIcon('ph-calendar-blank');
             title.textContent = 'No plan yet';
             text.textContent = 'Answer nine questions and your week is built for you.';
             btn.innerHTML = 'Build my plan <i class="ph ph-arrow-right"></i>';
@@ -37,6 +51,7 @@
         const slot = weeklyScheduleFromRow(planRow, overrides)[(new Date().getDay() + 6) % 7];
         if (!slot || slot.type !== 'training') {
             kicker.textContent = 'Today';
+            setPromptIcon('ph-bed');
             title.textContent = 'Rest day';
             text.textContent = 'Nothing scheduled. Recovery is part of the plan.';
             btn.innerHTML = 'See the week <i class="ph ph-arrow-right"></i>';
@@ -45,6 +60,7 @@
             return;
         }
         const session = slot.session;
+        setPromptIcon(promptIcon(session.title));
         kicker.textContent = `Today, day ${slot.dayNumber} of ${planRow.days}`;
         title.textContent = session.title;
         text.textContent = `${session.exercises.length} exercises${session.minutes ? `, about ${session.minutes} minutes` : ''}`;

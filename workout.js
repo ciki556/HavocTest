@@ -19,6 +19,10 @@
     let exercises = [];         // see buildExercises()
     let canSave = true;         // false until supabase/schema.sql has created set_logs
     let doneToday = false;
+    let bodyWeightKg = null;
+    let plannedMinutes = null;
+    let workoutStartedAt = null;
+    let workoutFinishedAt = null;
 
     function dayKey(date) {
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -49,6 +53,30 @@
 
     function kg(value) {
         return value == null ? '' : String(Math.round(Number(value) * 100) / 100);
+    }
+
+    function resolveBodyWeightKg(profile, plan) {
+        const profileWeight = Number(profile?.weight);
+        if (Number.isFinite(profileWeight) && profileWeight > 0) {
+            return profile.weight_unit === 'lbs' ? profileWeight * 0.45359237 : profileWeight;
+        }
+        const planWeight = Number(plan?.weight_kg);
+        return Number.isFinite(planWeight) && planWeight > 0 ? planWeight : null;
+    }
+
+    function estimateCalories() {
+        if (!bodyWeightKg) return null;
+        const startedAt = workoutStartedAt === null ? null : Number(workoutStartedAt);
+        const finishedAt = workoutFinishedAt === null ? Date.now() : Number(workoutFinishedAt);
+        const elapsedMinutes = Number.isFinite(startedAt) && Number.isFinite(finishedAt)
+            ? (finishedAt - startedAt) / 60000
+            : null;
+        const durationMinutes = elapsedMinutes !== null && elapsedMinutes >= 0 && elapsedMinutes <= 240
+            ? elapsedMinutes + 8
+            : plannedMinutes;
+        if (!durationMinutes || durationMinutes <= 0) return null;
+        const strengthTrainingMet = 3.5;
+        return Math.round(strengthTrainingMet * 3.5 * bodyWeightKg / 200 * durationMinutes);
     }
 
     function shortDate(key) {
@@ -87,12 +115,14 @@
 
         const [planRes, profileRes, logsRes] = await Promise.all([
             db.from('workout_plans').select('*').eq('user_id', user.id).maybeSingle(),
-            db.from('profiles').select('training_day_overrides').eq('id', user.id).maybeSingle(),
+            db.from('profiles').select('training_day_overrides, weight, weight_unit').eq('id', user.id).maybeSingle(),
             db.from('calendar_logs').select('log_date, workout_done, weight_kg')
                 .eq('user_id', user.id).gte('log_date', dayKey(monday)).lte('log_date', dayKey(sunday))
         ]);
 
         planRow = planRes.data || null;
+        if (profileRes.error) console.warn('Could not load profile weight for the calorie estimate:', profileRes.error.message);
+        bodyWeightKg = resolveBodyWeightKg(profileRes.data, planRow);
         overrides = Array.isArray(profileRes.data?.training_day_overrides) ? profileRes.data.training_day_overrides : null;
         (logsRes.data || []).forEach((row) => { weekLogs[row.log_date] = row; });
         doneToday = Boolean(weekLogs[today]?.workout_done);
@@ -113,8 +143,19 @@
         $('wkTitle').textContent = slot.session.title;
         $('wkDate').textContent += `, day ${slot.dayNumber}`;
         exercises = lines.map(parseExerciseLine);
+        const sessionMinutes = Number(slot.session.minutes);
+        plannedMinutes = Number.isFinite(sessionMinutes) && sessionMinutes > 0
+            ? sessionMinutes
+            : Math.round(exercises.reduce((total, exercise) => total + exercise.sets * 2.5, 0) + 8);
 
         const history = await loadHistory(exercises.map((e) => e.name));
+        const setStartTimes = history.filter((set) => set.log_date === today)
+            .map((set) => Date.parse(set.created_at))
+            .filter(Number.isFinite);
+        if (setStartTimes.length) {
+            workoutStartedAt = Math.min(...setStartTimes);
+            if (doneToday) workoutFinishedAt = Math.max(...setStartTimes);
+        }
         buildExercises(history);
         render();
     }
@@ -124,7 +165,7 @@
         const since = new Date(now);
         since.setDate(since.getDate() - 365);
         const { data, error } = await db.from('set_logs')
-            .select('exercise, log_date, set_number, weight_kg, reps')
+            .select('exercise, log_date, set_number, weight_kg, reps, created_at')
             .eq('user_id', user.id)
             .in('exercise', names)
             .gte('log_date', dayKey(since))
@@ -324,6 +365,7 @@
         paintRow(ei, si, 'saving');
         const failure = wasDone ? await removeSet(ei, si) : await saveSet(ei, si);
         if (failure) row.done = wasDone;
+        if (!failure && row.done && workoutStartedAt === null) workoutStartedAt = Date.now();
         paintRow(ei, si, failure ? 'failed' : '', failure || '');
         progress();
     }
@@ -440,8 +482,7 @@
 
     function summary() {
         const sets = exercises.reduce((n, ex) => n + ex.rows.filter((r) => r.done).length, 0);
-        const lifted = exercises.reduce((n, ex) => n + ex.rows.filter((r) => r.done && !ex.timed)
-            .reduce((m, r) => m + (toNumber(r.w) || 0) * (toNumber(r.r) || 0), 0), 0);
+        const calories = estimateCalories();
         const moves = exercises.filter((ex) => ex.rows.some((r) => r.done)).length;
         const firstEver = exercises.every((ex) => !ex.last.length);
         const up = wins();
@@ -462,9 +503,10 @@
             <h2 class="h1">Nice work.</h2>
             <div class="done-stats">
                 <div><b>${sets}</b><span>sets</span></div>
-                <div><b>${Math.round(lifted).toLocaleString()}</b><span>kg lifted</span></div>
+                <div class="calorie-stat"><b>${calories == null ? '—' : '~' + calories.toLocaleString()}</b><span>${calories == null ? 'Add body weight for a calorie estimate' : 'Calories burnt · kcal'}</span></div>
                 <div><b>${moves}</b><span>exercises</span></div>
             </div>
+            <p class="sub calorie-estimate-note">Estimate based on your body weight and workout duration; actual burn varies.</p>
             ${winsHtml}
             <div class="done-acts">
                 <a class="btn accent" href="home.html">Back home <i class="ph ph-arrow-right"></i></a>
@@ -494,6 +536,7 @@
             return;
         }
         weekLogs[today] = { ...(weekLogs[today] || {}), workout_done: true };
+        workoutFinishedAt = Date.now();
         doneToday = true;
         summary();
         try {

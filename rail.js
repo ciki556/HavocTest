@@ -1,5 +1,5 @@
 // The rail on every member page: log out, the admin link, Go Premium for
-// FREE accounts, a badge when a friend request is waiting, and your face in
+// FREE accounts, friend-request and unread-message badges, and your face in
 // the top bar where the page has one. One script, so every page's rail does
 // exactly the same thing.
 (function () {
@@ -13,6 +13,43 @@
     function initials(name) {
         const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
         return parts.length ? (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase() : '?';
+    }
+
+    function normalizedUsername(value) {
+        return String(value || '').trim().toLowerCase();
+    }
+
+    function setBadge(link, count) {
+        if (!link) return;
+        let badge = link.querySelector('.badge');
+        if (count > 0) {
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'badge';
+                link.appendChild(badge);
+            }
+            badge.textContent = String(count);
+        } else if (badge) {
+            badge.remove();
+        }
+    }
+
+    function startPresenceHeartbeat() {
+        async function heartbeat() {
+            if (!db || document.hidden) return;
+            try {
+                const { error } = await db.rpc('heartbeat_presence');
+                if (error) console.warn('Could not update online presence:', error.message);
+            } catch (error) {
+                console.error('Could not update online presence:', error);
+            }
+        }
+
+        heartbeat();
+        setInterval(heartbeat, 30000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) heartbeat();
+        });
     }
 
     const logout = $('logoutBtn');
@@ -83,18 +120,40 @@
         if (!db) return;
         const { data: { session } } = await db.auth.getSession();
         if (!session) return;
-        const [me, requests] = await Promise.all([
+        startPresenceHeartbeat();
+        const hasRequestPanel = Boolean($('requestsCard'));
+        const [me, requests, messageThreads] = await Promise.all([
             db.from('profiles').select('name, username, is_admin, package').eq('id', session.user.id).maybeSingle(),
-            db.rpc('my_friend_requests')
+            hasRequestPanel ? Promise.resolve({ data: null, error: null }) : db.rpc('my_friend_requests'),
+            db.rpc('my_friends')
         ]);
+        if (me.error) console.warn('Could not load the navigation profile:', me.error.message);
+        if (requests.error) console.warn('Could not load friend-request notifications:', requests.error.message);
+        if (messageThreads.error) console.warn('Could not load message notifications:', messageThreads.error.message);
         const profile = me.data || {};
         if (profile.is_admin && $('adminLink')) $('adminLink').hidden = false;
         if (String(profile.package || 'FREE').toUpperCase() !== 'PREMIUM' && $('upgradeLink')) $('upgradeLink').hidden = false;
 
-        const incoming = (requests.data || []).filter((r) => r.direction === 'incoming').length;
-        if (incoming && $('messagesLink') && !$('messagesLink').querySelector('.badge')) {
-            $('messagesLink').insertAdjacentHTML('beforeend', `<span class="badge">${incoming}</span>`);
+        const unreadMessages = messageThreads.error ? 0 : (messageThreads.data || []).reduce(
+            (total, friend) => total + Math.max(0, Number(friend.unread) || 0), 0
+        );
+        if (!hasRequestPanel) {
+            const friendsLink = document.querySelector('.rail a[href="friends.html"]');
+            if (requests.error || messageThreads.error) {
+                setBadge(friendsLink, 0);
+            } else {
+                const acceptedFriendUsernames = new Set((messageThreads.data || []).map(
+                    (friend) => normalizedUsername(friend.username)
+                ));
+                const incoming = (requests.data || []).filter((request) => {
+                    const username = normalizedUsername(request.username);
+                    return request.direction === 'incoming' && username &&
+                        !acceptedFriendUsernames.has(username);
+                }).length;
+                setBadge(friendsLink, incoming);
+            }
         }
+        setBadge($('messagesLink'), unreadMessages);
 
         const face = $('topAvatar');
         if (face) {
@@ -104,5 +163,5 @@
         }
     }
 
-    decorate().catch(() => {});
+    decorate().catch((error) => console.error('Could not update navigation notifications:', error));
 })();

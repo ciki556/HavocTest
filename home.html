@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="brotein.css?v=15">
+    <link rel="stylesheet" href="brotein.css?v=25">
     <link rel="stylesheet" href="page-transition.css?v=12">
     <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
@@ -64,7 +64,7 @@
                     <section class="today-card tilt" id="promptCard" aria-label="Today">
                         <div>
                             <span class="kicker" id="promptKicker">Today</span>
-                            <h2 id="promptTitle">Loading</h2>
+                            <h2><i class="day-icon ph ph-calendar-blank" id="promptIcon" aria-hidden="true"></i><span id="promptTitle">Loading</span></h2>
                             <p class="kicker" id="promptText" style="display:block;margin:0">Loading your plan</p>
                             <a class="btn" id="promptBtn" href="workout.html" style="margin-top:18px">Start workout <i class="ph ph-arrow-right"></i></a>
                         </div>
@@ -91,6 +91,7 @@
                             <div class="compose-foot">
                                 <span class="sub" id="postCount">500</span>
                                 <div class="compose-actions">
+                                    <button class="btn quiet sm" type="button" id="emojiBtn" aria-label="Add an emoji" aria-haspopup="dialog" aria-controls="emojiPickerDialog" title="Add an emoji"><i class="ph ph-smiley" aria-hidden="true"></i></button>
                                     <button class="btn quiet sm" type="button" id="gifBtn" aria-haspopup="dialog" title="Add a GIF"><i class="ph ph-image" aria-hidden="true"></i> GIF</button>
                                     <button class="btn accent sm" type="submit" id="postBtn" disabled>Post</button>
                                 </div>
@@ -159,9 +160,9 @@
     <script src="plan-builder.js?v=2"></script>
     <script src="plan-engine.js?v=6"></script>
     <script src="xp-system.js"></script>
-    <script src="home.js?v=3"></script>
-    <script src="social-feed.js?v=26"></script>
-    <script src="rail.js?v=4"></script>
+    <script src="home.js?v=4"></script>
+    <script src="social-feed.js?v=34"></script>
+    <script src="rail.js?v=9"></script>
     <script src="ui.js?v=2"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
 //   post_feed()            what people wrote, for your friends or everyone
 //   my_friend_requests()   requests to and from you
 //   my_friends()           friends, with the last message and unread count
-//   conversation()         one thread, which also marks it read
+//   conversation()         one selected thread, which also marks it read
 //   send_message()         refuses anyone who is not a friend
 (function () {
     const db = window.broteinSupabase;
@@ -40,6 +40,10 @@
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function normalizedUsername(value) {
+        return String(value || '').trim().toLowerCase();
+    }
+
     function initials(name, username) {
         const source = String(name || username || '').trim();
         if (!source) return '?';
@@ -50,8 +54,9 @@
     function avatar(person) {
         // data-avatar: avatars.js draws this person's face in; the initials
         // show until it has, or if it never loads.
-        return '<a class="av" data-avatar="' + escapeHtml(person.username) + '" data-presence="' + escapeHtml(person.username) + '" href="profile.html?u=' + encodeURIComponent(person.username) + '">' +
-            escapeHtml(initials(person.name, person.username)) + '</a>';
+        return '<span class="presence-avatar" data-presence="' + escapeHtml(person.username) + '">' +
+            '<a class="av" data-avatar="' + escapeHtml(person.username) + '" href="profile.html?u=' + encodeURIComponent(person.username) + '">' +
+            escapeHtml(initials(person.name, person.username)) + '</a></span>';
     }
 
     function profileLink(person) {
@@ -104,7 +109,7 @@
     // ---- the two views --------------------------------------------------
     function show(view, username) {
         if (!onSocialPage) {
-            if (view === 'messages') openThread(username || openWith || (friends[0] && friends[0].username) || '');
+            if (view === 'messages') openThread(username || openWith || '');
             return;
         }
         document.querySelectorAll('[data-view]').forEach((b) => {
@@ -117,7 +122,7 @@
 
         clearInterval(polling);
         if (view === 'messages') {
-            const pick = username || openWith || (friends[0] && friends[0].username) || '';
+            const pick = username || openWith || '';
             openThread(pick);
         }
         history.replaceState(null, '', view === 'messages' && openWith ? '#messages/' + encodeURIComponent(openWith) : '#' + view);
@@ -151,22 +156,21 @@
         const gifHtml = gifMatch
             ? '<img class="post-gif" src="https://media.giphy.com/media/' + encodeURIComponent(gifMatch[1]) + '/giphy.gif" alt="GIF shared by ' + u + '" loading="lazy">'
             : '';
-        const isFriend = friends.some((f) => f.username === post.username);
         const liked = Boolean(post.liked_by_me);
         const reported = Boolean(post.reported_by_me);
         const action = post.mine
-            ? '<button type="button" class="del" data-del="' + post.id + '">Delete</button>'
-            : (isFriend ? '<button type="button" class="btn quiet xs post-msg" data-message="' + u + '">Message</button>' : '');
-        return '<article class="post" data-post="' + post.id + '">' + avatar(post) +
-            '<div><div class="who">' + profileLink(post) + ' <span class="handle">@' + u + '</span></div>' +
+            ? '<button type="button" class="post-delete" data-del="' + post.id + '" aria-label="Delete post" title="Delete post"><i class="ph ph-x" aria-hidden="true"></i></button>'
+            : '';
+        return '<article class="post" data-post="' + post.id + '">' + action + avatar(post) +
+            '<div><div class="who">' + profileLink(post) + ' <span class="handle">@' + u + '</span>' +
+            '<time class="post-time">' + escapeHtml(ago(post.created_at)) + '</time></div>' +
             (bodyText ? '<p class="body">' + escapeHtml(bodyText) + '</p>' : '') + gifHtml +
-            '<div class="post-foot"><span class="when">' + escapeHtml(ago(post.created_at)) + '</span>' +
-            '<div class="post-actions">' +
+            '<div class="post-foot"><div class="post-actions">' +
             '<button type="button" class="post-action like-action' + (liked ? ' is-liked' : '') + '" data-like="' + id + '" aria-pressed="' + liked + '" title="Like post">' +
             '<i class="ph ph-heart" aria-hidden="true"></i><span data-like-label>' + (liked ? 'Liked' : 'Like') + '</span> <span data-like-count>' + (Number(post.like_count) || 0) + '</span></button>' +
             '<button type="button" class="post-action" data-replies="' + id + '" aria-expanded="false"><i class="ph ph-chat-circle" aria-hidden="true"></i> Reply <span data-reply-count>' + (Number(post.reply_count) || 0) + '</span></button>' +
             (post.mine ? '' : '<button type="button" class="post-action' + (reported ? ' is-reported' : '') + '" data-report="' + id + '"' + (reported ? ' disabled' : '') + '><i class="ph ph-flag" aria-hidden="true"></i> ' + (reported ? 'Reported' : 'Report') + '</button>') +
-            action + '</div></div>' +
+            '</div></div>' +
             '<div class="post-replies" data-reply-panel hidden><div class="post-reply-list" data-reply-list></div>' +
             '<form class="reply-composer" data-reply-form data-post-id="' + id + '"><label class="hide" for="reply-' + id + '">Write a reply</label>' +
             '<input class="inp" id="reply-' + id + '" type="text" maxlength="500" placeholder="Write a reply" required />' +
@@ -176,9 +180,9 @@
 
     function eventHtml(event) {
         return '<article class="post">' + avatar(event) +
-            '<div><p>' + profileLink(event) + ' ' + describe(event) + '</p>' +
-            '<div class="post-foot"><span class="when">' + escapeHtml(ago(event.happened_at)) + '</span>' +
-            '<button type="button" class="btn quiet xs post-msg" data-message="' + escapeHtml(event.username) + '">Message</button></div></div></article>';
+            '<div><div class="who">' + profileLink(event) +
+            '<time class="post-time">' + escapeHtml(ago(event.happened_at)) + '</time></div>' +
+            '<p>' + describe(event) + '</p></div></article>';
     }
 
     function replyHtml(reply) {
@@ -253,6 +257,99 @@
         '<div class="gif-picker__foot"><span>Powered by GIPHY</span><span>Select a GIF to attach</span></div></div>';
     document.body.appendChild(gifPicker);
 
+    const emojiPicker = document.createElement('dialog');
+    emojiPicker.id = 'emojiPickerDialog';
+    emojiPicker.className = 'emoji-picker';
+    emojiPicker.setAttribute('aria-labelledby', 'emojiPickerTitle');
+    const postEmojis = [
+        ['😀', 'grinning face'], ['😃', 'grinning face with big eyes'], ['😄', 'grinning face with smiling eyes'],
+        ['😁', 'beaming face'], ['😆', 'grinning squinting face'], ['😂', 'face with tears of joy'],
+        ['🤣', 'rolling on the floor laughing'], ['🥹', 'face holding back tears'], ['😊', 'smiling face'],
+        ['🙂', 'slightly smiling face'], ['😉', 'winking face'], ['😍', 'heart eyes'],
+        ['🥰', 'smiling face with hearts'], ['😎', 'smiling face with sunglasses'], ['🤔', 'thinking face'],
+        ['😅', 'grinning face with sweat'], ['😭', 'loudly crying face'], ['😮', 'face with open mouth'],
+        ['🤗', 'hugging face'], ['🙏', 'folded hands'], ['👏', 'clapping hands'],
+        ['🙌', 'raising hands'], ['💪', 'flexed biceps'], ['🔥', 'fire'],
+        ['❤️', 'red heart'], ['💯', 'hundred points'], ['🎉', 'party popper'],
+        ['✨', 'sparkles'], ['⭐', 'star'], ['🚀', 'rocket'],
+        ['🏋️', 'person lifting weights'], ['🥗', 'green salad'], ['🏆', 'trophy'],
+        ['👀', 'eyes'], ['🤝', 'handshake'], ['😴', 'sleeping face'],
+        ['😤', 'face with steam from nose'], ['😈', 'smiling face with horns'], ['🫡', 'saluting face'],
+        ['💀', 'skull'], ['💔', 'broken heart'], ['😬', 'grimacing face'],
+        ['🥲', 'smiling face with tear'], ['🤩', 'star struck'], ['😋', 'face savoring food'],
+        ['😜', 'winking face with tongue'], ['😏', 'smirking face'], ['🤯', 'exploding head'],
+        ['🫶', 'heart hands']
+    ];
+    emojiPicker.innerHTML = '<div class="emoji-picker__inner"><div class="emoji-picker__head"><h2 id="emojiPickerTitle">Choose an emoji</h2>' +
+        '<button type="button" class="btn quiet xs" data-emoji-close aria-label="Close emoji picker" title="Close"><i class="ph ph-x" aria-hidden="true"></i></button></div>' +
+        '<div class="emoji-picker__grid" role="group" aria-label="Emoji choices">' +
+        postEmojis.map(([emoji, label]) => '<button type="button" class="emoji-picker__choice" data-emoji="' + emoji +
+            '" aria-label="Insert ' + label + '" title="' + label + '">' + emoji + '</button>').join('') +
+        '</div><p class="emoji-picker__status" data-emoji-status role="status"></p></div>';
+    document.body.appendChild(emojiPicker);
+
+    const chatReportDialog = document.createElement('dialog');
+    chatReportDialog.className = 'chat-report-dialog';
+    chatReportDialog.setAttribute('aria-labelledby', 'chatReportTitle');
+    chatReportDialog.innerHTML = '<form class="chat-report__form" data-chat-report-form>' +
+        '<div class="chat-report__head"><h2 id="chatReportTitle">Report conversation</h2>' +
+        '<button type="button" class="btn quiet xs" data-chat-report-close aria-label="Close report form" title="Close"><i class="ph ph-x" aria-hidden="true"></i></button></div>' +
+        '<p class="sub">Choose the reason that best describes your concern. Reports are reviewed by the moderation team.</p>' +
+        '<label for="chatReportReason">Reason</label>' +
+        '<select class="inp" id="chatReportReason" name="reason" required>' +
+        '<option value="" selected disabled>Select a reason</option>' +
+        '<option>Harassment or bullying</option><option>Impersonation</option><option>Scam or fraud</option>' +
+        '<option>Spam</option><option>Inappropriate content</option><option>Threats or violence</option><option>Other</option>' +
+        '</select><label for="chatReportDetails">Additional details (optional)</label>' +
+        '<textarea class="inp" id="chatReportDetails" name="details" rows="4" maxlength="1000" placeholder="Share any details that may help us review this report."></textarea>' +
+        '<p class="chat-report__status" data-chat-report-status role="status" aria-live="polite"></p>' +
+        '<div class="chat-report__actions"><button type="button" class="btn quiet" data-chat-report-close>Cancel</button>' +
+        '<button type="submit" class="btn accent">Submit report</button></div></form>';
+    document.body.appendChild(chatReportDialog);
+
+    const chatReportForm = chatReportDialog.querySelector('[data-chat-report-form]');
+    const chatReportStatus = chatReportDialog.querySelector('[data-chat-report-status]');
+    const chatReportSubmit = chatReportForm.querySelector('[type="submit"]');
+    const chatReportReason = chatReportForm.querySelector('#chatReportReason');
+    const chatReportDetails = chatReportForm.querySelector('#chatReportDetails');
+    $('head').addEventListener('click', (event) => {
+        if (!event.target.closest('[data-report-chat]') || !openWith) return;
+        chatReportForm.reset();
+        chatReportStatus.textContent = '';
+        chatReportStatus.classList.remove('is-success');
+        chatReportSubmit.disabled = false;
+        chatReportSubmit.textContent = 'Submit report';
+        chatReportDialog.dataset.username = openWith;
+        chatReportDialog.showModal();
+        chatReportDialog.querySelector('#chatReportReason').focus();
+    });
+    chatReportDialog.querySelectorAll('[data-chat-report-close]').forEach((button) => {
+        button.addEventListener('click', () => chatReportDialog.close());
+    });
+    chatReportDialog.addEventListener('click', (event) => {
+        if (event.target === chatReportDialog) chatReportDialog.close();
+    });
+    chatReportForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        chatReportSubmit.disabled = true;
+        chatReportStatus.textContent = '';
+        const { data, error } = await db.rpc('report_chat', {
+            p_username: chatReportDialog.dataset.username,
+            p_reason: chatReportReason.value,
+            p_details: chatReportDetails.value.trim()
+        });
+        if (error) {
+            chatReportStatus.textContent = 'Could not submit the report: ' + error.message;
+            chatReportSubmit.disabled = false;
+            return;
+        }
+        chatReportStatus.classList.add('is-success');
+        chatReportStatus.textContent = data === 'already_reported'
+            ? 'You have already reported this person. The moderation team has your report.'
+            : 'Report submitted. Thank you for helping keep Brotein safe.';
+        chatReportSubmit.textContent = data === 'already_reported' ? 'Already reported' : 'Submitted';
+    });
+
     function gifMarker() {
         return selectedGif ? '\n\n[giphy:' + selectedGif.id + ']' : '';
     }
@@ -265,6 +362,40 @@
         if (postText.value.length > postText.maxLength) postText.value = postText.value.slice(0, postText.maxLength);
         countDown();
     }
+
+    let emojiSelection = { start: 0, end: 0 };
+    $('emojiBtn')?.addEventListener('click', () => {
+        emojiSelection = { start: postText.selectionStart, end: postText.selectionEnd };
+        emojiPicker.querySelector('[data-emoji-status]').textContent = '';
+        emojiPicker.showModal();
+        emojiPicker.querySelector('[data-emoji]').focus();
+    });
+    emojiPicker.querySelector('[data-emoji-close]').addEventListener('click', () => emojiPicker.close());
+    emojiPicker.addEventListener('click', (event) => {
+        if (event.target === emojiPicker) {
+            emojiPicker.close();
+            return;
+        }
+        const choice = event.target.closest('[data-emoji]');
+        if (!choice) return;
+
+        const start = Math.min(emojiSelection.start, postText.value.length);
+        const end = Math.min(emojiSelection.end, postText.value.length);
+        const next = postText.value.slice(0, start) + choice.dataset.emoji + postText.value.slice(end);
+        if (next.length > postText.maxLength) {
+            emojiPicker.querySelector('[data-emoji-status]').textContent = 'There is not enough room for that emoji. Remove some text first.';
+            return;
+        }
+
+        postText.value = next;
+        emojiSelection = { start: start + choice.dataset.emoji.length, end: start + choice.dataset.emoji.length };
+        emojiPicker.close();
+        postStatus('');
+        grow();
+        countDown();
+        postText.focus();
+        postText.setSelectionRange(emojiSelection.start, emojiSelection.end);
+    });
 
     function safeGiphyImage(url) {
         try {
@@ -500,11 +631,36 @@
     });
 
     // ---- requests -------------------------------------------------------
+    function setRailBadge(selector, count) {
+        const link = document.querySelector(selector);
+        if (!link) return;
+        let badge = link.querySelector('.badge');
+        if (count > 0) {
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'badge';
+                link.appendChild(badge);
+            }
+            badge.textContent = String(count);
+        } else if (badge) {
+            badge.remove();
+        }
+    }
+
     async function loadRequests() {
         const { data, error } = await db.rpc('my_friend_requests');
-        if (error) return;
-        const incoming = (data || []).filter((request) =>
-            request.direction === 'incoming' && String(request.username || '').trim());
+        if (error) {
+            console.warn('Could not refresh friend-request notifications:', error.message);
+            setRailBadge('.rail a[href="friends.html"]', 0);
+            return;
+        }
+        const acceptedFriendUsernames = new Set(friends.map((friend) => normalizedUsername(friend.username)));
+        const incoming = (data || []).filter((request) => {
+            const username = normalizedUsername(request.username);
+            return request.direction === 'incoming' && username &&
+                !acceptedFriendUsernames.has(username);
+        });
+        setRailBadge('.rail a[href="friends.html"]', incoming.length);
         $('requestsCard').hidden = !incoming.length;
         $('requestsTitle').textContent = incoming.length === 1 ? 'Friend request' : incoming.length + ' friend requests';
         $('requests').innerHTML = incoming.map((person) => {
@@ -587,7 +743,8 @@
             return;
         }
         if (result?.data === 'stale' || result?.data === 'missing') {
-            await Promise.all([loadRequests(), loadFriends()]);
+            await loadFriends();
+            await loadRequests();
             return;
         }
 
@@ -598,7 +755,8 @@
             await new Promise((resolve) => setTimeout(resolve, reducedMotion ? 0 : 240));
         }
 
-        const [, refreshedFriends] = await Promise.all([loadRequests(), loadFriends()]);
+        const refreshedFriends = await loadFriends();
+        await loadRequests();
         if (action === 'accept' && (!refreshedFriends || !refreshedFriends.some((friend) => friend.username.toLowerCase() === u.toLowerCase()))) {
             window.alert('The request was accepted, but Brotein could not confirm the friendship in your friends list. Refresh the page and check again.');
         }
@@ -620,6 +778,7 @@
             badge.textContent = totalUnread;
             badge.hidden = totalUnread === 0;
         }
+        setRailBadge('#messagesLink', totalUnread);
 
         document.querySelectorAll('#friendsRow [data-open], #threadList [data-open]').forEach((button) => {
             const unread = unreadByUsername[String(button.dataset.open || '').toLowerCase()] || 0;
@@ -682,7 +841,7 @@
             $('friendsRow').innerHTML = friends.map((f) => {
                 const u = escapeHtml(f.username);
                 return '<button type="button" class="fr' + (Number(f.unread) > 0 ? ' has-new' : '') + '" data-open="' + u + '" title="Message ' + u + '">' +
-                    '<span class="av" data-avatar="' + u + '" data-presence="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span>' +
+                    '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
                     '<b>' + escapeHtml((f.name || f.username).split(' ')[0]) + '</b></button>';
             }).join('') + '<a class="fr add" href="friends.html" title="Find people"><span class="av">+</span><b>Add</b></a>';
         }
@@ -691,7 +850,7 @@
             ? friends.map((f) => {
                 const u = escapeHtml(f.username);
                 return '<button type="button" class="ci ' + (f.username === openWith ? 'on' : '') + '" data-open="' + u + '">' +
-                    '<span class="av" data-avatar="' + u + '" data-presence="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span>' +
+                    '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
                     '<div><b>' + escapeHtml(f.name || f.username) + '</b><span>' +
                     (f.last_message ? escapeHtml(f.last_message).slice(0, 60) : '@' + u) + '</span></div>' +
                     (Number(f.unread) > 0 ? '<i class="ci-unread">' + Number(f.unread) + '</i>' : '') + '</button>';
@@ -720,11 +879,16 @@
 
     async function refreshPresence() {
         const { data, error } = await db.rpc('friend_presence');
-        if (!error) applyPresence(data || []);
+        if (error) {
+            console.warn('Could not refresh friend presence:', error.message);
+            return;
+        }
+        applyPresence(data || []);
     }
 
     async function updatePresence(typingUsername) {
-        await db.rpc('update_presence', { p_typing_to: typingUsername || null });
+        const { error } = await db.rpc('update_presence', { p_typing_to: typingUsername || null });
+        if (error) console.warn('Could not update typing presence:', error.message);
     }
 
     [$('threadList'), $('friendsRow')].forEach((list) => list?.addEventListener('click', (event) => {
@@ -813,7 +977,9 @@
         $('composer').hidden = false;
         $('head').innerHTML = avatar(person) + '<div>' + profileLink(person) +
             '<span class="sub" style="display:block;margin:2px 0 0">@' + escapeHtml(person.username) +
-            (person.level ? ', level ' + Number(person.level) : '') + '</span></div>';
+            (person.level ? ', level ' + Number(person.level) : '') + '</span></div>' +
+            '<button type="button" class="report-chat-btn" data-report-chat aria-label="Report this chat" title="Report this chat">' +
+            '<i class="ph ph-flag" aria-hidden="true"></i></button>';
         if (onSocialPage) history.replaceState(null, '', '#messages/' + encodeURIComponent(openWith));
 
         await loadThread();
@@ -891,7 +1057,8 @@
             $('composeAvatar').dataset.avatar = me.username || session.user.id;
         }
 
-        await Promise.all([loadFriends(), loadRequests()]);
+        await loadFriends();
+        await loadRequests();
         await refreshPresence();
         setInterval(refreshPresence, POLL_MS);
         setInterval(pollMessageNotifications, MESSAGE_NOTIFY_POLL_MS);
@@ -903,9 +1070,8 @@
         loadFeed();
 
         if (!onSocialPage) {
-            // The hub: open the chat with something waiting in it, else the first one.
-            const waiting = friends.find((f) => Number(f.unread) > 0) || friends[0];
-            openThread(waiting ? waiting.username : '');
+            // Leave chats unopened until the receiver selects one.
+            openThread('');
             return;
         }
 
