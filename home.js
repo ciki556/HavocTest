@@ -39,6 +39,7 @@
     // What today asks of you: the session's name big, one button under it.
     function renderPrompt(planRow, overrides, doneToday) {
         const kicker = $('promptKicker'), title = $('promptTitle'), text = $('promptText'), btn = $('promptBtn');
+        $('promptCard').classList.remove('is-complete');
         if (!planRow) {
             kicker.textContent = 'Today';
             setPromptIcon('ph-calendar-blank');
@@ -65,7 +66,8 @@
         title.textContent = session.title;
         text.textContent = `${session.exercises.length} exercises${session.minutes ? `, about ${session.minutes} minutes` : ''}`;
         if (doneToday) {
-            text.textContent = 'Done. Your sets are saved.';
+            $('promptCard').classList.add('is-complete');
+            text.innerHTML = '<i class="ph ph-check" aria-hidden="true"></i> Workout done';
             btn.innerHTML = 'See your sets <i class="ph ph-arrow-right"></i>';
             btn.className = 'btn quiet';
         } else {

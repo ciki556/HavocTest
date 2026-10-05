@@ -719,12 +719,14 @@ h3 .unread { margin-left: 8px; }
 /* today's session: the one dark card on the page, and it tilts */
 .tilt { transform-style: preserve-3d; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); will-change: transform; }
 .today-card { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 26px 28px; background: var(--ink); color: var(--bg); border-radius: var(--r-card); box-shadow: var(--shadow-lg); }
+.today-card.is-complete { box-shadow: var(--shadow-lg), inset 0 0 0 1px var(--ok); }
 .today-card > div:first-child { grid-column: 1; grid-row: 1; }
 .today-card > .stage3d { grid-column: 2; grid-row: 1; justify-self: center; transform: translateX(27px); }
 .today-card > .week-progress { grid-column: 3; grid-row: 1; justify-self: end; }
 :root[data-theme="dark"] .today-card { background: var(--surface-2); color: var(--ink); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .today-card { background: var(--surface-2); color: var(--ink); } }
 .today-card .kicker { font-weight: 600; opacity: 0.7; font-size: 0.9rem; }
+.today-card.is-complete #promptText { display: inline-flex !important; align-items: center; gap: 6px; color: var(--ok); opacity: 1; }
 .today-card h2 { display: flex; align-items: center; gap: 14px; font-family: var(--font-display); font-stretch: 110%; font-weight: 800; letter-spacing: -0.035em; font-size: clamp(1.8rem, 3vw, 2.5rem); margin: 6px 0 8px; line-height: 1; }
 .today-card h2 span { min-width: 0; }
 .week-progress { display: grid; align-self: center; justify-self: center; justify-items: center; gap: 4px; }
