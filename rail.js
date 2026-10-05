@@ -106,6 +106,9 @@
             a.setAttribute('aria-current', 'page');
         }
     });
+    if (here === 'dashboard.html') {
+        document.querySelectorAll('.rail').forEach((rail) => rail.classList.add('profile-menu-open'));
+    }
 
     const main = document.querySelector('main');
     if (main) {

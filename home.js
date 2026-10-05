@@ -1,5 +1,5 @@
 // The logged-in home: your friends' feed first, with today's session, your
-// week and your chats beside it. The feed and the chats come from
+// week and your notifications beside it. Social interactions come from
 // social-feed.js, the rail from rail.js; this file does the rest.
 (function () {
     const db = window.broteinSupabase;
@@ -74,17 +74,30 @@
         btn.href = 'workout.html';
     }
 
-    function renderWeek(logs, planRow) {
+    function renderWeek(logs, planRow, overrides) {
         const monday = mondayOf(new Date());
         const today = dayKey(new Date());
         const done = new Set(logs.filter((l) => l.workout_done).map((l) => l.log_date));
+        const schedule = planRow ? weeklyScheduleFromRow(planRow, overrides) : [];
+        const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
         let count = 0;
-        $('weekStrip').innerHTML = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, i) => {
+        $('weekStrip').innerHTML = dayNames.map((dayName, i) => {
             const day = new Date(monday);
             day.setDate(monday.getDate() + i);
             const key = dayKey(day);
-            if (done.has(key)) count += 1;
-            return `<i class="${[done.has(key) ? 'on' : '', key === today ? 'today' : ''].filter(Boolean).join(' ')}">${label}</i>`;
+            const isDone = done.has(key);
+            const isRest = !isDone && schedule[i]?.type === 'rest';
+            const isMissed = !isDone && !isRest && schedule[i]?.type === 'training' && key < today;
+            const isScheduled = !isDone && !isRest && !isMissed && schedule[i]?.type === 'training';
+            if (isDone) count += 1;
+
+            const icon = isDone ? 'check' : isRest ? 'bed' : isMissed ? 'x' : isScheduled ? 'barbell' : '';
+            const status = isDone ? 'workout complete' : isRest ? 'rest day' : isMissed ? 'missed workout'
+                : schedule[i]?.type === 'training' ? 'workout scheduled' : 'no workout scheduled';
+            const classes = [isDone ? 'on' : '', isRest ? 'rest' : '', isMissed ? 'missed' : '', isScheduled ? 'scheduled' : '', key === today ? 'today' : '']
+                .filter(Boolean).join(' ');
+            const marker = icon ? `<span class="week-status"><i class="ph ph-${icon}" aria-hidden="true"></i></span>` : '';
+            return `<i class="${classes}" role="img" title="${dayName} — ${status}" aria-label="${dayName}: ${status}">${marker}</i>`;
         }).join('');
         const target = planRow ? Number(planRow.days) : 0;
         $('weekNote').textContent = target
@@ -118,7 +131,7 @@
         const planRow = planRes.data || null;
         const overrides = Array.isArray(profile.training_day_overrides) ? profile.training_day_overrides : null;
         renderPrompt(planRow, overrides, logs.some((l) => l.log_date === dayKey(new Date()) && l.workout_done));
-        renderWeek(logs, planRow);
+        renderWeek(logs, planRow, overrides);
     }
 
     start();

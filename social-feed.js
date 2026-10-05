@@ -1,6 +1,5 @@
-// The feed of what your friends have been up to, and your messages beside
-// it. Used by social.html (feed and messages as two views) and by the hub
-// (both at once, in two cards). Everything goes through security definer functions,
+// The feed, messaging and notification features shared by social.html and
+// the home hub. Everything goes through security definer functions,
 // because RLS keeps one person out of another's rows:
 //   friend_feed()          what friends did lately
 //   post_feed()            what people wrote, for your friends or everyone
@@ -12,9 +11,11 @@
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
 
+    const FEED_LIMIT = 10;
     const POLL_MS = 5000;
     const MESSAGE_NOTIFY_POLL_MS = 10000;
     let messageNotificationPollInFlight = false;
+    let notificationPollInFlight = false;
     let friends = [];
     let me = null;          // your own profile row: name, username, avatar
     let scope = 'friends';  // whose posts the feed shows: 'friends' or 'all'
@@ -94,7 +95,7 @@
             case 'achievement': {
                 const list = (window.BroteinXP && window.BroteinXP.ACHIEVEMENTS) || [];
                 const found = list.find((a) => a.key === event.detail);
-                return 'earned <b>' + escapeHtml(found ? found.title : event.detail.replace(/_/g, ' ')) + '</b>';
+                return 'Just made an Achievement: <b>' + escapeHtml(found ? found.title : event.detail.replace(/_/g, ' ')) + '</b>';
             }
             case 'workout_plan': return 'built a workout plan for ' + escapeHtml(GOALS[event.detail] || event.detail);
             case 'food_plan': return 'built a food plan for ' + escapeHtml(GOALS[event.detail] || event.detail);
@@ -179,10 +180,14 @@
     }
 
     function eventHtml(event) {
-        return '<article class="post">' + avatar(event) +
+        const isAchievement = event.kind === 'achievement';
+        const achievementBadge = isAchievement
+            ? '<span class="achievement-marker" role="img" aria-label="Achievement"><i class="ph ph-trophy" aria-hidden="true"></i></span>'
+            : '';
+        return '<article class="post' + (isAchievement ? ' achievement-post' : '') + '">' + avatar(event) +
             '<div><div class="who">' + profileLink(event) +
             '<time class="post-time">' + escapeHtml(ago(event.happened_at)) + '</time></div>' +
-            '<p>' + describe(event) + '</p></div></article>';
+            '<p>' + describe(event) + achievementBadge + '</p></div></article>';
     }
 
     function replyHtml(reply) {
@@ -209,8 +214,8 @@
     // Posts people wrote and the things friends did, newest first.
     async function loadFeed() {
         const [events, posts] = await Promise.all([
-            db.rpc('friend_feed', { p_limit: 40 }),
-            db.rpc('post_feed', { p_scope: scope, p_limit: 40 })
+            db.rpc('friend_feed', { p_limit: FEED_LIMIT }),
+            db.rpc('post_feed', { p_scope: scope, p_limit: FEED_LIMIT })
         ]);
         if (events.error) console.error('friend_feed failed:', events.error.message);
         if (posts.error) console.error('post_feed failed:', posts.error.message);
@@ -222,7 +227,8 @@
 
         const rows = (posts.data || []).map((p) => ({ post: p, at: p.created_at }))
             .concat((events.data || []).map((e) => ({ event: e, at: e.happened_at })))
-            .sort((a, b) => new Date(b.at) - new Date(a.at));
+            .sort((a, b) => new Date(b.at) - new Date(a.at))
+            .slice(0, FEED_LIMIT);
 
         if (!rows.length) {
             $('feedList').innerHTML = scope === 'all'
@@ -312,7 +318,7 @@
     const chatReportSubmit = chatReportForm.querySelector('[type="submit"]');
     const chatReportReason = chatReportForm.querySelector('#chatReportReason');
     const chatReportDetails = chatReportForm.querySelector('#chatReportDetails');
-    $('head').addEventListener('click', (event) => {
+    $('head')?.addEventListener('click', (event) => {
         if (!event.target.closest('[data-report-chat]') || !openWith) return;
         chatReportForm.reset();
         chatReportStatus.textContent = '';
@@ -673,6 +679,44 @@
         }).join('');
     }
 
+    async function loadNotifications() {
+        const list = $('notificationsList');
+        if (!list || !db || notificationPollInFlight) return;
+        notificationPollInFlight = true;
+        try {
+            const { data, error } = await db.rpc('my_notifications');
+            if (error) {
+                console.warn('Could not load notifications:', error.message);
+                list.innerHTML = '<p class="sub notification-empty">Notifications need the latest database update.</p>';
+                return;
+            }
+            const icons = {
+                like: ['heart', 'liked your post'],
+                reply: ['chat-circle-text', 'replied to your post'],
+                message: ['envelope-simple', 'sent you a message'],
+                friend_request: ['user-plus', 'sent you a friend request']
+            };
+            const rows = (data || []).slice(0, 5);
+            list.innerHTML = rows.length
+                ? rows.map((item) => {
+                    const [icon, description] = icons[item.notification_type] || ['bell', 'sent you a notification'];
+                    const name = escapeHtml(item.actor_name || '@' + item.actor_username);
+                    const href = item.notification_type === 'message'
+                        ? 'social.html#messages/' + encodeURIComponent(item.actor_username)
+                        : item.notification_type === 'friend_request'
+                            ? 'friends.html'
+                            : 'home.html#feedList';
+                    return '<a class="notification-item" role="listitem" href="' + escapeHtml(href) + '">' +
+                        '<span class="notification-icon" aria-hidden="true"><i class="ph ph-' + icon + '"></i></span>' +
+                        '<span class="notification-copy"><span><b>' + name + '</b> ' + description + '</span>' +
+                        '<time class="sub">' + escapeHtml(ago(item.created_at)) + '</time></span></a>';
+                }).join('')
+                : '<p class="sub notification-empty">You’re all caught up.</p>';
+        } finally {
+            notificationPollInFlight = false;
+        }
+    }
+
     // ---- search ---------------------------------------------------------
     async function runSearch(term) {
         if (!$('results')) return;
@@ -846,16 +890,19 @@
             }).join('') + '<a class="fr add" href="friends.html" title="Find people"><span class="av">+</span><b>Add</b></a>';
         }
 
-        $('threadList').innerHTML = friends.length
-            ? friends.map((f) => {
-                const u = escapeHtml(f.username);
-                return '<button type="button" class="ci ' + (f.username === openWith ? 'on' : '') + '" data-open="' + u + '">' +
-                    '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
-                    '<div><b>' + escapeHtml(f.name || f.username) + '</b><span>' +
-                    (f.last_message ? escapeHtml(f.last_message).slice(0, 60) : '@' + u) + '</span></div>' +
-                    (Number(f.unread) > 0 ? '<i class="ci-unread">' + Number(f.unread) + '</i>' : '') + '</button>';
-            }).join('')
-            : '<p class="sub" style="padding:10px">No friends yet. Find people on the Feed.</p>';
+        const threadList = $('threadList');
+        if (threadList) {
+            threadList.innerHTML = friends.length
+                ? friends.map((f) => {
+                    const u = escapeHtml(f.username);
+                    return '<button type="button" class="ci ' + (f.username === openWith ? 'on' : '') + '" data-open="' + u + '">' +
+                        '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
+                        '<div><b>' + escapeHtml(f.name || f.username) + '</b><span>' +
+                        (f.last_message ? escapeHtml(f.last_message).slice(0, 60) : '@' + u) + '</span></div>' +
+                        (Number(f.unread) > 0 ? '<i class="ci-unread">' + Number(f.unread) + '</i>' : '') + '</button>';
+                }).join('')
+                : '<p class="sub" style="padding:10px">No friends yet. Find people on the Feed.</p>';
+        }
             return friends;
     }
 
@@ -955,6 +1002,10 @@
     }
 
     async function openThread(username) {
+        if (!onSocialPage) {
+            if (username) window.location.href = 'social.html#messages/' + encodeURIComponent(username);
+            return;
+        }
         clearInterval(polling);
         updatePresence(null);
         const person = friends.find((f) => f.username.toLowerCase() === String(username).toLowerCase());
@@ -989,7 +1040,7 @@
         polling = setInterval(loadThread, POLL_MS);
     }
 
-    $('text').addEventListener('input', () => {
+    $('text')?.addEventListener('input', () => {
         if (!$('text').value.trim() || !openWith) {
             typingUntil = 0;
             clearTimeout(typingTimer);
@@ -1008,7 +1059,7 @@
         }, 3500);
     });
 
-    $('composer').addEventListener('submit', async (event) => {
+    $('composer')?.addEventListener('submit', async (event) => {
         event.preventDefault();
         const input = $('text');
         const body = input.value.trim();
@@ -1037,6 +1088,7 @@
         }
         if (!document.hidden) refreshPresence();
         if (!document.hidden) pollMessageNotifications();
+        if (!document.hidden) loadNotifications();
     });
 
     // ---- start ----------------------------------------------------------
@@ -1059,9 +1111,11 @@
 
         await loadFriends();
         await loadRequests();
+        await loadNotifications();
         await refreshPresence();
         setInterval(refreshPresence, POLL_MS);
         setInterval(pollMessageNotifications, MESSAGE_NOTIFY_POLL_MS);
+        setInterval(loadNotifications, MESSAGE_NOTIFY_POLL_MS);
         // Your friends' posts when you have friends, everyone's when you don't,
         // unless you picked one yourself.
         let saved = '';

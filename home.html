@@ -5,13 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3f3ef">
     <title>Brotein | Home</title>
+    <script type="importmap">
+        { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/" } }
+    </script>
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="brotein.css?v=25">
+    <link rel="stylesheet" href="brotein.css?v=44">
     <link rel="stylesheet" href="page-transition.css?v=12">
     <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
@@ -68,7 +71,10 @@
                             <p class="kicker" id="promptText" style="display:block;margin:0">Loading your plan</p>
                             <a class="btn" id="promptBtn" href="workout.html" style="margin-top:18px">Start workout <i class="ph ph-arrow-right"></i></a>
                         </div>
-                        <div class="side">
+                        <div class="stage3d" id="stage3d" role="img" aria-label="A dumbbell, slowly turning">
+                            <div class="shadow-pool"></div>
+                        </div>
+                        <div class="week-progress">
                             <svg class="ring" viewBox="0 0 100 100" role="img" aria-label="Sessions this week" id="weekRing">
                                 <circle class="track" cx="50" cy="50" r="42"/>
                                 <circle class="fill" cx="50" cy="50" r="42" id="weekRingFill"/>
@@ -114,26 +120,23 @@
                 </div>
 
                 <aside class="col-side">
-                    <section class="card" id="messagesCard">
+                    <section class="card">
+                        <h3 class="find-people-heading"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Find people</h3>
+                        <p class="sub">By username or name</p>
+                        <label class="hide" for="search">Find people</label>
+                        <input class="inp" id="search" type="search" placeholder="@username" autocomplete="off" />
+                        <div id="results"></div>
+                    </section>
+
+                    <section class="card" id="notificationsCard">
                         <div class="card-head">
                             <div>
-                                <h3>Messages <em class="unread" id="unreadBadge" hidden>0</em></h3>
-                                <p class="sub">Tap a face above, or pick a chat</p>
+                                <h3 class="notifications-heading"><i class="ph ph-envelope-simple" aria-hidden="true"></i>Notifications</h3>
+                                <p class="sub">Your latest activity</p>
                             </div>
-                            <a class="btn quiet xs" href="social.html#messages">Full view</a>
                         </div>
-                        <div class="mess">
-                            <div class="lst" id="threadList"></div>
-                            <div class="thread">
-                                <div class="th-head" id="head"></div>
-                                <div class="msgs" id="messageList" aria-live="polite"></div>
-                                <p id="chatStatus" role="status"></p>
-                                <form class="composer" id="composer" autocomplete="off" hidden>
-                                    <label class="hide" for="text">Message</label>
-                                    <input class="inp" id="text" type="text" placeholder="Write a message" maxlength="2000" />
-                                    <button class="btn accent sm" type="submit">Send</button>
-                                </form>
-                            </div>
+                        <div class="notification-list" id="notificationsList" aria-live="polite" role="list">
+                            <p class="sub notification-empty">Loading notifications</p>
                         </div>
                     </section>
 
@@ -141,14 +144,6 @@
                         <h3>This week</h3>
                         <p class="sub" id="weekNote">Sessions logged</p>
                         <div class="week" id="weekStrip"></div>
-                    </section>
-
-                    <section class="card">
-                        <h3>Find people</h3>
-                        <p class="sub">By username or name</p>
-                        <label class="hide" for="search">Find people</label>
-                        <input class="inp" id="search" type="search" placeholder="@username" autocomplete="off" />
-                        <div id="results"></div>
                     </section>
                 </aside>
             </div>
@@ -160,9 +155,10 @@
     <script src="plan-builder.js?v=2"></script>
     <script src="plan-engine.js?v=6"></script>
     <script src="xp-system.js"></script>
-    <script src="home.js?v=4"></script>
-    <script src="social-feed.js?v=34"></script>
-    <script src="rail.js?v=9"></script>
+    <script src="home.js?v=6"></script>
+    <script src="social-feed.js?v=40"></script>
+    <script src="rail.js?v=10"></script>
     <script src="ui.js?v=2"></script>
+    <script type="module" src="hero-3d.js?v=4"></script>
 </body>
 </html>

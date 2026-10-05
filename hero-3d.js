@@ -1,4 +1,4 @@
-// The dumbbell on the home page: a real model, turning slowly, leaning toward
+// The dumbbell model: it turns slowly, leans toward
 // the pointer, and holding still for visitors who prefer reduced motion.
 //
 // Model: "Dumbbell" by tadeus, CC BY 4.0
