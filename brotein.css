@@ -721,7 +721,7 @@ h3 .unread { margin-left: 8px; }
 .today-card { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 26px 28px; background: var(--ink); color: var(--bg); border-radius: var(--r-card); box-shadow: var(--shadow-lg); }
 .today-card.is-complete { box-shadow: var(--shadow-lg), inset 0 0 0 1px var(--ok); }
 .today-card > div:first-child { grid-column: 1; grid-row: 1; }
-.today-card > .stage3d { grid-column: 2; grid-row: 1; justify-self: center; transform: translateX(27px); }
+.today-card > .stage3d { grid-column: 2; grid-row: 1; justify-self: center; }
 .today-card > .week-progress { grid-column: 3; grid-row: 1; justify-self: end; }
 :root[data-theme="dark"] .today-card { background: var(--surface-2); color: var(--ink); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .today-card { background: var(--surface-2); color: var(--ink); } }

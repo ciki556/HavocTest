@@ -954,13 +954,29 @@
         return date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
     }
 
+    function showChatError(action, error) {
+        console.error(`Could not ${action}:`, error);
+        const message = String(error?.message || '');
+        $('chatStatus').textContent = /load failed|failed to fetch|networkerror/i.test(message)
+            ? `Couldn't ${action} because of a connection problem. Check your connection and try again.`
+            : message || `Couldn't ${action}. Please try again.`;
+    }
+
     async function loadThread() {
         if (!openWith) return;
-        const { data, error } = await db.rpc('conversation', { p_username: openWith, p_limit: 200 });
-        if (error) {
-            $('chatStatus').textContent = error.message;
+        let data;
+        try {
+            const result = await db.rpc('conversation', { p_username: openWith, p_limit: 200 });
+            if (result.error) {
+                showChatError('load messages', result.error);
+                return;
+            }
+            data = result.data;
+        } catch (error) {
+            showChatError('load messages', error);
             return;
         }
+        $('chatStatus').textContent = '';
         const rows = data || [];
         const latestMine = [...rows].reverse().find((row) => row.mine);
         const receiptAt = latestMine ? latestMine.read_at : null;
@@ -1070,9 +1086,15 @@
         updatePresence(null);
         input.value = '';
         $('chatStatus').textContent = '';
-        const { error } = await db.rpc('send_message', { p_username: openWith, p_body: body });
-        if (error) {
-            $('chatStatus').textContent = error.message;
+        try {
+            const { error } = await db.rpc('send_message', { p_username: openWith, p_body: body });
+            if (error) {
+                showChatError('send message', error);
+                input.value = body;
+                return;
+            }
+        } catch (error) {
+            showChatError('send message', error);
             input.value = body;
             return;
         }

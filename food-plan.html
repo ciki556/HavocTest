@@ -87,8 +87,6 @@
                 <span class="tag grad"><i class="ph ph-sparkle"></i> Premium</span>
             </div>
 
-            <div class="stepper" id="steps" aria-label="Progress"></div>
-
             <section class="card-lg wizard" id="wizard">
                 <form id="foodPlanForm" novalidate>
                     <input type="hidden" id="gender" name="gender" value="male" />
@@ -145,7 +143,7 @@
 
             <div class="result" id="foodPlanOutput" hidden>
                 <section class="card-lg center">
-                    <h3>Your daily split</h3>
+                    <h3>Your recommended intake</h3>
                     <div id="ring"></div>
                     <div class="list" style="margin-top:18px;text-align:left" id="legend"></div>
                 </section>
@@ -179,16 +177,10 @@
         // The food plan wizard. The form's inputs keep the ids the page's
         // script has always read (gender, weightUnit, days, goal are hidden
         // inputs the buttons write to), so generating works exactly as before.
-        const STEPS = ['Your body', 'Training', 'Goal', 'Your plan'];
         const GOAL_NAMES = { loss: 'Lose weight', maintain: 'Maintain', gain: 'Gain weight', muscle: 'Build muscle' };
         let foodStep = 0;
         let shownPlan = null;
         let shownDay = 0;
-
-        function drawSteps() {
-            document.getElementById('steps').innerHTML = STEPS.map((t, i) =>
-                '<div class="st ' + (i < foodStep ? 'done' : i === foodStep ? 'on' : '') + '"><span>' + (i + 1) + '</span>' + t + '</div>').join('');
-        }
 
         // The buttons show whatever the hidden inputs hold.
         function syncVisuals() {
@@ -221,7 +213,6 @@
 
         function showFoodStep(step) {
             foodStep = step;
-            drawSteps();
             const done = step === 3;
             document.getElementById('wizard').hidden = done;
             document.getElementById('foodPlanOutput').hidden = !done;
@@ -331,7 +322,6 @@
             document.body.style.overflow = '';
         });
 
-        drawSteps();
         showFoodStep(0);
     </script>
     <script>
