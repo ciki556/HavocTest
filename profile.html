@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="brotein.css?v=21">
+    <link rel="stylesheet" href="brotein.css?v=52">
     <link rel="stylesheet" href="page-transition.css?v=12">
     <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
@@ -31,6 +31,7 @@
             <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
             <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
             <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
+            <a href="shop.html"><i class="ph ph-storefront"></i> Shop</a>
             <div class="sep"></div>
             <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
             <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
@@ -85,7 +86,7 @@
 
                 <div class="stat-row">
                     <div class="stat"><b id="statWorkouts">0</b><span>workouts logged</span></div>
-                    <div class="stat"><b id="statStreak">0</b><span>week streak</span></div>
+                    <div class="stat"><b id="statStreak">0</b><span>day streak</span></div>
                     <div class="stat"><b id="statGyms">0</b><span>saved gyms</span></div>
                     <div class="stat"><b id="statRatings">0</b><span>gyms rated</span></div>
                     <div class="stat"><b id="statDays">0</b><span>days a member</span></div>
@@ -93,6 +94,9 @@
 
                 <div class="card-body">
                     <div class="showcase">
+                        <h2>Streak</h2>
+                        <div class="box" id="streakBox"><p>Loading</p></div>
+
                         <h2>This week</h2>
                         <div class="box">
                             <div class="week" id="weekStrip"></div>
@@ -119,9 +123,10 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js?v=4"></script>
-    <script src="xp-system.js"></script>
-    <script src="profile-page.js?v=3"></script>
-    <script src="rail.js?v=10"></script>
-    <script src="ui.js?v=2"></script>
+    <script src="xp-system.js?v=3"></script>
+    <script src="streak.js?v=9"></script>
+    <script src="profile-page.js?v=5"></script>
+    <script src="rail.js?v=12"></script>
+    <script src="ui.js?v=3"></script>
 </body>
 </html>

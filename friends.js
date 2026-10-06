@@ -24,6 +24,11 @@
         return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
     }
 
+    // The flame beside a name; streak.js fills the slot in.
+    function tierBadge(username) {
+        return window.BroteinStreak ? window.BroteinStreak.badge(username) : '';
+    }
+
     function avatar(person) {
         const online = presenceByUsername[String(person.username).toLowerCase()];
         return '<a class="av' + (online ? ' online' : '') + '" data-avatar="' + escapeHtml(person.username) + '" data-presence="' + escapeHtml(person.username) + '" href="profile.html?u=' + encodeURIComponent(person.username) + '" tabindex="-1">' +
@@ -67,7 +72,7 @@
             const sub = '@' + u + (person.level ? ' &middot; Level ' + Number(person.level) : '');
             return '<div class="fr">' + avatar(person) +
                 '<div class="fr-who"><a href="profile.html?u=' + encodeURIComponent(person.username) + '"><b>' +
-                escapeHtml(person.name || person.username) + '</b></a><span>' + sub + '</span></div>' +
+                escapeHtml(person.name || person.username) + tierBadge(person.username) + '</b></a><span>' + sub + '</span></div>' +
                 '<div class="fr-acts">' + unread +
                 '<a class="btn accent sm" href="' + chatHref(person.username) + '">Message</a>' +
                 '<button type="button" class="quiet" data-remove="' + u + '" data-name="' + escapeHtml(person.name || person.username) + '">Remove</button>' +
@@ -120,7 +125,7 @@
                 const u = escapeHtml(p.username);
                 return '<div class="res">' + avatar(p) +
                     '<div class="fr-who"><a href="profile.html?u=' + encodeURIComponent(p.username) + '"><b>' +
-                    escapeHtml(p.name || p.username) + '</b></a><span>@' + u + '</span></div>' +
+                    escapeHtml(p.name || p.username) + tierBadge(p.username) + '</b></a><span>@' + u + '</span></div>' +
                     (ACTIONS[p.relation] || ACTIONS.none)(u) + '</div>';
             }).join('')
             : '<p class="sub">Nobody goes by &ldquo;' + escapeHtml(query) + '&rdquo;.</p>';

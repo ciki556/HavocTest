@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="brotein.css?v=21">
+    <link rel="stylesheet" href="brotein.css?v=52">
     <link rel="stylesheet" href="page-transition.css?v=12">
     <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
@@ -69,6 +69,7 @@
         .plan-block ul { margin: 0; padding-left: 18px; }
         .plan-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
         #openPdfFallback { color: var(--accent-text); font-weight: 600; }
+        .plan-status a { color: var(--accent-text); font-weight: 600; text-decoration: underline; }
 
         @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } .day-meta { margin-left: 0; width: 100%; } }
     </style>
@@ -85,6 +86,7 @@
             <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
             <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
             <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
+            <a href="shop.html"><i class="ph ph-storefront"></i> Shop</a>
             <div class="sep"></div>
             <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
             <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
@@ -156,7 +158,7 @@
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js?v=4"></script>
-    <script src="xp-system.js"></script>
+    <script src="xp-system.js?v=3"></script>
     <script src="questionnaire.js?v=2"></script>
     <script src="plan-engine.js?v=6"></script>
     <script>
@@ -251,10 +253,18 @@
         let stepIndex = 0;
         let builtPlan = null;
 
-        function setPlanStatus(message, type = '') {
+        // The message is written as text, never as markup. A message that needs
+        // a link passes it separately and it is built as a real element.
+        function setPlanStatus(message, type = '', link = null) {
             const statusEl = document.getElementById('planStatus');
             if (!statusEl) return;
             statusEl.textContent = message;
+            if (link) {
+                const anchor = document.createElement('a');
+                anchor.href = link.href;
+                anchor.textContent = link.text;
+                statusEl.append(' ', anchor);
+            }
             statusEl.className = 'plan-status';
             if (type) statusEl.classList.add(type);
         }
@@ -501,7 +511,7 @@
                 return;
             }
             if (String(user.package || 'FREE').toUpperCase() !== 'PREMIUM') {
-                setPlanStatus('Premium access required. <a href="pricing.html">See Premium pricing.</a> Transactions are processed in USD.', 'error');
+                setPlanStatus('Premium access required. Transactions are processed in USD.', 'error', { href: 'pricing.html', text: 'See Premium pricing' });
                 return;
             }
 
@@ -535,7 +545,7 @@
                     if (error.code === '23505') {
                         showExistingPlanNotice();
                     } else if (error.code === '42501') {
-                        setPlanStatus('Premium access required. <a href="pricing.html">See Premium pricing.</a> Transactions are processed in USD.', 'error');
+                        setPlanStatus('Premium access required. Transactions are processed in USD.', 'error', { href: 'pricing.html', text: 'See Premium pricing' });
                         nextButton.disabled = false;
                     } else {
                         setPlanStatus('Could not save your plan: ' + error.message, 'error');
@@ -710,7 +720,7 @@
         });
         checkSavedPlan();
     </script>
-    <script src="rail.js?v=10"></script>
-    <script src="ui.js?v=2"></script>
+    <script src="rail.js?v=12"></script>
+    <script src="ui.js?v=3"></script>
 </body>
 </html>

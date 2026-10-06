@@ -23,12 +23,17 @@
         { key: 'variety_3_goals', title: 'Variety', note: 'Build plans for three different goals', xp: 30, icon: '\u2756' },
         { key: 'profile_complete', title: 'All filled in', note: 'Picture, username, about and body stats', xp: 20, icon: '\u25A3' },
         { key: 'supporter', title: 'Supporter', note: 'Go Premium', xp: 25, icon: '\u2665' },
-        { key: 'one_year', title: 'One year in', note: 'A year since you joined', xp: 50, icon: '\u25CB' }
+        { key: 'one_year', title: 'One year in', note: 'A year since you joined', xp: 50, icon: '\u25CB' },
+        { key: 'streak_7', title: 'One week strong', note: 'A 7-day streak', xp: 20, icon: '\u2668' },
+        { key: 'streak_30', title: 'Thirty days', note: 'A 30-day streak', xp: 60, icon: '\u2668' },
+        { key: 'streak_100', title: 'Hundred days', note: 'A 100-day streak', xp: 150, icon: '\u2668' },
+        { key: 'streak_365', title: 'A full year', note: 'A 365-day streak', xp: 400, icon: '\u2668' },
+        { key: 'shield_saved', title: 'Close call', note: 'A streak saver covers a missed day', xp: 10, icon: '\u26E8' }
     ];
 
     // XP you can earn again and again, so there is no badge for them.
     const REPEATABLE = [
-        { title: 'Session done', note: 'Tick off a workout', xp: 5, every: 'once a day', icon: '\u2714' },
+        { title: 'Session done', note: 'Tick off a workout, plus 1 XP for every week of your streak (up to 10)', xp: 5, every: 'once a day', icon: '\u2714' },
         { title: 'Full week', note: 'Complete every session in a week', xp: 10, every: 'once a week', icon: '\u25CF' }
     ];
 
@@ -246,13 +251,13 @@
 
     // The grant functions return nothing, so the only way to know what a call
     // actually paid out is to compare before and after.
-    async function callRpc(name, args) {
+    async function callRpc(name, args, describe) {
         try {
             const ctx = await getSessionAndDb();
             if (!ctx) return;
 
             const before = await readProgress(ctx);
-            const { error } = await ctx.db.rpc(name, args);
+            const { data: paid, error } = await ctx.db.rpc(name, args);
             if (error) throw error;
             const after = await readProgress(ctx);
 
@@ -274,7 +279,10 @@
                     gold: true
                 });
             } else {
-                toast({ label: 'Experience earned', name: `+${gained} XP`, gain: '', icon: '\u2714' });
+                toast(Object.assign(
+                    { label: 'Experience earned', name: `+${gained} XP`, gain: '', icon: '\u2714' },
+                    (describe && describe(paid, gained)) || {}
+                ));
             }
 
             const wasLevel = levelInfo(before.xp).level;
@@ -288,9 +296,21 @@
                     gold: true
                 }), 700);
             }
+            return paid;
         } catch (error) {
             console.error(`XP grant (${name}) failed:`, error.message);
         }
+    }
+
+    // grant_workout_done_xp says what it paid: {xp, base, bonus, streak}. The
+    // toast spells out the streak bonus, since that is the reason to keep one.
+    function describeSession(paid) {
+        const bonus = Number(paid && paid.bonus) || 0;
+        if (!bonus) return { label: 'Session done' };
+        return {
+            label: 'Session done',
+            gain: `${Number(paid.base) || 5} for the session, ${bonus} for your ${Number(paid.streak) || 0}-day streak`
+        };
     }
 
     // Asks the server to check every achievement and pay out the new ones. Cheap
@@ -351,7 +371,7 @@
         recordPlanGoal: (goal) => callQuiet('record_plan_goal', { p_goal: goal }),
         grantFirstPlanXp: () => callRpc('grant_first_plan_xp'),
         grantFirstFoodPlanXp: () => callRpc('grant_first_food_plan_xp'),
-        grantWorkoutDoneXp: (logDate) => callRpc('grant_workout_done_xp', { p_log_date: logDate }),
+        grantWorkoutDoneXp: (logDate) => callRpc('grant_workout_done_xp', { p_log_date: logDate }, describeSession),
         grantWeekCompleteXp: (weekStart) => callRpc('grant_week_complete_xp', { p_week_start: weekStart })
     };
 

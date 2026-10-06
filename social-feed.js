@@ -63,7 +63,13 @@
 
     function profileLink(person) {
         return '<a class="who-link" href="profile.html?u=' + encodeURIComponent(person.username) + '">' +
-            escapeHtml(person.name || person.username) + '</a>';
+            escapeHtml(person.name || person.username) + '</a>' + tierBadge(person.username);
+    }
+
+    // The flame beside a name: an empty slot that streak.js fills in for
+    // whoever it names, the same way avatars.js fills in faces.
+    function tierBadge(username) {
+        return window.BroteinStreak ? window.BroteinStreak.badge(username) : '';
     }
 
     function ago(value) {
@@ -168,9 +174,9 @@
             '<time class="post-time">' + escapeHtml(ago(post.created_at)) + '</time></div>' +
             (bodyText ? '<p class="body">' + escapeHtml(bodyText) + '</p>' : '') + gifHtml +
             '<div class="post-foot"><div class="post-actions">' +
-            '<button type="button" class="post-action like-action' + (liked ? ' is-liked' : '') + '" data-like="' + id + '" aria-pressed="' + liked + '" title="Like post">' +
-            '<i class="ph ph-heart" aria-hidden="true"></i><span data-like-label>' + (liked ? 'Liked' : 'Like') + '</span> <span data-like-count>' + (Number(post.like_count) || 0) + '</span></button>' +
-            '<button type="button" class="post-action" data-replies="' + id + '" aria-expanded="false"><i class="ph ph-chat-circle" aria-hidden="true"></i> Reply <span data-reply-count>' + (Number(post.reply_count) || 0) + '</span></button>' +
+            '<button type="button" class="post-action like-action' + (liked ? ' is-liked' : '') + '" data-like="' + id + '" aria-pressed="' + liked + '" aria-label="' + (liked ? 'Liked' : 'Like') + '" title="' + (liked ? 'Liked' : 'Like') + '">' +
+            '<i class="ph ph-heart" aria-hidden="true"></i><span data-like-count>' + (Number(post.like_count) || 0) + '</span></button>' +
+            '<button type="button" class="post-action reply-action" data-replies="' + id + '" aria-expanded="false" aria-label="Replies" title="Replies"><i class="ph ph-chat-circle" aria-hidden="true"></i><span data-reply-count>' + (Number(post.reply_count) || 0) + '</span></button>' +
             (post.mine ? '' : '<button type="button" class="post-action' + (reported ? ' is-reported' : '') + '" data-report="' + id + '"' + (reported ? ' disabled' : '') + '><i class="ph ph-flag" aria-hidden="true"></i> ' + (reported ? 'Reported' : 'Report') + '</button>') +
             '</div></div>' +
             '<div class="post-replies" data-reply-panel hidden><div class="post-reply-list" data-reply-list></div>' +
@@ -192,8 +198,11 @@
     }
 
     function replyHtml(reply) {
-        return '<div class="post-reply"><div class="post-reply-head">' + profileLink(reply) +
-            '<span>' + escapeHtml(ago(reply.created_at)) + '</span></div><p>' + escapeHtml(reply.body) + '</p></div>';
+        // The same face as on a post, just smaller, and without the online dot.
+        const face = '<a class="av" data-avatar="' + escapeHtml(reply.username) + '" href="profile.html?u=' + encodeURIComponent(reply.username) + '" tabindex="-1">' +
+            escapeHtml(initials(reply.name, reply.username)) + '</a>';
+        return '<div class="post-reply">' + face + '<div><div class="post-reply-head">' + profileLink(reply) +
+            '<span>' + escapeHtml(ago(reply.created_at)) + '</span></div><p>' + escapeHtml(reply.body) + '</p></div></div>';
     }
 
     async function loadReplies(postId, postElement) {
@@ -208,6 +217,8 @@
         const rows = data || [];
         status.textContent = '';
         list.innerHTML = rows.map(replyHtml).join('') || '<p class="sub">No replies yet.</p>';
+        // The real count, in case the feed's number was stale.
+        postElement.querySelector('[data-reply-count]').textContent = rows.length;
         postElement.querySelector('[data-reply-panel]').dataset.loaded = 'true';
         return true;
     }
@@ -503,13 +514,15 @@
         postText.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
-                postForm.requestSubmit();
+                // Same rule as the button: nothing to post, or one on its way.
+                if (!$('postBtn').disabled) postForm.requestSubmit();
             }
         });
         postForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             const text = postText.value.trim();
             if (!text && !selectedGif) return;
+            if ($('postBtn').disabled) return;
             const body = text + gifMarker();
             if (body.length > POST_CHARACTER_LIMIT) {
                 postStatus(POST_LIMIT_NOTICE, 'bad');
@@ -572,7 +585,8 @@
             count.textContent = Math.max(0, (Number(count.textContent) || 0) + (isLiked === wasLiked ? 0 : isLiked ? 1 : -1));
             like.setAttribute('aria-pressed', String(isLiked));
             like.classList.toggle('is-liked', isLiked);
-            like.querySelector('[data-like-label]').textContent = isLiked ? 'Liked' : 'Like';
+            like.setAttribute('aria-label', isLiked ? 'Liked' : 'Like');
+            like.title = isLiked ? 'Liked' : 'Like';
             like.disabled = false;
             return;
         }
@@ -697,7 +711,14 @@
                 message: ['envelope-simple', 'sent you a message'],
                 friend_request: ['user-plus', 'sent you a friend request']
             };
-            const rows = (data || []).slice(0, 5);
+            // On the hub the panel already lists who wrote and how many, so
+            // only likes, replies and friend requests go here.
+            const rows = (data || []).filter((item) => !($('inbox') && item.notification_type === 'message')).slice(0, 5);
+            // The heading's small line: the panel above speaks for messages;
+            // when there are none, this list is what is new.
+            if ($('inboxNote') && !document.querySelector('#inbox .inbox-row')) {
+                $('inboxNote').textContent = rows.length ? 'Your latest activity' : 'Nothing new';
+            }
             list.innerHTML = rows.length
                 ? rows.map((item) => {
                     const [icon, description] = icons[item.notification_type] || ['bell', 'sent you a notification'];
@@ -712,7 +733,7 @@
                         '<span class="notification-copy"><span><b>' + name + '</b> ' + description + '</span>' +
                         '<time class="sub">' + escapeHtml(ago(item.created_at)) + '</time></span></a>';
                 }).join('')
-                : '<p class="sub notification-empty">You’re all caught up.</p>';
+                : ($('inbox') ? '' : '<p class="sub notification-empty">You are all caught up.</p>');
         } finally {
             notificationPollInFlight = false;
         }
@@ -824,6 +845,7 @@
             badge.hidden = totalUnread === 0;
         }
         setRailBadge('#messagesLink', totalUnread);
+        renderInbox(rows);
 
         document.querySelectorAll('#friendsRow [data-open], #threadList [data-open]').forEach((button) => {
             const unread = unreadByUsername[String(button.dataset.open || '').toLowerCase()] || 0;
@@ -842,6 +864,28 @@
                 button.classList.toggle('has-new', unread > 0);
             }
         });
+    }
+
+    // The hub's message panel: who wrote and how many, never what. Each row
+    // opens that chat on the Messages page.
+    function renderInbox(rows) {
+        const box = $('inbox');
+        if (!box) return;
+        const waiting = (rows || []).filter((friend) => Number(friend.unread) > 0);
+        const total = waiting.reduce((sum, friend) => sum + Number(friend.unread), 0);
+        if ($('inboxNote')) {
+            $('inboxNote').textContent = total
+                ? total + ' new message' + (total === 1 ? '' : 's') + ' from ' + waiting.length + (waiting.length === 1 ? ' person' : ' people')
+                : 'Nothing new';
+        }
+        box.innerHTML = waiting.map((friend) => {
+            const u = escapeHtml(friend.username);
+            const n = Number(friend.unread);
+            return '<a class="inbox-row" href="social.html#messages/' + encodeURIComponent(friend.username) + '">' +
+                '<span class="av" data-avatar="' + u + '">' + escapeHtml(initials(friend.name, friend.username)) + '</span>' +
+                '<b>' + escapeHtml(friend.name || friend.username) + '</b>' +
+                '<span class="unread" aria-label="' + n + ' new message' + (n === 1 ? '' : 's') + '">' + n + '</span></a>';
+        }).join('');
     }
 
     async function pollMessageNotifications() {
@@ -864,6 +908,8 @@
             updateUnreadUi(friends);
 
             const viewingThread = Boolean(openWith && (!onSocialPage || !$('viewMessages').hidden));
+            // On the hub the panel above has just been updated; no pop-up on top.
+            if ($('inbox')) return;
             newlyUnread.forEach((friend) => {
                 if (viewingThread && String(friend.username).toLowerCase() === openWith.toLowerCase()) return;
                 window.BroteinUI?.notify('You have a new message from ' + (friend.name || '@' + friend.username) + '.', {
@@ -873,6 +919,36 @@
         } finally {
             messageNotificationPollInFlight = false;
         }
+    }
+
+    // ---- friends' streaks, under the faces on the hub ---------------------
+    // Loaded once; the row is redrawn whenever the friend list is, so the
+    // template reads from this map rather than the DOM being patched.
+    let streakByUsername = Object.create(null);
+
+    function friendStreakHtml(username) {
+        const s = streakByUsername[String(username || '').toLowerCase()];
+        if (!s || !(Number(s.current) > 0)) return '';
+        const icon = window.BroteinStreak ? window.BroteinStreak.tier(Number(s.current)).icon : 'ph-fire';
+        return '<span class="fr-streak' + (s.at_risk ? ' is-risk' : '') + '" title="' + Number(s.current) + '-day streak' + (s.at_risk ? ', not trained yet today' : '') + '">' +
+            '<i class="ph ' + icon + '" aria-hidden="true"></i>' + Number(s.current) + '</span>';
+    }
+
+    async function loadFriendStreaks() {
+        if (!$('friendsRow')) return;
+        const today = new Date();
+        const key = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+        const { data, error } = await db.rpc('friend_streaks', { p_today: key });
+        if (error) {
+            console.warn('Could not load friend streaks:', error.message);
+            return;
+        }
+        streakByUsername = Object.create(null);
+        (data || []).forEach((row) => { streakByUsername[String(row.username).toLowerCase()] = row; });
+        document.querySelectorAll('#friendsRow .fr[data-open]').forEach((button) => {
+            button.querySelector('.fr-streak')?.remove();
+            button.insertAdjacentHTML('beforeend', friendStreakHtml(button.dataset.open));
+        });
     }
 
     async function loadFriends() {
@@ -887,7 +963,7 @@
                 const u = escapeHtml(f.username);
                 return '<button type="button" class="fr' + (Number(f.unread) > 0 ? ' has-new' : '') + '" data-open="' + u + '" title="Message ' + u + '">' +
                     '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
-                    '<b>' + escapeHtml((f.name || f.username).split(' ')[0]) + '</b></button>';
+                    '<b>' + escapeHtml((f.name || f.username).split(' ')[0]) + '</b>' + friendStreakHtml(f.username) + '</button>';
             }).join('') + '<a class="fr add" href="friends.html" title="Find people"><span class="av">+</span><b>Add</b></a>';
         }
 
@@ -902,7 +978,7 @@
                         (f.last_message ? escapeHtml(f.last_message).slice(0, 60) : '@' + u) + '</span></div>' +
                         (Number(f.unread) > 0 ? '<i class="ci-unread">' + Number(f.unread) + '</i>' : '') + '</button>';
                 }).join('')
-                : '<p class="sub" style="padding:10px">No friends yet. Find people on the Feed.</p>';
+                : '<p class="sub" style="padding:10px">No friends yet. Find people on the Home page.</p>';
         }
             return friends;
     }
@@ -1136,6 +1212,7 @@
         await loadRequests();
         await loadNotifications();
         await refreshPresence();
+        loadFriendStreaks();
         setInterval(refreshPresence, POLL_MS);
         setInterval(pollMessageNotifications, MESSAGE_NOTIFY_POLL_MS);
         setInterval(loadNotifications, MESSAGE_NOTIFY_POLL_MS);

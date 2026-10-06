@@ -51,7 +51,7 @@ as $$
     from notifications n
     where auth.uid() is not null
     order by n.created_at desc, n.notification_type, n.actor_username
-    limit 5;
+    limit 10;
 $$;
 
 revoke execute on function public.my_notifications() from public, anon;

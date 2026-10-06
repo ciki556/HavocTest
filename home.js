@@ -45,7 +45,7 @@
     }
 
     // What today asks of you: the session's name big, one button under it.
-    function renderPrompt(planRow, overrides, doneToday) {
+    function renderPrompt(planRow, overrides, doneToday, moves) {
         const kicker = $('promptKicker'), title = $('promptTitle'), text = $('promptText'), btn = $('promptBtn');
         $('promptCard').classList.remove('is-complete');
         if (!planRow) {
@@ -58,7 +58,13 @@
             btn.href = 'plan.html';
             return;
         }
-        const slot = weeklyScheduleFromRow(planRow, overrides)[(new Date().getDay() + 6) % 7];
+        let slot = weeklyScheduleFromRow(planRow, overrides)[(new Date().getDay() + 6) % 7];
+        // A session moved in the calendar lands on a rest day, and the day it
+        // came from is free: today follows the move, not just the weekly plan.
+        const todayKey = dayKey(new Date());
+        const movedIn = (moves || []).find((m) => m.rescheduled_date === todayKey && m.session_data);
+        if (movedIn) slot = { type: 'training', session: movedIn.session_data, moved: true };
+        else if ((moves || []).some((m) => m.original_date === todayKey)) slot = { type: 'rest' };
         if (!slot || slot.type !== 'training') {
             setHeroModel('beach-chair');
             kicker.textContent = 'Today';
@@ -73,7 +79,7 @@
         setHeroModel('dumbbell');
         const session = slot.session;
         setPromptIcon(promptIcon(session.title));
-        kicker.textContent = `Today, day ${slot.dayNumber} of ${planRow.days}`;
+        kicker.textContent = slot.moved ? 'Today, a session you moved here' : `Today, day ${slot.dayNumber} of ${planRow.days}`;
         title.textContent = session.title;
         text.textContent = `${session.exercises.length} exercises${session.minutes ? `, about ${session.minutes} minutes` : ''}`;
         if (doneToday) {
@@ -87,35 +93,17 @@
         btn.href = 'workout.html';
     }
 
-    function renderWeek(logs, planRow, overrides) {
+    // The ring in the today card: sessions done this week against the plan.
+    function renderWeek(logs, planRow) {
         const monday = mondayOf(new Date());
-        const today = dayKey(new Date());
         const done = new Set(logs.filter((l) => l.workout_done).map((l) => l.log_date));
-        const schedule = planRow ? weeklyScheduleFromRow(planRow, overrides) : [];
-        const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
         let count = 0;
-        $('weekStrip').innerHTML = dayNames.map((dayName, i) => {
+        for (let i = 0; i < 7; i++) {
             const day = new Date(monday);
             day.setDate(monday.getDate() + i);
-            const key = dayKey(day);
-            const isDone = done.has(key);
-            const isRest = !isDone && schedule[i]?.type === 'rest';
-            const isMissed = !isDone && !isRest && schedule[i]?.type === 'training' && key < today;
-            const isScheduled = !isDone && !isRest && !isMissed && schedule[i]?.type === 'training';
-            if (isDone) count += 1;
-
-            const icon = isDone ? 'check' : isRest ? 'bed' : isMissed ? 'x' : isScheduled ? 'barbell' : '';
-            const status = isDone ? 'workout complete' : isRest ? 'rest day' : isMissed ? 'missed workout'
-                : schedule[i]?.type === 'training' ? 'workout scheduled' : 'no workout scheduled';
-            const classes = [isDone ? 'on' : '', isRest ? 'rest' : '', isMissed ? 'missed' : '', isScheduled ? 'scheduled' : '', key === today ? 'today' : '']
-                .filter(Boolean).join(' ');
-            const marker = icon ? `<span class="week-status"><i class="ph ph-${icon}" aria-hidden="true"></i></span>` : '';
-            return `<i class="${classes}" role="img" title="${dayName} — ${status}" aria-label="${dayName}: ${status}">${marker}</i>`;
-        }).join('');
+            if (done.has(dayKey(day))) count += 1;
+        }
         const target = planRow ? Number(planRow.days) : 0;
-        $('weekNote').textContent = target
-            ? (count < target ? `${count} of ${target} sessions done` : `${count} done. Week complete.`)
-            : (count ? `${count} session${count === 1 ? '' : 's'} this week` : 'Nothing logged yet this week');
 
         $('weekRingText').textContent = target ? `${count}/${target}` : String(count);
         $('weekRing').setAttribute('aria-label', target ? `${count} of ${target} sessions this week` : `${count} sessions this week`);
@@ -131,10 +119,13 @@
         const user = session.user;
 
         const since = mondayOf(new Date());
-        const [profileRes, planRes, logsRes] = await Promise.all([
+        const [profileRes, planRes, logsRes, movesRes] = await Promise.all([
             db.from('profiles').select('name, training_day_overrides').eq('id', user.id).maybeSingle(),
             db.from('workout_plans').select('*').eq('user_id', user.id).maybeSingle(),
-            db.from('calendar_logs').select('log_date, workout_done').eq('user_id', user.id).gte('log_date', dayKey(since))
+            db.from('calendar_logs').select('log_date, workout_done').eq('user_id', user.id).gte('log_date', dayKey(since)),
+            // Moves that land today or later; one that left today is among them.
+            db.from('calendar_reschedules').select('original_date, rescheduled_date, session_data')
+                .eq('user_id', user.id).gte('rescheduled_date', dayKey(new Date()))
         ]);
 
         const profile = profileRes.data || {};
@@ -143,8 +134,25 @@
         const logs = logsRes.data || [];
         const planRow = planRes.data || null;
         const overrides = Array.isArray(profile.training_day_overrides) ? profile.training_day_overrides : null;
-        renderPrompt(planRow, overrides, logs.some((l) => l.log_date === dayKey(new Date()) && l.workout_done));
-        renderWeek(logs, planRow, overrides);
+        renderPrompt(planRow, overrides, logs.some((l) => l.log_date === dayKey(new Date()) && l.workout_done), movesRes.data || []);
+        renderWeek(logs, planRow);
+        renderStreak();
+    }
+
+    // The streak as a chain of the last fourteen days, under today's session.
+    // Worked out on the server, so this only draws the answer.
+    async function renderStreak() {
+        if (!window.BroteinStreak) return;
+        const streak = await window.BroteinStreak.mine();
+        window.BroteinStreak.renderChain($('streakCard'), streak);
+        if (!streak) return;
+
+        const risk = window.BroteinStreak.riskText(streak);
+        const line = $('promptStreak');
+        if (risk && (streak.today === 'pending' || streak.today === 'holiday')) {
+            line.textContent = risk;
+            line.style.display = 'block';
+        }
     }
 
     start();

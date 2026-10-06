@@ -53,7 +53,10 @@
         const premium = String(person.package || 'FREE').toUpperCase() === 'PREMIUM';
         const name = person.name || 'Unknown';
 
-        $('displayName').textContent = name;
+        // Their flame sits beside the name; the streak came with the card.
+        if (window.BroteinStreak && person.streak) window.BroteinStreak.know(person.username, person.streak.current);
+        $('displayName').innerHTML = escapeHtml(name) +
+            (window.BroteinStreak ? window.BroteinStreak.badge(person.username, { large: true }) : '');
         $('handle').textContent = '@' + person.username;
         $('avatar').textContent = initials(name);
         $('avatar').dataset.avatar = person.username;
@@ -203,9 +206,15 @@
         renderAchievements();
         renderActions(data.is_self ? 'self' : data.relation);
 
+        // The streak is worked out server side too, with the rest of the card.
+        const streak = data.streak || null;
+        if (window.BroteinStreak) {
+            window.BroteinStreak.render($('streakBox'), streak, { quiet: true });
+        }
+
         const joined = data.created_at ? new Date(data.created_at) : null;
         $('statWorkouts').textContent = data.workouts || 0;
-        $('statStreak').textContent = data.week_streak || 0;
+        $('statStreak').textContent = streak ? Number(streak.current) || 0 : (data.week_streak || 0);
         $('statGyms').textContent = data.gyms || 0;
         $('statRatings').textContent = data.ratings || 0;
         $('statDays').textContent = joined

@@ -34,24 +34,6 @@
         }
     }
 
-    function startPresenceHeartbeat() {
-        async function heartbeat() {
-            if (!db || document.hidden) return;
-            try {
-                const { error } = await db.rpc('heartbeat_presence');
-                if (error) console.warn('Could not update online presence:', error.message);
-            } catch (error) {
-                console.error('Could not update online presence:', error);
-            }
-        }
-
-        heartbeat();
-        setInterval(heartbeat, 30000);
-        document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) heartbeat();
-        });
-    }
-
     const logout = $('logoutBtn');
     if (logout) {
         function signOut() {
@@ -123,7 +105,6 @@
         if (!db) return;
         const { data: { session } } = await db.auth.getSession();
         if (!session) return;
-        startPresenceHeartbeat();
         const hasRequestPanel = Boolean($('requestsCard'));
         const [me, requests, messageThreads] = await Promise.all([
             db.from('profiles').select('name, username, is_admin, package').eq('id', session.user.id).maybeSingle(),

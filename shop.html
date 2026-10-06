@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3f3ef">
+    <title>Brotein | Shop</title>
+    <meta name="description" content="Spend XP on streak savers and holidays to keep your streak going." />
+    <!-- head -->
+    <link rel="icon" type="image/x-icon" href="broteinico.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="brotein.css?v=52">
+    <link rel="stylesheet" href="page-transition.css?v=12">
+    <script src="appearance.js?v=1"></script>
+    <script src="page-transition.js?v=12"></script>
+    <script src="gate.js?v=2"></script>
+    <script type="module" src="avatars.js?v=2"></script>
+    <!-- /head -->
+    <style>
+        .wallet { text-align: right; }
+        .wallet b { display: block; font-family: var(--font-display); font-stretch: 108%; font-size: 2.2rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+        .wallet span { display: block; margin-top: 4px; font-size: 0.8rem; color: var(--ink-3); }
+        .shop { display: grid; gap: 16px; }
+        .shop-card { display: grid; gap: 18px; padding: 24px; }
+        .shop-top { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 16px; align-items: start; }
+        .shop-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-size: 1.5rem; }
+        .shop-copy h2 { margin: 2px 0 6px; font-size: 1.25rem; }
+        .shop-copy p { margin: 0; max-width: 560px; font-size: 0.93rem; line-height: 1.55; color: var(--ink-2); }
+        .shop-foot { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--line); }
+        .shop-foot .sub { margin: 0; }
+        .shop-card .status { margin: -8px 0 0; min-height: 0; }
+        .shop-card .status:empty { display: none; }
+        .holiday-form { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 14px; align-items: end; }
+        .holiday-len > button { display: grid; place-content: center; gap: 2px; height: 56px; line-height: 1.15; }
+        .holiday-len > button small { font-size: 0.74rem; font-weight: 500; color: var(--ink-3); }
+        .bookings:empty { display: none; }
+        .bookings { display: grid; gap: 6px; }
+        .booking { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--bg-2); font-size: 0.9rem; }
+        .booking b { font-weight: 600; }
+        .booking .sub { margin: 2px 0 0; font-size: 0.8rem; }
+        .shop-earn { margin: 4px 2px 0; }
+        .shop-earn a { color: var(--accent-text); font-weight: 600; }
+        @media (max-width: 600px) {
+            .holiday-form { grid-template-columns: 1fr; }
+            .shop-card { padding: 20px 18px; }
+            .shop-foot .btn { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="shell">
+        <!-- rail -->
+        <aside class="rail" aria-label="Menu">
+            <a class="logo" href="home.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <a href="home.html"><i class="ph ph-house"></i> Home</a>
+            <a href="dashboard.html"><i class="ph ph-user"></i> Profile</a>
+            <a href="my-plans.html"><i class="ph ph-notebook"></i> My plans</a>
+            <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
+            <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
+            <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
+            <a href="shop.html"><i class="ph ph-storefront"></i> Shop</a>
+            <div class="sep"></div>
+            <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
+            <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="plan.html"><i class="ph ph-barbell"></i> Workout plans</a>
+            <a href="food-plan.html"><i class="ph ph-fork-knife"></i> Food plans</a>
+            <a href="gym-finder.html"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="calculators.html"><i class="ph ph-calculator"></i> Calculators</a>
+            <div class="grow"></div>
+            <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
+            <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
+            <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
+            <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
+        </aside>
+        <!-- /rail -->
+
+        <main class="main narrow" id="main">
+            <div class="page-head">
+                <div>
+                    <h1>Shop</h1>
+                    <p class="sub">Spend XP to keep your streak going. Spending never lowers your level.</p>
+                </div>
+                <div class="wallet" aria-live="polite"><b id="balance">0</b><span>XP to spend</span></div>
+            </div>
+
+            <div class="shop">
+                <section class="card shop-card" aria-labelledby="saverTitle">
+                    <div class="shop-top">
+                        <span class="shop-icon" aria-hidden="true"><i class="ph ph-shield-check"></i></span>
+                        <div class="shop-copy">
+                            <h2 id="saverTitle">Streak saver</h2>
+                            <p>Covers one missed training day and is used on its own, so the streak carries on. Missed yesterday? A saver bought today still covers it.</p>
+                        </div>
+                    </div>
+                    <div class="shop-foot">
+                        <p class="sub" id="saverHeld">Loading</p>
+                        <button class="btn accent" type="button" id="buySaver" disabled>Buy</button>
+                    </div>
+                    <p class="status" id="saverStatus" role="status"></p>
+                </section>
+
+                <section class="card shop-card" aria-labelledby="holidayTitle">
+                    <div class="shop-top">
+                        <span class="shop-icon" aria-hidden="true"><i class="ph ph-island"></i></span>
+                        <div class="shop-copy">
+                            <h2 id="holidayTitle">Holiday</h2>
+                            <p>Going away? Book the days off and your streak waits for you: nothing is owed and nothing is lost. A session you do anyway still counts.</p>
+                        </div>
+                    </div>
+                    <div class="holiday-form">
+                        <div class="fld">
+                            <label id="lengthLabel">How long</label>
+                            <div class="seg holiday-len" id="holidayLength" role="radiogroup" aria-labelledby="lengthLabel">
+                                <button type="button" role="radio" data-days="7">7 days<small data-price="7"></small></button>
+                                <button type="button" role="radio" data-days="10">10 days<small data-price="10"></small></button>
+                                <button type="button" role="radio" data-days="30">30 days<small data-price="30"></small></button>
+                            </div>
+                        </div>
+                        <div class="fld">
+                            <label for="holidayStart">Starting</label>
+                            <input class="inp" type="date" id="holidayStart" />
+                        </div>
+                    </div>
+                    <div class="shop-foot">
+                        <p class="sub" id="holidayRange"></p>
+                        <button class="btn accent" type="button" id="buyHoliday" disabled>Book</button>
+                    </div>
+                    <p class="status" id="holidayStatus" role="status"></p>
+                    <div class="bookings" id="bookings"></div>
+                </section>
+
+                <p class="sub shop-earn">XP comes from training: 5 a session plus 1 for every week of your streak, 10 for a full week, and more for <a href="achievements.html">achievements</a>.</p>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js?v=4"></script>
+    <script src="xp-system.js?v=3"></script>
+    <script src="shop.js?v=4"></script>
+    <script src="rail.js?v=12"></script>
+    <script src="ui.js?v=3"></script>
+</body>
+</html>

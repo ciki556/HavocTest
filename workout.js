@@ -113,11 +113,14 @@
         const sunday = new Date(monday);
         sunday.setDate(monday.getDate() + 6);
 
-        const [planRes, profileRes, logsRes] = await Promise.all([
+        const [planRes, profileRes, logsRes, movesRes] = await Promise.all([
             db.from('workout_plans').select('*').eq('user_id', user.id).maybeSingle(),
             db.from('profiles').select('training_day_overrides, weight, weight_unit').eq('id', user.id).maybeSingle(),
             db.from('calendar_logs').select('log_date, workout_done, weight_kg')
-                .eq('user_id', user.id).gte('log_date', dayKey(monday)).lte('log_date', dayKey(sunday))
+                .eq('user_id', user.id).gte('log_date', dayKey(monday)).lte('log_date', dayKey(sunday)),
+            // Sessions moved in the calendar that land today or later.
+            db.from('calendar_reschedules').select('original_date, rescheduled_date, session_data')
+                .eq('user_id', user.id).gte('rescheduled_date', today)
         ]);
 
         planRow = planRes.data || null;
@@ -128,20 +131,26 @@
         doneToday = Boolean(weekLogs[today]?.workout_done);
 
         if (!planRow) {
-            showCard('No plan yet', 'Build a workout plan first &mdash; then every training day shows up here with its exercises.', 'plan.html', 'Build my plan');
+            showCard('No plan yet', 'Build a workout plan first. Then every training day shows up here with its exercises.', 'plan.html', 'Build my plan');
             return;
         }
 
         const schedule = weeklyScheduleFromRow(planRow, overrides);
-        const slot = schedule[weekdayIndex(now)];
+        let slot = schedule[weekdayIndex(now)];
+        // A session moved here in the calendar is today's workout; a day a
+        // session was moved away from is free.
+        const moves = movesRes.data || [];
+        const movedIn = moves.find((m) => m.rescheduled_date === today && m.session_data);
+        if (movedIn) slot = { type: 'training', session: movedIn.session_data, moved: true };
+        else if (moves.some((m) => m.original_date === today)) slot = { type: 'rest' };
         if (!slot || slot.type !== 'training') {
-            showCard('Rest day', 'Nothing is scheduled today &mdash; recovery is part of the plan. Training anyway? Swap a day in the calendar to move a session to today.', 'calendar.html', 'Open calendar');
+            showCard('Rest day', 'Nothing is scheduled today. Recovery is part of the plan. Training anyway? Swap a day in the calendar to move a session to today.', 'calendar.html', 'Open calendar');
             return;
         }
 
         const lines = slot.session.exercises;
         $('wkTitle').textContent = slot.session.title;
-        $('wkDate').textContent += `, day ${slot.dayNumber}`;
+        $('wkDate').textContent += slot.moved ? ', moved session' : `, day ${slot.dayNumber}`;
         exercises = lines.map(parseExerciseLine);
         const sessionMinutes = Number(slot.session.minutes);
         plannedMinutes = Number.isFinite(sessionMinutes) && sessionMinutes > 0
@@ -178,7 +187,7 @@
             const missing = error.code === '42P01' || error.code === 'PGRST205' || /set_logs/.test(error.message || '');
             if (missing) {
                 canSave = false;
-                notice('Set logging isn&rsquo;t switched on yet &mdash; the database needs the latest <code>supabase/schema.sql</code>. ' +
+                notice('Set logging isn&rsquo;t switched on yet: the database needs the latest <code>supabase/schema.sql</code>. ' +
                        'You can still tick sets and finish the workout; the numbers just won&rsquo;t be kept.');
             } else {
                 notice('Couldn&rsquo;t load your previous sets (' + escapeHtml(error.message) + '). Today&rsquo;s sets still save.');
@@ -333,7 +342,7 @@
             weight_kg: ex.timed ? null : toNumber(row.w),
             reps: Math.round(toNumber(row.r))
         }, { onConflict: 'user_id,log_date,exercise,set_number' });
-        return error ? 'Not saved &mdash; check your connection and tap again.' : null;
+        return error ? 'Not saved. Check your connection and tap again.' : null;
     }
 
     async function removeSet(ei, si) {
@@ -341,7 +350,7 @@
         const { error } = await db.from('set_logs').delete()
             .eq('user_id', user.id).eq('log_date', today)
             .eq('exercise', exercises[ei].name).eq('set_number', si + 1);
-        return error ? 'Couldn&rsquo;t untick it &mdash; tap again.' : null;
+        return error ? 'Couldn&rsquo;t untick it. Tap again.' : null;
     }
 
     async function toggle(ei, si) {
@@ -503,10 +512,11 @@
             <h2 class="h1">Nice work.</h2>
             <div class="done-stats">
                 <div><b>${sets}</b><span>sets</span></div>
-                <div class="calorie-stat"><b>${calories == null ? '—' : '~' + calories.toLocaleString()}</b><span>${calories == null ? 'Add body weight for a calorie estimate' : 'Calories burnt · kcal'}</span></div>
+                <div class="calorie-stat"><b>${calories == null ? 'n/a' : '~' + calories.toLocaleString()}</b><span>${calories == null ? 'Add body weight for a calorie estimate' : 'Calories burnt · kcal'}</span></div>
                 <div><b>${moves}</b><span>exercises</span></div>
             </div>
             <p class="sub calorie-estimate-note">Estimate based on your body weight and workout duration; actual burn varies.</p>
+            <div class="done-streak" id="doneStreak"></div>
             ${winsHtml}
             <div class="done-acts">
                 <a class="btn accent" href="home.html">Back home <i class="ph ph-arrow-right"></i></a>
@@ -515,6 +525,19 @@
         </section>`;
         $('editAgain').addEventListener('click', () => { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        paintStreak();
+    }
+
+    // The streak on the finish card: the number this session just moved, and
+    // how far the next milestone is. Asked from the server after the save.
+    async function paintStreak() {
+        if (!window.BroteinStreak || !$('doneStreak')) return;
+        const streak = await window.BroteinStreak.mine();
+        const slot = $('doneStreak');
+        if (!streak || !slot) return;
+        window.BroteinStreak.render(slot, streak, { compact: true });
+        const note = window.BroteinStreak.noteText(streak);
+        if (note) slot.insertAdjacentHTML('beforeend', `<p class="sub" style="margin:8px 0 0">${escapeHtml(note)}</p>`);
     }
 
     $('finishBtn').addEventListener('click', async () => {

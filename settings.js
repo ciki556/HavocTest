@@ -3,6 +3,8 @@
 // file only fills in and saves the rest.
 (function () {
     const db = window.broteinSupabase;
+
+    // The same list registration uses (login.html), as whole words.
     const $ = (id) => document.getElementById(id);
     const CURRENT_USER_KEY = 'brotein_current_user';
 
@@ -74,6 +76,10 @@
     $('usernameForm').addEventListener('submit', async function (event) {
         event.preventDefault();
         const wanted = $('usernameInput').value.trim();
+        if (containsProfanity(wanted)) {
+            setStatus('Choose a different username: inappropriate words are not allowed.', 'error');
+            return;
+        }
         if (!/^[A-Za-z0-9_]{3,30}$/.test(wanted)) {
             status('usernameStatus', 'Use 3 to 30 letters, numbers or underscores.', 'bad');
             return;

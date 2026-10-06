@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="brotein.css?v=9">
+    <link rel="stylesheet" href="brotein.css?v=52">
     <link rel="stylesheet" href="page-transition.css?v=12">
     <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
@@ -67,7 +67,7 @@
                 <a href="index.html#tools">Tools</a>
                 <a href="pricing.html">Pricing</a>
                 <a href="collaborations.html">Collaborations</a>
-                <a href="contact.html">Contact</a>
+                <a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Contact</a>
             </div>
             <div class="acts">
                 <a class="btn accent sm member-only" href="home.html">Open Brotein <i class="ph ph-arrow-right"></i></a>
@@ -116,7 +116,7 @@
                         </div>
                         <div class="fld">
                             <label for="registerName">Name</label>
-                            <input class="inp" id="registerName" name="registerName" type="text" placeholder="Your name" autocomplete="name" required />
+                            <input class="inp" id="registerName" name="registerName" type="text" placeholder="Your name" autocomplete="name" required maxlength="60" />
                         </div>
                     </div>
                     <div class="fld">
@@ -190,7 +190,7 @@
     <!-- foot -->
     <footer class="wrap foot">
         <a class="logo" href="index.html"><img src="broteinlogo.png" alt="Brotein"></a>
-        <nav aria-label="Footer"><a href="collaborations.html">Collaborations</a><a href="contact.html">Contact</a><a href="contact.html#credits">Credits</a><a href="privacy.html">Privacy</a><a href="tos.html">Terms</a></nav>
+        <nav aria-label="Footer"><a href="collaborations.html">Collaborations</a><a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Contact</a><a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Credits</a><a href="privacy.html">Privacy</a><a href="tos.html">Terms</a></nav>
         <div class="theme-seg" role="group" aria-label="Appearance">
             <button type="button" data-theme-pick="light">Light</button>
             <button type="button" data-theme-pick="dark">Dark</button>
@@ -202,10 +202,14 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js?v=4"></script>
+    <script src="profanity.js?v=1"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
         const TURNSTILE_SITE_KEY = '0x4AAAAAAFLki3DWljUtqRr_';
+        // The Turnstile key only allows brotein.net, so on a local server the
+        // widget fails with "domain not allowed" and nobody could log in.
+        const captchaRequired = !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
         const captchaTokens = { login: '', register: '', verify: '' };
         const captchaWidgets = {};
         let turnstileLoading;
@@ -229,6 +233,10 @@
         }
 
         async function renderCaptcha(formName) {
+            if (!captchaRequired) {
+                document.getElementById(formName + 'Captcha').hidden = true;
+                return;
+            }
             if (captchaWidgets[formName] !== undefined) return;
             captchaWidgets[formName] = null;
             try {
@@ -564,81 +572,6 @@
         }
         finishEmailConfirmation();
 
-        function containsProfanity(text) {
-            if (!text) return false;
-            // Decode an encoded blacklist so the raw slurs are not printed in source comments.
-            const encoded = [
-                'ZnVjaw==', // fuck
-                'c2hpdA==', // shit
-                'Yml0Y2g=', // bitch
-                'YXNzaG9sZQ==', // asshole
-                'YXNz', // ass
-                'ZGFtbg==', // damn
-                'Y3JhcA==', // crap
-                'ZGljaw==', // dick
-                'cHVzc3k=', // pussy
-                'Y3VudA==', // cunt
-                'd2hvcmU=', // whore
-                'c2x1dA=='  // slut
-            ];
-
-            // include particularly offensive racial slur variants encoded (detects both common variants)
-            const encodedRacial = [
-                'bmlnZ2Vy', // (encoded variant)
-                'bmlnZ2E='  // (encoded variant)
-            ];
-
-            function decodeList(list) {
-                try {
-                    return list.map(s => atob(s));
-                } catch (e) {
-                    return [];
-                }
-            }
-
-            const blacklist = decodeList(encoded).concat(decodeList(encodedRacial));
-
-            // Normalize: lowercase, replace common leet substitutions, remove diacritics, remove separators, collapse repeated letters
-            function normalize(str) {
-                let s = String(str || '').toLowerCase();
-                // simple leet replacements
-                const leet = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's', '8': 'b' };
-                s = s.replace(/[013457@$8]/g, ch => leet[ch] || ch);
-                // remove diacritics
-                s = s.normalize('NFD').replace(/\p{Diacritic}/gu, '');
-                // replace non-word chars with '' to catch obfuscation like f.u.c.k or f_u_c_k
-                s = s.replace(/[^a-z0-9]/g, '');
-                // collapse repeated letters (saaaame -> same)
-                s = s.replace(/([a-z])\1{2,}/g, '$1$1');
-                return s;
-            }
-
-            const norm = normalize(text);
-
-            // Check exact blacklisted words as substrings of the normalized string
-            for (const bad of blacklist) {
-                const bn = normalize(bad);
-                if (!bn) continue;
-                if (norm.includes(bn)) return true;
-            }
-
-            // Detect obfuscated "n-word" style uses like n-word, n word, n.word, n_word, n1gg3r, etc.
-            // Normalize original but also test for pattern: starts with 'n' followed by up to 8 letters matching typical slur lengths
-            // This is a heuristic to catch obfuscated variants; keep conservative to avoid false positives.
-            if (/\bn\W*[a-z0-9]{2,8}\b/i.test(text)) {
-                // check if the letters after n look like an offensive variant by normalizing that portion and comparing against known racial tokens
-                const m = text.match(/\bn\W*([a-z0-9]{2,8})\b/i);
-                if (m && m[1]) {
-                    const candidate = normalize(m[1]);
-                    for (const bad of decodeList(encodedRacial)) {
-                        if (normalize(bad).includes(candidate) || candidate.includes(normalize(bad))) return true;
-                    }
-                }
-            }
-
-            return false;
-        }
-
         document.getElementById('registerForm').addEventListener('submit', async function (event) {
             event.preventDefault();
 
@@ -688,7 +621,7 @@
                 return;
             }
 
-            if (!captchaTokens.register) {
+            if (captchaRequired && !captchaTokens.register) {
                 setStatus('Complete the security check before creating your account.', 'error');
                 renderCaptcha('register');
                 return;
@@ -757,8 +690,8 @@
             }
 
             const captcha = document.getElementById('verifyCaptcha');
-            captcha.hidden = false;
-            if (!captchaTokens.verify) {
+            captcha.hidden = !captchaRequired;
+            if (captchaRequired && !captchaTokens.verify) {
                 await renderCaptcha('verify');
                 setStatus('Complete the security check above, then select Resend verification link.', '');
                 return;
@@ -801,7 +734,7 @@
                 return;
             }
 
-            if (!captchaTokens.login) {
+            if (captchaRequired && !captchaTokens.login) {
                 setStatus('Complete the security check before logging in.', 'error');
                 renderCaptcha('login');
                 return;
@@ -834,6 +767,6 @@
     </script>
 
     <script src="local-price.js?v=1"></script>
-    <script src="ui.js?v=2"></script>
+    <script src="ui.js?v=3"></script>
 </body>
 </html>

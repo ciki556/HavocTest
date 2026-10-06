@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="brotein.css?v=21">
+    <link rel="stylesheet" href="brotein.css?v=52">
     <link rel="stylesheet" href="page-transition.css?v=12">
     <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
@@ -91,7 +91,7 @@
         .summary-chip { padding: 14px 18px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
         .summary-chip span { display: block; font-size: 0.78rem; color: var(--ink-3); }
         .summary-chip strong { display: block; margin-top: 3px; font-family: var(--font-display); font-stretch: 108%; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
-        .summary-chip.streak strong { color: var(--accent-text); }
+        .summary-chip.is-streak strong { color: var(--accent-text); }
 
         .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
         .day-card { padding: 16px 14px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); border: 1.5px solid transparent; cursor: pointer; transition: transform .15s ease, border-color .15s ease; }
@@ -156,6 +156,7 @@
             <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
             <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
             <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
+            <a href="shop.html"><i class="ph ph-storefront"></i> Shop</a>
             <div class="sep"></div>
             <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
             <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
@@ -223,7 +224,7 @@
                 </div>
 
                 <div class="summary-strip" id="summaryStrip">
-                    <div class="summary-chip streak"><span>Streak</span><strong id="summaryStreak">0 weeks</strong></div>
+                    <div class="summary-chip is-streak"><span>Streak</span><strong id="summaryStreak">0 days</strong></div>
                     <div class="summary-chip"><span>Workouts done</span><strong id="summaryDone">0 / 0</strong></div>
                     <div class="summary-chip"><span>Exercises this week</span><strong id="summaryExercises">0</strong></div>
                 </div>
@@ -255,7 +256,8 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js?v=4"></script>
-    <script src="xp-system.js"></script>
+    <script src="xp-system.js?v=3"></script>
+    <script src="streak.js?v=9"></script>
     <script src="questionnaire.js?v=2"></script>
     <script src="plan-builder.js?v=2"></script>
     <script src="plan-engine.js?v=6"></script>
@@ -366,37 +368,23 @@
         }
 
         // ---- Streak + weekly summary ----
-        // Counts consecutive fully-completed weeks (every scheduled training day marked done).
-        // The current week only counts once its last training day has passed.
-        function computeStreak() {
-            if (!currentWorkoutPlan) return 0;
-            const layout = getWeeklyTrainingLayout(Number(currentWorkoutPlan.days), trainingOverrides);
-            const lastTrainingOffset = layout.lastIndexOf(true);
-            if (lastTrainingOffset === -1) return 0;
+        // The streak is the server's (streak_for in schema.sql): days in a row
+        // on plan, rest days included. Asked once on load and again after a
+        // session is ticked off; nothing here works it out.
+        let serverStreak = null;
 
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const weekStart = new Date(today);
-            weekStart.setDate(today.getDate() - todayIndex(today));
+        async function refreshStreak() {
+            if (!window.BroteinStreak) return;
+            serverStreak = await window.BroteinStreak.mine();
+            paintStreakLabels();
+        }
 
-            const lastTrainingDate = new Date(weekStart);
-            lastTrainingDate.setDate(weekStart.getDate() + lastTrainingOffset);
-            if (lastTrainingDate > today) weekStart.setDate(weekStart.getDate() - 7);
-
-            let streak = 0;
-            for (let w = 0; w < 104; w++) {
-                let complete = true;
-                for (let i = 0; i < 7 && complete; i++) {
-                    if (!layout[i]) continue;
-                    const d = new Date(weekStart);
-                    d.setDate(weekStart.getDate() + i);
-                    if (!calendarLogsByDate[formatDateKey(d)]?.workout_done) complete = false;
-                }
-                if (!complete) break;
-                streak++;
-                weekStart.setDate(weekStart.getDate() - 7);
-            }
-            return streak;
+        function paintStreakLabels() {
+            const days = serverStreak ? Number(serverStreak.current) || 0 : 0;
+            document.getElementById('summaryStreak').textContent = `${days} day${days === 1 ? '' : 's'}`;
+            const ring = document.getElementById('ringStreak');
+            ring.textContent = days ? `${days}-day streak` : 'No streak yet';
+            ring.style.display = currentWorkoutPlan ? '' : 'none';
         }
 
         function renderSummary(weekDates, workoutByDay) {
@@ -416,8 +404,7 @@
                 if (calendarLogsByDate[dateKey]?.workout_done) doneCount++;
             });
 
-            const streak = computeStreak();
-            document.getElementById('summaryStreak').textContent = `${streak} week${streak === 1 ? '' : 's'}`;
+            paintStreakLabels();
             const allDone = trainingEntries.length > 0 && doneCount === trainingEntries.length;
             document.getElementById('summaryDone').textContent = `${doneCount} / ${trainingEntries.length}${allDone ? ' ✅' : ''}`;
             document.getElementById('summaryExercises').textContent = String(totalExercises);
@@ -535,9 +522,22 @@
                 return;
             }
 
+            const before = layout.slice();
             const temp = layout[swapSelection];
             layout[swapSelection] = layout[index];
             layout[index] = temp;
+
+            // Sessions can move around inside the week, not out of it: the
+            // server holds the same line for the streak (record_training_layout
+            // in schema.sql), so a swap it would put off until Monday is not
+            // offered here either.
+            const fromToday = (days) => days.slice(todayIndex(new Date())).filter(Boolean).length;
+            if (fromToday(layout) < fromToday(before)) {
+                alert('That would move a session onto a day that has already gone by this week. Swap it onto a day that is still ahead, or make the change on Monday.');
+                swapSelection = null;
+                renderWeekFromState();
+                return;
+            }
 
             const conflict = calendarReschedules.find((row) => {
                 if (row.rescheduled_date < formatDateKey(new Date()) || calendarLogsByDate[row.rescheduled_date]?.workout_done) return false;
@@ -558,7 +558,7 @@
             btn.classList.remove('is-active');
             btn.textContent = 'Swap a day';
 
-            saveTrainingOverrides(layout);
+            saveTrainingOverrides(layout).then(refreshStreak);
             renderWeekFromState();
         }
 
@@ -720,6 +720,7 @@
                 data
             ]);
             showCalendarDate(new Date(targetKey + 'T00:00:00'));
+            refreshStreak();
         }
 
         async function undoRescheduledWorkout(row) {
@@ -742,6 +743,7 @@
 
             indexCalendarReschedules(calendarReschedules.filter((item) => item.id !== row.id));
             showCalendarDate(new Date(row.original_date + 'T00:00:00'));
+            refreshStreak();
         }
 
         // ---- Day detail modal ----
@@ -827,7 +829,8 @@
                     <div class="day-modal-section modal-weight-section">
                         <h4>Bodyweight check-in</h4>
                         <div class="modal-weight-field">
-                            <input type="number" min="0" step="0.1" id="modalWeightInput" value="${log.weight_kg ?? ''}" placeholder="82.5" aria-label="Bodyweight in kilograms" />
+                            <input type="number" min="20" max="400" step="0.1" id="modalWeightInput" value="${log.weight_kg ?? ''}" placeholder="82.5" aria-label="Bodyweight in kilograms" />
+                            <p class="reschedule-status" id="modalWeightStatus" role="status"></p>
                             <span class="modal-weight-unit">kg</span>
                         </div>
                     </div>
@@ -856,6 +859,7 @@
                     }
                     openDayModal(index);
                     renderWeekFromState();
+                    refreshStreak();
                 });
             }
 
@@ -873,7 +877,22 @@
             const weightInput = document.getElementById('modalWeightInput');
             if (weightInput) {
                 weightInput.addEventListener('change', async () => {
+                    const status = document.getElementById('modalWeightStatus');
                     const value = weightInput.value === '' ? null : Number(weightInput.value);
+                    // "82,5" leaves a number field empty but flagged; it must not wipe a weigh-in.
+                    if (weightInput.validity.badInput) {
+                        status.textContent = 'Use a dot for decimals, like 82.5.';
+                        status.classList.add('is-error');
+                        return;
+                    }
+                    // A bodyweight outside 20 to 400 kg is a typo, not a weigh-in.
+                    if (value !== null && (!Number.isFinite(value) || value < 20 || value > 400)) {
+                        status.textContent = 'Enter a weight between 20 and 400 kg.';
+                        status.classList.add('is-error');
+                        return;
+                    }
+                    status.textContent = '';
+                    status.classList.remove('is-error');
                     await upsertCalendarLog(dateKey, { weight_kg: value });
                 });
             }
@@ -994,11 +1013,7 @@
             const planned = match ? Number(match[2]) : 0;
             document.getElementById('ringNum').textContent = planned ? done + ' / ' + planned : '0';
             document.getElementById('ringArc').setAttribute('stroke-dasharray', (planned ? Math.min(done / planned, 1) * 439.8 : 0) + ' 440');
-            const weeks = parseInt(document.getElementById('summaryStreak').textContent, 10) || 0;
-            document.getElementById('ringStreak').textContent = weeks
-                ? weeks + ' week streak'
-                : 'No streak yet';
-            document.getElementById('ringStreak').style.display = currentWorkoutPlan ? '' : 'none';
+            paintStreakLabels();
         }
 
         // The open day's card in the strip gets outlined.
@@ -1073,7 +1088,9 @@
                 if (isPast && currentWorkoutPlan) {
                     const scheduled = Boolean(getWorkoutForDate(target));
                     const existing = calendarLogsByDate[dateKey] || { workout_done: false };
-                    if (scheduled && !existing.workout_done) {
+                    // A missed session cannot be ticked off, but a weigh-in or a
+                    // meal on that day is still fine.
+                    if (scheduled && !existing.workout_done && patch.workout_done) {
                         console.warn('Attempt to save calendar log for missed workout blocked:', dateKey);
                         return;
                     }
@@ -1157,6 +1174,7 @@
             updateNotifyButton();
 
             renderWeekFromState();
+            refreshStreak();
             maybeSendDailyReminder();
             maybeSendMissedWorkoutNudge();
         }
@@ -1275,7 +1293,7 @@
 
         loadPlans();
     </script>
-    <script src="rail.js?v=10"></script>
-    <script src="ui.js?v=2"></script>
+    <script src="rail.js?v=12"></script>
+    <script src="ui.js?v=3"></script>
 </body>
 </html>

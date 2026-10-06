@@ -7,7 +7,7 @@
     const appearance = window.BroteinAppearance;
     const noticeStyles = document.createElement('link');
     noticeStyles.rel = 'stylesheet';
-    noticeStyles.href = 'notifications.css?v=1';
+    noticeStyles.href = 'notifications.css?v=2';
     document.head.appendChild(noticeStyles);
 
     const noticeQueue = [];
@@ -39,6 +39,9 @@
         noticeCancel.textContent = activeNotice.options.cancelLabel || 'Cancel';
         noticeConfirm.textContent = activeNotice.options.confirmLabel || (activeNotice.type === 'confirm' ? 'Continue' : 'Okay');
         noticeConfirm.classList.toggle('is-danger', Boolean(activeNotice.options.danger));
+        // Escape closes without setting a value, so clear the last answer
+        // first or it would count as this dialog's "yes".
+        noticeDialog.returnValue = '';
         noticeDialog.showModal();
         (activeNotice.type === 'confirm' ? noticeCancel : noticeConfirm).focus();
     }
@@ -50,10 +53,15 @@
         });
     }
 
+    // The second click of a double click lands on the dialog that the first
+    // one opened; it must neither confirm nor dismiss it.
     noticeCancel.addEventListener('click', () => noticeDialog.close('cancel'));
-    noticeConfirm.addEventListener('click', () => noticeDialog.close('confirm'));
+    noticeConfirm.addEventListener('click', (event) => {
+        if (event.detail > 1) return;
+        noticeDialog.close('confirm');
+    });
     noticeDialog.addEventListener('click', (event) => {
-        if (event.target === noticeDialog) noticeDialog.close('cancel');
+        if (event.target === noticeDialog && event.detail < 2) noticeDialog.close('cancel');
     });
     noticeDialog.addEventListener('close', () => {
         const finished = activeNotice;

@@ -10,11 +10,11 @@ HEAD = """<!-- head -->
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="brotein.css?v=6">
+    <link rel="stylesheet" href="brotein.css?v=52">
     <link rel="stylesheet" href="page-transition.css?v=12">
     <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
-            <script src="gate.js?v=2"></script>
+    <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
     <!-- /head -->"""
 
@@ -27,6 +27,7 @@ RAIL = """<!-- rail -->
             <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
             <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
             <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
+            <a href="shop.html"><i class="ph ph-storefront"></i> Shop</a>
             <div class="sep"></div>
             <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
             <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
@@ -50,7 +51,7 @@ HEADER = """<!-- header -->
                 <a href="index.html#tools">Tools</a>
                 <a href="pricing.html">Pricing</a>
                 <a href="collaborations.html">Collaborations</a>
-                <a href="contact.html">Contact</a>
+                <a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Contact</a>
             </div>
             <div class="acts">
                 <a class="btn quiet sm guest-only" href="login.html">Log in</a>
@@ -64,7 +65,7 @@ HEADER = """<!-- header -->
 FOOT = """<!-- foot -->
     <footer class="wrap foot">
         <a class="logo" href="index.html"><img src="broteinlogo.png" alt="Brotein"></a>
-        <nav aria-label="Footer"><a href="collaborations.html">Collaborations</a><a href="contact.html">Contact</a><a href="contact.html#credits">Credits</a><a href="privacy.html">Privacy</a><a href="tos.html">Terms</a></nav>
+        <nav aria-label="Footer"><a href="collaborations.html">Collaborations</a><a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Contact</a><a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Credits</a><a href="privacy.html">Privacy</a><a href="tos.html">Terms</a></nav>
         <div class="theme-seg" role="group" aria-label="Appearance">
             <button type="button" data-theme-pick="light">Light</button>
             <button type="button" data-theme-pick="dark">Dark</button>

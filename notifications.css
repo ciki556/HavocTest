@@ -16,8 +16,7 @@
 .app-notice__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
 .app-notice__actions button { min-width: 88px; }
 .app-notice__actions [hidden] { display: none; }
-.app-notice__actions .is-danger { background: var(--bad); color: var(--surface); }
-.app-notice__actions .is-danger:hover { filter: brightness(0.94); }
+.app-notice__actions .btn.is-danger, .app-notice__actions .btn.is-danger:hover { background: var(--bad); color: var(--surface); }
 @media (max-width: 480px) {
     .app-notice__panel { padding: 20px; }
     .app-notice__actions button { min-width: 0; }

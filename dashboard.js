@@ -45,7 +45,9 @@
     function renderIdentity() {
         const premium = String(profile.package || 'FREE').toUpperCase() === 'PREMIUM';
         const name = profile.name || 'Unknown';
-        $('displayName').textContent = name;
+        // Your flame sits beside your name; streak.js fills the slot in.
+        $('displayName').innerHTML = escapeHtml(name) +
+            (window.BroteinStreak && profile.username ? window.BroteinStreak.badge(profile.username, { large: true }) : '');
         $('handle').textContent = profile.username ? '@' + profile.username : '';
         // Everyone's picture is their blobatar for now (avatars.js draws it).
         $('avatar').textContent = initials(name);
@@ -260,24 +262,14 @@
             : `<p class="sub" style="margin:0;">None yet. <a class="seeall" style="display:inline; margin:0;" href="achievements.html">See all ${all.length}</a></p>`;
     }
 
-    // Weeks in a row, counting back from this one, with at least one session.
-    function weekStreak(logs) {
-        const done = new Set(logs.filter((l) => l.workout_done).map((l) => l.log_date));
-        let streak = 0;
-        let monday = mondayOf(new Date());
-
-        for (let week = 0; week < 260; week++) {
-            let any = false;
-            for (let i = 0; i < 7; i++) {
-                const day = new Date(monday);
-                day.setDate(monday.getDate() + i);
-                if (done.has(dayKey(day))) { any = true; break; }
-            }
-            if (any) streak += 1;
-            else if (week > 0) break;
-            monday = new Date(monday.setDate(monday.getDate() - 7));
-        }
-        return streak;
+    // The streak comes from the server (streak.js asks my_streak()), so the
+    // number here and the one on your public profile can never differ.
+    async function renderStreak() {
+        if (!window.BroteinStreak) return;
+        const streak = await window.BroteinStreak.mine();
+        window.BroteinStreak.render($('streakCard'), streak);
+        $('statStreak').textContent = streak ? Number(streak.current) || 0 : 0;
+        if (streak) window.BroteinStreak.know(profile.username, streak.current);
     }
 
     // ---- editing: the About text and the favourite gym live here now ------
@@ -439,8 +431,8 @@
 
         const joined = profile.created_at ? new Date(profile.created_at) : null;
         $('statWorkouts').textContent = logRows.filter((l) => l.workout_done).length;
-        $('statStreak').textContent = weekStreak(logRows);
         $('statRatings').textContent = (ratings.data || []).length;
+        renderStreak();
         $('statDays').textContent = joined
             ? Math.max(0, Math.floor((Date.now() - joined) / 86400000)) : 0;
 

@@ -53,6 +53,7 @@
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
+        color-scheme: dark;
         --bg: #121316; --bg-2: #18191d; --surface: #1c1d22; --surface-2: #222328;
         --ink: #f1f1ec; --ink-2: #b9bbc2; --ink-3: #84878f; --line: #2b2d33; --line-2: #35373e;
         --shadow: 0 18px 44px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
@@ -65,6 +66,7 @@
     :root:not([data-theme="light"])[data-accent="cobalt"] { --accent-text: #7ea6ff; --accent-soft: rgba(59, 116, 240, 0.18); }
 }
 :root[data-theme="dark"] {
+    color-scheme: dark;
     --bg: #121316; --bg-2: #18191d; --surface: #1c1d22; --surface-2: #222328;
     --ink: #f1f1ec; --ink-2: #b9bbc2; --ink-3: #84878f; --line: #2b2d33; --line-2: #35373e;
     --shadow: 0 18px 44px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
@@ -478,6 +480,8 @@ a.av:hover { filter: brightness(0.95); }
 .rail .logo img { height: 32px; }
 .rail a, .rail button.item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 0; background: none; color: var(--ink-2); font-weight: 500; font-size: 0.93rem; text-align: left; cursor: pointer; white-space: nowrap; }
 .rail a[href="my-plans.html"], .rail a[href="achievements.html"], .rail a[href="friends.html"] { display: none; }
+/* A waiting friend request brings the Friends link back wherever you are. */
+.rail a[href="friends.html"]:has(.badge) { display: flex; }
 .rail.profile-menu-open a[href="my-plans.html"], .rail.profile-menu-open a[href="achievements.html"], .rail.profile-menu-open a[href="friends.html"] { display: flex; width: calc(100% - 16px); margin-left: 16px; padding-left: 10px; font-size: 0.88rem; }
 .rail a:hover, .rail button.item:hover { background: var(--bg-2); color: var(--ink); }
 .rail a.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
@@ -618,6 +622,7 @@ a.av:hover { filter: brightness(0.95); }
 .req.is-closing { opacity: 0; transform: translateX(12px); pointer-events: none; }
 .req-who, .fr-who { flex: 1; min-width: 0; }
 .req-who a, .fr-who b { display: block; font-size: 0.92rem; font-weight: 600; color: var(--ink); }
+.req-who a.who-link { display: inline; }
 .req-who span, .fr-who span { display: block; font-size: 0.78rem; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .feed { display: grid; gap: 10px; }
@@ -645,6 +650,8 @@ a.av:hover { filter: brightness(0.95); }
 .post-action.is-liked { border-color: var(--bad); color: var(--bad); }
 .post-action.is-reported { color: var(--ink-3); }
 .post-action i { font-size: 1rem; }
+.post-action.like-action, .post-action.reply-action { gap: 5px; padding: 0 12px 0 10px; font-variant-numeric: tabular-nums; }
+.post-action.like-action i, .post-action.reply-action i { font-size: 1.1rem; }
 .post-delete { position: absolute; top: 10px; right: 10px; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--bg-2); color: var(--ink-3); cursor: pointer; opacity: 1; transition: background 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease; }
 .post-delete:hover { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
 .post-delete:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -659,7 +666,9 @@ a.av:hover { filter: brightness(0.95); }
 .post-replies { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .post-replies[hidden] { display: none; }
 .post-reply-list { display: grid; gap: 8px; max-height: 260px; overflow-y: auto; }
-.post-reply { padding: 10px 12px; border-radius: 10px; background: var(--bg-2); }
+.post-reply { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--bg-2); }
+.post-reply > .av { width: 32px; height: 32px; border-radius: 9px; font-size: 0.7rem; }
+.post-reply > div { min-width: 0; }
 .post-reply-head { display: flex; align-items: baseline; gap: 10px; font-size: 0.82rem; }
 .post-reply-head > span { color: var(--ink-3); font-size: 0.74rem; }
 .post-reply p { margin: 4px 0 0; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -950,3 +959,115 @@ h3 .unread { margin-left: 8px; }
 
 [data-avatar] > svg { display: block; width: 100%; height: 100%; }
 .av.is-blob, .avatar.is-blob { background: var(--bg-2); padding: 0; }
+
+
+/* ==========================================================================
+   The streak (streak.js): the number with its flame, the two shield slots,
+   the tier line and eight weeks of days. One flame, lit or not.
+   ========================================================================== */
+
+.streak { display: grid; gap: 10px; }
+.streak-top { display: flex; align-items: center; gap: 12px; }
+.streak-flame { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; background: var(--line); color: var(--ink-3); font-size: 1.45rem; }
+.streak.is-lit .streak-flame { background: var(--accent); color: var(--accent-ink); }
+.streak.is-risk .streak-flame { background: var(--bad-soft); color: var(--bad); }
+.streak-count b { display: block; font-family: var(--font-display); font-stretch: 108%; font-size: 2.1rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.streak-count span { display: block; margin-top: 3px; font-size: 0.8rem; color: var(--ink-3); white-space: nowrap; }
+.streak-savers { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 5px 10px 5px 8px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-text); font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.streak-savers i { font-size: 1.05rem; }
+a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
+.streak-tier { margin: 0; font-size: 0.84rem; font-weight: 500; color: var(--ink-2); }
+.streak-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 4px; max-width: 264px; }
+.streak-grid i { aspect-ratio: 1; min-width: 0; border-radius: 4px; background: var(--line); }
+.streak-grid i.none { opacity: 0.6; }
+.streak-grid i.rest { background: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
+.streak-grid i.done { background: var(--accent); }
+.streak-grid i.shield { background: var(--accent-soft); outline: 1.5px solid var(--accent-strong); outline-offset: -1.5px; }
+.streak-grid i.missed, .streak-key i.missed, .chain i.missed { position: relative; background: var(--bad); }
+.streak-grid i.missed::after, .streak-key i.missed::after, .chain i.missed::after { content: ""; position: absolute; left: 12%; right: 12%; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px; background: var(--bg); transform: rotate(-45deg); }
+.streak-grid i.holiday, .streak-key i.holiday { background: color-mix(in srgb, var(--ink-3) 40%, transparent); }
+.streak-grid i.pending { background: transparent; outline: 2px solid var(--accent); outline-offset: -2px; }
+.streak-grid i.future { background: transparent; }
+.streak-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 0.72rem; color: var(--ink-3); }
+.streak-key li { display: inline-flex; align-items: center; gap: 5px; }
+.streak-key i { width: 10px; height: 10px; border-radius: 3px; background: var(--accent); }
+.streak-key i.rest { background: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
+.streak-key i.shield { background: var(--accent-soft); outline: 1.5px solid var(--accent-strong); outline-offset: -1.5px; }
+.streak-risk { margin: 0; font-size: 0.84rem; color: var(--ink-2); }
+.streak.is-risk .streak-risk { font-weight: 600; color: var(--bad); }
+.streak.is-compact { gap: 6px; }
+.streak.is-compact .streak-flame { width: 40px; height: 40px; border-radius: 12px; font-size: 1.25rem; }
+.streak.is-compact .streak-count b { font-size: 1.7rem; }
+
+/* The chain (the hub): fourteen days as links. A session is a filled link, a
+   rest day a hollow one, a missed day leaves a gap, today's link is open. */
+.chain { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); align-items: center; gap: 6px; padding: 2px 0; }
+.chain i { aspect-ratio: 1; min-width: 0; border-radius: 50%; border: 3px solid var(--line-2); background: transparent; }
+.chain i.none { border-color: var(--line); }
+.chain i.done { border-color: var(--accent); background: var(--accent); }
+.chain i.rest { border-color: color-mix(in srgb, var(--accent) 55%, var(--bg-2)); }
+.chain i.shield { border-color: var(--accent-strong); background: var(--accent-soft); }
+.chain i.missed { border-color: var(--bad); }
+.chain i.missed::after { height: 2.5px; margin-top: -1.25px; }
+.chain i.holiday { border-color: var(--ink-3); border-style: dotted; background: transparent; }
+.chain i.pending { border-color: var(--ink); border-style: dashed; }
+.streak-chain { gap: 14px; }
+
+/* The flame beside a name. Five stages, each with its own mark and a louder
+   look than the one before: grey, accent, tinted chip, solid chip, inverted. */
+.flame { display: inline-grid; place-items: center; flex: none; width: 1.35em; height: 1.35em; margin-left: 0.3em; border-radius: 50%; font-size: 0.95em; font-style: normal; line-height: 1; vertical-align: -0.2em; color: var(--ink-3); }
+.flame[hidden] { display: none; }
+.flame.t1 { color: var(--ink-3); }
+.flame.t2 { color: var(--accent-text); }
+.flame.t3 { background: var(--accent-soft); color: var(--accent-text); }
+.flame.t4 { background: var(--accent); color: var(--accent-ink); }
+.flame.t5 { background: var(--ink); color: var(--bg); }
+.flame.is-large { width: 1.15em; height: 1.15em; font-size: 0.72em; vertical-align: 0.08em; }
+.flame.is-large.t1, .flame.is-large.t2 { background: var(--bg-2); }
+
+/* The hub: today's session, the chain and who has written sit in the side
+   column. On one column they come straight after the row of faces. */
+.today-card.is-side { grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding: 22px; }
+.today-card.is-side > div:first-child { grid-column: 1; grid-row: 1; }
+.today-card.is-side > .week-progress { grid-column: 2; grid-row: 1; align-self: start; justify-self: end; }
+.today-card.is-side > .stage3d { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 140px; justify-self: stretch; }
+.today-card.is-side h2 { gap: 12px; font-size: 1.7rem; }
+.today-card.is-side .day-icon { flex-basis: 44px; width: 44px; height: 44px; border-radius: 13px; font-size: 1.25rem; }
+.today-card.is-side .ring { width: 78px; height: 78px; }
+.streak-home { padding-top: 18px; }
+.inbox-card .card-head { margin-bottom: 0; }
+.inbox:not(:empty) { display: grid; gap: 4px; margin-top: 12px; }
+.inbox-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; color: inherit; }
+.inbox-row:hover { background: var(--bg-2); }
+.inbox-row .av { width: 36px; height: 36px; border-radius: 11px; font-size: 0.74rem; }
+.inbox-row b { font-size: 0.92rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The side column is taller than most screens now, so it scrolls with the page. */
+.social.hub .col-side { position: static; }
+@media (max-width: 1180px) {
+    .social.hub { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+    .social.hub .col-feed, .social.hub .col-side { display: contents; }
+    .social.hub .col-feed > * + * { margin-top: 0; }
+    .social.hub .storyrow { order: 1; }
+    .social.hub .today-card { order: 2; }
+    .social.hub .streak-home { order: 3; }
+    .social.hub .inbox-card { order: 4; }
+    .social.hub .requests { order: 5; }
+    .social.hub .compose { order: 6; }
+    .social.hub .feed-head { order: 7; }
+    .social.hub .feed { order: 8; }
+    .social.hub .col-side > .card:last-child { order: 9; }
+}
+
+/* The number under each face on the hub. Faces with and without one line up. */
+.friends-row .fr { align-content: start; }
+.fr .fr-streak { display: inline-flex; align-items: center; gap: 3px; margin-top: 2px; font-size: 0.72rem; font-weight: 600; color: var(--accent-text); }
+.fr .fr-streak i { font-size: 0.8rem; }
+.fr .fr-streak.is-risk { color: var(--ink-3); }
+
+/* A link that is switched off for now: grey, not clickable, not in the tab order. */
+a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacity: 0.45; pointer-events: none; cursor: default; text-decoration: none; }
+.btn.is-off { opacity: 0.45; pointer-events: none; }
+
+/* The streak on the finish card of a workout. */
+.done-streak { width: fit-content; max-width: 100%; margin: 18px auto 0; padding: 14px 18px; border-radius: 14px; background: var(--bg-2); text-align: left; }
+.done-streak:empty { display: none; }
