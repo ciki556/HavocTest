@@ -14,7 +14,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="brotein.css?v=45">
+    <link rel="stylesheet" href="brotein.css?v=47">
     <link rel="stylesheet" href="page-transition.css?v=12">
     <script src="appearance.js?v=1"></script>
     <script src="page-transition.js?v=12"></script>
@@ -71,7 +71,33 @@
                             <p class="kicker" id="promptText" style="display:block;margin:0">Loading your plan</p>
                             <a class="btn" id="promptBtn" href="workout.html" style="margin-top:18px">Start workout <i class="ph ph-arrow-right"></i></a>
                         </div>
-                        <div class="stage3d" id="stage3d" role="img" aria-label="A dumbbell, slowly turning">
+                        <div class="stage3d" id="stage3d" data-model="pending" role="img" aria-label="Today's workout model">
+                            <div class="stage3d-fallback" aria-hidden="true">
+                                <svg class="fallback-dumbbell" viewBox="0 0 240 190">
+                                    <g transform="rotate(-14 120 95)" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M65 95h110" stroke="#aeb7c0" stroke-width="15"/>
+                                        <rect x="33" y="56" width="30" height="78" rx="7" fill="#41474f" stroke="#aeb7c0" stroke-width="5"/>
+                                        <rect x="177" y="56" width="30" height="78" rx="7" fill="#41474f" stroke="#aeb7c0" stroke-width="5"/>
+                                        <rect x="19" y="46" width="12" height="98" rx="6" fill="#737e87"/>
+                                        <rect x="209" y="46" width="12" height="98" rx="6" fill="#737e87"/>
+                                    </g>
+                                </svg>
+                                <svg class="fallback-chair" viewBox="0 0 240 190">
+                                    <defs>
+                                        <pattern id="chair-fallback-stripes" width="18" height="18" patternUnits="userSpaceOnUse">
+                                            <rect width="18" height="18" fill="#f4eee4"/>
+                                            <path d="M0 0v18" stroke="#df7273" stroke-width="7"/>
+                                        </pattern>
+                                    </defs>
+                                    <g fill="none" stroke="#a9683d" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="m68 27 84 22-17 48-68-23z"/>
+                                        <path d="m69 74 66 23-11 26-67-24z"/>
+                                        <path d="m68 27 5 121m-5-74-31 91m98-94 39 82m-73-55-19 58m-45 9h103"/>
+                                    </g>
+                                    <path d="m74 34 71 19-13 36-58-20z" fill="url(#chair-fallback-stripes)"/>
+                                    <path d="m72 78 56 20-8 18-56-20z" fill="url(#chair-fallback-stripes)"/>
+                                </svg>
+                            </div>
                             <div class="shadow-pool"></div>
                         </div>
                         <div class="week-progress">
@@ -93,9 +119,8 @@
                         <span class="av" id="composeAvatar"></span>
                         <div>
                             <label class="hide" for="postText">Write a post</label>
-                            <textarea class="inp" id="postText" maxlength="500" rows="1" placeholder="What did you do today?"></textarea>
+                            <textarea class="inp" id="postText" rows="1" placeholder="What are you up to?"></textarea>
                             <div class="compose-foot">
-                                <span class="sub" id="postCount">500</span>
                                 <div class="compose-actions">
                                     <button class="btn quiet sm" type="button" id="emojiBtn" aria-label="Add an emoji" aria-haspopup="dialog" aria-controls="emojiPickerDialog" title="Add an emoji"><i class="ph ph-smiley" aria-hidden="true"></i></button>
                                     <button class="btn quiet sm" type="button" id="gifBtn" aria-haspopup="dialog" title="Add a GIF"><i class="ph ph-image" aria-hidden="true"></i> GIF</button>
@@ -155,10 +180,10 @@
     <script src="plan-builder.js?v=2"></script>
     <script src="plan-engine.js?v=6"></script>
     <script src="xp-system.js"></script>
-    <script src="home.js?v=7"></script>
-    <script src="social-feed.js?v=40"></script>
+    <script src="home.js?v=8"></script>
+    <script src="social-feed.js?v=42"></script>
     <script src="rail.js?v=10"></script>
     <script src="ui.js?v=2"></script>
-    <script type="module" src="hero-3d.js?v=4"></script>
+    <script type="module" src="hero-3d.js?v=12"></script>
 </body>
 </html>

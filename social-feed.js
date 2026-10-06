@@ -12,6 +12,8 @@
     const $ = (id) => document.getElementById(id);
 
     const FEED_LIMIT = 10;
+    const POST_CHARACTER_LIMIT = 500;
+    const POST_LIMIT_NOTICE = 'Your post exceeds the 500-character limit.';
     const POLL_MS = 5000;
     const MESSAGE_NOTIFY_POLL_MS = 10000;
     let messageNotificationPollInFlight = false;
@@ -31,9 +33,8 @@
     let typingUntil = 0;
     let lastTypingSentAt = 0;
 
-    // social.html switches between a feed view and a messages view; the hub
-    // shows both at once and has none of the view furniture.
-    const onSocialPage = Boolean($('viewFeed'));
+    // social.html is the full messages page; the hub shows the feed.
+    const onSocialPage = Boolean($('viewMessages'));
 
     function escapeHtml(value) {
         return String(value ?? '')
@@ -364,9 +365,7 @@
         const preview = $('composeGifPreview');
         preview.hidden = !selectedGif;
         if (selectedGif) $('composeGifImage').src = selectedGif.preview;
-        postText.maxLength = Math.max(0, 500 - gifMarker().length);
-        if (postText.value.length > postText.maxLength) postText.value = postText.value.slice(0, postText.maxLength);
-        countDown();
+        updatePostButton();
     }
 
     let emojiSelection = { start: 0, end: 0 };
@@ -388,17 +387,13 @@
         const start = Math.min(emojiSelection.start, postText.value.length);
         const end = Math.min(emojiSelection.end, postText.value.length);
         const next = postText.value.slice(0, start) + choice.dataset.emoji + postText.value.slice(end);
-        if (next.length > postText.maxLength) {
-            emojiPicker.querySelector('[data-emoji-status]').textContent = 'There is not enough room for that emoji. Remove some text first.';
-            return;
-        }
 
         postText.value = next;
         emojiSelection = { start: start + choice.dataset.emoji.length, end: start + choice.dataset.emoji.length };
         emojiPicker.close();
         postStatus('');
         grow();
-        countDown();
+        updatePostButton();
         postText.focus();
         postText.setSelectionRange(emojiSelection.start, emojiSelection.end);
     });
@@ -489,10 +484,12 @@
         postText.style.height = Math.max(48, postText.scrollHeight) + 'px';
     }
 
-    function countDown() {
-        const left = 500 - postText.value.length - gifMarker().length;
-        $('postCount').textContent = left;
+    function updatePostButton() {
         $('postBtn').disabled = postText.value.trim().length === 0 && !selectedGif;
+        if ($('postStatus').textContent === POST_LIMIT_NOTICE &&
+            postText.value.trim().length + gifMarker().length <= POST_CHARACTER_LIMIT) {
+            postStatus('');
+        }
     }
 
     function postStatus(message, kind) {
@@ -501,7 +498,7 @@
     }
 
     if (postForm) {
-        postText.addEventListener('input', () => { grow(); countDown(); });
+        postText.addEventListener('input', () => { grow(); updatePostButton(); });
         // Enter posts; Shift+Enter makes a new line.
         postText.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' && !event.shiftKey) {
@@ -514,6 +511,10 @@
             const text = postText.value.trim();
             if (!text && !selectedGif) return;
             const body = text + gifMarker();
+            if (body.length > POST_CHARACTER_LIMIT) {
+                postStatus(POST_LIMIT_NOTICE, 'bad');
+                return;
+            }
             $('postBtn').disabled = true;
             postStatus('');
             const { error } = await db.from('posts').insert({ body });
@@ -529,10 +530,10 @@
             $('composeGifImage').removeAttribute('src');
             updateGifAttachment();
             grow();
-            countDown();
+            updatePostButton();
             loadFeed();
         });
-        countDown();
+        updatePostButton();
     }
 
     // Your own posts can be taken down.
@@ -1118,10 +1119,12 @@
         setInterval(loadNotifications, MESSAGE_NOTIFY_POLL_MS);
         // Your friends' posts when you have friends, everyone's when you don't,
         // unless you picked one yourself.
-        let saved = '';
-        try { saved = localStorage.getItem(SCOPE_KEY) || ''; } catch (e) {}
-        setScope(saved || (friends.length ? 'friends' : 'all'), false);
-        loadFeed();
+        if (!onSocialPage) {
+            let saved = '';
+            try { saved = localStorage.getItem(SCOPE_KEY) || ''; } catch (e) {}
+            setScope(saved || (friends.length ? 'friends' : 'all'), false);
+            loadFeed();
+        }
 
         if (!onSocialPage) {
             // Leave chats unopened until the receiver selects one.
@@ -1131,6 +1134,7 @@
 
         const hash = decodeURIComponent(location.hash.slice(1));
         if (hash.startsWith('messages')) show('messages', hash.split('/')[1] || '');
+        else if (onSocialPage) show('messages', friends[0]?.username || '');
         else show('feed');
     }
 

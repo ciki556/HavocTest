@@ -19,17 +19,15 @@
     <script type="module" src="avatars.js?v=2"></script>
     <!-- /head -->
     <style>
-        /* Feed or Messages: one control that switches the view. */
-        .tabs { display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: var(--bg-2); }
-        .tabs button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink-2); font: inherit; font-size: 0.92rem; font-weight: 500; cursor: pointer; }
-        .tabs button.on { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
-        .tabs em { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font-size: 0.72rem; font-weight: 700; display: grid; place-items: center; }
-
+        .messages-page { display: flex; flex-direction: column; width: 100%; max-width: none; height: 100vh; height: 100dvh; min-height: 0; padding: 16px 24px; overflow: hidden; }
+        .messages-page #socialBody { display: flex; flex: 1; min-height: 0; }
+        .messages-page #viewFeed { display: none; }
+        .messages-page #viewMessages { display: grid; flex: 1; height: 100%; min-height: 0; }
         .feedview { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
         .feedview .feed { max-width: 720px; }
 
         /* Messages: the list of people on the left, the conversation on the right. */
-        .social-mess { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: min(680px, 76vh); margin: 0; border-top: 0; overflow: hidden; }
+        .social-mess { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: 100%; min-height: 0; margin: 0; border-top: 0; overflow: hidden; }
         .social-mess .lst { padding: 12px; }
         .social-mess .ci { padding: 11px 12px; border-radius: 12px; gap: 12px; }
         .social-mess .ci .av { width: 40px; height: 40px; border-radius: 12px; font-size: 0.8rem; }
@@ -49,15 +47,20 @@
         @keyframes typing-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.55; } 30% { transform: translateY(-4px); opacity: 1; } }
 
         @media (max-width: 1100px) { .feedview { grid-template-columns: 1fr; } }
+        @media (max-width: 1080px) {
+            .messages-page { height: calc(100vh - 68px); height: calc(100dvh - 68px); padding: 8px 12px 12px; }
+        }
         @media (max-width: 760px) {
-            .social-mess { grid-template-columns: 1fr; height: auto; }
-            .social-mess .lst { display: flex; gap: 6px; max-height: none; padding: 8px 12px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); }
-            .social-mess .ci { flex: 0 0 auto; width: auto; padding: 8px; }
-            .social-mess .ci.on { display: none; }
-            .social-mess .ci div { max-width: 130px; }
+            .social-mess { grid-template-columns: minmax(0, 1fr); grid-template-rows: 66px minmax(0, 1fr); height: 100%; }
+            .social-mess .lst { display: flex; flex-flow: row nowrap; align-items: center; gap: 6px; height: 66px; min-height: 0; max-height: 66px; padding: 8px 12px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+            .social-mess .lst::-webkit-scrollbar { display: none; }
+            .social-mess .ci { flex: 0 0 auto; width: max-content; max-width: 190px; padding: 8px; scroll-snap-align: start; }
+            .social-mess .ci div { flex: 0 1 auto; max-width: 125px; }
+            .social-mess .ci b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
             .social-mess .ci div span { display: none; }
-            .social-mess .lst:has(.ci:only-child) { display: none; }
-            .social-mess .msgs { min-height: 320px; }
+            .social-mess .thread { min-height: 0; overflow: hidden; }
+            .social-mess .msgs { min-height: 0; padding: 14px 12px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+            .social-mess .composer { flex: 0 0 auto; padding: 10px 12px; }
         }
     </style>
 </head>
@@ -88,18 +91,7 @@
         </aside>
         <!-- /rail -->
 
-        <main class="main mid" id="main">
-            <div class="page-head">
-                <div>
-                    <h1>Friends and messages</h1>
-                    <p class="sub">What your friends are up to, and your chats with them.</p>
-                </div>
-                <nav class="tabs" id="socialRail" aria-label="View">
-                    <button type="button" data-view="feed" class="on"><i class="ph ph-rows"></i> Feed</button>
-                    <button type="button" data-view="messages"><i class="ph ph-chats"></i> Messages <em id="unreadBadge" hidden>0</em></button>
-                </nav>
-            </div>
-
+        <main class="main messages-page" id="main">
             <section class="card center" id="guestCard" hidden style="padding:44px 26px">
                 <h3>See what your friends are up to</h3>
                 <p class="sub" style="margin:10px 0 22px">Log in to see your feed, your friends and your messages.</p>
@@ -107,7 +99,7 @@
             </section>
 
             <div id="socialBody">
-                <div class="feedview" id="viewFeed">
+                <div class="feedview" id="viewFeed" hidden>
                     <section aria-labelledby="feedTitle">
                         <h2 class="hide" id="feedTitle">Posts and what your friends are up to</h2>
                         <div class="stack">
@@ -115,9 +107,8 @@
                         <span class="av" id="composeAvatar"></span>
                         <div>
                             <label class="hide" for="postText">Write a post</label>
-                            <textarea class="inp" id="postText" maxlength="500" rows="1" placeholder="What did you do today?"></textarea>
+                            <textarea class="inp" id="postText" rows="1" placeholder="What did you do today?"></textarea>
                             <div class="compose-foot">
-                                <span class="sub" id="postCount">500</span>
                                 <div class="compose-actions">
                                     <button class="btn quiet sm" type="button" id="emojiBtn" aria-label="Add an emoji" aria-haspopup="dialog" aria-controls="emojiPickerDialog" title="Add an emoji"><i class="ph ph-smiley" aria-hidden="true"></i></button>
                                     <button class="btn quiet sm" type="button" id="gifBtn" aria-haspopup="dialog" title="Add a GIF"><i class="ph ph-image" aria-hidden="true"></i> GIF</button>
@@ -155,7 +146,7 @@
                     </aside>
                 </div>
 
-                <section class="panel mess social-mess" id="viewMessages" hidden aria-label="Messages">
+                <section class="panel mess social-mess" id="viewMessages" aria-label="Messages">
                     <div class="lst" id="threadList"></div>
                     <div class="thread">
                         <div class="th-head" id="head"></div>
@@ -175,7 +166,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js?v=5"></script>
     <script src="xp-system.js"></script>
-    <script src="social-feed.js?v=40"></script>
+    <script src="social-feed.js?v=42"></script>
     <script src="rail.js?v=10"></script>
     <script src="ui.js?v=2"></script>
 </body>

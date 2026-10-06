@@ -36,11 +36,20 @@
         $('promptIcon').className = 'day-icon ph ' + icon;
     }
 
+    function setHeroModel(model) {
+        const stage = $('stage3d');
+        if (!stage) return;
+        stage.dataset.model = model;
+        stage.setAttribute('aria-label', model === 'beach-chair' ? 'A beach chair, slowly turning' : 'A dumbbell, slowly turning');
+        stage.dispatchEvent(new Event('modelready'));
+    }
+
     // What today asks of you: the session's name big, one button under it.
     function renderPrompt(planRow, overrides, doneToday) {
         const kicker = $('promptKicker'), title = $('promptTitle'), text = $('promptText'), btn = $('promptBtn');
         $('promptCard').classList.remove('is-complete');
         if (!planRow) {
+            setHeroModel('dumbbell');
             kicker.textContent = 'Today';
             setPromptIcon('ph-calendar-blank');
             title.textContent = 'No plan yet';
@@ -51,6 +60,7 @@
         }
         const slot = weeklyScheduleFromRow(planRow, overrides)[(new Date().getDay() + 6) % 7];
         if (!slot || slot.type !== 'training') {
+            setHeroModel('beach-chair');
             kicker.textContent = 'Today';
             setPromptIcon('ph-bed');
             title.textContent = 'Rest day';
@@ -60,6 +70,7 @@
             btn.className = 'btn quiet';
             return;
         }
+        setHeroModel('dumbbell');
         const session = slot.session;
         setPromptIcon(promptIcon(session.title));
         kicker.textContent = `Today, day ${slot.dayNumber} of ${planRow.days}`;
