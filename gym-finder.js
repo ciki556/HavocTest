@@ -398,8 +398,16 @@ function themeColor(name, fallback) {
 
         const ownReview = reviews.find((review) => review.mine);
         const input = item.querySelector('.gym-review-input');
-        if (ownReview && !input.value) {
+        if (ownReview) {
             input.value = ownReview.body;
+            input.disabled = true;
+            item.querySelector('.save-rating-btn').hidden = true;
+            const status = item.querySelector('.gym-review-status');
+            if (status.textContent !== 'Review posted.') {
+                status.textContent = 'You have already reviewed this gym.';
+                status.classList.remove('is-success');
+                status.classList.add('is-info');
+            }
             input.dispatchEvent(new Event('input', { bubbles: true }));
         }
         return reviews;
@@ -1144,7 +1152,7 @@ async function refreshAndWireRatingsForRenderedList() {
             function updateReviewSaveState() {
                 const hasSavedRating = ratingInfo && ratingInfo.byUser != null;
                 const hasRating = hasSavedRating || Number(ratingWrap.dataset.selected || 0) > 0;
-                saveBtn.hidden = !currentUserId || !hasRating || (hasSavedRating && !reviewInput.value.trim());
+                saveBtn.hidden = reviewInput.disabled || !currentUserId || !hasRating || (hasSavedRating && !reviewInput.value.trim());
                 saveBtn.textContent = hasSavedRating
                     ? 'Save review'
                     : (reviewInput.value.trim() ? 'Save rating & review' : 'Save rating');
@@ -1174,6 +1182,7 @@ async function refreshAndWireRatingsForRenderedList() {
                 const hadRating = ratingInfo && ratingInfo.byUser != null;
                 saveBtn.disabled = true;
                 reviewStatus.textContent = '';
+                reviewStatus.classList.remove('is-success');
                 try {
                     if (body) {
                         const { error } = await db.rpc('save_gym_review', {
@@ -1204,7 +1213,8 @@ async function refreshAndWireRatingsForRenderedList() {
                         star.classList.toggle('filled', value <= Number(ratingInfo.byUser || 0));
                         star.classList.toggle('disabled', ratingInfo.byUser != null);
                     });
-                    reviewStatus.textContent = body ? 'Review saved.' : 'Rating saved.';
+                    reviewStatus.textContent = body ? 'Review posted.' : 'Rating saved.';
+                    reviewStatus.classList.toggle('is-success', Boolean(body));
                     if (!hadRating) await window.BroteinXP?.claim();
                     if (body) reviewsPanel.open = true;
                     const reviewRows = body ? await loadGymReviews(gym.id, item) : (item._gymReviewRows || []);
@@ -1212,7 +1222,27 @@ async function refreshAndWireRatingsForRenderedList() {
                     if (marker) marker.setPopupContent(popupContent(gym, ratingInfo, reviewRows || []));
                 } catch (error) {
                     console.error('Could not save gym rating or review:', error);
-                    reviewStatus.textContent = error.message || 'Could not save your review. Try again.';
+                    const alreadyReviewed = body &&
+                        String(error.message || '').includes('You have already reviewed this gym');
+                    const missingReviewRpc = error.code === 'PGRST202' &&
+                        String(error.message || '').includes('save_gym_review');
+                    if (alreadyReviewed) {
+                        reviewStatus.textContent = 'You have already reviewed this gym.';
+                        reviewStatus.classList.remove('is-success');
+                        reviewStatus.classList.add('is-info');
+                        reviewInput.disabled = true;
+                        saveBtn.hidden = true;
+                        reviewsPanel.open = true;
+                        if (reviewsPanel.dataset.loaded !== 'true' && reviewsPanel.dataset.loading !== 'true') {
+                            loadGymReviews(gym.id, item).catch((loadError) => {
+                                console.error('Could not load the existing gym review:', loadError);
+                            });
+                        }
+                    } else {
+                        reviewStatus.textContent = missingReviewRpc
+                            ? 'Review saving is not set up in Supabase yet. Run supabase/gym-reviews-migration.sql in the SQL Editor, then retry.'
+                            : error.message || 'Could not save your review. Try again.';
+                    }
                 } finally {
                     saveBtn.disabled = false;
                     updateReviewSaveState();

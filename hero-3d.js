@@ -40,21 +40,22 @@ async function start(modelName) {
         import('three/addons/loaders/FBXLoader.js'),
         import('three/addons/environments/RoomEnvironment.js')
     ]);
+    const assetUrl = (path) => new URL(path, import.meta.url).href;
     const modelConfig = modelName === 'beach-chair'
         ? {
-            file: 'models/source/beach chair.fbx',
-            texturePath: 'models/textures/',
+            file: assetUrl('models/source/beach%20chair.fbx'),
+            texturePath: assetUrl('models/textures/'),
             textureFiles: {
-                'roblox wood texture.png': 'models/textures/roblox_wood_texture.png',
-                'towel texture.jpg': 'models/textures/towel_texture.jpg'
+                'roblox wood texture.png': assetUrl('models/textures/roblox_wood_texture.png'),
+                'towel texture.jpg': assetUrl('models/textures/towel_texture.jpg')
             },
             orientLongAxis: false,
             baseRotation: { x: 0.08, y: 1.8, z: 0 },
             rotationSpeed: 0.35
         }
         : {
-            file: 'models/dumbbell.fbx',
-            texture: 'models/dumbbell.jpg',
+            file: assetUrl('models/dumbbell.fbx'),
+            texture: assetUrl('models/dumbbell.jpg'),
             orientLongAxis: true,
             baseRotation: { x: 0.35, y: 0, z: -0.28 },
             rotationSpeed: 0.35
@@ -117,23 +118,27 @@ async function start(modelName) {
         model.traverse((part) => {
             if (!part.isMesh) return;
             const original = Array.isArray(part.material) ? part.material : [part.material];
-            if (original.some((material) => material.map?.image?.src?.toLowerCase().endsWith('/towel_texture.jpg'))) {
-                const uv = part.geometry.attributes.uv;
-                if (uv && !uv.array.every(Number.isFinite)) {
-                    const position = part.geometry.attributes.position;
-                    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-                    for (let i = 0; i < position.count; i++) {
-                        const x = position.getX(i), y = position.getY(i);
-                        minX = Math.min(minX, x); minY = Math.min(minY, y);
-                        maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+            const uv = part.geometry.attributes.uv;
+            if (uv && !uv.array.every(Number.isFinite)) {
+                const position = part.geometry.attributes.position;
+                const min = [Infinity, Infinity, Infinity];
+                const max = [-Infinity, -Infinity, -Infinity];
+                for (let i = 0; i < position.count; i++) {
+                    const point = [position.getX(i), position.getY(i), position.getZ(i)];
+                    for (let axis = 0; axis < 3; axis++) {
+                        min[axis] = Math.min(min[axis], point[axis]);
+                        max[axis] = Math.max(max[axis], point[axis]);
                     }
-                    const uvValues = new Float32Array(position.count * 2);
-                    for (let i = 0; i < position.count; i++) {
-                        uvValues[i * 2] = (position.getX(i) - minX) / (maxX - minX || 1);
-                        uvValues[i * 2 + 1] = (position.getY(i) - minY) / (maxY - minY || 1);
-                    }
-                    part.geometry.setAttribute('uv', new THREE.BufferAttribute(uvValues, 2));
                 }
+                const ranges = max.map((value, axis) => value - min[axis]);
+                const axes = [0, 1, 2].sort((a, b) => ranges[b] - ranges[a]).slice(0, 2);
+                const uvValues = new Float32Array(position.count * 2);
+                for (let i = 0; i < position.count; i++) {
+                    const point = [position.getX(i), position.getY(i), position.getZ(i)];
+                    uvValues[i * 2] = (point[axes[0]] - min[axes[0]]) / (ranges[axes[0]] || 1);
+                    uvValues[i * 2 + 1] = (point[axes[1]] - min[axes[1]]) / (ranges[axes[1]] || 1);
+                }
+                part.geometry.setAttribute('uv', new THREE.BufferAttribute(uvValues, 2));
             }
             const materials = original.map((material) => new THREE.MeshBasicMaterial({
                 map: material.map,

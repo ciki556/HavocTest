@@ -367,6 +367,9 @@ create table if not exists public.gym_ratings (
     primary key (gym_osm_id, user_id)
 );
 
+alter table public.gym_ratings
+    add column if not exists updated_at timestamptz not null default now();
+
 alter table public.gym_ratings enable row level security;
 
 -- Averages are public information, so any signed-in user can read them all.
@@ -460,17 +463,19 @@ begin
     if char_length(review_body) not between 1 and 2000 then raise exception 'Reviews must be between 1 and 2000 characters'; end if;
     if p_lat not between -90 and 90 or p_lon not between -180 and 180 then raise exception 'Gym coordinates are invalid'; end if;
 
+    insert into public.gym_reviews (gym_osm_id, gym_name, lat, lon, address, user_id, rating, body)
+    values (p_gym_osm_id, btrim(p_gym_name), p_lat, p_lon, nullif(btrim(coalesce(p_address, '')), ''), me, p_rating, review_body)
+    on conflict (gym_osm_id, user_id) do nothing
+    returning id into review_id;
+
+    if review_id is null then
+        raise exception 'You have already reviewed this gym';
+    end if;
+
     insert into public.gym_ratings (gym_osm_id, user_id, rating)
     values (p_gym_osm_id, me, p_rating)
     on conflict (gym_osm_id, user_id) do update
         set rating = excluded.rating, updated_at = now();
-
-    insert into public.gym_reviews (gym_osm_id, gym_name, lat, lon, address, user_id, rating, body)
-    values (p_gym_osm_id, btrim(p_gym_name), p_lat, p_lon, nullif(btrim(coalesce(p_address, '')), ''), me, p_rating, review_body)
-    on conflict (gym_osm_id, user_id) do update
-        set gym_name = excluded.gym_name, lat = excluded.lat, lon = excluded.lon,
-            address = excluded.address, rating = excluded.rating, body = excluded.body, updated_at = now()
-    returning id into review_id;
 
     return review_id;
 end;
