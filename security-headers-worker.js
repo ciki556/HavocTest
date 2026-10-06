@@ -13,8 +13,15 @@ function addSecurityHeaders(headers) {
 }
 
 export default {
-    async fetch(request) {
-        const originResponse = await fetch(request);
+    async fetch(request, env) {
+        const url = new URL(request.url);
+        let originResponse;
+        if (url.pathname.startsWith('/models/')) {
+            url.pathname = url.pathname.slice('/models'.length);
+            originResponse = await env.MODEL_ASSETS.fetch(new Request(url, request));
+        } else {
+            originResponse = await fetch(request);
+        }
         const headers = addSecurityHeaders(new Headers(originResponse.headers));
         const contentType = headers.get('content-type') || '';
 

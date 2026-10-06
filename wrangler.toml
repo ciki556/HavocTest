@@ -7,3 +7,8 @@ preview_urls = false
 routes = [
     { pattern = "brotein.net/*", zone_name = "brotein.net" }
 ]
+
+[assets]
+directory = "./models"
+binding = "MODEL_ASSETS"
+run_worker_first = ["/models/*"]
