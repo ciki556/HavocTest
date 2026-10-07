@@ -179,7 +179,7 @@
         const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
         let count = 0;
 
-        $('weekStrip').innerHTML = labels.map((label, i) => {
+        const stripHtml = labels.map((label, i) => {
             const day = new Date(monday);
             day.setDate(monday.getDate() + i);
             const key = dayKey(day);
@@ -192,8 +192,10 @@
                 : '';
             return `<i class="${classes}"><span>${label}</span>${workout}</i>`;
         }).join('');
+        if ($('weekStrip')) $('weekStrip').innerHTML = stripHtml;
 
         $('statWeek').textContent = count;
+        if (!$('weekNote')) return;
 
         const target = planRow ? Number(planRow.days) : 0;
         if (target && count < target) {
@@ -422,10 +424,10 @@
         const logRows = logs.data || [];
         const planRow = plans.data || null;
 
-        renderTraining(planRow, logRows.some(
+        if ($('trainingCard')) renderTraining(planRow, logRows.some(
             (l) => l.log_date === dayKey(new Date()) && l.workout_done
         ));
-        renderFood(food.data || null);
+        if ($('foodCard')) renderFood(food.data || null);
         renderWeek(logRows, planRow);
         renderWeekBars(logRows, planRow);
 

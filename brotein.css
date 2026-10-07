@@ -479,10 +479,12 @@ a.av:hover { filter: brightness(0.95); }
 .rail .logo { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 14px 28px; }
 .rail .logo img { height: 32px; }
 .rail a, .rail button.item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 0; background: none; color: var(--ink-2); font-weight: 500; font-size: 0.93rem; text-align: left; cursor: pointer; white-space: nowrap; }
-.rail a[href="my-plans.html"], .rail a[href="achievements.html"], .rail a[href="friends.html"] { display: none; }
-/* A waiting friend request brings the Friends link back wherever you are. */
-.rail a[href="friends.html"]:has(.badge) { display: flex; }
-.rail.profile-menu-open a[href="my-plans.html"], .rail.profile-menu-open a[href="achievements.html"], .rail.profile-menu-open a[href="friends.html"] { display: flex; width: calc(100% - 16px); margin-left: 16px; padding-left: 10px; font-size: 0.88rem; }
+.rail .rail-cap { margin: 14px 12px 4px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.rail .logo + .rail-cap { margin-top: 0; }
+/* The XP shop is reached from the profile on a desktop; it is listed only in the phone menu. */
+.rail a.phone-only, .rail .rail-copyright { display: none; }
+.xp .xp-shop { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
+.xp .xp-shop:hover { color: var(--ink); }
 .rail a:hover, .rail button.item:hover { background: var(--bg-2); color: var(--ink); }
 .rail a.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .rail a.on .badge { background: var(--accent-ink); color: var(--accent); }
@@ -498,14 +500,65 @@ a.av:hover { filter: brightness(0.95); }
 .topbar .sub, .topbar .today { margin: 6px 0 0; font-size: 0.9rem; color: var(--ink-3); }
 .topbar .right { display: flex; align-items: center; gap: 10px; }
 .avatar.me { width: 42px; height: 42px; font-size: 0.85rem; }
+/* Phones and tablets: the rail goes away and a five-tab bar sits under the thumb, with Today in the middle.
+   rail.js builds the bar from the rail links marked data-tab, so the rail stays the one list of pages. */
+:root { --tabbar-h: 64px; }
+.tabbar, .tools-pop, .sheet-handle { display: none; }
+@font-face { font-family: "Phosphor-Fill"; src: url("https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/Phosphor-Fill.woff2") format("woff2"); font-weight: normal; font-style: normal; font-display: block; }
 @media (max-width: 1080px) {
     .shell { grid-template-columns: minmax(0, 1fr); }
-    .rail { position: static; height: auto; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 12px 16px; scrollbar-width: none; }
-    .rail::-webkit-scrollbar { display: none; }
-    .rail .logo, .rail .sep, .rail .grow { display: none; }
-    .rail a, .rail button.item { width: auto; }
-    .rail.profile-menu-open a[href="my-plans.html"], .rail.profile-menu-open a[href="achievements.html"], .rail.profile-menu-open a[href="friends.html"] { width: auto; margin-left: 0; padding: 10px 12px; font-size: 0.93rem; }
-    .main { padding: 20px 18px 110px; }
+    .rail { display: none; }
+    .main { order: 1; padding: 20px 18px calc(var(--tabbar-h) + 46px + env(safe-area-inset-bottom)); }
+    .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: var(--bg); }
+    .tabbar a, .tabbar button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: var(--tabbar-h); color: var(--ink-3); font-size: 0.68rem; font-weight: 600; line-height: 1; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+    .tabbar a i, .tabbar button i { font-size: 1.35rem; }
+    .tabbar button { border: 0; background: none; padding: 0; font-family: inherit; cursor: pointer; }
+    .tabbar a.on, .tabbar button.on, .tabbar button.is-open { color: var(--ink); }
+    .tabbar a.on i.ph, .tabbar button.on i.ph, .tabbar button.is-open i.ph { font-family: "Phosphor-Fill" !important; }
+    .tabbar a.on i, .tabbar button.on i, .tabbar button.is-open i { color: var(--accent-text); }
+    /* The Tools menu: a card that sits on top of the page, just above the bar. */
+    /* Closed it stays laid out but invisible, so it can slide: the card rises from behind
+       the bar while the page behind it dims, and drops back a little quicker on close. */
+    .tools-pop { position: fixed; left: 0; right: 0; top: 0; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); z-index: 39; display: flex; align-items: flex-end; justify-content: center; padding: 12px; visibility: hidden; pointer-events: none; transition: visibility 0s linear 220ms; }
+    .tools-pop::before { content: ""; position: absolute; inset: 0; background: rgba(12, 13, 16, 0.55); opacity: 0; transition: opacity 220ms ease; }
+    .tools-card { position: relative; z-index: 1; width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto; padding: 16px 10px 10px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-lg); transform: translateY(calc(100% + 24px)); transition: transform 220ms cubic-bezier(0.4, 0, 1, 1); }
+    .tools-pop.is-open { visibility: visible; pointer-events: auto; transition: visibility 0s; }
+    .tools-pop.is-open::before { opacity: var(--sheet-dim, 1); transition: opacity 320ms ease; }
+    .tools-pop.is-dragging::before, .tools-pop.is-dragging .tools-card { transition: none; }
+    .tools-pop.is-open .tools-card { transform: none; transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+    .tools-card h2 { margin: 0 12px 8px; font-family: var(--font-ui); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+    .tools-card a { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 12px; padding: 9px 10px; border-radius: 14px; color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+    .tools-card a:hover, .tools-card a:active { background: var(--bg-2); }
+    .tools-card a i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--bg-2); font-size: 1.3rem; }
+    .tools-card a.on i { background: var(--accent); color: var(--accent-ink); }
+    .tools-card b { display: block; font-size: 0.95rem; font-weight: 600; }
+    .tools-card small { display: block; margin-top: 2px; font-size: 0.8rem; line-height: 1.35; color: var(--ink-3); }
+    .tabbar a .badge { position: absolute; top: 7px; left: calc(50% + 4px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 0.66rem; font-weight: 700; display: grid; place-items: center; }
+    .tabbar a.is-today i { display: grid; place-items: center; width: 54px; height: 54px; margin-top: -28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 1.5rem; box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 30%, transparent); }
+    .tabbar a.is-today.on i, .tabbar a.is-today:active i { background: var(--accent-strong); }
+    .tabbar a.is-today.on { color: var(--accent-text); }
+    /* The profile page carries the rest of the menu under its content. */
+    .rail.profile-menu-open { display: flex; flex-direction: column; order: 2; position: static; height: auto; margin: 0 18px; padding: 18px 0 8px; border: 0; border-top: 1px solid var(--line); overflow: visible; }
+    .rail.profile-menu-open::before { content: 'More'; margin: 0 12px 6px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+    .rail.profile-menu-open .logo, .rail.profile-menu-open .rail-cap, .rail.profile-menu-open .grow, .rail.profile-menu-open a[data-tab], .rail.profile-menu-open a[data-tool] { display: none; }
+    .rail.profile-menu-open a.phone-only { display: flex; }
+    /* Every popup is a sheet along the bottom; ui.js slides it up and lets it be dragged down. */
+    html .sheet, html .plan-modal, html .bq-backdrop { align-items: flex-end; padding: 12px 0 0; }
+    html .sheet-card, html .plan-modal-card { width: 100%; max-width: 640px; max-height: 88dvh; border-radius: 22px 22px 0 0; padding: 10px 20px calc(22px + env(safe-area-inset-bottom)); }
+    html dialog.app-notice, html dialog.gif-picker, html dialog.emoji-picker, html dialog.chat-report-dialog { margin: auto auto 0; width: 100%; max-width: 640px; max-height: 88dvh; border: 0; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+    html dialog.app-notice::backdrop, html dialog.gif-picker::backdrop, html dialog.emoji-picker::backdrop, html dialog.chat-report-dialog::backdrop { opacity: var(--sheet-dim, 1); }
+    html .gif-picker__inner { max-height: calc(88dvh - 24px); }
+    .sheet-handle { display: block; width: 40px; height: 5px; margin: 0 auto 14px; border-radius: 99px; background: var(--line-2); touch-action: none; cursor: grab; }
+    .tools-card > .sheet-handle { margin-bottom: 6px; }
+    dialog > .sheet-handle { margin: 10px auto 0; }
+    @media (prefers-reduced-motion: reduce) {
+        .tools-pop, .tools-pop.is-open, .tools-pop::before, .tools-pop.is-open::before, .tools-card, .tools-pop.is-open .tools-card { transition: none; }
+    }
+    .rail.profile-menu-open { padding-bottom: calc(var(--tabbar-h) + 30px + env(safe-area-inset-bottom)); }
+    .rail.profile-menu-open .rail-copyright { display: block; margin: 22px 12px 0; padding-top: 14px; border-top: 1px solid var(--line); }
+    .shell:has(.rail.profile-menu-open) .main { padding-bottom: 8px; }
+    .shell:has(.rail.profile-menu-open) .main > .page-copyright { display: none !important; }
+    .rail.profile-menu-open a, .rail.profile-menu-open button.item { width: 100%; }
 }
 
 /* two columns of cards (profile, my plans) */
@@ -549,7 +602,9 @@ a.av:hover { filter: brightness(0.95); }
 .macro span { display: block; margin-top: 2px; font-size: 0.74rem; color: var(--ink-3); }
 
 /* dialogs */
-.sheet, .plan-modal, .bq-backdrop { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(12, 13, 16, 0.55); }
+/* How far open a popup is, 0 to 1: dragging a sheet down on a phone dims its backdrop in step (ui.js). */
+@property --sheet-dim { syntax: '<number>'; inherits: true; initial-value: 1; }
+.sheet, .plan-modal, .bq-backdrop { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(12, 13, 16, calc(0.55 * var(--sheet-dim, 1))); }
 .sheet.is-open, .plan-modal:not([hidden]) { display: flex; }
 .sheet-card, .plan-modal-card { width: min(480px, 100%); max-height: 86vh; overflow-y: auto; padding: 26px 24px 22px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-lg); }
 .sheet-card h3, .plan-modal-card h2 { margin: 0 0 16px; font-size: 1.35rem; }
@@ -630,6 +685,8 @@ a.av:hover { filter: brightness(0.95); }
 .post.achievement-post { box-shadow: var(--shadow), inset 0 0 0 0.5px var(--accent); }
 .post .av, .post img.av { width: 44px; height: 44px; border-radius: 12px; }
 .presence-avatar { position: relative; display: inline-flex; flex: 0 0 auto; }
+/* In a post the avatar sits in a grid column as tall as the post; keep the wrapper (and its online dot) to the face. */
+.post > .presence-avatar { align-self: start; }
 .presence-avatar.online::after { content: ""; position: absolute; right: -5px; bottom: -4px; z-index: 2; width: 14px; height: 14px; border: 2px solid var(--surface); border-radius: 50%; background: #2fc56f; box-shadow: 0 0 0 2px rgba(47, 197, 111, 0.28); pointer-events: none; }
 .achievement-marker { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: 7px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); vertical-align: -0.2em; }
 .achievement-marker i { font-size: 0.85rem; }
@@ -833,7 +890,7 @@ h3 .unread { margin-left: 8px; }
 .wk-foot .in { display: contents; }
 .wk-foot .btn { min-width: 220px; height: 52px; }
 .wk-foot .note { font-size: 0.8rem; color: var(--ink-3); max-width: 220px; }
-@media (max-width: 1080px) { .wk-foot { margin: 20px -18px -110px; padding: 14px 18px 24px; } .wk-foot .note { display: none; } .wk-foot .btn { flex: 1; } }
+@media (max-width: 1080px) { .wk-foot { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); margin: 20px -18px -110px; padding: 14px 18px 24px; } .wk-foot .note { display: none; } .wk-foot .btn { flex: 1; } }
 .wk-card { padding: 30px 26px; text-align: center; }
 .wk-card p { max-width: 420px; margin: 10px auto 0; color: var(--ink-2); line-height: 1.6; }
 .wk-card .btn { margin-top: 20px; }
@@ -1031,6 +1088,8 @@ a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
 .today-card.is-side > div:first-child { grid-column: 1; grid-row: 1; }
 .today-card.is-side > .week-progress { grid-column: 2; grid-row: 1; align-self: start; justify-self: end; }
 .today-card.is-side > .stage3d { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 140px; justify-self: stretch; }
+/* The fallback drawing is allowed to overflow in the big card; here it must stay inside. */
+.today-card.is-side > .stage3d { overflow: hidden; }
 .today-card.is-side h2 { gap: 12px; font-size: 1.7rem; }
 .today-card.is-side .day-icon { flex-basis: 44px; width: 44px; height: 44px; border-radius: 13px; font-size: 1.25rem; }
 .today-card.is-side .ring { width: 78px; height: 78px; }
@@ -1041,21 +1100,28 @@ a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
 .inbox-row:hover { background: var(--bg-2); }
 .inbox-row .av { width: 36px; height: 36px; border-radius: 11px; font-size: 0.74rem; }
 .inbox-row b { font-size: 0.92rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* The side column is taller than most screens now, so it scrolls with the page. */
-.social.hub .col-side { position: static; }
+/* One line of what happened: likes, replies and requests, above the composer. */
+.activity-line { display: block; margin-bottom: 0; padding: 10px 14px; border-radius: 12px; background: var(--bg-2); font-size: 0.86rem; line-height: 1.6; color: var(--ink-2); }
+.activity-line i { color: var(--accent-text); font-size: 1rem; margin-right: 6px; vertical-align: -2px; }
+.activity-line a { color: inherit; text-decoration: none; }
+.activity-line a:hover b { text-decoration: underline; }
+.activity-line b { color: var(--ink); }
+/* The chain before day one: one line instead of ten empty links. */
+.streak-zero { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; color: var(--ink-2); }
+.streak-zero i { color: var(--accent-text); font-size: 1.3rem; }
 @media (max-width: 1180px) {
     .social.hub { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
     .social.hub .col-feed, .social.hub .col-side { display: contents; }
     .social.hub .col-feed > * + * { margin-top: 0; }
-    .social.hub .storyrow { order: 1; }
-    .social.hub .today-card { order: 2; }
-    .social.hub .streak-home { order: 3; }
-    .social.hub .inbox-card { order: 4; }
-    .social.hub .requests { order: 5; }
+    .social.hub .today-card { order: 1; }
+    .social.hub .streak-home { order: 2; }
+    .social.hub .storyrow { order: 3; }
+    .social.hub .find-card { order: 3; }
+    .social.hub .requests { order: 4; }
+    .social.hub .activity-line { order: 5; }
     .social.hub .compose { order: 6; }
     .social.hub .feed-head { order: 7; }
     .social.hub .feed { order: 8; }
-    .social.hub .col-side > .card:last-child { order: 9; }
 }
 
 /* The number under each face on the hub. Faces with and without one line up. */
@@ -1071,3 +1137,21 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
 /* The streak on the finish card of a workout. */
 .done-streak { width: fit-content; max-width: 100%; margin: 18px auto 0; padding: 14px 18px; border-radius: 14px; background: var(--bg-2); text-align: left; }
 .done-streak:empty { display: none; }
+.done-streak:has(.chain) { width: min(100%, 380px); }
+.done-card.is-fresh { animation: done-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes done-rise { from { opacity: 0; transform: translateY(24px); } }
+.chain i { position: relative; }
+.chain-pulse { position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--accent); pointer-events: none; }
+.streak-tierup { display: block; margin-top: 4px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-text); }
+.done-xp { margin: 14px 0 0; font-weight: 600; color: var(--ink-2); }
+.done-xp b { font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .done-card.is-fresh { animation: none; } }
+
+/* ---- Opened from the home screen ----
+   The app runs full screen with the status bar laid over the top (its text is
+   white), so pages start below it, a dark strip sits behind the clock, and
+   nothing slips under the rounded corners. */
+@media (display-mode: standalone) {
+    body { padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+    html::after { content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: 900; height: env(safe-area-inset-top); background: #121316; pointer-events: none; }
+}

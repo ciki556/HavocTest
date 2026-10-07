@@ -489,7 +489,8 @@
         return list;
     }
 
-    function summary() {
+    // fresh: the session was just finished (not a revisit), so the card celebrates.
+    function summary(fresh = false) {
         const sets = exercises.reduce((n, ex) => n + ex.rows.filter((r) => r.done).length, 0);
         const calories = estimateCalories();
         const moves = exercises.filter((ex) => ex.rows.some((r) => r.done)).length;
@@ -507,7 +508,7 @@
 
         $('wkProgress').style.display = 'none';
         $('wkFoot').style.display = 'none';
-        $('wkBody').innerHTML = `<section class="panel raised done-card">
+        $('wkBody').innerHTML = `<section class="panel raised done-card${fresh ? ' is-fresh' : ''}">
             <div class="glow-bg"></div>
             <h2 class="h1">Nice work.</h2>
             <div class="done-stats">
@@ -525,19 +526,103 @@
         </section>`;
         $('editAgain').addEventListener('click', () => { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        paintStreak();
+        paintStreak(fresh);
     }
 
-    // The streak on the finish card: the number this session just moved, and
-    // how far the next milestone is. Asked from the server after the save.
-    async function paintStreak() {
+    // The streak on the finish card: the number this session just moved, the
+    // last ten days, and how far the next milestone is. Asked from the server
+    // after the save, so it only celebrates what the server has counted.
+    async function paintStreak(fresh = false) {
         if (!window.BroteinStreak || !$('doneStreak')) return;
         const streak = await window.BroteinStreak.mine();
         const slot = $('doneStreak');
         if (!streak || !slot) return;
-        window.BroteinStreak.render(slot, streak, { compact: true });
+        window.BroteinStreak.renderChain(slot, streak);
         const note = window.BroteinStreak.noteText(streak);
         if (note) slot.insertAdjacentHTML('beforeend', `<p class="sub" style="margin:8px 0 0">${escapeHtml(note)}</p>`);
+        if (fresh) lightUp(slot, streak);
+    }
+
+    // Just finished: today's link fills with a pop and a ring, the number ticks
+    // up by one, and a new flame tier grows in with its name.
+    function lightUp(slot, streak) {
+        const motion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches && Boolean(slot.animate);
+        const current = Number(streak.current) || 0;
+        const link = slot.querySelector('.chain i:last-child');
+        if (!motion || !link || !link.classList.contains('done') || current < 1) return;
+        const arrive = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+
+        link.animate([
+            { transform: 'scale(0.55)', opacity: 0.35 },
+            { transform: 'scale(1.12)', opacity: 1, offset: 0.6 },
+            { transform: 'scale(1)', opacity: 1 }
+        ], { duration: 440, delay: 380, easing: arrive, fill: 'backwards' });
+        const pulse = document.createElement('span');
+        pulse.className = 'chain-pulse';
+        link.appendChild(pulse);
+        pulse.animate([{ transform: 'scale(1)', opacity: 0.6 }, { transform: 'scale(2.6)', opacity: 0 }],
+            { duration: 600, delay: 560, easing: 'ease-out', fill: 'both' }).finished.then(() => pulse.remove());
+
+        const number = slot.querySelector('.streak-count b');
+        if (number) {
+            number.textContent = String(current - 1);
+            setTimeout(() => {
+                number.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-40%)', opacity: 0 }],
+                    { duration: 160, easing: 'cubic-bezier(0.4, 0, 1, 1)' }).finished.then(() => {
+                    number.textContent = String(current);
+                    number.animate([{ transform: 'translateY(40%)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }],
+                        { duration: 320, easing: arrive });
+                });
+            }, 620);
+        }
+
+        const before = window.BroteinStreak.tier(current - 1);
+        const now = window.BroteinStreak.tier(current);
+        const flame = slot.querySelector('.streak-flame');
+        if (flame && now.level > before.level) {
+            flame.classList.replace(now.icon, before.icon);
+            setTimeout(() => {
+                flame.classList.replace(before.icon, now.icon);
+                flame.animate([
+                    { transform: 'scale(0.4) rotate(-12deg)', filter: 'drop-shadow(0 0 0 var(--accent))' },
+                    { transform: 'scale(1.25) rotate(4deg)', filter: 'drop-shadow(0 0 14px var(--accent))', offset: 0.6 },
+                    { transform: 'scale(1) rotate(0)', filter: 'drop-shadow(0 0 0 var(--accent))' }
+                ], { duration: 640, easing: arrive });
+                const count = slot.querySelector('.streak-count');
+                if (count) {
+                    const label = document.createElement('span');
+                    label.className = 'streak-tierup';
+                    label.textContent = now.name;
+                    count.appendChild(label);
+                    label.animate([{ transform: 'translateY(6px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }],
+                        { duration: 320, delay: 200, easing: arrive, fill: 'backwards' });
+                }
+            }, 900);
+        }
+    }
+
+    // What the session paid, counted up on the finish card.
+    function showXp(paid) {
+        const xp = Number(paid && paid.xp) || 0;
+        const card = document.querySelector('.done-card');
+        const slot = $('doneStreak');
+        if (!xp || !card || !slot) return;
+        const line = document.createElement('p');
+        line.className = 'done-xp';
+        line.innerHTML = '+<b>0</b> XP';
+        slot.after(line);
+        const value = line.querySelector('b');
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            value.textContent = String(xp);
+            return;
+        }
+        const started = performance.now();
+        const step = (time) => {
+            const t = Math.min(1, (time - started) / 700);
+            value.textContent = String(Math.round(xp * (1 - Math.pow(1 - t, 3))));
+            if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
     }
 
     $('finishBtn').addEventListener('click', async () => {
@@ -561,10 +646,11 @@
         weekLogs[today] = { ...(weekLogs[today] || {}), workout_done: true };
         workoutFinishedAt = Date.now();
         doneToday = true;
-        summary();
+        summary(true);
         try {
             if (window.BroteinXP) {
-                await window.BroteinXP.grantWorkoutDoneXp(today);
+                const paid = await window.BroteinXP.grantWorkoutDoneXp(today);
+                showXp(paid);
                 await window.BroteinXP.claim();
                 await maybeWeekXp();
             }

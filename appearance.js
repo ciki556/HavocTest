@@ -26,11 +26,11 @@
     function paint() {
         if (state.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', state.theme);
         if (state.accent === 'lime') root.removeAttribute('data-accent'); else root.setAttribute('data-accent', state.accent);
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) {
-            var dark = state.theme === 'dark' || (state.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        // Both theme-color tags (one per system scheme) follow the theme you picked.
+        var dark = state.theme === 'dark' || (state.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (meta) {
             meta.setAttribute('content', dark ? '#121316' : '#f3f3ef');
-        }
+        });
         document.dispatchEvent(new CustomEvent('themechange', { detail: { theme: state.theme, accent: state.accent } }));
     }
 

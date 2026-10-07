@@ -1,7 +1,9 @@
 // The rail on every member page: log out, the admin link, Go Premium for
 // FREE accounts, friend-request and unread-message badges, and your face in
-// the top bar where the page has one. One script, so every page's rail does
-// exactly the same thing.
+// the top bar where the page has one. On phones the rail is hidden and the
+// five links marked data-tab become a bar along the bottom, built here from
+// the rail itself so there is one list of pages. One script, so every page's
+// navigation does exactly the same thing.
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
@@ -80,25 +82,153 @@
         });
     }
 
-    // Marks the link to the page we are on.
+    // The phone bar: Home, Tools, Today in the middle, Chats, Profile. It is in
+    // the page markup (stamped with the rail) so the page transitions can hold
+    // it still; it is only built here on a page that lacks it. Tools opens a
+    // menu of every rail link marked data-tool.
+    const rail = document.querySelector('.rail');
     const here = location.pathname.split('/').pop() || 'index.html';
-    document.querySelectorAll('.rail a[href]:not(.logo)').forEach((a) => {
-        if ((a.getAttribute('href') || '').split('#')[0].split('?')[0] === here) {
+    const pageOf = (href) => String(href || '').split('#')[0].split('?')[0];
+    // Only a link's own words: a badge may already be sitting in it.
+    const labelOf = (link) => Array.from(link.childNodes)
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent).join('').trim();
+    const tools = rail ? Array.from(rail.querySelectorAll('a[data-tool]')) : [];
+    let bar = document.querySelector('.tabbar');
+    if (rail && !bar) {
+        bar = document.createElement('nav');
+        bar.className = 'tabbar';
+        bar.setAttribute('aria-label', 'Menu');
+        ['home', 'tools', 'today', 'chats', 'profile'].forEach((key) => {
+            if (key === 'tools') {
+                if (!tools.length) return;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.tab = 'tools';
+                button.setAttribute('aria-haspopup', 'dialog');
+                button.setAttribute('aria-expanded', 'false');
+                button.setAttribute('aria-controls', 'toolsMenu');
+                button.innerHTML = '<i class="ph ph-toolbox" aria-hidden="true"></i><span>Tools</span>';
+                bar.appendChild(button);
+                return;
+            }
+            const source = rail.querySelector('a[data-tab="' + key + '"]');
+            if (!source) return;
+            const tab = document.createElement('a');
+            tab.href = source.getAttribute('href');
+            tab.dataset.tab = key;
+            if (key === 'today') tab.classList.add('is-today');
+            const icon = source.querySelector('i');
+            tab.innerHTML = (icon ? icon.outerHTML : '') + '<span>' + escapeHtml(labelOf(source)) + '</span>';
+            bar.appendChild(tab);
+        });
+        if (bar.children.length) document.body.appendChild(bar);
+        else bar = null;
+    }
+
+    if (bar) {
+        // The Tools menu: a card above the bar, closed by a tap outside it, by
+        // Escape, by tapping Tools again, or by dragging it down (ui.js).
+        const toolsButton = bar.querySelector('button[data-tab="tools"]');
+        if (toolsButton && tools.length && !$('toolsMenu')) {
+            if (tools.some((link) => pageOf(link.getAttribute('href')) === here)) toolsButton.classList.add('on');
+            const pop = document.createElement('div');
+            pop.className = 'tools-pop';
+            pop.id = 'toolsMenu';
+            pop.innerHTML = '<div class="tools-card" role="dialog" aria-modal="true" aria-labelledby="toolsTitle">' +
+                '<h2 id="toolsTitle">Tools</h2>' +
+                tools.map((link) => {
+                    const href = link.getAttribute('href');
+                    const icon = link.querySelector('i');
+                    const note = link.dataset.note;
+                    const current = pageOf(href) === here;
+                    return '<a href="' + escapeHtml(href) + '"' + (current ? ' class="on" aria-current="page"' : '') + '>' +
+                        (icon ? icon.outerHTML : '') +
+                        '<span><b>' + escapeHtml(labelOf(link)) + '</b>' + (note ? '<small>' + escapeHtml(note) + '</small>' : '') + '</span></a>';
+                }).join('') +
+                '</div>';
+            document.body.appendChild(pop);
+
+            const isOpen = () => pop.classList.contains('is-open');
+            const setOpen = (open) => {
+                pop.classList.toggle('is-open', open);
+                toolsButton.setAttribute('aria-expanded', String(open));
+                toolsButton.classList.toggle('is-open', open);
+                if (open) pop.querySelector('a')?.focus({ preventScroll: true });
+            };
+            pop.querySelector('.tools-card')._sheetDismiss = () => setOpen(false);
+            toolsButton.addEventListener('click', () => setOpen(!isOpen()));
+            pop.addEventListener('click', (event) => {
+                if (event.target === pop) {
+                    setOpen(false);
+                    toolsButton.focus({ preventScroll: true });
+                }
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && isOpen()) {
+                    setOpen(false);
+                    toolsButton.focus({ preventScroll: true });
+                }
+            });
+            // Coming back with the back button: the menu starts closed.
+            window.addEventListener('pageshow', () => setOpen(false));
+        }
+
+        // The feed script keeps the unread count on the Chats link itself, so
+        // whatever lands there is copied onto the tab.
+        const chatsLink = $('messagesLink');
+        const chatsTab = bar.querySelector('a[data-tab="chats"]');
+        if (chatsLink && chatsTab && typeof MutationObserver === 'function') {
+            const mirror = () => {
+                const badge = chatsLink.querySelector('.badge');
+                setBadge(chatsTab, badge ? Number(badge.textContent) || 0 : 0);
+            };
+            new MutationObserver(mirror).observe(chatsLink, { childList: true, subtree: true, characterData: true });
+            mirror();
+        }
+
+        // Arriving from another tab: the new tab's icon fills in with a small
+        // pop as the page slides in.
+        const popTab = (kind) => {
+            if (!/^tab-/.test(kind || '') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const icon = bar.querySelector('.on i');
+            if (icon && icon.animate) {
+                icon.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }],
+                    { duration: 320, delay: 140, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+            }
+        };
+        // After this script has marked the current tab (further down).
+        const arrival = window.BroteinTransition && window.BroteinTransition.kind;
+        if (arrival) Promise.resolve().then(() => popTab(arrival));
+        else window.addEventListener('brotein-transition', (event) => popTab(event.detail && event.detail.kind), { once: true });
+    }
+
+    // Marks the link to the page we are on.
+    document.querySelectorAll('.rail a[href]:not(.logo), .tabbar a[href]').forEach((a) => {
+        if (pageOf(a.getAttribute('href')) === here) {
             a.classList.add('on');
             a.setAttribute('aria-current', 'page');
         }
     });
-    if (here === 'dashboard.html') {
+    if (here.endsWith('dashboard.html')) {
         document.querySelectorAll('.rail').forEach((rail) => rail.classList.add('profile-menu-open'));
     }
 
     const main = document.querySelector('main');
     if (main) {
         const copyright = document.createElement('small');
-        copyright.className = 'sub';
+        copyright.className = 'sub page-copyright';
         copyright.textContent = '© 2026 Brotein. All rights reserved.';
         copyright.style.cssText = 'display:block;margin-top:28px;padding-top:14px;border-top:1px solid var(--line)';
         main.appendChild(copyright);
+        // On a phone the profile page ends with the More menu, so the line goes under it there.
+        const menu = document.querySelector('.rail.profile-menu-open');
+        if (menu) {
+            const below = copyright.cloneNode(true);
+            below.className = 'sub rail-copyright';
+            below.style.cssText = '';
+            menu.appendChild(below);
+        }
     }
 
     async function decorate() {
@@ -121,23 +251,23 @@
         const unreadMessages = messageThreads.error ? 0 : (messageThreads.data || []).reduce(
             (total, friend) => total + Math.max(0, Number(friend.unread) || 0), 0
         );
+        // Friend requests live in Chats now (the People tab), so they count on
+        // that link with the unread messages. On the hub and the Chats page the
+        // feed script keeps this count itself; the phone tab copies the link.
         if (!hasRequestPanel) {
-            const friendsLink = document.querySelector('.rail a[href="friends.html"]');
-            if (requests.error || messageThreads.error) {
-                setBadge(friendsLink, 0);
-            } else {
+            let incoming = 0;
+            if (!requests.error && !messageThreads.error) {
                 const acceptedFriendUsernames = new Set((messageThreads.data || []).map(
                     (friend) => normalizedUsername(friend.username)
                 ));
-                const incoming = (requests.data || []).filter((request) => {
+                incoming = (requests.data || []).filter((request) => {
                     const username = normalizedUsername(request.username);
                     return request.direction === 'incoming' && username &&
                         !acceptedFriendUsernames.has(username);
                 }).length;
-                setBadge(friendsLink, incoming);
             }
+            setBadge($('messagesLink'), unreadMessages + incoming);
         }
-        setBadge($('messagesLink'), unreadMessages);
 
         const face = $('topAvatar');
         if (face) {

@@ -356,6 +356,8 @@ function themeColor(name, fallback) {
         return wrap;
     }
 
+    const STARS_HINT = 'Pick a star rating to post your review.';
+
     function reviewCardHtml(review) {
         const id = escapeHtml(review.id);
         const gymId = escapeHtml(review.gym_osm_id);
@@ -402,6 +404,8 @@ function themeColor(name, fallback) {
             input.value = ownReview.body;
             input.disabled = true;
             item.querySelector('.save-rating-btn').hidden = true;
+            // Their review is in the list below, so there is nothing more to write.
+            item.querySelector('.gym-review-btn').hidden = true;
             const status = item.querySelector('.gym-review-status');
             if (status.textContent !== 'Review posted.') {
                 status.textContent = 'You have already reviewed this gym.';
@@ -1108,6 +1112,7 @@ async function refreshAndWireRatingsForRenderedList() {
                   <button type="button" class="star" data-value="5" aria-label="5 stars">${starSvg(16)}</button>
                 </div>
                 <span class="avg">No ratings yet</span>
+                <button type="button" class="gym-review-btn"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Write a review</button>
                 <button type="button" class="save-rating-btn" hidden>Save rating</button>
             `;
             item.appendChild(ratingWrap);
@@ -1115,13 +1120,27 @@ async function refreshAndWireRatingsForRenderedList() {
             const avgEl = ratingWrap.querySelector('.avg');
             const starButtons = ratingWrap.querySelectorAll('.star');
             const saveBtn = ratingWrap.querySelector('.save-rating-btn');
+            const reviewBtn = ratingWrap.querySelector('.gym-review-btn');
+            // The box stays out of the way until someone wants to write.
             const reviewInput = document.createElement('textarea');
             reviewInput.className = 'inp gym-review-input';
             reviewInput.rows = 3;
             reviewInput.maxLength = 2000;
-            reviewInput.placeholder = 'Write a review (optional)';
+            reviewInput.placeholder = 'What is this gym like?';
             reviewInput.setAttribute('aria-label', `Write a review for ${gym.name}`);
+            reviewInput.hidden = true;
             item.appendChild(reviewInput);
+
+            reviewBtn.addEventListener('click', () => {
+                if (!currentUserId) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                reviewBtn.hidden = true;
+                reviewInput.hidden = false;
+                reviewInput.focus();
+                updateReviewSaveState();
+            });
 
             const reviewStatus = document.createElement('p');
             reviewStatus.className = 'gym-review-status';
@@ -1156,6 +1175,15 @@ async function refreshAndWireRatingsForRenderedList() {
                 saveBtn.textContent = hasSavedRating
                     ? 'Save review'
                     : (reviewInput.value.trim() ? 'Save rating & review' : 'Save rating');
+                // Text without stars cannot be posted, so say what is missing.
+                const needsStars = !reviewInput.hidden && reviewInput.value.trim() && !hasRating;
+                if (needsStars) {
+                    reviewStatus.textContent = STARS_HINT;
+                    reviewStatus.className = 'gym-review-status is-info';
+                } else if (reviewStatus.textContent === STARS_HINT) {
+                    reviewStatus.textContent = '';
+                    reviewStatus.className = 'gym-review-status';
+                }
             }
 
             reviewInput.addEventListener('input', updateReviewSaveState);
@@ -1231,6 +1259,7 @@ async function refreshAndWireRatingsForRenderedList() {
                         reviewStatus.classList.remove('is-success');
                         reviewStatus.classList.add('is-info');
                         reviewInput.disabled = true;
+                        reviewBtn.hidden = true;
                         saveBtn.hidden = true;
                         reviewsPanel.open = true;
                         if (reviewsPanel.dataset.loaded !== 'true' && reviewsPanel.dataset.loading !== 'true') {

@@ -35,6 +35,8 @@
 
     // social.html is the full messages page; the hub shows the feed.
     const onSocialPage = Boolean($('viewMessages'));
+    // Waiting friend requests: counted on the Chats link with the unread messages.
+    let pendingRequests = 0;
 
     function escapeHtml(value) {
         return String(value ?? '')
@@ -127,6 +129,8 @@
         });
         $('viewFeed').hidden = view !== 'feed';
         $('viewMessages').hidden = view !== 'messages';
+        if ($('viewPeople')) $('viewPeople').hidden = view !== 'people';
+        if (view === 'people') renderPeople();
 
         clearInterval(polling);
         if (view === 'messages') {
@@ -672,7 +676,9 @@
         const { data, error } = await db.rpc('my_friend_requests');
         if (error) {
             console.warn('Could not refresh friend-request notifications:', error.message);
-            setRailBadge('.rail a[href="friends.html"]', 0);
+            pendingRequests = 0;
+            setRailBadge('#peopleTab', 0);
+            updateUnreadUi(friends);
             return;
         }
         const acceptedFriendUsernames = new Set(friends.map((friend) => normalizedUsername(friend.username)));
@@ -681,7 +687,9 @@
             return request.direction === 'incoming' && username &&
                 !acceptedFriendUsernames.has(username);
         });
-        setRailBadge('.rail a[href="friends.html"]', incoming.length);
+        pendingRequests = incoming.length;
+        setRailBadge('#peopleTab', incoming.length);
+        updateUnreadUi(friends);
         $('requestsCard').hidden = !incoming.length;
         $('requestsTitle').textContent = incoming.length === 1 ? 'Friend request' : incoming.length + ' friend requests';
         $('requests').innerHTML = incoming.map((person) => {
@@ -711,11 +719,22 @@
                 message: ['envelope-simple', 'sent you a message'],
                 friend_request: ['user-plus', 'sent you a friend request']
             };
-            // On the hub the panel already lists who wrote and how many, so
-            // only likes, replies and friend requests go here.
-            const rows = (data || []).filter((item) => !($('inbox') && item.notification_type === 'message')).slice(0, 5);
-            // The heading's small line: the panel above speaks for messages;
-            // when there are none, this list is what is new.
+            // On the hub this is one quiet line above the feed: likes, replies
+            // and requests only. Messages are counted on the Chats link instead.
+            const compact = list.classList.contains('activity-line');
+            const rows = (data || []).filter((item) => !((compact || $('inbox')) && item.notification_type === 'message')).slice(0, compact ? 3 : 5);
+            if (compact) {
+                const words = { like: 'liked your post', reply: 'replied to your post', friend_request: 'wants to be friends' };
+                list.hidden = !rows.length;
+                list.innerHTML = rows.length
+                    ? '<i class="ph ph-bell" aria-hidden="true"></i>' + rows.map((item) => {
+                        const name = escapeHtml(item.actor_name || '@' + item.actor_username);
+                        const href = item.notification_type === 'friend_request' ? 'social.html#people' : 'home.html#feedList';
+                        return '<a href="' + href + '"><b>' + name + '</b> ' + (words[item.notification_type] || 'sent you a notification') + '</a>';
+                    }).join('<span aria-hidden="true">, </span>')
+                    : '';
+                return;
+            }
             if ($('inboxNote') && !document.querySelector('#inbox .inbox-row')) {
                 $('inboxNote').textContent = rows.length ? 'Your latest activity' : 'Nothing new';
             }
@@ -726,7 +745,7 @@
                     const href = item.notification_type === 'message'
                         ? 'social.html#messages/' + encodeURIComponent(item.actor_username)
                         : item.notification_type === 'friend_request'
-                            ? 'friends.html'
+                            ? 'social.html#people'
                             : 'home.html#feedList';
                     return '<a class="notification-item" role="listitem" href="' + escapeHtml(href) + '">' +
                         '<span class="notification-icon" aria-hidden="true"><i class="ph ph-' + icon + '"></i></span>' +
@@ -844,7 +863,7 @@
             badge.textContent = totalUnread;
             badge.hidden = totalUnread === 0;
         }
-        setRailBadge('#messagesLink', totalUnread);
+        setRailBadge('#messagesLink', totalUnread + pendingRequests);
         renderInbox(rows);
 
         document.querySelectorAll('#friendsRow [data-open], #threadList [data-open]').forEach((button) => {
@@ -908,8 +927,8 @@
             updateUnreadUi(friends);
 
             const viewingThread = Boolean(openWith && (!onSocialPage || !$('viewMessages').hidden));
-            // On the hub the panel above has just been updated; no pop-up on top.
-            if ($('inbox')) return;
+            // On the hub the Chats badge has just been updated; no pop-up on top.
+            if (document.querySelector('.social.hub')) return;
             newlyUnread.forEach((friend) => {
                 if (viewingThread && String(friend.username).toLowerCase() === openWith.toLowerCase()) return;
                 window.BroteinUI?.notify('You have a new message from ' + (friend.name || '@' + friend.username) + '.', {
@@ -932,6 +951,19 @@
         const icon = window.BroteinStreak ? window.BroteinStreak.tier(Number(s.current)).icon : 'ph-fire';
         return '<span class="fr-streak' + (s.at_risk ? ' is-risk' : '') + '" title="' + Number(s.current) + '-day streak' + (s.at_risk ? ', not trained yet today' : '') + '">' +
             '<i class="ph ' + icon + '" aria-hidden="true"></i>' + Number(s.current) + '</span>';
+    }
+
+    // The People tab on the Chats page: everyone you have added, with a way to write.
+    function renderPeople() {
+        const list = $('peopleList');
+        if (!list) return;
+        list.innerHTML = friends.length
+            ? friends.map((f) => {
+                const u = escapeHtml(f.username);
+                return '<div class="req">' + avatar(f) + '<div class="req-who">' + profileLink(f) + '<span>@' + u + '</span></div>' +
+                    '<button class="btn quiet xs" data-message="' + u + '">Message</button></div>';
+            }).join('')
+            : '<p class="sub" style="margin:0">No friends yet. Search above to find people.</p>';
     }
 
     async function loadFriendStreaks() {
@@ -964,8 +996,15 @@
                 return '<button type="button" class="fr' + (Number(f.unread) > 0 ? ' has-new' : '') + '" data-open="' + u + '" title="Message ' + u + '">' +
                     '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
                     '<b>' + escapeHtml((f.name || f.username).split(' ')[0]) + '</b>' + friendStreakHtml(f.username) + '</button>';
-            }).join('') + '<a class="fr add" href="friends.html" title="Find people"><span class="av">+</span><b>Add</b></a>';
+            }).join('') + '<a class="fr add" href="social.html#people" title="Find people"><span class="av">+</span><b>Add</b></a>';
         }
+        // The hub: with nobody added yet the row of faces becomes a search box.
+        if ($('findCard')) {
+            $('findCard').hidden = friends.length > 0;
+            const row = $('friendsRow')?.closest('.storyrow');
+            if (row) row.hidden = friends.length === 0;
+        }
+        renderPeople();
 
         const threadList = $('threadList');
         if (threadList) {
@@ -1233,6 +1272,7 @@
 
         const hash = decodeURIComponent(location.hash.slice(1));
         if (hash.startsWith('messages')) show('messages', hash.split('/')[1] || '');
+        else if (hash === 'people' && $('viewPeople')) show('people');
         else if (onSocialPage) show('messages', friends[0]?.username || '');
         else show('feed');
     }

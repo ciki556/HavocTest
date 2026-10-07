@@ -139,3 +139,210 @@
     window.alert = (message) => { window.BroteinUI.notify(message); };
     document.querySelectorAll('.ring .fill[data-pct]').forEach((c) => window.BroteinUI.ring(c, c.dataset.pct));
 })();
+
+// ---- sheets on phones ----
+// Below 1080px every popup is a sheet along the bottom (brotein.css). Opening
+// one slides it up; it can be dragged down by its handle (or anywhere, when it
+// does not scroll), follows the finger, closes past a third of its height or on
+// a flick, and springs back otherwise. The backdrop dims in step.
+(function () {
+    const phone = window.matchMedia('(max-width: 1080px)');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const CARDS = '.tools-card, .sheet-card, .plan-modal-card, dialog.app-notice, dialog.gif-picker, dialog.emoji-picker, dialog.chat-report-dialog';
+    const ARRIVE = 'cubic-bezier(0.16, 1, 0.3, 1)';
+    const LEAVE = 'cubic-bezier(0.4, 0, 1, 1)';
+
+    function hostOf(card) {
+        if (card.tagName === 'DIALOG') return card;
+        return card.closest('.tools-pop, .sheet, .plan-modal, .bq-backdrop') || card.parentElement;
+    }
+
+    function isOpen(card) {
+        const host = hostOf(card);
+        if (card.tagName === 'DIALOG') return card.open;
+        if (host.matches('.tools-pop, .sheet')) return host.classList.contains('is-open');
+        if (host.matches('.plan-modal')) return !host.hidden;
+        return host.isConnected;
+    }
+
+    // Lists that scroll inside the sheet: there the drag starts from the handle only.
+    function handleOnly(card) {
+        return card.matches('.gif-picker, .emoji-picker') || card.scrollHeight > card.clientHeight + 2;
+    }
+
+    function addHandle(card) {
+        if (!card.querySelector(':scope > .sheet-handle')) {
+            const handle = document.createElement('div');
+            handle.className = 'sheet-handle';
+            handle.setAttribute('aria-hidden', 'true');
+            card.prepend(handle);
+        }
+        // Short sheets take the whole gesture; long ones keep their own scrolling.
+        card.style.touchAction = handleOnly(card) ? '' : 'none';
+    }
+
+    // Closes a sheet the way its own Cancel would.
+    function dismiss(card) {
+        const host = hostOf(card);
+        if (typeof card._sheetDismiss === 'function') {
+            card._sheetDismiss();
+            return;
+        }
+        if (card.tagName === 'DIALOG') {
+            card.close('cancel');
+            return;
+        }
+        const cancel = card.querySelector('[data-sheet-cancel], [data-action="cancel"]');
+        if (cancel) {
+            cancel.click();
+            return;
+        }
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        if (!isOpen(card)) return;
+        if (host.matches('.sheet')) host.classList.remove('is-open');
+        else if (host.matches('.plan-modal')) {
+            host.hidden = true;
+            document.body.style.overflow = '';
+        } else if (host.matches('.bq-backdrop')) host.remove();
+    }
+
+    function enter(card) {
+        if (!phone.matches) return;
+        addHandle(card);
+        // The Tools menu has its own slide in brotein.css.
+        if (reduced || card.matches('.tools-card') || !card.animate) return;
+        card.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 420, easing: ARRIVE });
+        hostOf(card).animate([{ '--sheet-dim': 0 }, { '--sheet-dim': 1 }], { duration: 320, easing: 'ease' });
+    }
+
+    // Opening: a class, the hidden attribute or a dialog's open attribute
+    // changes, or the body-stats sheet is added.
+    new MutationObserver((records) => {
+        if (!phone.matches) return;
+        records.forEach((record) => {
+            if (record.type === 'childList') {
+                record.addedNodes.forEach((node) => {
+                    if (node.nodeType === 1 && node.matches('.bq-backdrop')) {
+                        const card = node.querySelector('.sheet-card');
+                        if (card) enter(card);
+                    }
+                });
+                return;
+            }
+            const el = record.target;
+            const before = record.oldValue;
+            if (record.attributeName === 'class' && el.matches('.sheet, .tools-pop') &&
+                el.classList.contains('is-open') && !/(^|\s)is-open(\s|$)/.test(before || '')) {
+                const card = el.querySelector('.sheet-card, .tools-card');
+                if (card) enter(card);
+            } else if (record.attributeName === 'hidden' && el.matches('.plan-modal') && !el.hidden && before !== null) {
+                const card = el.querySelector('.plan-modal-card');
+                if (card) enter(card);
+            } else if (record.attributeName === 'open' && el.matches(CARDS) && el.open && before === null) {
+                enter(el);
+            }
+        });
+    }).observe(document.documentElement, {
+        subtree: true, childList: true, attributes: true,
+        attributeFilter: ['class', 'hidden', 'open'], attributeOldValue: true
+    });
+
+    let drag = null;
+
+    function settle(d) {
+        d.card.style.transform = '';
+        d.card.style.transition = '';
+        d.host.style.removeProperty('--sheet-dim');
+        d.host.classList.remove('is-dragging');
+    }
+
+    document.addEventListener('pointerdown', (event) => {
+        if (!phone.matches || event.button !== 0 || drag) return;
+        const card = event.target.closest(CARDS);
+        if (!card || !isOpen(card)) return;
+        const box = card.getBoundingClientRect();
+        const onHandle = Boolean(event.target.closest('.sheet-handle')) || event.clientY - box.top < 30;
+        if (!onHandle && (handleOnly(card) || event.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
+        drag = {
+            card, host: hostOf(card), id: event.pointerId,
+            startY: event.clientY, lastY: event.clientY, lastT: event.timeStamp,
+            speed: 0, offset: 0, height: box.height, active: false
+        };
+    }, true);
+
+    document.addEventListener('pointermove', (event) => {
+        if (!drag || event.pointerId !== drag.id) return;
+        const dy = event.clientY - drag.startY;
+        if (!drag.active) {
+            if (Math.abs(dy) < 8) return;
+            // An upward swipe is not a drag.
+            if (dy < 0) {
+                drag = null;
+                return;
+            }
+            drag.active = true;
+            try { drag.card.setPointerCapture(drag.id); } catch (error) { /* already released */ }
+            drag.card.getAnimations().forEach((animation) => animation.cancel());
+            drag.card.style.transition = 'none';
+            drag.host.classList.add('is-dragging');
+        }
+        const dt = Math.max(1, event.timeStamp - drag.lastT);
+        drag.speed = (event.clientY - drag.lastY) / dt;
+        drag.lastY = event.clientY;
+        drag.lastT = event.timeStamp;
+        // A little give upwards, all the way down.
+        drag.offset = dy > 0 ? dy : dy / 4;
+        drag.card.style.transform = `translateY(${drag.offset}px)`;
+        drag.host.style.setProperty('--sheet-dim', String(Math.max(0, 1 - Math.max(0, drag.offset) / drag.height)));
+        if (event.cancelable) event.preventDefault();
+    }, { capture: true, passive: false });
+
+    function release(event) {
+        if (!drag || event.pointerId !== drag.id) return;
+        const d = drag;
+        drag = null;
+        if (!d.active) return;
+        // A drag is not a click on whatever was under the finger.
+        const swallow = (click) => { click.stopPropagation(); click.preventDefault(); };
+        window.addEventListener('click', swallow, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener('click', swallow, true), 0);
+
+        const shut = event.type !== 'pointercancel' && (d.offset > d.height / 3 || (d.speed > 0.6 && d.offset > 12));
+        const dimNow = Math.max(0, 1 - Math.max(0, d.offset) / d.height);
+        if (shut && d.card.matches('.tools-card')) {
+            // Its own transition carries it the rest of the way down.
+            settle(d);
+            dismiss(d.card);
+            return;
+        }
+        if (shut) {
+            const out = d.card.animate([{ transform: `translateY(${d.offset}px)` }, { transform: `translateY(${d.height + 40}px)` }],
+                { duration: reduced ? 1 : 200, easing: LEAVE, fill: 'forwards' });
+            d.host.animate([{ '--sheet-dim': dimNow }, { '--sheet-dim': 0 }], { duration: reduced ? 1 : 200, fill: 'forwards' });
+            out.finished.then(() => {
+                dismiss(d.card);
+                settle(d);
+                d.card.getAnimations().forEach((animation) => animation.cancel());
+                d.host.getAnimations().forEach((animation) => animation.cancel());
+            });
+            return;
+        }
+        settle(d);
+        if (reduced) return;
+        d.card.animate([{ transform: `translateY(${d.offset}px)` }, { transform: 'translateY(-6px)', offset: 0.7 }, { transform: 'translateY(0)' }],
+            { duration: 380, easing: ARRIVE });
+        d.host.animate([{ '--sheet-dim': dimNow }, { '--sheet-dim': 1 }], { duration: 300, easing: 'ease' });
+    }
+    document.addEventListener('pointerup', release, true);
+    document.addEventListener('pointercancel', release, true);
+
+    window.BroteinSheet = { dismiss, enter };
+})();
+
+// The home-screen app's offline helper (sw.js). Pages still come from the
+// network; it keeps versioned files and shows a page when there is no connection.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch((error) => console.warn('Offline support is not available:', error.message));
+    });
+}

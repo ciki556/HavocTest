@@ -2,27 +2,42 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f3f3ef">
-    <title>Brotein | Messages</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Brotein | Chats</title>
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Brotein">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f3ef">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121316">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="brotein.css?v=52">
-    <link rel="stylesheet" href="page-transition.css?v=12">
-    <script src="appearance.js?v=1"></script>
-    <script src="page-transition.js?v=12"></script>
+    <link rel="stylesheet" href="brotein.css?v=61">
+    <link rel="stylesheet" href="page-transition.css?v=13">
+    <script src="appearance.js?v=2"></script>
+    <script src="page-transition.js?v=14"></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
     <!-- /head -->
     <style>
         .messages-page { display: flex; flex-direction: column; width: 100%; max-width: none; height: 100vh; height: 100dvh; min-height: 0; padding: 16px 24px; overflow: hidden; }
-        .messages-page #socialBody { display: flex; flex: 1; min-height: 0; }
+        .messages-page #socialBody { display: flex; flex-direction: column; flex: 1; min-height: 0; }
         .messages-page #viewFeed { display: none; }
         .messages-page #viewMessages { display: grid; flex: 1; height: 100%; min-height: 0; }
+        .view-tabs { display: flex; gap: 8px; flex: none; margin: 0 0 12px; }
+        .view-tabs button { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: var(--r-pill); border: 1.5px solid var(--line-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+        .view-tabs button:hover { border-color: var(--ink); color: var(--ink); }
+        .view-tabs button.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+        .view-tabs .badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 0.72rem; font-weight: 700; display: grid; place-items: center; }
+        .peopleview { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 14px; align-content: start; width: 100%; max-width: 720px; }
+        .peopleview .requests { margin: 0; }
+        .people-list { margin-top: 12px; }
         .feedview { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
         .feedview .feed { max-width: 720px; }
 
@@ -48,10 +63,10 @@
 
         @media (max-width: 1100px) { .feedview { grid-template-columns: 1fr; } }
         @media (max-width: 1080px) {
-            .messages-page { height: calc(100vh - 68px); height: calc(100dvh - 68px); padding: 8px 12px 12px; }
+            .messages-page { height: calc(100vh - var(--tabbar-h)); height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top)); padding: 8px 12px 12px; }
         }
         @media (max-width: 760px) {
-            .messages-page { height: calc(100vh - 68px); height: calc(100dvh - 68px); }
+            .messages-page { height: calc(100vh - var(--tabbar-h)); height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top)); }
             .social-mess { grid-template-columns: minmax(0, 1fr); grid-template-rows: 66px minmax(0, 1fr); height: 100%; }
             .social-mess .lst { display: flex; flex-flow: row nowrap; align-items: center; gap: 6px; height: 66px; min-height: 0; max-height: 66px; padding: 8px 12px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
             .social-mess .lst::-webkit-scrollbar { display: none; }
@@ -71,26 +86,32 @@
         <!-- rail -->
         <aside class="rail" aria-label="Menu">
             <a class="logo" href="home.html"><img src="broteinlogo.png" alt="Brotein"></a>
-            <a href="home.html"><i class="ph ph-house"></i> Home</a>
-            <a href="dashboard.html"><i class="ph ph-user"></i> Profile</a>
-            <a href="my-plans.html"><i class="ph ph-notebook"></i> My plans</a>
-            <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
-            <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
-            <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
-            <a href="shop.html"><i class="ph ph-storefront"></i> Shop</a>
-            <div class="sep"></div>
-            <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
-            <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
-            <a href="plan.html"><i class="ph ph-barbell"></i> Workout plans</a>
-            <a href="food-plan.html"><i class="ph ph-fork-knife"></i> Food plans</a>
-            <a href="gym-finder.html"><i class="ph ph-map-pin"></i> Gym finder</a>
-            <a href="calculators.html"><i class="ph ph-calculator"></i> Calculators</a>
+            <span class="rail-cap">Do</span>
+            <a href="workout.html" data-tab="today"><i class="ph ph-play"></i> Today</a>
+            <a href="calendar.html" data-tool data-note="Your week, weigh-ins and moved sessions"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <span class="rail-cap">People</span>
+            <a href="home.html" data-tab="home"><i class="ph ph-house"></i> Home</a>
+            <a href="social.html#messages" id="messagesLink" data-tab="chats"><i class="ph ph-chats"></i> Chats</a>
+            <a href="dashboard.html" data-tab="profile"><i class="ph ph-user"></i> Profile</a>
+            <span class="rail-cap">Set up</span>
+            <a href="plan.html" data-tool data-note="The training week built around you"><i class="ph ph-barbell"></i> Workout plan</a>
+            <a href="food-plan.html" data-tool data-note="Daily targets and meals"><i class="ph ph-fork-knife"></i> Food plan</a>
+            <a href="gym-finder.html" data-tool data-note="Gyms near you and their hours today"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="calculators.html" data-tool data-note="BMI, calories and eating for a goal"><i class="ph ph-calculator"></i> Calculators</a>
+            <a href="shop.html" class="phone-only"><i class="ph ph-storefront"></i> XP shop</a>
             <div class="grow"></div>
             <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
             <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
             <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
             <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
         </aside>
+        <nav class="tabbar" aria-label="Menu">
+            <a href="home.html" data-tab="home"><i class="ph ph-house"></i><span>Home</span></a>
+            <button type="button" data-tab="tools" aria-haspopup="dialog" aria-expanded="false" aria-controls="toolsMenu"><i class="ph ph-toolbox" aria-hidden="true"></i><span>Tools</span></button>
+            <a href="workout.html" data-tab="today" class="is-today"><i class="ph ph-play"></i><span>Today</span></a>
+            <a href="social.html#messages" data-tab="chats"><i class="ph ph-chats"></i><span>Chats</span></a>
+            <a href="dashboard.html" data-tab="profile"><i class="ph ph-user"></i><span>Profile</span></a>
+        </nav>
         <!-- /rail -->
 
         <main class="main messages-page" id="main">
@@ -101,6 +122,10 @@
             </section>
 
             <div id="socialBody">
+                <div class="view-tabs" id="socialRail" role="tablist" aria-label="Chats or people">
+                    <button type="button" data-view="messages" class="on" aria-current="page"><i class="ph ph-chats" aria-hidden="true"></i> Chats</button>
+                    <button type="button" data-view="people" id="peopleTab" aria-current="false"><i class="ph ph-users" aria-hidden="true"></i> People</button>
+                </div>
                 <div class="feedview" id="viewFeed" hidden>
                     <section aria-labelledby="feedTitle">
                         <h2 class="hide" id="feedTitle">Posts and what your friends are up to</h2>
@@ -134,8 +159,10 @@
                     <div class="feed" id="feedList" aria-live="polite"><p class="sub">Loading</p></div>
                         </div>
                     </section>
-                    <aside class="stack">
-                        <section class="requests" id="requestsCard" hidden>
+                </div>
+
+                <div class="peopleview" id="viewPeople" hidden>
+                    <section class="requests" id="requestsCard" hidden>
                             <h4 id="requestsTitle">Friend request</h4>
                             <div id="requests"></div>
                         </section>
@@ -145,7 +172,11 @@
                             <input class="inp" id="search" type="search" placeholder="@username" autocomplete="off" aria-label="Search for people" />
                             <div id="results"></div>
                         </section>
-                    </aside>
+                    <section class="card">
+                        <h3>Your friends</h3>
+                        <p class="sub">Tap Message to open a chat.</p>
+                        <div class="people-list" id="peopleList"><p class="sub" style="margin:0">Loading</p></div>
+                    </section>
                 </div>
 
                 <section class="panel mess social-mess" id="viewMessages" aria-label="Messages">
@@ -168,9 +199,9 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js?v=5"></script>
     <script src="xp-system.js?v=3"></script>
-    <script src="streak.js?v=9"></script>
-    <script src="social-feed.js?v=45"></script>
-    <script src="rail.js?v=12"></script>
-    <script src="ui.js?v=3"></script>
+    <script src="streak.js?v=10"></script>
+    <script src="social-feed.js?v=46"></script>
+    <script src="rail.js?v=18"></script>
+    <script src="ui.js?v=5"></script>
 </body>
 </html>

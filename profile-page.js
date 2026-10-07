@@ -156,7 +156,7 @@
         };
 
         $('topActions').innerHTML = (buttons[relation] || buttons.none) +
-            '<a class="btn quiet sm" href="friends.html">Friends</a>';
+            '<a class="btn quiet sm" href="social.html#people">People</a>';
     }
 
     $('topActions').addEventListener('click', async function (event) {

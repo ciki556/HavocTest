@@ -1,19 +1,31 @@
 // Page transitions.
 //
-// Crossing between the two sites gets the gradient ink: a circle of the
-// gradient grows from the click with the wordmark in the middle, and dissolves
-// away once the other page is underneath it. Every other move around the site
-// gets a blur dissolve, where only the content layers take part -- the
-// background is fixed and identical on every page, so leaving it alone makes
-// the site read as one surface.
+// On a desktop every move around the site gets a blur dissolve, where only the
+// content layers take part: the background is fixed and identical on every
+// page, so leaving it alone makes the site read as one surface. (The gradient
+// ink that used to play on the way to the profile is switched off; see INK_TO.)
+//
+// On a phone (below 1080px, where the bottom bar shows) the browser's own page
+// transitions take over when it has them: the old and the new page move at the
+// same time, like a phone app. This script picks the move and page-transition.css
+// draws it:
+//   tab-next / tab-prev  another tab in the bottom bar, sliding from its side
+//   push / pop           going deeper (a chat, someone's profile, My plans) and back
+//   morph / morph-back   Start on the hub's Today card grows into the workout page
+//   ripple               the raised Today button floods the screen with the accent
+//   swap                 anything else: a short crossfade
+// Browsers without them keep the blur.
 //
 // Loaded in <head> (not deferred) so an incoming page can be dressed before it paints.
 (function () {
     const KEY = 'brotein_transition';
-    // The gradient ink is kept for one move: going to your own profile. Every
-    // other move, including between the two halves of the site, is the quiet
-    // blur, so the rail reads as a menu that stays put while the page changes.
-    const INK_TO = ['dashboard.html'];
+    const INTENT_KEY = 'brotein_vt_intent';
+    const VT_KEY = 'brotein_vt';
+    const MORPHED_KEY = 'brotein_vt_morphed';
+    // The gradient ink used to play on the way to your own profile. It is off
+    // for now, so every move is the quiet blur and the rail reads as a menu
+    // that stays put while the page changes. Add 'dashboard.html' to bring it back.
+    const INK_TO = [];
 
     const COVER_MS = 520;
     const HOLD_MS = 160;
@@ -23,7 +35,191 @@
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const root = document.documentElement;
+    const phone = window.matchMedia('(max-width: 1080px)').matches;
+    const native = phone && ('onpagereveal' in window);
 
+    // ---- where a page sits, for the phone moves ----------------------------
+    // The bottom-bar tab it belongs to (Home 0, Tools 1, Today 2, Chats 3,
+    // Profile 4) and how deep it is. Someone else's profile has no tab: it is
+    // always one step in from wherever you came from.
+    const PLACES = {
+        'home.html': [0, 0],
+        'calendar.html': [1, 0], 'plan.html': [1, 0], 'food-plan.html': [1, 0], 'gym-finder.html': [1, 0], 'calculators.html': [1, 0],
+        'my-plans.html': [1, 1],
+        'workout.html': [2, 0],
+        'social.html': [3, 0],
+        'dashboard.html': [4, 0],
+        'achievements.html': [4, 1], 'settings.html': [4, 1], 'shop.html': [4, 1], 'upgrade.html': [4, 1], 'admin.html': [4, 1],
+        'profile.html': [null, 1]
+    };
+
+    function place(url) {
+        let parsed;
+        try {
+            parsed = new URL(url, location.href);
+        } catch (error) {
+            return null;
+        }
+        if (parsed.origin !== location.origin) return null;
+        const page = parsed.pathname.split('/').pop() || 'index.html';
+        const spot = PLACES[page];
+        if (!spot) return null;
+        // A conversation is a step in from the list of chats.
+        const thread = page === 'social.html' && /^#messages\/./.test(parsed.hash);
+        return { page, tab: spot[0], depth: spot[1] + (thread ? 1 : 0) };
+    }
+
+    function kindFor(fromUrl, toUrl) {
+        const from = place(fromUrl);
+        const to = place(toUrl);
+        if (!from || !to) return 'swap';
+        if (to.depth > from.depth) return 'push';
+        if (to.depth < from.depth) return 'pop';
+        if (from.tab !== null && to.tab !== null && from.tab !== to.tab) return to.tab > from.tab ? 'tab-next' : 'tab-prev';
+        return 'swap';
+    }
+
+    function takeJson(key, maxAge) {
+        try {
+            const raw = sessionStorage.getItem(key);
+            sessionStorage.removeItem(key);
+            if (!raw) return null;
+            const data = JSON.parse(raw);
+            return Date.now() - data.t < maxAge ? data : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function putJson(key, data) {
+        try {
+            sessionStorage.setItem(key, JSON.stringify(Object.assign({ t: Date.now() }, data)));
+        } catch (error) {
+            // Private mode: the next page just plays the default move.
+        }
+    }
+
+    // Elements given a transition name for one move, so the browser can carry
+    // them across (the Today card and the workout page, their titles).
+    const named = [];
+    function name(element, value) {
+        if (!element) return false;
+        element.style.viewTransitionName = value;
+        named.push(element);
+        return true;
+    }
+    function clearNames() {
+        while (named.length) named.pop().style.viewTransitionName = '';
+    }
+
+    let ripple = null;
+    function addRipple(x, y) {
+        root.style.setProperty('--vt-x', (Number.isFinite(x) ? x : window.innerWidth / 2) + 'px');
+        root.style.setProperty('--vt-y', (Number.isFinite(y) ? y : window.innerHeight - 40) + 'px');
+        ripple = document.createElement('div');
+        ripple.className = 'vt-ripple';
+        ripple.setAttribute('aria-hidden', 'true');
+        ripple.innerHTML = '<i class="ph ph-play"></i>';
+        (document.body || root).appendChild(ripple);
+    }
+
+    window.BroteinTransition = { kind: '', native, place, kindFor };
+
+    if (native) {
+        // Leaving: say where the next page came from, and carry the Today card
+        // (or, coming back from a workout that opened that way, the page) across.
+        window.addEventListener('pageswap', function (event) {
+            const intent = takeJson(INTENT_KEY, 6000);
+            const activation = event.activation && event.activation.entry;
+            const destination = (activation && activation.url) || (intent && intent.to) || '';
+            const to = destination ? place(destination) : null;
+            const here = place(location.href);
+            let kind = intent && intent.kind;
+            if (kind && !(to && to.page === 'workout.html')) kind = '';
+            if (!kind && here && here.page === 'workout.html' && to && to.page === 'home.html') {
+                try {
+                    if (sessionStorage.getItem(MORPHED_KEY) === '1') kind = 'morph-back';
+                } catch (error) {
+                    // No storage: the plain move back.
+                }
+            }
+            if (event.viewTransition && !reducedMotion) {
+                if (kind === 'morph') {
+                    name(document.getElementById('promptCard'), 'vt-session');
+                    name(document.getElementById('promptTitle'), 'vt-session-title');
+                } else if (kind === 'morph-back') {
+                    name(document.querySelector('main'), 'vt-session');
+                    name(document.getElementById('wkTitle'), 'vt-session-title');
+                }
+            }
+            putJson(VT_KEY, {
+                from: location.href,
+                kind: kind || '',
+                x: intent ? intent.x : null,
+                y: intent ? intent.y : null,
+                title: intent ? intent.title : ''
+            });
+        });
+
+        // Arriving: pick the move and dress this page for it before it paints.
+        window.addEventListener('pagereveal', function (event) {
+            clearNames();
+            const state = takeJson(VT_KEY, 6000);
+            const transition = event.viewTransition;
+            if (!transition) return;
+            if (reducedMotion) {
+                transition.skipTransition();
+                return;
+            }
+            const here = place(location.href);
+            let kind = state ? state.kind : '';
+            if ((kind === 'morph' || kind === 'ripple') && !(here && here.page === 'workout.html')) kind = '';
+            if (kind === 'morph-back' && !(here && here.page === 'home.html')) kind = '';
+
+            if (kind === 'morph') {
+                const title = document.getElementById('wkTitle');
+                if (title && document.querySelector('main')) {
+                    // The page fills in its own title later; start on the one the card showed.
+                    if (state.title) title.textContent = state.title;
+                    name(document.querySelector('main'), 'vt-session');
+                    name(title, 'vt-session-title');
+                } else {
+                    kind = '';
+                }
+            } else if (kind === 'morph-back') {
+                if (!(name(document.getElementById('promptCard'), 'vt-session') && name(document.getElementById('promptTitle'), 'vt-session-title'))) {
+                    clearNames();
+                    kind = '';
+                }
+            } else if (kind === 'ripple') {
+                addRipple(state.x, state.y);
+            }
+
+            try {
+                if (here && here.page === 'workout.html') {
+                    if (kind === 'morph') sessionStorage.setItem(MORPHED_KEY, '1');
+                    else sessionStorage.removeItem(MORPHED_KEY);
+                }
+            } catch (error) {
+                // No storage: going back is the plain move.
+            }
+
+            if (!kind) kind = state ? kindFor(state.from, location.href) : 'swap';
+            root.classList.add('vt-' + kind);
+            window.BroteinTransition.kind = kind;
+            window.dispatchEvent(new CustomEvent('brotein-transition', { detail: { kind } }));
+            transition.finished.finally(function () {
+                root.classList.remove('vt-' + kind);
+                clearNames();
+                if (ripple) {
+                    ripple.remove();
+                    ripple = null;
+                }
+            });
+        });
+    }
+
+    // ---- the desktop blur and the ink -------------------------------------
     function readHandoff() {
         try {
             const raw = sessionStorage.getItem(KEY);
@@ -41,7 +237,8 @@
         return location.pathname.split('/').pop() || 'index.html';
     }
 
-    const handoff = reducedMotion ? null : readHandoff();
+    const leftover = readHandoff();
+    const handoff = reducedMotion || native ? null : leftover;
     // Any page can now be one end of a ripple, since the Social tab sits in the
     // header everywhere, so every page builds the overlay.
     const onRipplePage = true;
@@ -126,6 +323,30 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        if (native) {
+            // The browser moves the pages itself; all this side has to do is
+            // remember which button started a workout, and from where.
+            document.addEventListener('click', function (event) {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                const link = event.target.closest('a[href]');
+                if (!link || link.target === '_blank') return;
+                let kind = '';
+                if (link.matches('.tabbar a[data-tab="today"]')) kind = 'ripple';
+                else if (link.id === 'promptBtn') kind = 'morph';
+                if (!kind) return;
+                const box = (link.querySelector('i') || link).getBoundingClientRect();
+                const title = document.getElementById('promptTitle');
+                putJson(INTENT_KEY, {
+                    kind,
+                    to: link.href,
+                    x: Math.round(box.left + box.width / 2),
+                    y: Math.round(box.top + box.height / 2),
+                    title: title ? title.textContent.trim() : ''
+                });
+            }, true);
+            return;
+        }
+
         // Arriving on the quiet transition: let it finish, then get out of the way.
         if (root.classList.contains('pf-in')) {
             setTimeout(function () {

@@ -204,6 +204,12 @@
             return;
         }
         const current = Number(s.current) || 0;
+        // Nothing to chain yet: one line, no row of empty links.
+        if (!current) {
+            const line = s.today === 'pending' ? "Day 1 is today's session." : 'Day 1 starts with your next session.';
+            el.innerHTML = `<p class="streak-zero"><i class="ph ph-fire-simple" aria-hidden="true"></i>${line}</p>`;
+            return;
+        }
         const stage = tier(current);
         el.innerHTML = `
             <div class="streak streak-chain${current > 0 ? ' is-lit' : ''}${s.at_risk ? ' is-risk' : ''}">
@@ -213,7 +219,7 @@
                         <b>${current}</b>
                         <span>day streak</span>
                     </div>
-                    ${saversHtml(s, true)}
+                    ${s.at_risk ? saversHtml(s, true) : ''}
                 </div>
                 ${chainHtml(s.history)}
             </div>`;

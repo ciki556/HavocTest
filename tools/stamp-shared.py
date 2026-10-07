@@ -6,14 +6,22 @@ import re, sys, glob
 
 HEAD = """<!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Brotein">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f3ef">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121316">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="brotein.css?v=52">
-    <link rel="stylesheet" href="page-transition.css?v=12">
-    <script src="appearance.js?v=1"></script>
-    <script src="page-transition.js?v=12"></script>
+    <link rel="stylesheet" href="brotein.css?v=61">
+    <link rel="stylesheet" href="page-transition.css?v=13">
+    <script src="appearance.js?v=2"></script>
+    <script src="page-transition.js?v=14"></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
     <!-- /head -->"""
@@ -21,26 +29,32 @@ HEAD = """<!-- head -->
 RAIL = """<!-- rail -->
         <aside class="rail" aria-label="Menu">
             <a class="logo" href="home.html"><img src="broteinlogo.png" alt="Brotein"></a>
-            <a href="home.html"><i class="ph ph-house"></i> Home</a>
-            <a href="dashboard.html"><i class="ph ph-user"></i> Profile</a>
-            <a href="my-plans.html"><i class="ph ph-notebook"></i> My plans</a>
-            <a href="achievements.html"><i class="ph ph-trophy"></i> Achievements</a>
-            <a href="friends.html"><i class="ph ph-users"></i> Friends</a>
-            <a href="social.html#messages" id="messagesLink"><i class="ph ph-chats"></i> Messages</a>
-            <a href="shop.html"><i class="ph ph-storefront"></i> Shop</a>
-            <div class="sep"></div>
-            <a href="workout.html"><i class="ph ph-play"></i> Today's workout</a>
-            <a href="calendar.html"><i class="ph ph-calendar-blank"></i> Calendar</a>
-            <a href="plan.html"><i class="ph ph-barbell"></i> Workout plans</a>
-            <a href="food-plan.html"><i class="ph ph-fork-knife"></i> Food plans</a>
-            <a href="gym-finder.html"><i class="ph ph-map-pin"></i> Gym finder</a>
-            <a href="calculators.html"><i class="ph ph-calculator"></i> Calculators</a>
+            <span class="rail-cap">Do</span>
+            <a href="workout.html" data-tab="today"><i class="ph ph-play"></i> Today</a>
+            <a href="calendar.html" data-tool data-note="Your week, weigh-ins and moved sessions"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <span class="rail-cap">People</span>
+            <a href="home.html" data-tab="home"><i class="ph ph-house"></i> Home</a>
+            <a href="social.html#messages" id="messagesLink" data-tab="chats"><i class="ph ph-chats"></i> Chats</a>
+            <a href="dashboard.html" data-tab="profile"><i class="ph ph-user"></i> Profile</a>
+            <span class="rail-cap">Set up</span>
+            <a href="plan.html" data-tool data-note="The training week built around you"><i class="ph ph-barbell"></i> Workout plan</a>
+            <a href="food-plan.html" data-tool data-note="Daily targets and meals"><i class="ph ph-fork-knife"></i> Food plan</a>
+            <a href="gym-finder.html" data-tool data-note="Gyms near you and their hours today"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="calculators.html" data-tool data-note="BMI, calories and eating for a goal"><i class="ph ph-calculator"></i> Calculators</a>
+            <a href="shop.html" class="phone-only"><i class="ph ph-storefront"></i> XP shop</a>
             <div class="grow"></div>
             <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
             <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
             <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
             <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
         </aside>
+        <nav class="tabbar" aria-label="Menu">
+            <a href="home.html" data-tab="home"><i class="ph ph-house"></i><span>Home</span></a>
+            <button type="button" data-tab="tools" aria-haspopup="dialog" aria-expanded="false" aria-controls="toolsMenu"><i class="ph ph-toolbox" aria-hidden="true"></i><span>Tools</span></button>
+            <a href="workout.html" data-tab="today" class="is-today"><i class="ph ph-play"></i><span>Today</span></a>
+            <a href="social.html#messages" data-tab="chats"><i class="ph ph-chats"></i><span>Chats</span></a>
+            <a href="dashboard.html" data-tab="profile"><i class="ph ph-user"></i><span>Profile</span></a>
+        </nav>
         <!-- /rail -->"""
 
 HEADER = """<!-- header -->
@@ -64,30 +78,46 @@ HEADER = """<!-- header -->
 
 FOOT = """<!-- foot -->
     <footer class="wrap foot">
-        <a class="logo" href="index.html"><img src="broteinlogo.png" alt="Brotein"></a>
         <nav aria-label="Footer"><a href="collaborations.html">Collaborations</a><a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Contact</a><a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Credits</a><a href="privacy.html">Privacy</a><a href="tos.html">Terms</a></nav>
         <div class="theme-seg" role="group" aria-label="Appearance">
             <button type="button" data-theme-pick="light">Light</button>
             <button type="button" data-theme-pick="dark">Dark</button>
             <button type="button" data-theme-pick="auto">Auto</button>
         </div>
+        <small class="copyright">© 2026 Brotein. All rights reserved.</small>
     </footer>
     <!-- /foot -->"""
 
 BLOCKS = {'head': HEAD, 'rail': RAIL, 'header': HEADER, 'foot': FOOT}
 
+# Usage: python3 tools/stamp-shared.py [--blocks head,rail,header,foot] [page.html ...]
+# Only the named blocks are rewritten (all four by default). A block that is not
+# being stamped but differs from the copy above is reported, not touched: some
+# public pages keep their own header or footer on purpose.
+args = sys.argv[1:]
+only = list(BLOCKS)
+if args and args[0] == '--blocks':
+    only = [b.strip() for b in args[1].split(',') if b.strip() in BLOCKS]
+    args = args[2:]
+
 def stamp(path):
     s = open(path).read()
     out = s
+    drift = []
     for name, block in BLOCKS.items():
         pattern = re.compile(r'<!-- %s -->.*?<!-- /%s -->' % (name, name), re.S)
-        out = pattern.sub(lambda m: block, out)
-    # pages that mark their current link by hand get it from rail.js instead
+        if name in only:
+            out = pattern.sub(lambda m: block, out)
+        else:
+            found = pattern.search(s)
+            if found and found.group(0) != block:
+                drift.append(name)
     if out != s:
         open(path, 'w').write(out)
-        return True
-    return False
+    return out != s, drift
 
-files = sys.argv[1:] or [f for f in glob.glob('*.html') if not f.startswith('zz-')]
+files = args or [f for f in glob.glob('*.html') if not f.startswith('zz-')]
 for f in files:
-    print(('stamped ' if stamp(f) else 'skipped ') + f)
+    changed, drift = stamp(f)
+    note = ('  (own ' + ', '.join(drift) + ')') if drift else ''
+    print(('stamped ' if changed else 'skipped ') + f + note)
