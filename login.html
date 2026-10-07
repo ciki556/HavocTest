@@ -36,7 +36,7 @@
         .form-panel.active { display: block; }
         .auth .fields { grid-template-columns: minmax(0, 1fr); }
         .auth .fields, .auth .fld { min-width: 0; }
-        .captcha-widget { width: calc(100% - 32px); min-width: 0; max-width: 100%; justify-self: center; }
+        .captcha-widget { min-width: 0; max-width: 100%; }
         .submit-btn { width: 100%; margin-top: 6px; }
         .plan-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .plan-option { position: relative; display: block; }
@@ -251,7 +251,7 @@
                 const turnstile = await loadTurnstile();
                 captchaWidgets[formName] = turnstile.render('#' + formName + 'Captcha', {
                     sitekey: TURNSTILE_SITE_KEY,
-                    size: 'flexible',
+                    size: 'normal',
                     callback: (token) => { captchaTokens[formName] = token; },
                     'expired-callback': () => { captchaTokens[formName] = ''; },
                     'error-callback': () => {
