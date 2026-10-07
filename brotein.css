@@ -972,12 +972,13 @@ h3 .unread { margin-left: 8px; }
 .compose textarea.inp { min-height: 48px; height: 48px; padding: 11px 14px; resize: none; line-height: 1.45; overflow: hidden; }
 .compose-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
 .compose-foot .sub { font-variant-numeric: tabular-nums; }
-.compose-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: nowrap; }
-.compose-actions > button { flex: 0 0 auto; }
+.compose-actions { display: grid; grid-template-columns: 38px minmax(0, 1fr) 38px; align-items: center; gap: 8px; width: min(100%, 220px); max-width: 100%; margin-left: auto; }
+.compose-actions > button { min-width: 0; width: 100%; }
 .compose-actions #emojiBtn, .compose-actions #postBtn { width: 38px; padding: 0; }
-.compose-actions #gifBtn { padding: 0 10px; }
+.compose-actions #gifBtn { min-width: 0; padding: 0 8px; white-space: nowrap; }
 .compose-actions #postBtn i { font-size: 1rem; }
 .compose-gif-preview { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; }
+.compose-gif-preview[hidden] { display: none; }
 .compose-gif-preview img { display: block; width: min(220px, 100%); max-height: 150px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; }
 .gif-picker { width: min(680px, calc(100vw - 32px)); max-height: min(760px, calc(100vh - 32px)); padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .gif-picker::backdrop { background: rgb(0 0 0 / 58%); }
