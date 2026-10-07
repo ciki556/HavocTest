@@ -42,7 +42,11 @@
         .shop-card .status:empty { display: none; }
         .holiday-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 210px); gap: 14px; align-items: end; width: 100%; min-width: 0; }
         .holiday-form > .fld { width: 100%; min-width: 0; max-width: 100%; }
-        .holiday-form input[type="date"] { display: block; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; }
+        .holiday-date-control { position: relative; display: grid; place-items: center; width: 100%; min-width: 0; height: 58px; overflow: hidden; border: 1.5px solid var(--line-2); border-radius: var(--r-input); background: var(--surface-2); }
+        .holiday-date-control:focus-within { border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
+        .holiday-date-display { max-width: 100%; overflow: hidden; color: var(--ink); font-size: 1.1rem; text-align: center; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+        .holiday-date-control input[type="date"] { position: absolute; inset: 0; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; opacity: 0; cursor: pointer; }
+        .holiday-date-control input[type="date"]:focus-visible { outline: none; }
         .holiday-len > button { display: grid; place-content: center; gap: 2px; height: 56px; line-height: 1.15; }
         .holiday-len > button small { font-size: 0.74rem; font-weight: 500; color: var(--ink-3); }
         .bookings:empty { display: none; }
@@ -137,7 +141,10 @@
                         </div>
                         <div class="fld">
                             <label for="holidayStart">Starting</label>
-                            <input class="inp" type="date" id="holidayStart" />
+                            <div class="holiday-date-control">
+                                <span class="holiday-date-display" id="holidayStartDisplay" aria-hidden="true"></span>
+                                <input type="date" id="holidayStart" />
+                            </div>
                         </div>
                     </div>
                     <div class="shop-foot">
@@ -156,7 +163,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-client.js?v=4"></script>
     <script src="xp-system.js?v=3"></script>
-    <script src="shop.js?v=4"></script>
+    <script src="shop.js?v=5"></script>
     <script src="rail.js?v=18"></script>
     <script src="ui.js?v=5"></script>
 </body>

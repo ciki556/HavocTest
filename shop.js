@@ -111,6 +111,8 @@
         const price = Number((state.prices.holiday || {})[length]) || 0;
         const input = $('holidayStart');
         const start = input.value || state.today;
+        $('holidayStartDisplay').textContent = parseDay(start)
+            .toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
         const end = addDays(start, length - 1);
         const balance = Number(state.balance) || 0;
         // A typed date can be outside what the picker allows.
