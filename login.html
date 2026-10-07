@@ -252,6 +252,7 @@
                 captchaWidgets[formName] = turnstile.render('#' + formName + 'Captcha', {
                     sitekey: TURNSTILE_SITE_KEY,
                     size: 'normal',
+                    appearance: 'interaction-only',
                     callback: (token) => { captchaTokens[formName] = token; },
                     'expired-callback': () => { captchaTokens[formName] = ''; },
                     'error-callback': () => {
