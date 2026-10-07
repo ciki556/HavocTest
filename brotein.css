@@ -572,11 +572,13 @@ a.av:hover { filter: brightness(0.95); }
 .identity h2 { margin: 0; font-family: var(--font-display); font-stretch: 108%; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
 .identity .handle { margin: 6px 0 0; font-size: 0.92rem; color: var(--accent-text); font-weight: 600; }
 .identity .chips { display: flex; gap: 7px; margin-top: 12px; flex-wrap: wrap; }
-.identity .avatar-wrap { display: grid; justify-items: start; gap: 10px; }
-.identity .avatar-premium { border: 0; }
+.identity .avatar-wrap { display: grid; justify-items: start; gap: 10px; width: 92px; min-width: 0; }
+.identity > :nth-child(2) { min-width: 0; }
+.identity .avatar-premium { max-width: 92px; height: 24px; gap: 4px; padding: 0 7px; border: 0; font-size: 0.68rem; }
 .identity .avatar-premium i { font-size: 0.82rem; }
-.identity .xp { margin-top: 14px; max-width: 320px; }
+.identity .xp { width: 100%; min-width: 0; margin-top: 14px; max-width: 320px; }
 .identity .xp p { margin: 7px 0 0; font-size: 0.78rem; color: var(--ink-3); }
+.identity .xp-shop { white-space: nowrap; }
 .top-actions { display: grid; gap: 8px; }
 .avatar-wrap { position: relative; }
 .avatar-edit { position: absolute; right: -6px; bottom: -6px; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--surface); background: var(--ink); color: var(--bg); display: grid; place-items: center; padding: 0; cursor: pointer; }

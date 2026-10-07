@@ -251,7 +251,7 @@
                 const turnstile = await loadTurnstile();
                 captchaWidgets[formName] = turnstile.render('#' + formName + 'Captcha', {
                     sitekey: TURNSTILE_SITE_KEY,
-                    size: window.matchMedia('(max-width: 520px)').matches ? 'compact' : 'normal',
+                    size: window.matchMedia('(max-width: 363px)').matches ? 'compact' : 'flexible',
                     callback: (token) => { captchaTokens[formName] = token; },
                     'expired-callback': () => { captchaTokens[formName] = ''; },
                     'error-callback': () => {
