@@ -25,108 +25,109 @@ const EQUIPMENT_TIERS = {
 // pattern: the movement slot it can fill. muscle: what it mainly trains (used for weekly set counts).
 // avoid: injuries that rule it out. beginner: safe/simple enough for a first plan.
 // reps: a fixed prescription for timed moves (planks, carries) instead of a rep range.
+// `focus` prevents redundant variations of the same target area within one session.
 // Within a pattern the order matters: the first available option is the default pick.
 const EXERCISES = [
     // Squat pattern
-    { name: 'Back Squat', pattern: 'squat', muscle: 'legs', equip: 'barbell', avoid: ['knee', 'back'], beginner: false },
-    { name: 'Front Squat', pattern: 'squat', muscle: 'legs', equip: 'barbell', avoid: ['knee', 'back', 'elbow'], beginner: false },
-    { name: 'Goblet Squat', pattern: 'squat', muscle: 'legs', equip: 'dumbbell', avoid: ['knee'], beginner: true },
-    { name: 'Hack Squat', pattern: 'squat', muscle: 'legs', equip: 'machine', avoid: ['knee'], beginner: true },
-    { name: 'Leg Press', pattern: 'squat', muscle: 'legs', equip: 'machine', avoid: [], beginner: true },
-    { name: 'Box Squat', pattern: 'squat', muscle: 'legs', equip: 'bodyweight', avoid: [], beginner: true },
-    { name: 'Bodyweight Squat', pattern: 'squat', muscle: 'legs', equip: 'bodyweight', avoid: ['knee'], beginner: true },
+    { name: 'Back Squat', pattern: 'squat', focus: 'quads_bilateral', muscle: 'legs', equip: 'barbell', avoid: ['knee', 'back'], beginner: false },
+    { name: 'Front Squat', pattern: 'squat', focus: 'quads_bilateral', muscle: 'legs', equip: 'barbell', avoid: ['knee', 'back', 'elbow'], beginner: false },
+    { name: 'Goblet Squat', pattern: 'squat', focus: 'quads_bilateral', muscle: 'legs', equip: 'dumbbell', avoid: ['knee'], beginner: true },
+    { name: 'Hack Squat', pattern: 'squat', focus: 'quads_bilateral', muscle: 'legs', equip: 'machine', avoid: ['knee'], beginner: true },
+    { name: 'Leg Press', pattern: 'squat', focus: 'quads_bilateral', muscle: 'legs', equip: 'machine', avoid: [], beginner: true },
+    { name: 'Box Squat', pattern: 'squat', focus: 'quads_bilateral', muscle: 'legs', equip: 'bodyweight', avoid: [], beginner: true },
+    { name: 'Bodyweight Squat', pattern: 'squat', focus: 'quads_bilateral', muscle: 'legs', equip: 'bodyweight', avoid: ['knee'], beginner: true },
 
     // Hinge pattern
-    { name: 'Romanian Deadlift', pattern: 'hinge', muscle: 'glutes', equip: 'barbell', avoid: ['back'], beginner: false },
-    { name: 'Dumbbell Romanian Deadlift', pattern: 'hinge', muscle: 'glutes', equip: 'dumbbell', avoid: ['back'], beginner: true },
-    { name: 'Hip Thrust', pattern: 'hinge', muscle: 'glutes', equip: 'barbell', avoid: [], beginner: true },
-    { name: 'Dumbbell Hip Thrust', pattern: 'hinge', muscle: 'glutes', equip: 'dumbbell', avoid: [], beginner: true },
-    { name: 'Glute Bridge', pattern: 'hinge', muscle: 'glutes', equip: 'bodyweight', avoid: [], beginner: true },
-    { name: 'Back Extension', pattern: 'hinge', muscle: 'glutes', equip: 'bodyweight', avoid: ['back'], beginner: true },
-    { name: 'Cable Pull-Through', pattern: 'hinge', muscle: 'glutes', equip: 'cable', avoid: [], beginner: true },
+    { name: 'Romanian Deadlift', pattern: 'hinge', focus: 'hamstrings_hip_hinge', muscle: 'glutes', equip: 'barbell', avoid: ['back'], beginner: false },
+    { name: 'Dumbbell Romanian Deadlift', pattern: 'hinge', focus: 'hamstrings_hip_hinge', muscle: 'glutes', equip: 'dumbbell', avoid: ['back'], beginner: true },
+    { name: 'Hip Thrust', pattern: 'hinge', focus: 'glutes_hip_extension', muscle: 'glutes', equip: 'barbell', avoid: [], beginner: true },
+    { name: 'Dumbbell Hip Thrust', pattern: 'hinge', focus: 'glutes_hip_extension', muscle: 'glutes', equip: 'dumbbell', avoid: [], beginner: true },
+    { name: 'Glute Bridge', pattern: 'hinge', focus: 'glutes_hip_extension', muscle: 'glutes', equip: 'bodyweight', avoid: [], beginner: true },
+    { name: 'Back Extension', pattern: 'hinge', focus: 'glutes_back_extension', muscle: 'glutes', equip: 'bodyweight', avoid: ['back'], beginner: true },
+    { name: 'Cable Pull-Through', pattern: 'hinge', focus: 'glutes_hip_extension', muscle: 'glutes', equip: 'cable', avoid: [], beginner: true },
 
     // Single-leg / quad and hamstring accessories
-    { name: 'Walking Lunge', pattern: 'lunge', muscle: 'legs', equip: 'dumbbell', avoid: ['knee'], beginner: true },
-    { name: 'Bulgarian Split Squat', pattern: 'lunge', muscle: 'legs', equip: 'dumbbell', avoid: ['knee'], beginner: false },
-    { name: 'Step-Up', pattern: 'lunge', muscle: 'legs', equip: 'dumbbell', avoid: ['knee'], beginner: true },
-    { name: 'Reverse Lunge', pattern: 'lunge', muscle: 'legs', equip: 'bodyweight', avoid: ['knee'], beginner: true },
-    { name: 'Leg Extension', pattern: 'quad', muscle: 'legs', equip: 'machine', avoid: ['knee'], beginner: true },
-    { name: 'Sissy Squat', pattern: 'quad', muscle: 'legs', equip: 'bodyweight', avoid: ['knee'], beginner: false },
-    { name: 'Lying Leg Curl', pattern: 'hamstring', muscle: 'legs', equip: 'machine', avoid: [], beginner: true },
-    { name: 'Nordic Curl', pattern: 'hamstring', muscle: 'legs', equip: 'bodyweight', avoid: ['knee'], beginner: false },
-    { name: 'Band Leg Curl', pattern: 'hamstring', muscle: 'legs', equip: 'band', avoid: [], beginner: true },
+    { name: 'Walking Lunge', pattern: 'lunge', focus: 'quads_unilateral', muscle: 'legs', equip: 'dumbbell', avoid: ['knee'], beginner: true },
+    { name: 'Bulgarian Split Squat', pattern: 'lunge', focus: 'quads_unilateral', muscle: 'legs', equip: 'dumbbell', avoid: ['knee'], beginner: false },
+    { name: 'Step-Up', pattern: 'lunge', focus: 'quads_unilateral', muscle: 'legs', equip: 'dumbbell', avoid: ['knee'], beginner: true },
+    { name: 'Reverse Lunge', pattern: 'lunge', focus: 'quads_unilateral', muscle: 'legs', equip: 'bodyweight', avoid: ['knee'], beginner: true },
+    { name: 'Leg Extension', pattern: 'quad', focus: 'quads_isolation', muscle: 'legs', equip: 'machine', avoid: ['knee'], beginner: true },
+    { name: 'Sissy Squat', pattern: 'quad', focus: 'quads_isolation', muscle: 'legs', equip: 'bodyweight', avoid: ['knee'], beginner: false },
+    { name: 'Lying Leg Curl', pattern: 'hamstring', focus: 'hamstrings_knee_flexion', muscle: 'legs', equip: 'machine', avoid: [], beginner: true },
+    { name: 'Nordic Curl', pattern: 'hamstring', focus: 'hamstrings_knee_flexion', muscle: 'legs', equip: 'bodyweight', avoid: ['knee'], beginner: false },
+    { name: 'Band Leg Curl', pattern: 'hamstring', focus: 'hamstrings_knee_flexion', muscle: 'legs', equip: 'band', avoid: [], beginner: true },
 
     // Horizontal push
-    { name: 'Barbell Bench Press', pattern: 'hpush', muscle: 'chest', equip: 'barbell', avoid: ['shoulder'], beginner: false },
-    { name: 'Dumbbell Bench Press', pattern: 'hpush', muscle: 'chest', equip: 'dumbbell', avoid: ['shoulder'], beginner: true },
-    { name: 'Incline Dumbbell Press', pattern: 'hpush', muscle: 'chest', equip: 'dumbbell', avoid: ['shoulder'], beginner: true },
-    { name: 'Incline Barbell Press', pattern: 'hpush', muscle: 'chest', equip: 'barbell', avoid: ['shoulder'], beginner: false },
-    { name: 'Machine Chest Press', pattern: 'hpush', muscle: 'chest', equip: 'machine', avoid: [], beginner: true },
-    { name: 'Push-Up', pattern: 'hpush', muscle: 'chest', equip: 'bodyweight', avoid: ['shoulder', 'elbow'], beginner: true },
-    { name: 'Dumbbell Floor Press', pattern: 'hpush', muscle: 'chest', equip: 'dumbbell', avoid: [], beginner: true },
-    { name: 'Band Chest Press', pattern: 'hpush', muscle: 'chest', equip: 'band', avoid: [], beginner: true },
+    { name: 'Barbell Bench Press', pattern: 'hpush', focus: 'chest_mid_press', muscle: 'chest', equip: 'barbell', avoid: ['shoulder'], beginner: false },
+    { name: 'Dumbbell Bench Press', pattern: 'hpush', focus: 'chest_mid_press', muscle: 'chest', equip: 'dumbbell', avoid: ['shoulder'], beginner: true },
+    { name: 'Incline Dumbbell Press', pattern: 'hpush', focus: 'chest_upper_press', muscle: 'chest', equip: 'dumbbell', avoid: ['shoulder'], beginner: true },
+    { name: 'Incline Barbell Press', pattern: 'hpush', focus: 'chest_upper_press', muscle: 'chest', equip: 'barbell', avoid: ['shoulder'], beginner: false },
+    { name: 'Machine Chest Press', pattern: 'hpush', focus: 'chest_mid_press', muscle: 'chest', equip: 'machine', avoid: [], beginner: true },
+    { name: 'Push-Up', pattern: 'hpush', focus: 'chest_mid_press', muscle: 'chest', equip: 'bodyweight', avoid: ['shoulder', 'elbow'], beginner: true },
+    { name: 'Dumbbell Floor Press', pattern: 'hpush', focus: 'chest_mid_press', muscle: 'chest', equip: 'dumbbell', avoid: [], beginner: true },
+    { name: 'Band Chest Press', pattern: 'hpush', focus: 'chest_mid_press', muscle: 'chest', equip: 'band', avoid: [], beginner: true },
 
     // Vertical push
-    { name: 'Standing Overhead Press', pattern: 'vpush', muscle: 'shoulders', equip: 'barbell', avoid: ['shoulder', 'back'], beginner: false },
-    { name: 'Seated Dumbbell Shoulder Press', pattern: 'vpush', muscle: 'shoulders', equip: 'dumbbell', avoid: ['shoulder'], beginner: true },
-    { name: 'Machine Shoulder Press', pattern: 'vpush', muscle: 'shoulders', equip: 'machine', avoid: ['shoulder'], beginner: true },
-    { name: 'Landmine Press', pattern: 'vpush', muscle: 'shoulders', equip: 'barbell', avoid: [], beginner: true },
-    { name: 'Pike Push-Up', pattern: 'vpush', muscle: 'shoulders', equip: 'bodyweight', avoid: ['shoulder', 'elbow'], beginner: false },
-    { name: 'Band Overhead Press', pattern: 'vpush', muscle: 'shoulders', equip: 'band', avoid: ['shoulder'], beginner: true },
+    { name: 'Standing Overhead Press', pattern: 'vpush', focus: 'shoulders_press', muscle: 'shoulders', equip: 'barbell', avoid: ['shoulder', 'back'], beginner: false },
+    { name: 'Seated Dumbbell Shoulder Press', pattern: 'vpush', focus: 'shoulders_press', muscle: 'shoulders', equip: 'dumbbell', avoid: ['shoulder'], beginner: true },
+    { name: 'Machine Shoulder Press', pattern: 'vpush', focus: 'shoulders_press', muscle: 'shoulders', equip: 'machine', avoid: ['shoulder'], beginner: true },
+    { name: 'Landmine Press', pattern: 'vpush', focus: 'shoulders_press', muscle: 'shoulders', equip: 'barbell', avoid: [], beginner: true },
+    { name: 'Pike Push-Up', pattern: 'vpush', focus: 'shoulders_press', muscle: 'shoulders', equip: 'bodyweight', avoid: ['shoulder', 'elbow'], beginner: false },
+    { name: 'Band Overhead Press', pattern: 'vpush', focus: 'shoulders_press', muscle: 'shoulders', equip: 'band', avoid: ['shoulder'], beginner: true },
 
     // Vertical pull
-    { name: 'Pull-Up', pattern: 'vpull', muscle: 'back', equip: 'bodyweight', avoid: ['elbow', 'shoulder'], beginner: false },
-    { name: 'Lat Pulldown', pattern: 'vpull', muscle: 'back', equip: 'cable', avoid: [], beginner: true },
-    { name: 'Assisted Pull-Up', pattern: 'vpull', muscle: 'back', equip: 'machine', avoid: [], beginner: true },
-    { name: 'Band Lat Pulldown', pattern: 'vpull', muscle: 'back', equip: 'band', avoid: [], beginner: true },
+    { name: 'Pull-Up', pattern: 'vpull', focus: 'back_vertical_pull', muscle: 'back', equip: 'bodyweight', avoid: ['elbow', 'shoulder'], beginner: false },
+    { name: 'Lat Pulldown', pattern: 'vpull', focus: 'back_vertical_pull', muscle: 'back', equip: 'cable', avoid: [], beginner: true },
+    { name: 'Assisted Pull-Up', pattern: 'vpull', focus: 'back_vertical_pull', muscle: 'back', equip: 'machine', avoid: [], beginner: true },
+    { name: 'Band Lat Pulldown', pattern: 'vpull', focus: 'back_vertical_pull', muscle: 'back', equip: 'band', avoid: [], beginner: true },
 
     // Horizontal pull
-    { name: 'Barbell Row', pattern: 'hpull', muscle: 'back', equip: 'barbell', avoid: ['back'], beginner: false },
-    { name: 'One-Arm Dumbbell Row', pattern: 'hpull', muscle: 'back', equip: 'dumbbell', avoid: [], beginner: true },
-    { name: 'Chest-Supported Row', pattern: 'hpull', muscle: 'back', equip: 'machine', avoid: [], beginner: true },
-    { name: 'Seated Cable Row', pattern: 'hpull', muscle: 'back', equip: 'cable', avoid: [], beginner: true },
-    { name: 'Inverted Row', pattern: 'hpull', muscle: 'back', equip: 'bodyweight', avoid: [], beginner: true },
-    { name: 'Band Row', pattern: 'hpull', muscle: 'back', equip: 'band', avoid: [], beginner: true },
+    { name: 'Barbell Row', pattern: 'hpull', focus: 'back_mid_row', muscle: 'back', equip: 'barbell', avoid: ['back'], beginner: false },
+    { name: 'One-Arm Dumbbell Row', pattern: 'hpull', focus: 'back_lat_row', muscle: 'back', equip: 'dumbbell', avoid: [], beginner: true },
+    { name: 'Chest-Supported Row', pattern: 'hpull', focus: 'back_mid_row', muscle: 'back', equip: 'machine', avoid: [], beginner: true },
+    { name: 'Seated Cable Row', pattern: 'hpull', focus: 'back_mid_row', muscle: 'back', equip: 'cable', avoid: [], beginner: true },
+    { name: 'Inverted Row', pattern: 'hpull', focus: 'back_upper_row', muscle: 'back', equip: 'bodyweight', avoid: [], beginner: true },
+    { name: 'Band Row', pattern: 'hpull', focus: 'back_upper_row', muscle: 'back', equip: 'band', avoid: [], beginner: true },
 
     // Shoulders and rear delts
-    { name: 'Cable Lateral Raise', pattern: 'lateral', muscle: 'shoulders', equip: 'cable', avoid: ['shoulder'], beginner: true },
-    { name: 'Dumbbell Lateral Raise', pattern: 'lateral', muscle: 'shoulders', equip: 'dumbbell', avoid: ['shoulder'], beginner: true },
-    { name: 'Band Lateral Raise', pattern: 'lateral', muscle: 'shoulders', equip: 'band', avoid: ['shoulder'], beginner: true },
-    { name: 'Face Pull', pattern: 'reardelt', muscle: 'shoulders', equip: 'cable', avoid: [], beginner: true },
-    { name: 'Rear-Delt Dumbbell Fly', pattern: 'reardelt', muscle: 'shoulders', equip: 'dumbbell', avoid: [], beginner: true },
-    { name: 'Band Pull-Apart', pattern: 'reardelt', muscle: 'shoulders', equip: 'band', avoid: [], beginner: true },
+    { name: 'Cable Lateral Raise', pattern: 'lateral', focus: 'shoulders_side_delt', muscle: 'shoulders', equip: 'cable', avoid: ['shoulder'], beginner: true },
+    { name: 'Dumbbell Lateral Raise', pattern: 'lateral', focus: 'shoulders_side_delt', muscle: 'shoulders', equip: 'dumbbell', avoid: ['shoulder'], beginner: true },
+    { name: 'Band Lateral Raise', pattern: 'lateral', focus: 'shoulders_side_delt', muscle: 'shoulders', equip: 'band', avoid: ['shoulder'], beginner: true },
+    { name: 'Face Pull', pattern: 'reardelt', focus: 'shoulders_rear_delt', muscle: 'shoulders', equip: 'cable', avoid: [], beginner: true },
+    { name: 'Rear-Delt Dumbbell Fly', pattern: 'reardelt', focus: 'shoulders_rear_delt', muscle: 'shoulders', equip: 'dumbbell', avoid: [], beginner: true },
+    { name: 'Band Pull-Apart', pattern: 'reardelt', focus: 'shoulders_rear_delt', muscle: 'shoulders', equip: 'band', avoid: [], beginner: true },
 
     // Chest isolation
-    { name: 'Cable Fly', pattern: 'fly', muscle: 'chest', equip: 'cable', avoid: ['shoulder'], beginner: true },
-    { name: 'Dumbbell Fly', pattern: 'fly', muscle: 'chest', equip: 'dumbbell', avoid: ['shoulder'], beginner: true },
-    { name: 'Band Fly', pattern: 'fly', muscle: 'chest', equip: 'band', avoid: ['shoulder'], beginner: true },
+    { name: 'Cable Fly', pattern: 'fly', focus: 'chest_fly', muscle: 'chest', equip: 'cable', avoid: ['shoulder'], beginner: true },
+    { name: 'Dumbbell Fly', pattern: 'fly', focus: 'chest_fly', muscle: 'chest', equip: 'dumbbell', avoid: ['shoulder'], beginner: true },
+    { name: 'Band Fly', pattern: 'fly', focus: 'chest_fly', muscle: 'chest', equip: 'band', avoid: ['shoulder'], beginner: true },
 
     // Arms
-    { name: 'Barbell Curl', pattern: 'biceps', muscle: 'arms', equip: 'barbell', avoid: ['elbow'], beginner: true },
-    { name: 'Dumbbell Curl', pattern: 'biceps', muscle: 'arms', equip: 'dumbbell', avoid: ['elbow'], beginner: true },
-    { name: 'Hammer Curl', pattern: 'biceps', muscle: 'arms', equip: 'dumbbell', avoid: [], beginner: true },
-    { name: 'Cable Curl', pattern: 'biceps', muscle: 'arms', equip: 'cable', avoid: ['elbow'], beginner: true },
-    { name: 'Incline Dumbbell Curl', pattern: 'biceps', muscle: 'arms', equip: 'dumbbell', avoid: ['elbow', 'shoulder'], beginner: true },
-    { name: 'Chin-Up', pattern: 'biceps', muscle: 'arms', equip: 'bodyweight', avoid: ['elbow', 'shoulder'], beginner: false },
-    { name: 'Band Curl', pattern: 'biceps', muscle: 'arms', equip: 'band', avoid: [], beginner: true },
-    { name: 'Band Hammer Curl', pattern: 'biceps', muscle: 'arms', equip: 'band', avoid: [], beginner: true },
-    { name: 'Rope Triceps Pressdown', pattern: 'triceps', muscle: 'arms', equip: 'cable', avoid: [], beginner: true },
-    { name: 'Overhead Dumbbell Extension', pattern: 'triceps', muscle: 'arms', equip: 'dumbbell', avoid: ['elbow', 'shoulder'], beginner: true },
-    { name: 'Dumbbell Skull Crusher', pattern: 'triceps', muscle: 'arms', equip: 'dumbbell', avoid: ['elbow'], beginner: true },
-    { name: 'Close-Grip Bench Press', pattern: 'triceps', muscle: 'arms', equip: 'barbell', avoid: ['elbow', 'shoulder'], beginner: false },
-    { name: 'Bench Dip', pattern: 'triceps', muscle: 'arms', equip: 'bodyweight', avoid: ['shoulder', 'elbow'], beginner: true },
-    { name: 'Band Pressdown', pattern: 'triceps', muscle: 'arms', equip: 'band', avoid: [], beginner: true },
-    { name: 'Band Triceps Kickback', pattern: 'triceps', muscle: 'arms', equip: 'band', avoid: [], beginner: true },
+    { name: 'Barbell Curl', pattern: 'biceps', focus: 'biceps_general', muscle: 'arms', equip: 'barbell', avoid: ['elbow'], beginner: true },
+    { name: 'Dumbbell Curl', pattern: 'biceps', focus: 'biceps_general', muscle: 'arms', equip: 'dumbbell', avoid: ['elbow'], beginner: true },
+    { name: 'Hammer Curl', pattern: 'biceps', focus: 'biceps_brachialis', muscle: 'arms', equip: 'dumbbell', avoid: [], beginner: true },
+    { name: 'Cable Curl', pattern: 'biceps', focus: 'biceps_general', muscle: 'arms', equip: 'cable', avoid: ['elbow'], beginner: true },
+    { name: 'Incline Dumbbell Curl', pattern: 'biceps', focus: 'biceps_long_head', muscle: 'arms', equip: 'dumbbell', avoid: ['elbow', 'shoulder'], beginner: true },
+    { name: 'Chin-Up', pattern: 'biceps', focus: 'biceps_compound', muscle: 'arms', equip: 'bodyweight', avoid: ['elbow', 'shoulder'], beginner: false },
+    { name: 'Band Curl', pattern: 'biceps', focus: 'biceps_general', muscle: 'arms', equip: 'band', avoid: [], beginner: true },
+    { name: 'Band Hammer Curl', pattern: 'biceps', focus: 'biceps_brachialis', muscle: 'arms', equip: 'band', avoid: [], beginner: true },
+    { name: 'Rope Triceps Pressdown', pattern: 'triceps', focus: 'triceps_lateral_head', muscle: 'arms', equip: 'cable', avoid: [], beginner: true },
+    { name: 'Overhead Dumbbell Extension', pattern: 'triceps', focus: 'triceps_long_head', muscle: 'arms', equip: 'dumbbell', avoid: ['elbow', 'shoulder'], beginner: true },
+    { name: 'Dumbbell Skull Crusher', pattern: 'triceps', focus: 'triceps_long_head', muscle: 'arms', equip: 'dumbbell', avoid: ['elbow'], beginner: true },
+    { name: 'Close-Grip Bench Press', pattern: 'triceps', focus: 'triceps_compound', muscle: 'arms', equip: 'barbell', avoid: ['elbow', 'shoulder'], beginner: false },
+    { name: 'Bench Dip', pattern: 'triceps', focus: 'triceps_compound', muscle: 'arms', equip: 'bodyweight', avoid: ['shoulder', 'elbow'], beginner: true },
+    { name: 'Band Pressdown', pattern: 'triceps', focus: 'triceps_lateral_head', muscle: 'arms', equip: 'band', avoid: [], beginner: true },
+    { name: 'Band Triceps Kickback', pattern: 'triceps', focus: 'triceps_long_head', muscle: 'arms', equip: 'band', avoid: [], beginner: true },
 
     // Calves and core
-    { name: 'Standing Calf Raise', pattern: 'calf', muscle: 'legs', equip: 'machine', avoid: [], beginner: true },
-    { name: 'Dumbbell Calf Raise', pattern: 'calf', muscle: 'legs', equip: 'dumbbell', avoid: [], beginner: true },
-    { name: 'Bodyweight Calf Raise', pattern: 'calf', muscle: 'legs', equip: 'bodyweight', avoid: [], beginner: true },
-    { name: 'Plank', pattern: 'core', muscle: 'core', equip: 'bodyweight', avoid: [], beginner: true, reps: '30–60 s' },
-    { name: 'Dead Bug', pattern: 'core', muscle: 'core', equip: 'bodyweight', avoid: [], beginner: true },
-    { name: 'Hanging Knee Raise', pattern: 'core', muscle: 'core', equip: 'bodyweight', avoid: ['shoulder'], beginner: false },
-    { name: 'Cable Crunch', pattern: 'core', muscle: 'core', equip: 'cable', avoid: ['back'], beginner: true },
-    { name: 'Farmer Carry', pattern: 'core', muscle: 'core', equip: 'dumbbell', avoid: [], beginner: true, reps: '30–45 s' }
+    { name: 'Standing Calf Raise', pattern: 'calf', focus: 'calves', muscle: 'legs', equip: 'machine', avoid: [], beginner: true },
+    { name: 'Dumbbell Calf Raise', pattern: 'calf', focus: 'calves', muscle: 'legs', equip: 'dumbbell', avoid: [], beginner: true },
+    { name: 'Bodyweight Calf Raise', pattern: 'calf', focus: 'calves', muscle: 'legs', equip: 'bodyweight', avoid: [], beginner: true },
+    { name: 'Plank', pattern: 'core', focus: 'core_anti_extension', muscle: 'core', equip: 'bodyweight', avoid: [], beginner: true, reps: '30–60 s' },
+    { name: 'Dead Bug', pattern: 'core', focus: 'core_anti_extension', muscle: 'core', equip: 'bodyweight', avoid: [], beginner: true },
+    { name: 'Hanging Knee Raise', pattern: 'core', focus: 'core_hip_flexion', muscle: 'core', equip: 'bodyweight', avoid: ['shoulder'], beginner: false },
+    { name: 'Cable Crunch', pattern: 'core', focus: 'core_trunk_flexion', muscle: 'core', equip: 'cable', avoid: ['back'], beginner: true },
+    { name: 'Farmer Carry', pattern: 'core', focus: 'core_stability', muscle: 'core', equip: 'dumbbell', avoid: [], beginner: true, reps: '30–45 s' }
 ];
 
 const GOAL_LABELS = { muscle: 'Build muscle', loss: 'Lose fat', strength: 'Get stronger', health: 'Stay in shape' };
@@ -214,6 +215,38 @@ const DAY_TEMPLATES = {
         { pattern: 'hpull', role: 'accessory', trim: 1, fallback: ['vpull'] },
         { pattern: 'reardelt', role: 'accessory', trim: 0, bonus: true }
     ],
+    'Glutes & Legs': [
+        { pattern: 'squat', role: 'main' },
+        { pattern: 'hinge', role: 'main' },
+        { pattern: 'lunge', role: 'accessory', trim: 2, fallback: ['quad', 'hinge'] },
+        { pattern: 'hamstring', role: 'accessory', trim: 3 },
+        { pattern: 'core', role: 'accessory', trim: 1 },
+        { pattern: 'quad', role: 'accessory', trim: 0, bonus: true, fallback: ['hinge'] }
+    ],
+    'Back & Core': [
+        { pattern: 'vpull', role: 'main' },
+        { pattern: 'hpull', role: 'main' },
+        { pattern: 'hpull', role: 'accessory', trim: 2, fallback: ['vpull'] },
+        { pattern: 'core', role: 'accessory', trim: 2 },
+        { pattern: 'core', role: 'accessory', trim: 1 },
+        { pattern: 'vpull', role: 'accessory', trim: 0, bonus: true }
+    ],
+    'Legs & Core': [
+        { pattern: 'squat', role: 'main' },
+        { pattern: 'hinge', role: 'main' },
+        { pattern: 'hamstring', role: 'accessory', trim: 3 },
+        { pattern: 'quad', role: 'accessory', trim: 2, fallback: ['hinge'] },
+        { pattern: 'core', role: 'accessory', trim: 1 },
+        { pattern: 'core', role: 'accessory', trim: 0, bonus: true }
+    ],
+    'Chest, Back & Core': [
+        { pattern: 'hpush', role: 'main' },
+        { pattern: 'fly', role: 'accessory', trim: 2, fallback: ['hpush'] },
+        { pattern: 'vpull', role: 'main' },
+        { pattern: 'hpull', role: 'accessory', trim: 2, fallback: ['vpull'] },
+        { pattern: 'core', role: 'accessory', trim: 1 },
+        { pattern: 'hinge', role: 'accessory', trim: 0 }
+    ],
     Upper: [
         { pattern: 'hpush', role: 'main' },
         { pattern: 'vpull', role: 'main' },
@@ -237,12 +270,32 @@ const DAY_TEMPLATES = {
 
 // Days that share muscles with Push and Pull start their picks one option along,
 // so the week doesn't repeat the same bench press and curl three times.
-const TEMPLATE_VARIANT = { 'Chest & Back': 1, Arms: 1 };
+const TEMPLATE_VARIANT = { 'Chest & Back': 1, 'Back & Core': 1, 'Glutes & Legs': 1, 'Legs & Core': 1, Arms: 1 };
 
 // Weekly split by training days. Push / Pull / Legs is the backbone; extra days add
 // an arms day and a chest-and-back day rather than more legs. Same split at every
 // experience level — beginners get simpler exercises, not a different week.
-function getSplit(days) {
+function getSplit(days, gender = 'male', priorities = []) {
+    if (String(gender).toLowerCase() === 'female') {
+        const chestPriority = priorities.includes('chest');
+        const femaleSplits = chestPriority
+            ? {
+                2: ['Glutes & Legs', 'Chest, Back & Core'],
+                3: ['Glutes & Legs', 'Back & Core', 'Push'],
+                4: ['Glutes & Legs', 'Back & Core', 'Push', 'Glutes & Legs'],
+                5: ['Glutes & Legs', 'Back & Core', 'Push', 'Legs & Core', 'Glutes & Legs'],
+                6: ['Glutes & Legs', 'Back & Core', 'Push', 'Glutes & Legs', 'Legs & Core', 'Back & Core']
+            }
+            : {
+                2: ['Glutes & Legs', 'Back & Core'],
+                3: ['Glutes & Legs', 'Back & Core', 'Glutes & Legs'],
+                4: ['Glutes & Legs', 'Back & Core', 'Glutes & Legs', 'Back & Core'],
+                5: ['Glutes & Legs', 'Back & Core', 'Legs & Core', 'Glutes & Legs', 'Back & Core'],
+                6: ['Glutes & Legs', 'Back & Core', 'Legs & Core', 'Glutes & Legs', 'Back & Core', 'Legs & Core']
+            };
+        return femaleSplits[Number(days)] || femaleSplits[2];
+    }
+
     switch (Number(days)) {
         case 2: return ['Upper', 'Lower'];
         case 3: return ['Push', 'Pull', 'Legs'];
@@ -273,22 +326,44 @@ function isAvailable(exercise, answers, { ignoreLevel = false } = {}) {
 // a 6-day week) doesn't come out identical to the first. An exercise is never
 // repeated within a day: a slot with nothing new to offer is dropped instead.
 // Injuries are never overridden — if they rule everything out, the slot goes.
-function pickExercise(slot, answers, used, variant) {
+function exerciseFocus(exercise) {
+    return exercise.focus || `${exercise.muscle}:${exercise.pattern}`;
+}
+
+function pickExercise(slot, answers, used, variant, usedFocus = null) {
     const patterns = [slot.pattern, ...(slot.fallback || [])];
     for (const pattern of patterns) {
-        const candidates = EXERCISES.filter((exercise) => exercise.pattern === pattern && !used.has(exercise.name));
+        const candidates = EXERCISES.filter((exercise) => exercise.pattern === pattern
+            && !used.has(exercise.name)
+            && (!usedFocus || !usedFocus.has(exerciseFocus(exercise))));
         let pool = candidates.filter((exercise) => isAvailable(exercise, answers));
         // Beginners may have nothing simple left for a slot; allow the harder options before dropping it.
         if (!pool.length) pool = candidates.filter((exercise) => isAvailable(exercise, answers, { ignoreLevel: true }));
         if (!pool.length) continue;
-        const choice = pool[variant % pool.length];
+        const focusPool = usedFocus
+            ? pool.filter((exercise) => exerciseFocus(exercise) === exerciseFocus(pool[0]))
+            : pool;
+        const choice = focusPool[variant % focusPool.length];
         used.add(choice.name);
+        if (usedFocus) usedFocus.add(exerciseFocus(choice));
         return choice;
     }
     return null;
 }
 
-function setsForSlot(slot, prescription, priorityMuscles, exercise, longSession) {
+function pickPriorityExercise(muscles, answers, used, usedFocus, variant) {
+    const patterns = [...new Set(EXERCISES
+        .filter((exercise) => muscles.includes(exercise.muscle))
+        .map((exercise) => exercise.pattern))];
+    for (const pattern of patterns) {
+        const exercise = pickExercise({ pattern }, answers, used, variant, usedFocus);
+        if (exercise) return exercise;
+    }
+    return null;
+}
+
+function setsForSlot(slot, prescription, priorityMuscles, exercise, longSession, gender) {
+    if (String(gender || 'male').toLowerCase() !== 'female') return 2;
     let sets = slot.role === 'main' ? prescription.mainSets : prescription.accessorySets;
     if (slot.role !== 'main' && longSession) sets += 1;
     if (exercise && priorityMuscles.includes(exercise.muscle)) sets += 1;
@@ -403,9 +478,14 @@ function recoveryNotes(answers) {
 // Builds the whole plan from the questionnaire answers.
 function buildWorkoutPlan(answers) {
     const prescription = GOAL_PRESCRIPTION[answers.goal] || GOAL_PRESCRIPTION.muscle;
-    const split = getSplit(answers.days);
+    const isFemale = String(answers.gender || '').toLowerCase() === 'female';
+    const priorities = Array.isArray(answers.priorities) ? answers.priorities : [];
+    const split = getSplit(answers.days, answers.gender, priorities);
     const budget = getVolumeBudget(answers);
-    const priorityMuscles = (answers.priorities || []).flatMap((key) => PRIORITY_MUSCLES[key] || []);
+    const supportedPriorities = isFemale
+        ? priorities.filter((key) => ['chest', 'back', 'glutes', 'legs', 'core'].includes(key))
+        : priorities;
+    const priorityMuscles = supportedPriorities.flatMap((key) => PRIORITY_MUSCLES[key] || []);
     const minutes = Number(answers.sessionMinutes) || 60;
     const longSession = minutes >= 60;   // an hour buys a third set on the smaller lifts
     const bonus = minutes > 60;          // and "60+" adds one more exercise
@@ -416,14 +496,16 @@ function buildWorkoutPlan(answers) {
         const variant = seenTypes[type] + (TEMPLATE_VARIANT[type] || 0);
         const template = DAY_TEMPLATES[type] || DAY_TEMPLATES.Upper;
         const used = new Set();
+        const usedFocus = isFemale ? null : new Set();
 
         const toEntry = (slot, exercise, role, extra) => ({
             name: exercise.name,
             muscle: exercise.muscle,
             pattern: exercise.pattern,
+            focus: exerciseFocus(exercise),
             role,
             trim: slot.trim ?? 2,
-            sets: setsForSlot({ role }, prescription, priorityMuscles, exercise, longSession),
+            sets: setsForSlot({ role }, prescription, priorityMuscles, exercise, longSession, answers.gender),
             reps: repsFor(exercise, role, prescription),
             priority: extra || priorityMuscles.includes(exercise.muscle)
         });
@@ -431,7 +513,7 @@ function buildWorkoutPlan(answers) {
         const exercises = template
             .filter((slot) => !slot.bonus || bonus)
             .map((slot) => {
-                const exercise = pickExercise(slot, answers, used, variant);
+                const exercise = pickExercise(slot, answers, used, variant, usedFocus);
                 return exercise ? toEntry(slot, exercise, slot.role, false) : null;
             })
             .filter(Boolean);
@@ -439,14 +521,32 @@ function buildWorkoutPlan(answers) {
         // A priority muscle that's trained today gets one more exercise of the same
         // kind — another fly on chest day, another curl on pull day. Never on a day
         // that doesn't train it, so Push stays Push.
-        (answers.priorities || []).forEach((key) => {
+        supportedPriorities.forEach((key) => {
             const muscles = PRIORITY_MUSCLES[key] || [];
             const match = exercises.find((exercise) => exercise.role !== 'main' && muscles.includes(exercise.muscle))
                 || exercises.find((exercise) => muscles.includes(exercise.muscle));
             if (!match) return;
-            const exercise = pickExercise({ pattern: match.pattern }, answers, used, variant);
+            const exercise = usedFocus
+                ? pickPriorityExercise(muscles, answers, used, usedFocus, variant)
+                : pickExercise({ pattern: match.pattern }, answers, used, variant);
             if (exercise) exercises.push(toEntry({ trim: 9 }, exercise, 'accessory', true));
         });
+
+        if (exercises.length > 6) {
+            while (exercises.length > 6) {
+                const removable = exercises
+                    .map((exercise, exerciseIndex) => ({ exercise, exerciseIndex }))
+                    .filter(({ exercise }) => exercise.role !== 'main' && !exercise.priority)
+                    .sort((a, b) => (a.exercise.trim - b.exercise.trim) || (b.exerciseIndex - a.exerciseIndex));
+                const fallback = exercises
+                    .map((exercise, exerciseIndex) => ({ exercise, exerciseIndex }))
+                    .filter(({ exercise }) => exercise.role !== 'main')
+                    .sort((a, b) => Number(a.exercise.priority) - Number(b.exercise.priority)
+                        || (a.exercise.trim - b.exercise.trim) || (b.exerciseIndex - a.exerciseIndex));
+                const remove = removable[0] || fallback[0] || { exerciseIndex: exercises.length - 1 };
+                exercises.splice(remove.exerciseIndex, 1);
+            }
+        }
 
         // The heavy lifts open the day, then the priority muscles while there's still
         // energy for them, then the rest. The sort is stable, so each group keeps

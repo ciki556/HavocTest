@@ -6,6 +6,7 @@
     const $ = (id) => document.getElementById(id);
     const db = window.broteinSupabase;
     const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const MAX_SETS = 5;
     const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     const ARROW = '<svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
@@ -151,7 +152,12 @@
         const lines = slot.session.exercises;
         $('wkTitle').textContent = slot.session.title;
         $('wkDate').textContent += slot.moved ? ', moved session' : `, day ${slot.dayNumber}`;
-        exercises = lines.map(parseExerciseLine);
+        const isFemale = String(planRow.gender || '').toLowerCase() === 'female';
+        exercises = lines.map((line) => {
+            const exercise = parseExerciseLine(line);
+            if (!isFemale) exercise.sets = 2;
+            return exercise;
+        });
         const sessionMinutes = Number(slot.session.minutes);
         plannedMinutes = Number.isFinite(sessionMinutes) && sessionMinutes > 0
             ? sessionMinutes
@@ -252,11 +258,12 @@
     function cardHtml(ex, ei) {
         const complete = ex.rows.length && ex.rows.every((r) => r.done);
         return `<section class="panel card ex${complete ? ' is-complete' : ''}" data-card="${ei}">
-            <div class="ex-top"><h2>${escapeHtml(ex.name)}</h2><span class="target">${ex.sets} &times; ${escapeHtml(ex.target)}</span></div>
+            <div class="ex-top"><h2>${escapeHtml(ex.name)}</h2><span class="target">${ex.rows.length} &times; ${escapeHtml(ex.target)}</span></div>
             ${ex.alternates.length ? `<p class="ex-alt">or ${ex.alternates.map(escapeHtml).join(' / ')}</p>` : ''}
             <p class="ex-last">${lastLine(ex)}</p>
             ${ex.rows.map((row, si) => rowHtml(ex, ei, row, si)).join('')}
-            <button type="button" class="add-set" data-add="${ei}">+ Add a set</button>
+            <button type="button" class="add-set" data-add="${ei}"><i class="ph ph-plus" aria-hidden="true"></i> Add a set</button>
+            <p class="set-limit-notice" role="status" hidden>Woah, slow down buddy, more than 5 sets isn't optimal.</p>
         </section>`;
     }
 
@@ -391,7 +398,11 @@
         if (add) {
             const ei = Number(add.dataset.add);
             const ex = exercises[ei];
-            if (ex.rows.length >= 20) return;
+            if (ex.rows.length >= MAX_SETS) {
+                const limitNotice = add.closest('.ex').querySelector('.set-limit-notice');
+                if (limitNotice) limitNotice.hidden = false;
+                return;
+            }
             const prev = ex.rows[ex.rows.length - 1] || { w: '', r: '' };
             ex.rows.push({ w: prev.w, r: prev.r, done: false, edited: false });
             redrawCard(ei);

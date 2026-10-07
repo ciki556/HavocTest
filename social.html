@@ -66,7 +66,7 @@
             .messages-page { height: calc(100vh - var(--tabbar-h)); height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top)); padding: 8px 12px 12px; }
         }
         @media (max-width: 760px) {
-            .messages-page { height: calc(100vh - var(--tabbar-h)); height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top)); }
+            .messages-page { height: calc(100vh - var(--tabbar-h) + 100px); height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top) + 100px); }
             .social-mess { grid-template-columns: minmax(0, 1fr); grid-template-rows: 66px minmax(0, 1fr); height: 100%; }
             .social-mess .lst { display: flex; flex-flow: row nowrap; align-items: center; gap: 6px; height: 66px; min-height: 0; max-height: 66px; padding: 8px 12px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
             .social-mess .lst::-webkit-scrollbar { display: none; }
@@ -139,7 +139,7 @@
                                 <div class="compose-actions">
                                     <button class="btn quiet sm" type="button" id="emojiBtn" aria-label="Add an emoji" aria-haspopup="dialog" aria-controls="emojiPickerDialog" title="Add an emoji"><i class="ph ph-smiley" aria-hidden="true"></i></button>
                                     <button class="btn quiet sm" type="button" id="gifBtn" aria-haspopup="dialog" title="Add a GIF"><i class="ph ph-image" aria-hidden="true"></i> GIF</button>
-                                    <button class="btn accent sm" type="submit" id="postBtn" disabled>Post</button>
+                                    <button class="btn accent sm" type="submit" id="postBtn" aria-label="Post" title="Post" disabled><i class="ph ph-paper-plane-right" aria-hidden="true"></i></button>
                                 </div>
                                 <div class="compose-gif-preview" id="composeGifPreview" hidden>
                                     <img id="composeGifImage" alt="Selected GIF preview">

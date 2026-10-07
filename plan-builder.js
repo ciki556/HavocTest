@@ -1,19 +1,41 @@
 // Workout plan logic shared by plan.html (generating) and my-plans.html (viewing a saved plan).
-// A plan is described by its inputs: { name, weight (kg), height (cm), age, days, goal, gender }.
+// A plan is described by its inputs: { name, weight (kg), height (cm), age, days, goal, gender, priorities }.
 
 function convertWeightToKg(weight, unit) {
     return unit === 'lbs' ? weight / 2.20462 : weight;
 }
 
-function getGoalPlan(goal, days, gender) {
-    const femaleFocus = gender === 'female';
-    const strictSplit = (days >= 5)
-        ? (femaleFocus ? ['Legs', 'Push', 'Legs', 'Pull', 'Conditioning'] : ['Push', 'Pull', 'Legs', 'Push', 'Pull'])
-        : days === 4
-            ? (femaleFocus ? ['Legs', 'Push', 'Legs', 'Conditioning'] : ['Push', 'Pull', 'Legs', 'Full Body'])
-            : days === 3
-                ? (femaleFocus ? ['Legs', 'Push', 'Pull'] : ['Push', 'Pull', 'Legs'])
-                : ['Full Body', 'Full Body'];
+function getGoalPlan(goal, days, gender, priorities = []) {
+    const femaleFocus = String(gender || '').toLowerCase() === 'female';
+    const chestPriority = Array.isArray(priorities) && priorities.includes('chest');
+    const femaleWeeklyFocus = chestPriority
+        ? 'Balance challenging leg and glute sessions with back and core work, plus chest training as requested.'
+        : 'Balance challenging leg and glute sessions with back and core work; chest training is added only when selected as a priority.';
+    const femaleSplits = chestPriority
+        ? {
+            2: ['Glutes & Legs', 'Chest, Back & Core'],
+            3: ['Glutes & Legs', 'Back & Core', 'Push'],
+            4: ['Glutes & Legs', 'Back & Core', 'Push', 'Glutes & Legs'],
+            5: ['Glutes & Legs', 'Back & Core', 'Push', 'Legs & Core', 'Glutes & Legs'],
+            6: ['Glutes & Legs', 'Back & Core', 'Push', 'Glutes & Legs', 'Legs & Core', 'Back & Core']
+        }
+        : {
+            2: ['Glutes & Legs', 'Back & Core'],
+            3: ['Glutes & Legs', 'Back & Core', 'Glutes & Legs'],
+            4: ['Glutes & Legs', 'Back & Core', 'Glutes & Legs', 'Back & Core'],
+            5: ['Glutes & Legs', 'Back & Core', 'Legs & Core', 'Glutes & Legs', 'Back & Core'],
+            6: ['Glutes & Legs', 'Back & Core', 'Legs & Core', 'Glutes & Legs', 'Back & Core', 'Legs & Core']
+        };
+    const numericDays = Number(days);
+    const strictSplit = femaleFocus
+        ? (femaleSplits[numericDays] || femaleSplits[2])
+        : numericDays >= 5
+            ? ['Push', 'Pull', 'Legs', 'Push', 'Pull']
+            : numericDays === 4
+                ? ['Push', 'Pull', 'Legs', 'Full Body']
+                : numericDays === 3
+                    ? ['Push', 'Pull', 'Legs']
+                    : ['Full Body', 'Full Body'];
 
     const goalMap = {
         loss: {
@@ -22,7 +44,7 @@ function getGoalPlan(goal, days, gender) {
                 ? 'Create a calorie deficit while prioritizing lower-body strength and keeping the overall program sustainable.'
                 : 'Create a calorie deficit while keeping training performance high and protecting muscle.',
             weekly: femaleFocus
-                ? 'Keep leg sessions hard and frequent, then use shorter upper-body work with controlled volume.'
+                ? femaleWeeklyFocus
                 : 'Use conditioning sparingly and prioritize compound work that keeps muscle while improving conditioning.',
             nutrition: 'Keep protein high, carbs around your training, and aim for a modest deficit.',
             split: strictSplit
@@ -33,7 +55,7 @@ function getGoalPlan(goal, days, gender) {
                 ? 'Keep energy stable while leaning into leg development, muscle retention, and overall athletic performance.'
                 : 'Keep your bodyweight stable while improving performance and strength.',
             weekly: femaleFocus
-                ? 'Train your lower body with strong weekly frequency and keep upper-body work more supportive than dominant.'
+                ? femaleWeeklyFocus
                 : 'Use a balanced split with moderate volume and enough recovery between hard sessions.',
             nutrition: 'Match calories to maintenance and keep protein steady at 1.6–2.2g/kg.',
             split: strictSplit
@@ -44,7 +66,7 @@ function getGoalPlan(goal, days, gender) {
                 ? 'Drive a small calorie surplus while building a stronger lower body and improving overall squat and hinge strength.'
                 : 'Aim for a consistent calorie surplus with extra emphasis on progressive overload.',
             weekly: femaleFocus
-                ? 'Keep the lower-body work dense and progressive while keeping upper-body work efficient and recovery-friendly.'
+                ? femaleWeeklyFocus
                 : 'Use slightly higher work capacity and keep hard sets close to failure while preserving recovery.',
             nutrition: 'Add 200–300 kcal per day, keep protein high, and prioritize carbs around training.',
             split: strictSplit
@@ -55,7 +77,7 @@ function getGoalPlan(goal, days, gender) {
                 ? 'Prioritize leg-driven hypertrophy, glute and hamstring growth, and enough recovery to keep performance climbing.'
                 : 'Prioritize progressive overload, extra quality volume, and high-protein nutrition.',
             weekly: femaleFocus
-                ? 'Legs should lead the week with higher frequency and a little more total volume than the upper body.'
+                ? femaleWeeklyFocus
                 : 'Train each muscle group with enough frequency to stimulate growth without crushing recovery.',
             nutrition: 'Target 1.6–2.2g of protein per kg of bodyweight and a small calorie surplus if needed.',
             split: strictSplit
@@ -73,18 +95,25 @@ const RECOVERY_LINES = [
     'Keep protein high and place carbs around training for better performance and recovery'
 ];
 
-function getGoalVolume(goal) {
+function getGoalVolume(goal, gender) {
+    let volume;
     switch (goal) {
         case 'loss':
-            return { mainSets: 3, accessorySets: 2, emphasis: 'fat-loss-friendly volume' };
+            volume = { mainSets: 3, accessorySets: 2, emphasis: 'fat-loss-friendly volume' };
+            break;
         case 'maintain':
-            return { mainSets: 3, accessorySets: 3, emphasis: 'balanced volume' };
+            volume = { mainSets: 3, accessorySets: 3, emphasis: 'balanced volume' };
+            break;
         case 'gain':
-            return { mainSets: 4, accessorySets: 3, emphasis: 'performance and size' };
+            volume = { mainSets: 4, accessorySets: 3, emphasis: 'performance and size' };
+            break;
         case 'muscle':
         default:
-            return { mainSets: 4, accessorySets: 3, emphasis: 'hypertrophy-focused volume' };
+            volume = { mainSets: 4, accessorySets: 3, emphasis: 'hypertrophy-focused volume' };
     }
+    return String(gender || 'male').toLowerCase() === 'male'
+        ? { ...volume, mainSets: 2, accessorySets: 2 }
+        : volume;
 }
 
 function formatExercise(primary, alternates, sets) {
@@ -96,9 +125,49 @@ function formatExercise(primary, alternates, sets) {
 
 function getSessionExercises(title, plan, index = 0) {
     const goal = plan.goal || 'muscle';
-    const gender = plan.gender || 'male';
-    const volume = getGoalVolume(goal);
+    const gender = String(plan.gender || 'male').toLowerCase();
+    const volume = getGoalVolume(goal, gender);
     const dayBias = index % 2 === 0 ? 'primary' : 'secondary';
+
+    if (gender === 'female' && title !== 'Push') {
+        switch (title) {
+            case 'Glutes & Legs':
+                return [
+                    formatExercise('Romanian Deadlift', ['Hip Thrust', 'Good Morning'], `${volume.mainSets} x 8–10`),
+                    formatExercise('Goblet Squat', ['Leg Press', 'Hack Squat'], `${volume.mainSets} x 6–8`),
+                    formatExercise('Walking Lunge', ['Split Squat', 'Bulgarian Split Squat'], `${volume.accessorySets} x 10–12`),
+                    formatExercise('Leg Curl', ['Single-Leg Romanian Deadlift', 'Nordic Curl'], `${volume.accessorySets} x 8–12`),
+                    'Plank — 3 x 30–45s'
+                ];
+            case 'Back & Core':
+                return [
+                    formatExercise('Lat Pulldown', ['Assisted Pull-Up', 'Machine-assisted Pull-Up'], `${volume.mainSets} x 6–10`),
+                    formatExercise('Chest-Supported Row', ['Seated Cable Row', 'One-Arm Dumbbell Row'], `${volume.mainSets} x 8–10`),
+                    formatExercise('Seated Cable Row', ['Single-Arm Cable Row', 'One-Arm Dumbbell Row'], `${volume.accessorySets} x 8–10`),
+                    'Dead Bug — 3 x 10–12',
+                    'Cable Crunch — 3 x 10–12'
+                ];
+            case 'Legs & Core':
+                return [
+                    formatExercise('Leg Press', ['Hack Squat', 'Goblet Squat'], `${volume.mainSets} x 6–8`),
+                    formatExercise('Hip Thrust', ['Romanian Deadlift', 'Glute Bridge'], `${volume.mainSets} x 8–10`),
+                    formatExercise('Leg Curl', ['Nordic Curl', 'Single-Leg Romanian Deadlift'], `${volume.accessorySets} x 8–12`),
+                    formatExercise('Split Squat', ['Walking Lunge', 'Bulgarian Split Squat'], `${volume.accessorySets} x 10–12`),
+                    'Plank — 3 x 30–45s',
+                    'Dead Bug — 2 x 10–12'
+                ];
+            case 'Chest, Back & Core':
+                return [
+                    formatExercise('Machine Chest Press', ['Incline Dumbbell Press', 'Cable Press'], `${volume.mainSets} x 6–8`),
+                    formatExercise('Cable Fly', ['Dumbbell Fly', 'Band Fly'], `${volume.accessorySets} x 10–15`),
+                    formatExercise('Lat Pulldown', ['Assisted Pull-Up', 'Machine-assisted Pull-Up'], `${volume.mainSets} x 6–10`),
+                    formatExercise('Chest-Supported Row', ['Seated Cable Row', 'One-Arm Dumbbell Row'], `${volume.accessorySets} x 8–10`),
+                    'Plank — 3 x 30–45s'
+                ];
+            default:
+                break;
+        }
+    }
 
     switch (title) {
         case 'Push': {
@@ -112,9 +181,9 @@ function getSessionExercises(title, plan, index = 0) {
                 formatExercise('Incline Dumbbell Press', ['Machine Press', 'Flat Dumbbell Press'], `${volume.accessorySets} x 8–10`),
                 formatExercise(pressVariant, ['Arnold Press', 'Landmine Press'], `${volume.accessorySets} x 8–10`),
                 formatExercise('Cable Lateral Raise', ['Dumbbell Lateral Raise', 'Machine Lateral Raise'], `${volume.accessorySets} x 12–15`),
-                formatExercise(chestVariant, ['Cable Fly', 'Push-Up'], `${goal === 'loss' ? 2 : 3} x 10–15`),
-                formatExercise(tricepsVariant, ['Rope Pressdown', 'Close-Grip Bench Press'], `${goal === 'loss' ? 2 : 3} x 10–12`),
-                formatExercise('Close-Grip Bench Press', ['Weighted Dip', 'Rope Pressdown'], `${goal === 'loss' ? 2 : 3} x 6–10`)
+                formatExercise(chestVariant, ['Cable Fly', 'Push-Up'], `${volume.accessorySets} x 10–15`),
+                formatExercise(tricepsVariant, ['Rope Pressdown', 'Close-Grip Bench Press'], `${volume.accessorySets} x 10–12`),
+                formatExercise('Close-Grip Bench Press', ['Weighted Dip', 'Rope Pressdown'], `${volume.accessorySets} x 6–10`)
             ];
         }
         case 'Pull': {
@@ -131,8 +200,8 @@ function getSessionExercises(title, plan, index = 0) {
                 formatExercise(rowPrimary, rowAlt, `${volume.accessorySets} x 8–10`),
                 formatExercise('Face Pull', ['Rear-Delt Cable Fly', 'Band Pull-Apart'], `${volume.accessorySets} x 12–15`),
                 formatExercise(curlMain, curlAlt, `${volume.accessorySets} x 8–10`),
-                formatExercise(forearmMain, ['Hammer Curl', 'Wrist Curl'], `${goal === 'loss' ? 2 : 3} x 10–12`),
-                formatExercise(shrugMain, ['Cable Shrug', 'Machine Shrug'], `${goal === 'loss' ? 2 : 3} x 8–12`)
+                formatExercise(forearmMain, ['Hammer Curl', 'Wrist Curl'], `${volume.accessorySets} x 10–12`),
+                formatExercise(shrugMain, ['Cable Shrug', 'Machine Shrug'], `${volume.accessorySets} x 8–12`)
             ];
         }
         case 'Legs': {
@@ -144,9 +213,10 @@ function getSessionExercises(title, plan, index = 0) {
             return [
                 formatExercise(squatMain, squatAlt, `${volume.mainSets} x 6–8`),
                 formatExercise(hingeMain, hingeAlt, `${volume.mainSets} x 8–10`),
-                formatExercise('Leg Press', ['Hack Squat', 'Walking Lunge'], `${volume.accessorySets} x 8–10`),
                 formatExercise(hamstringMain, ['Nordic Curl', 'Single-Leg Romanian Deadlift'], `${volume.accessorySets} x 8–12`),
-                formatExercise('Walking Lunges', ['Split Squat', 'Bulgarian Split Squat'], `${goal === 'loss' ? 2 : 3} x 10–12`)
+                formatExercise('Walking Lunges', ['Split Squat', 'Bulgarian Split Squat'], `${volume.accessorySets} x 10–12`),
+                formatExercise('Calf Raise', ['Seated Calf Raise', 'Single-Leg Calf Raise'], `${volume.accessorySets} x 10–15`),
+                `Plank — ${volume.accessorySets} x 30–45s`
             ];
         }
         case 'Upper': {
@@ -156,7 +226,7 @@ function getSessionExercises(title, plan, index = 0) {
                 formatExercise('Lat Pulldown', ['Assisted Pull-Up', 'Machine-assisted Pull-Up'], `${volume.mainSets} x 6–10`),
                 formatExercise('Seated Dumbbell Shoulder Press', ['Arnold Press', 'Machine Press'], `${volume.accessorySets} x 8–10`),
                 formatExercise('Chest-Supported Row', ['Seated Cable Row', 'One-Arm Row'], `${volume.accessorySets} x 8–10`),
-                formatExercise('Cable Lateral Raise', ['Dumbbell Lateral Raise', 'Machine Lateral Raise'], `${goal === 'loss' ? 2 : 3} x 12–15`)
+                formatExercise('Cable Lateral Raise', ['Dumbbell Lateral Raise', 'Machine Lateral Raise'], `${volume.accessorySets} x 12–15`)
             ];
         }
         case 'Lower': {
@@ -166,8 +236,8 @@ function getSessionExercises(title, plan, index = 0) {
                 formatExercise(lowerMain, lowerAlt, `${volume.mainSets} x 6–8`),
                 formatExercise('Hip Thrust', ['Glute Bridge', 'Good Morning'], `${volume.mainSets} x 8–10`),
                 formatExercise('Leg Curl', ['Single-Leg Romanian Deadlift', 'Nordic Curl'], `${volume.accessorySets} x 8–12`),
-                formatExercise('Split Squat', ['Bulgarian Split Squat', 'Walking Lunge'], `${goal === 'loss' ? 2 : 3} x 10–12`),
-                formatExercise('Calf Raise', ['Seated Calf Raise', 'Single-Leg Calf Raise'], `${goal === 'loss' ? 2 : 3} x 10–15`)
+                formatExercise('Split Squat', ['Bulgarian Split Squat', 'Walking Lunge'], `${volume.accessorySets} x 10–12`),
+                formatExercise('Calf Raise', ['Seated Calf Raise', 'Single-Leg Calf Raise'], `${volume.accessorySets} x 10–15`)
             ];
         }
         case 'Conditioning': {
@@ -186,7 +256,7 @@ function getSessionExercises(title, plan, index = 0) {
                 formatExercise(pressChoice, ['Incline Dumbbell Press', 'Machine Chest Press'], `${volume.mainSets} x 8–10`),
                 formatExercise('Lat Pulldown', ['Assisted Pull-Up', 'Machine-assisted Pull-Up'], `${volume.accessorySets} x 8–10`),
                 formatExercise('Romanian Deadlift', ['Hip Thrust', 'Good Morning'], `${volume.accessorySets} x 8–10`),
-                formatExercise('Planks', ['Hanging Knee Raise', 'Cable Crunch'], `${goal === 'loss' ? 2 : 3} x 30–45s`)
+                formatExercise('Planks', ['Hanging Knee Raise', 'Cable Crunch'], `${volume.accessorySets} x 30–45s`)
             ];
         }
         default:
@@ -196,17 +266,18 @@ function getSessionExercises(title, plan, index = 0) {
 
 // Returns [{ title, exercises }] for each training day of the plan.
 function getPlanSessions(plan) {
-    const split = getGoalPlan(plan.goal, Number(plan.days), plan.gender).split;
+    const split = getGoalPlan(plan.goal, Number(plan.days), plan.gender, plan.priorities).split;
     const sessions = [];
 
     for (let i = 0; i < Math.min(Number(plan.days), split.length); i++) {
         const title = split[i] || 'Full Body';
         const cleanTitle = title === 'Upper' ? 'Push' : title === 'Lower' ? 'Legs' : title;
 
-        if (cleanTitle === 'Push' || cleanTitle === 'Pull' || cleanTitle === 'Legs' || cleanTitle === 'Conditioning' || cleanTitle === 'Full Body') {
+        if (cleanTitle === 'Push' || cleanTitle === 'Pull' || cleanTitle === 'Legs' || cleanTitle === 'Conditioning' || cleanTitle === 'Full Body'
+            || cleanTitle === 'Glutes & Legs' || cleanTitle === 'Back & Core' || cleanTitle === 'Legs & Core' || cleanTitle === 'Chest, Back & Core') {
             sessions.push({
                 title: cleanTitle,
-                exercises: getSessionExercises(cleanTitle, plan, i)
+                exercises: getSessionExercises(cleanTitle, plan, i).slice(0, 6)
             });
         }
     }
@@ -339,7 +410,7 @@ function createPlanPdf(plan, date = new Date()) {
 
     y += 102;
 
-    const goalPlan = getGoalPlan(plan.goal, plan.days, plan.gender);
+    const goalPlan = getGoalPlan(plan.goal, plan.days, plan.gender, plan.priorities);
     y = drawSection(doc, 'Plan Focus', [goalPlan.focus, goalPlan.weekly, goalPlan.nutrition], y, margin, width);
 
     const daySection = [];
