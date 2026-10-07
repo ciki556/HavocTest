@@ -5,6 +5,9 @@
 (function () {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const appearance = window.BroteinAppearance;
+    const languageScript = document.createElement('script');
+    languageScript.src = 'i18n.js?v=2';
+    document.head.appendChild(languageScript);
     const noticeStyles = document.createElement('link');
     noticeStyles.rel = 'stylesheet';
     noticeStyles.href = 'notifications.css?v=2';

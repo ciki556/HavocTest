@@ -9,8 +9,10 @@
     var root = document.documentElement;
     var THEME_KEY = 'brotein-theme';
     var ACCENT_KEY = 'brotein-accent';
+    var LANGUAGE_KEY = 'brotein-language';
     var THEMES = ['auto', 'light', 'dark'];
     var ACCENTS = ['lime', 'orange', 'cobalt'];
+    var LANGUAGES = ['auto', 'en', 'es', 'fr', 'de'];
 
     function read(key, allowed, fallback) {
         try {
@@ -21,38 +23,79 @@
         }
     }
 
-    var state = { theme: read(THEME_KEY, THEMES, 'auto'), accent: read(ACCENT_KEY, ACCENTS, 'lime') };
+    var state = {
+        theme: read(THEME_KEY, THEMES, 'auto'),
+        accent: read(ACCENT_KEY, ACCENTS, 'lime'),
+        language: read(LANGUAGE_KEY, LANGUAGES, 'auto')
+    };
+
+    function detectedLanguage() {
+        var countryLanguage = {
+            ES: 'es', MX: 'es', AR: 'es', BO: 'es', CL: 'es', CO: 'es',
+            CR: 'es', CU: 'es', DO: 'es', EC: 'es', GT: 'es', HN: 'es',
+            NI: 'es', PA: 'es', PE: 'es', PR: 'es', PY: 'es', SV: 'es',
+            UY: 'es', VE: 'es',
+            FR: 'fr', BE: 'fr', LU: 'fr', MC: 'fr',
+            DE: 'de', AT: 'de', CH: 'de', LI: 'de'
+        };
+        var supported = ['es', 'fr', 'de'];
+        var locales = navigator.languages && navigator.languages.length
+            ? navigator.languages : [navigator.language || ''];
+        for (var i = 0; i < locales.length; i += 1) {
+            var parts = String(locales[i]).replace(/_/g, '-').split('-');
+            var language = parts[0].toLowerCase();
+            var region = parts.slice(1).find(function (part) { return /^[A-Za-z]{2}$/.test(part); });
+            if (supported.indexOf(language) !== -1) return language;
+            if (region && countryLanguage[region.toUpperCase()]) return countryLanguage[region.toUpperCase()];
+        }
+        return 'en';
+    }
+
+    function resolvedLanguage() {
+        return state.language === 'auto' ? detectedLanguage() : state.language;
+    }
 
     function paint() {
         if (state.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', state.theme);
         if (state.accent === 'lime') root.removeAttribute('data-accent'); else root.setAttribute('data-accent', state.accent);
+        root.lang = resolvedLanguage();
         // Both theme-color tags (one per system scheme) follow the theme you picked.
         var dark = state.theme === 'dark' || (state.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (meta) {
             meta.setAttribute('content', dark ? '#121316' : '#f3f3ef');
         });
         document.dispatchEvent(new CustomEvent('themechange', { detail: { theme: state.theme, accent: state.accent } }));
+        document.dispatchEvent(new CustomEvent('languagechange', { detail: { preference: state.language, language: resolvedLanguage() } }));
     }
 
     function remember() {
         try {
             localStorage.setItem(THEME_KEY, state.theme);
             localStorage.setItem(ACCENT_KEY, state.accent);
+            localStorage.setItem(LANGUAGE_KEY, state.language);
         } catch (error) {
             // Storage blocked: the choice lasts for this page only.
         }
     }
 
     // Mirrors the choice to the profile. The column arrives with schema.sql;
-    // until then the update fails quietly and the choice stays local.
+    // localStorage remains available if the account update cannot be saved.
     function sync() {
         var db = window.broteinSupabase;
-        if (!db) return;
-        db.auth.getSession().then(function (result) {
+        if (!db) return Promise.resolve(false);
+        return db.auth.getSession().then(function (result) {
             var session = result.data.session;
-            if (!session) return;
-            db.from('profiles').update({ appearance: { theme: state.theme, accent: state.accent } }).eq('id', session.user.id).then(function () {});
-        }).catch(function () {});
+            if (!session) return false;
+            return db.from('profiles').update({ appearance: { theme: state.theme, accent: state.accent, language: state.language } })
+                .eq('id', session.user.id).then(function (response) {
+                    if (response.error) throw response.error;
+                    return true;
+                });
+        }).catch(function (error) {
+            console.error('Could not save appearance preferences:', error);
+            document.dispatchEvent(new CustomEvent('appearanceerror', { detail: { message: error.message } }));
+            return false;
+        });
     }
 
     // On load: if the profile remembers a different choice (set on another
@@ -68,9 +111,11 @@
                 if (!saved || typeof saved !== 'object') return;
                 var theme = THEMES.indexOf(saved.theme) !== -1 ? saved.theme : state.theme;
                 var accent = ACCENTS.indexOf(saved.accent) !== -1 ? saved.accent : state.accent;
-                if (theme === state.theme && accent === state.accent) return;
+                var language = LANGUAGES.indexOf(saved.language) !== -1 ? saved.language : state.language;
+                if (theme === state.theme && accent === state.accent && language === state.language) return;
                 state.theme = theme;
                 state.accent = accent;
+                state.language = language;
                 remember();
                 paint();
             });
@@ -80,13 +125,15 @@
     window.BroteinAppearance = {
         THEMES: THEMES,
         ACCENTS: ACCENTS,
-        get: function () { return { theme: state.theme, accent: state.accent }; },
+        LANGUAGES: LANGUAGES,
+        get: function () { return { theme: state.theme, accent: state.accent, language: state.language, resolvedLanguage: resolvedLanguage() }; },
         set: function (next) {
             if (next && THEMES.indexOf(next.theme) !== -1) state.theme = next.theme;
             if (next && ACCENTS.indexOf(next.accent) !== -1) state.accent = next.accent;
+            if (next && LANGUAGES.indexOf(next.language) !== -1) state.language = next.language;
             remember();
             paint();
-            sync();
+            return sync();
         }
     };
 

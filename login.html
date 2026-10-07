@@ -7,8 +7,8 @@
     <meta name="description" content="Log in to Brotein or create a free account for your plans, your progress and your friends." />
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
-    <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json?v=2">
+    <link rel="apple-touch-icon" href="icons/broteinico-apple-180.png">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Brotein">
@@ -36,6 +36,7 @@
         .form-panel.active { display: block; }
         .auth .fields { grid-template-columns: minmax(0, 1fr); }
         .auth .fields, .auth .fld { min-width: 0; }
+        .captcha-widget { min-width: 0; max-width: 100%; }
         .submit-btn { width: 100%; margin-top: 6px; }
         .plan-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .plan-option { position: relative; display: block; }
@@ -250,6 +251,7 @@
                 const turnstile = await loadTurnstile();
                 captchaWidgets[formName] = turnstile.render('#' + formName + 'Captcha', {
                     sitekey: TURNSTILE_SITE_KEY,
+                    size: window.matchMedia('(max-width: 520px)').matches ? 'compact' : 'normal',
                     callback: (token) => { captchaTokens[formName] = token; },
                     'expired-callback': () => { captchaTokens[formName] = ''; },
                     'error-callback': () => {

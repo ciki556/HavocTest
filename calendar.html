@@ -7,8 +7,8 @@
     <meta name="description" content="Your week at a glance. Tick off sessions and keep the streak going." />
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
-    <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json?v=2">
+    <link rel="apple-touch-icon" href="icons/broteinico-apple-180.png">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Brotein">
@@ -179,7 +179,7 @@
         <nav class="tabbar" aria-label="Menu">
             <a href="home.html" data-tab="home"><i class="ph ph-house"></i><span>Home</span></a>
             <button type="button" data-tab="tools" aria-haspopup="dialog" aria-expanded="false" aria-controls="toolsMenu"><i class="ph ph-toolbox" aria-hidden="true"></i><span>Tools</span></button>
-            <a href="workout.html" data-tab="today" class="is-today"><i class="ph ph-play"></i><span>Today</span></a>
+            <a href="workout.html" data-tab="today" class="is-today"><i class="ph ph-barbell"></i><span>Today</span></a>
             <a href="social.html#messages" data-tab="chats"><i class="ph ph-chats"></i><span>Chats</span></a>
             <a href="dashboard.html" data-tab="profile"><i class="ph ph-user"></i><span>Profile</span></a>
         </nav>
@@ -291,6 +291,7 @@
         let reschedulesByTarget = {};
         let rescheduleFeatureReady = false;
         let calendarLogsByDate = {};
+        let dailyReminderInFlight = false;
         let weekOffset = 0;
         let editMode = false;
         let swapSelection = null;
@@ -385,10 +386,12 @@
         // on plan, rest days included. Asked once on load and again after a
         // session is ticked off; nothing here works it out.
         let serverStreak = null;
+        let serverStreakDate = '';
 
         async function refreshStreak() {
             if (!window.BroteinStreak) return;
             serverStreak = await window.BroteinStreak.mine();
+            serverStreakDate = todayDateKey();
             paintStreakLabels();
         }
 
@@ -1183,12 +1186,16 @@
             rescheduleFeatureReady = rescheduleResult.ready;
             indexCalendarReschedules(rescheduleResult.rows);
 
-            localStorage.setItem(NOTIFY_ENABLED_KEY, profileRes.data?.notifications_enabled ? 'true' : 'false');
+            if (profileRes.error) {
+                console.error('Could not load notification preference:', profileRes.error.message);
+            } else {
+                localStorage.setItem(NOTIFY_ENABLED_KEY, profileRes.data?.notifications_enabled ? 'true' : 'false');
+            }
             updateNotifyButton();
 
             renderWeekFromState();
-            refreshStreak();
-            maybeSendDailyReminder();
+            await refreshStreak();
+            await maybeSendDailyReminder();
             maybeSendMissedWorkoutNudge();
         }
 
@@ -1209,23 +1216,62 @@
             return { title: `It's ${friendlyWorkoutName(session.title)} day!`, body: `Today's session: ${session.title}, ${session.exercises.length} exercises. Let's get it.` };
         }
 
-        function sendNotification(workoutPlan) {
-            if (!('Notification' in window) || Notification.permission !== 'granted') return;
-            const { title, body } = buildReminderMessage(workoutPlan);
+        async function sendNotification(title, body) {
+            if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+            const options = { body, icon: 'icons/broteinico-192.png' };
+
+            if ('serviceWorker' in navigator) {
+                try {
+                    const registration = await navigator.serviceWorker.ready;
+                    await registration.showNotification(title, options);
+                    return true;
+                } catch (error) {
+                    console.error('Service worker notification failed:', error.message);
+                }
+            }
+
             try {
-                new Notification(title, { body, icon: 'broteinico.ico' });
+                new Notification(title, options);
+                return true;
             } catch (error) {
                 console.error('Notification failed:', error.message);
+                return false;
             }
         }
 
-        function maybeSendDailyReminder() {
-            if (localStorage.getItem(NOTIFY_ENABLED_KEY) !== 'true') return;
-            if (!('Notification' in window) || Notification.permission !== 'granted') return;
-            if (localStorage.getItem(NOTIFY_LAST_SENT_KEY) === todayDateKey()) return;
+        function dailyReminderSentKey() {
+            return `${NOTIFY_LAST_SENT_KEY}_${currentUserId}`;
+        }
 
-            sendNotification(currentWorkoutPlan);
-            localStorage.setItem(NOTIFY_LAST_SENT_KEY, todayDateKey());
+        async function maybeSendDailyReminder() {
+            if (dailyReminderInFlight || !currentUserId || localStorage.getItem(NOTIFY_ENABLED_KEY) !== 'true') return;
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+            const sentKey = dailyReminderSentKey();
+            if (localStorage.getItem(sentKey) === todayDateKey()) return;
+
+            dailyReminderInFlight = true;
+            try {
+                if (serverStreakDate !== todayDateKey()) await refreshStreak();
+                if (localStorage.getItem(NOTIFY_ENABLED_KEY) !== 'true') return;
+                if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+                const today = todayDateKey();
+                if (localStorage.getItem(sentKey) === today) return;
+
+                const session = getWorkoutForDate(new Date());
+                const workoutDone = Boolean(session && calendarLogsByDate[today]?.workout_done);
+                const streakDays = Number(serverStreak?.current) || 0;
+                const message = streakDays > 3 && session && !workoutDone
+                    ? { title: 'Your streak is at risk', body: "Don't lose your streak, stay locked in!" }
+                    : buildReminderMessage(currentWorkoutPlan);
+
+                if (await sendNotification(message.title, message.body)) {
+                    localStorage.setItem(sentKey, today);
+                }
+            } finally {
+                dailyReminderInFlight = false;
+            }
         }
 
         function updateNotifyButton() {
@@ -1239,12 +1285,13 @@
                 return;
             }
 
-            const enabled = localStorage.getItem(NOTIFY_ENABLED_KEY) === 'true' && 'Notification' in window && Notification.permission === 'granted';
+            const preferenceEnabled = localStorage.getItem(NOTIFY_ENABLED_KEY) === 'true';
+            const enabled = preferenceEnabled && 'Notification' in window && Notification.permission === 'granted';
 
             btn.classList.toggle('is-enabled', enabled);
             label.textContent = enabled ? 'Disable reminders' : 'Enable reminders';
 
-            if ('Notification' in window && Notification.permission === 'denied') {
+            if ('Notification' in window && Notification.permission === 'denied' && !preferenceEnabled) {
                 btn.disabled = true;
                 label.textContent = 'Notifications blocked';
             } else {
@@ -1254,12 +1301,22 @@
 
         // Saves the preference on the signed-in account so it follows the user across devices.
         async function saveNotificationsPreference(enabled) {
-            if (!currentUserId || !window.broteinSupabase) return;
-            const { error } = await window.broteinSupabase
+            if (!currentUserId || !window.broteinSupabase) return false;
+            const { data, error } = await window.broteinSupabase
                 .from('profiles')
                 .update({ notifications_enabled: enabled })
-                .eq('id', currentUserId);
-            if (error) console.error('Could not save notification preference:', error.message);
+                .eq('id', currentUserId)
+                .select('id')
+                .maybeSingle();
+            if (error) {
+                console.error('Could not save notification preference:', error.message);
+                return false;
+            }
+            if (!data) {
+                console.error('Could not save notification preference: no profile was updated.');
+                return false;
+            }
+            return true;
         }
 
         async function toggleNotifications() {
@@ -1271,9 +1328,12 @@
             }
 
             if (localStorage.getItem(NOTIFY_ENABLED_KEY) === 'true') {
+                if (!await saveNotificationsPreference(false)) {
+                    alert('Could not save your reminder preference. Please try again.');
+                    return;
+                }
                 localStorage.setItem(NOTIFY_ENABLED_KEY, 'false');
                 updateNotifyButton();
-                await saveNotificationsPreference(false);
                 return;
             }
 
@@ -1290,10 +1350,14 @@
                 return;
             }
 
+            if (!await saveNotificationsPreference(true)) {
+                updateNotifyButton();
+                alert('Could not save your reminder preference. Please try again.');
+                return;
+            }
             localStorage.setItem(NOTIFY_ENABLED_KEY, 'true');
             updateNotifyButton();
-            await saveNotificationsPreference(true);
-            maybeSendDailyReminder();
+            await maybeSendDailyReminder();
         }
 
         document.getElementById('notifyBtn').addEventListener('click', toggleNotifications);
@@ -1301,7 +1365,7 @@
 
         // Catches the day rolling over while the tab stays open.
         setInterval(() => {
-            maybeSendDailyReminder();
+            void maybeSendDailyReminder();
         }, 30000);
 
         loadPlans();

@@ -106,7 +106,7 @@
                 const found = list.find((a) => a.key === event.detail);
                 return 'Just made an Achievement: <b>' + escapeHtml(found ? found.title : event.detail.replace(/_/g, ' ')) + '</b>';
             }
-            case 'workout_plan': return 'built a workout plan for ' + escapeHtml(GOALS[event.detail] || event.detail);
+            case 'workout_plan': return 'has created a <b>new workout plan for ' + escapeHtml(GOALS[event.detail] || event.detail) + '</b>';
             case 'food_plan': return 'built a food plan for ' + escapeHtml(GOALS[event.detail] || event.detail);
             case 'rating': {
                 const n = Number(event.detail) || 0;
@@ -192,13 +192,15 @@
 
     function eventHtml(event) {
         const isAchievement = event.kind === 'achievement';
-        const achievementBadge = isAchievement
-            ? '<span class="achievement-marker" role="img" aria-label="Achievement"><i class="ph ph-trophy" aria-hidden="true"></i></span>'
+        const isWorkoutPlan = event.kind === 'workout_plan';
+        const highlighted = isAchievement || isWorkoutPlan;
+        const eventBadge = highlighted
+            ? '<span class="achievement-marker" role="img" aria-label="' + (isAchievement ? 'Achievement' : 'Workout plan') + '"><i class="ph ' + (isAchievement ? 'ph-trophy' : 'ph-barbell') + '" aria-hidden="true"></i></span>'
             : '';
-        return '<article class="post' + (isAchievement ? ' achievement-post' : '') + '">' + avatar(event) +
+        return '<article class="post' + (highlighted ? ' achievement-post' : '') + '">' + avatar(event) +
             '<div><div class="who">' + profileLink(event) +
             '<time class="post-time">' + escapeHtml(ago(event.happened_at)) + '</time></div>' +
-            '<p>' + describe(event) + achievementBadge + '</p></div></article>';
+            '<p>' + describe(event) + eventBadge + '</p></div></article>';
     }
 
     function replyHtml(reply) {

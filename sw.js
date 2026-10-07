@@ -5,14 +5,14 @@
 //   ?v= files    kept after the first load (a new version has a new address)
 //   fonts        the same, from Google Fonts and the icon CDN
 // Supabase, other APIs and everything unversioned go straight to the network.
-const CACHE = 'brotein-v1';
+const CACHE = 'brotein-v3';
 const OFFLINE = 'offline.html';
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE)
-            .then((cache) => cache.addAll([OFFLINE, 'icons/icon-192.png']))
+            .then((cache) => cache.addAll([OFFLINE, 'icons/broteinico-192.png']))
             .then(() => self.skipWaiting())
     );
 });

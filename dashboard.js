@@ -8,6 +8,21 @@
     let user = null;
     let profile = null;
 
+    const languagePreference = $('languagePreference');
+    if (languagePreference && window.BroteinAppearance) {
+        const reflectLanguage = () => {
+            languagePreference.value = window.BroteinAppearance.get().language;
+        };
+        languagePreference.addEventListener('change', async () => {
+            const saved = await window.BroteinAppearance.set({ language: languagePreference.value });
+            const status = $('languageStatus');
+            status.textContent = saved ? 'Language saved.' : 'Language saved on this device only.';
+            status.className = 'status ' + (saved ? 'ok' : 'bad');
+        });
+        document.addEventListener('languagechange', reflectLanguage);
+        reflectLanguage();
+    }
+
     function escapeHtml(value) {
         return String(value ?? '')
             .replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -54,11 +69,9 @@
         $('avatar').dataset.avatar = profile.username || user.id;
 
         const chips = [`<span class="chip level">Level ${levelInfo().level}</span>`];
-        chips.push(premium
-            ? '<span class="chip premium">Premium</span>'
-            : '<span class="chip">Free</span>');
         if (profile.is_admin) chips.push('<span class="chip">Admin</span>');
         $('chips').innerHTML = chips.join('');
+        $('premiumBadge').hidden = !premium;
 
         // Without a username there is no public profile to look at.
         $('viewPublic').style.display = profile.username ? '' : 'none';
@@ -77,8 +90,7 @@
         const info = levelInfo();
         $('xpFill').style.setProperty('--xp', info.percent + '%');
         $('xpTrack').setAttribute('aria-valuenow', String(info.percent));
-        $('xpMeta').textContent =
-            `${info.xpIntoLevel} / ${info.xpForNextLevel} XP towards level ${info.level + 1}`;
+        $('xpMeta').textContent = `${info.xpIntoLevel}/${info.xpForNextLevel} XP`;
     }
 
     // ---- today's training -------------------------------------------------
