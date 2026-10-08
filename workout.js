@@ -152,10 +152,9 @@
         const lines = slot.session.exercises;
         $('wkTitle').textContent = slot.session.title;
         $('wkDate').textContent += slot.moved ? ', moved session' : `, day ${slot.dayNumber}`;
-        const isFemale = String(planRow.gender || '').toLowerCase() === 'female';
         exercises = lines.map((line) => {
             const exercise = parseExerciseLine(line);
-            if (!isFemale) exercise.sets = 2;
+            exercise.sets = 2;
             return exercise;
         });
         const sessionMinutes = Number(slot.session.minutes);

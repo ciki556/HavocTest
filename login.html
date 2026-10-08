@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <link rel="stylesheet" href="brotein.css?v=61">
     <link rel="stylesheet" href="page-transition.css?v=13">
-    <script src="appearance.js?v=2"></script>
+    <script src="appearance.js?v=3"></script>
     <script src="page-transition.js?v=14"></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
@@ -127,6 +127,10 @@
                             <input class="inp" id="registerName" name="registerName" type="text" placeholder="Your name" autocomplete="name" required maxlength="60" />
                         </div>
                     </div>
+                    <div class="fld" id="registerReferralField" hidden>
+                        <label for="registerReferralCode">Referral code</label>
+                        <input class="inp" id="registerReferralCode" name="registerReferralCode" type="text" maxlength="40" autocomplete="off" readonly />
+                    </div>
                     <div class="fld">
                         <label for="registerEmail">Email</label>
                         <input class="inp" id="registerEmail" name="registerEmail" type="email" placeholder="you@example.com" autocomplete="email" required />
@@ -209,7 +213,7 @@
     <!-- /foot -->
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js?v=4"></script>
+    <script src="supabase-client.js?v=5"></script>
     <script src="profanity.js?v=1"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
@@ -224,6 +228,11 @@
         const PENDING_EMAIL_KEY = 'brotein_pending_email_verification';
         let pendingVerificationEmail = '';
         try { pendingVerificationEmail = sessionStorage.getItem(PENDING_EMAIL_KEY) || ''; } catch (error) {}
+        const initialReferralCode = (new URLSearchParams(location.search).get('ref') || '').trim();
+        if (initialReferralCode) {
+            document.getElementById('registerReferralCode').value = initialReferralCode;
+            document.getElementById('registerReferralField').hidden = false;
+        }
 
         function loadTurnstile() {
             if (window.turnstile) return Promise.resolve(window.turnstile);
@@ -348,6 +357,16 @@
             return ok ? next : 'home.html';
         }
 
+        async function verifyReferralCode(code) {
+            const { data, error } = await db.rpc('referral_code_exists', { p_code: code });
+            if (error) {
+                throw new Error(/function .*referral_code_exists/i.test(error.message)
+                    ? 'The server database needs updating before referrals work. Run supabase/referrals-migration.sql.'
+                    : error.message);
+            }
+            if (data !== true) throw new Error('That referral code was not found.');
+        }
+
         function emailConfirmationRedirectUrl() {
             if (!['http:', 'https:'].includes(location.protocol)) return '';
             const redirectUrl = new URL(location.href);
@@ -367,7 +386,7 @@
         async function saveCurrentUser(authUser) {
             const { data: profile } = await db
                 .from('profiles')
-                .select('name, username, email, package, is_admin, weight, weight_unit, height, age, gender')
+                .select('name, username, email, package, premium_expires_at, is_admin, weight, weight_unit, height, age, gender')
                 .eq('id', authUser.id)
                 .maybeSingle();
 
@@ -393,6 +412,7 @@
                 username: profile?.username || existingUser.username || authUser.user_metadata?.username || '',
                 email: authUser.email,
                 package: profile?.package || existingUser.package || 'FREE',
+                premium_expires_at: profile?.premium_expires_at ?? existingUser.premium_expires_at ?? null,
                 profile: savedProfile,
                 isAdmin: Boolean(profile?.is_admin),
                 guest: false,
@@ -403,6 +423,9 @@
         async function startGoogleAuth(mode) {
             const isRegistration = mode === 'register';
             const consent = document.getElementById('registerAgeConfirm');
+            const referralCode = isRegistration
+                ? document.getElementById('registerReferralCode').value.trim()
+                : '';
             if (isRegistration && !consent?.checked) {
                 setStatus('Confirm your age and agree to the Terms of Service and Privacy Policy to continue with Google.', 'error');
                 return;
@@ -410,6 +433,14 @@
             if (!db) {
                 setStatus('Could not connect to the server. Please try again later.', 'error');
                 return;
+            }
+            if (referralCode) {
+                try {
+                    await verifyReferralCode(referralCode);
+                } catch (error) {
+                    setStatus('Could not use referral code: ' + error.message, 'error');
+                    return;
+                }
             }
 
             const button = document.getElementById(mode + 'GoogleBtn');
@@ -422,12 +453,14 @@
                     ageConfirmed: isRegistration,
                     termsAcceptedAt: acceptedAt,
                     privacyAcceptedAt: acceptedAt,
+                    referralCode,
                     expiresAt: Date.now() + 10 * 60 * 1000
                 }));
                 const redirectUrl = new URL(location.href);
                 redirectUrl.hash = '';
                 redirectUrl.searchParams.set('tab', mode);
                 redirectUrl.searchParams.set('oauth', 'google');
+                if (isRegistration && referralCode) redirectUrl.searchParams.set('ref', referralCode);
                 const { error } = await db.auth.signInWithOAuth({
                     provider: 'google',
                     options: {
@@ -461,6 +494,9 @@
                 consent = null;
             }
             const flowMode = consent?.mode || params.get('tab') || 'login';
+            const referralCode = flowMode === 'register'
+                ? String(consent?.referralCode || params.get('ref') || '').trim()
+                : '';
             const hasOAuthResult = params.has('code') || fragment.has('access_token');
             if (!consent || consent.expiresAt < Date.now()) {
                 if (hasOAuthResult) {
@@ -509,6 +545,13 @@
                     sessionStorage.removeItem('brotein_google_consent');
                     setStatus('Could not save your consent. Please try signing in again.', 'error');
                     return;
+                }
+                if (referralCode) {
+                    const { error: referralError } = await db.rpc('redeem_referral_code', { p_code: referralCode });
+                    if (referralError) {
+                        setStatus('Your account was created, but the referral code could not be applied: ' + referralError.message, 'error');
+                        return;
+                    }
                 }
             }
 
@@ -638,6 +681,16 @@
             }
 
             setBusy(this, true);
+            const referralCode = document.getElementById('registerReferralCode').value.trim();
+            if (referralCode) {
+                try {
+                    await verifyReferralCode(referralCode);
+                } catch (error) {
+                    setBusy(this, false);
+                    setStatus('Could not use referral code: ' + error.message, 'error');
+                    return;
+                }
+            }
 
             // Is the username free? This has to go through username_available():
             // reading the profiles table directly runs as an anonymous visitor,
@@ -662,7 +715,12 @@
                 password,
                 options: {
                     captchaToken: captchaTokens.register,
-                    data: { name, package: selectedPlan, username },
+                    data: {
+                        name,
+                        package: selectedPlan,
+                        username,
+                        ...(referralCode ? { referral_code: referralCode } : {})
+                    },
                     ...(emailConfirmationRedirectUrl() ? { emailRedirectTo: emailConfirmationRedirectUrl() } : {})
                 }
             });

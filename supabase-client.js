@@ -6,6 +6,18 @@ const SUPABASE_ANON_KEY = 'sb_publishable_afMjg5owhWJv8FWe5HAp0A_TyQURvfr';
 window.BROTEIN_GIPHY_API_KEY = 'nA4okfBQ9QyT5QFKT3XHARThIpccDNbN';
 
 window.broteinSupabase = null;
+window.BroteinPremium = Object.freeze({
+    isActive(profile) {
+        const packageName = typeof profile === 'string' ? profile : profile?.package;
+        if (String(packageName || 'FREE').toUpperCase() !== 'PREMIUM') return false;
+        if (typeof profile === 'string' || profile?.premium_expires_at == null) return true;
+        const expiresAt = Date.parse(profile.premium_expires_at);
+        return Number.isFinite(expiresAt) && expiresAt > Date.now();
+    },
+    packageName(profile) {
+        return this.isActive(profile) ? 'PREMIUM' : 'FREE';
+    }
+});
 try {
     if (window.supabase) {
         window.broteinSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);

@@ -10,6 +10,7 @@
 
     let user = null;
     let profile = null;
+    let referralRewardPending = false;
     const choice = { unit: 'kg', gender: 'male' };
 
     function status(id, message, kind) {
@@ -144,7 +145,8 @@
 
     // ---- subscription -----------------------------------------------------
     function renderPlan() {
-        const premium = String(profile.package || 'FREE').toUpperCase() === 'PREMIUM';
+        const premium = window.BroteinPremium.isActive(profile);
+        const expiry = profile.premium_expires_at ? new Date(profile.premium_expires_at) : null;
         $('planChip').textContent = premium ? 'Premium' : 'Free';
         $('planChip').className = 'chip' + (premium ? ' premium' : '');
         $('planPrice').innerHTML = premium
@@ -152,15 +154,25 @@
             : '$0';
         window.BroteinPrice?.refresh();
         $('planNote').textContent = premium
-            ? 'Workout plans, food plans and PDFs are on. Local price is an estimate; all transactions are processed in USD. Cancel any time; you keep Premium to the end of the month you paid for.'
+            ? referralRewardPending
+                ? 'Your current Premium is active. Your claimed 30-day referral reward will start when you end this Premium access.'
+                : expiry
+                    ? `Workout plans, food plans and PDFs are on. Premium access ends ${expiry.toLocaleDateString()}.`
+                    : 'Workout plans, food plans and PDFs are on. Local price is an estimate; all transactions are processed in USD. Cancel any time.'
             : 'Everything you need to start. Premium adds a workout plan and a food plan built for you. All transactions are processed in USD.';
         $('goPremium').hidden = premium;
         $('cancelPremium').hidden = !premium;
-        mirror({ package: premium ? 'PREMIUM' : 'FREE' });
+        mirror({
+            package: premium ? 'PREMIUM' : 'FREE',
+            premium_expires_at: profile.premium_expires_at || null
+        });
     }
 
     $('cancelPremium').addEventListener('click', async function () {
-        if (!await window.BroteinUI.confirm('Cancel Premium? Your saved plans stay, but you will not be able to build new ones.', {
+        const confirmMessage = referralRewardPending
+            ? 'End your current Premium access? Your claimed 30 free days will start immediately. Saved plans stay.'
+            : 'Cancel Premium? Your saved plans stay, but you will not be able to build new ones.';
+        if (!await window.BroteinUI.confirm(confirmMessage, {
             title: 'Cancel Premium', confirmLabel: 'Cancel Premium', danger: true
         })) return;
         this.disabled = true;
@@ -172,9 +184,20 @@
                 : 'Could not cancel: ' + error.message, 'bad');
             return;
         }
-        profile.package = 'FREE';
+        const { data: refreshedProfile, error: refreshError } = await db.from('profiles')
+            .select('package, premium_expires_at').eq('id', user.id).maybeSingle();
+        if (refreshError || !refreshedProfile) {
+            status('planStatus', 'Premium was updated, but its status could not be refreshed: ' + (refreshError?.message || 'Profile not found'), 'bad');
+            return;
+        }
+        profile.package = refreshedProfile.package;
+        profile.premium_expires_at = refreshedProfile.premium_expires_at;
+        const startedReferralReward = referralRewardPending && window.BroteinPremium.isActive(profile);
+        referralRewardPending = false;
         renderPlan();
-        status('planStatus', 'Premium is off. Thanks for trying it.', 'ok');
+        status('planStatus', startedReferralReward
+            ? 'Your current Premium ended. Your free 30-day Premium reward is now active.'
+            : 'Premium is off. Thanks for trying it.', 'ok');
     });
 
     // ---- deleting the account ---------------------------------------------
@@ -225,6 +248,12 @@
         const { data } = await db.from('profiles').select('*').eq('id', user.id).maybeSingle();
         profile = data || {};
         renderAccount();
+        const { data: rewardData, error: rewardError } = await db.rpc('my_referral_reward_status');
+        if (rewardError) {
+            status('planStatus', 'Could not load referral reward status: ' + rewardError.message, 'bad');
+        } else {
+            referralRewardPending = Boolean((rewardData || [])[0]?.reward_pending);
+        }
         renderPlan();
         if (location.hash) {
             const target = document.querySelector(location.hash);

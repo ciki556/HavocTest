@@ -58,7 +58,7 @@
 
     // ---- identity ---------------------------------------------------------
     function renderIdentity() {
-        const premium = String(profile.package || 'FREE').toUpperCase() === 'PREMIUM';
+        const premium = window.BroteinPremium.isActive(profile);
         const name = profile.name || 'Unknown';
         // Your flame sits beside your name; streak.js fills the slot in.
         $('displayName').innerHTML = escapeHtml(name) +

@@ -50,7 +50,7 @@
 
     // ---- rendering --------------------------------------------------------
     function renderIdentity() {
-        const premium = String(person.package || 'FREE').toUpperCase() === 'PREMIUM';
+        const premium = window.BroteinPremium.isActive(person);
         const name = person.name || 'Unknown';
 
         // Their flame sits beside the name; the streak came with the card.
@@ -191,10 +191,16 @@
             return;
         }
 
-        const { data, error } = await db.rpc('public_profile', { p_username: wanted });
-        if (error) return missing('Could not load that profile: ' + error.message);
+        const [profileResult, premiumResult] = await Promise.all([
+            db.rpc('public_profile', { p_username: wanted }),
+            db.rpc('public_profile_premium_active', { p_username: wanted })
+        ]);
+        if (profileResult.error) return missing('Could not load that profile: ' + profileResult.error.message);
+        if (premiumResult.error) return missing('Could not load Premium status: ' + premiumResult.error.message);
+        const data = profileResult.data;
         if (!data) return missing(`Nobody goes by @${wanted}.`);
 
+        data.package = premiumResult.data ? 'PREMIUM' : 'FREE';
         person = data;
         document.title = `Brotein | ${data.name || '@' + data.username}`;
         show('profileCard');

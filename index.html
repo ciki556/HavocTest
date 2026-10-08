@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3237410805813404" crossorigin="anonymous"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Brotein | Less thinking, more lifting</title>
@@ -50,7 +49,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <link rel="stylesheet" href="brotein.css?v=61">
     <link rel="stylesheet" href="page-transition.css?v=13">
-    <script src="appearance.js?v=2"></script>
+    <script src="appearance.js?v=3"></script>
     <script src="page-transition.js?v=14"></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
@@ -248,6 +247,23 @@
             .mini-map .pulse { animation: none; opacity: 0; }
             .win-sets li, .win-sets li i, .wp { transition: none; }
             .days-step.is-new #daysUp::after { animation: none; opacity: 0; }
+        }
+
+        .cookie-dialog { width: min(480px, calc(100vw - 32px)); max-height: min(88dvh, calc(100vh - 32px)); padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-lg); }
+        .cookie-dialog::backdrop { background: rgb(0 0 0 / 64%); }
+        .cookie-dialog__inner { padding: 24px; }
+        .cookie-dialog__eyebrow { margin: 0 0 8px; color: var(--accent-text); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+        .cookie-dialog h2 { margin: 0 0 12px; font-family: var(--font-display); font-size: 1.45rem; line-height: 1.15; }
+        .cookie-dialog p { margin: 0 0 12px; color: var(--ink-2); font-size: 0.92rem; line-height: 1.6; }
+        .cookie-dialog__status { color: var(--bad) !important; font-size: 0.82rem !important; }
+        .cookie-dialog__status:empty { display: none; }
+        .cookie-dialog a { color: var(--accent-text); font-weight: 600; }
+        .cookie-dialog__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+        .cookie-dialog__actions .btn { flex: 1 1 150px; justify-content: center; }
+        @media (max-width: 520px) {
+            .cookie-dialog { max-height: calc(100dvh - 24px); }
+            .cookie-dialog__inner { padding: 22px 18px; }
+            .cookie-dialog__actions { display: grid; grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -480,7 +496,7 @@
 
     <!-- foot -->
     <footer class="wrap foot">
-        <nav aria-label="Footer"><a href="collaborations.html">Collaborations</a><a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Contact</a><a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Credits</a><a href="privacy.html">Privacy</a><a href="tos.html">Terms</a></nav>
+        <nav aria-label="Footer"><a href="collaborations.html">Collaborations</a><a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Contact</a><a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Credits</a><a href="privacy.html">Privacy</a><a href="privacy.html#cookies">Cookie policy</a><a href="tos.html">Terms</a><a href="#cookie-settings" id="cookieSettingsLink">Cookie settings</a></nav>
         <div class="theme-seg" role="group" aria-label="Appearance">
             <button type="button" data-theme-pick="light">Light</button>
             <button type="button" data-theme-pick="dark">Dark</button>
@@ -490,6 +506,92 @@
     </footer>
     <!-- /foot -->
 
+    <dialog class="cookie-dialog" id="cookieConsent" aria-labelledby="cookieConsentTitle" aria-describedby="cookieConsentDescription">
+        <div class="cookie-dialog__inner">
+            <p class="cookie-dialog__eyebrow">Your privacy</p>
+            <h2 id="cookieConsentTitle">Choose your cookie settings</h2>
+            <p id="cookieConsentDescription">Brotein uses browser storage for sign-in, saved preferences and page functionality. Supabase stores account and app data; its sign-in session is saved in this browser's local storage.</p>
+            <p>Optional Google AdSense advertising on this page may use cookies or similar technologies. It stays off unless you choose <strong>Accept all</strong>. Choosing <strong>Reject optional</strong> keeps it off.</p>
+            <p><a href="privacy.html#cookies">Read our cookie and browser-storage policy</a>.</p>
+            <p class="cookie-dialog__status" id="cookieConsentStatus" role="status" aria-live="polite"></p>
+            <div class="cookie-dialog__actions">
+                <button type="button" class="btn quiet" id="cookieEssentialOnly">Reject optional</button>
+                <button type="button" class="btn accent" id="cookieAcceptAll">Accept all</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script>
+        (function () {
+            var choiceKey = 'brotein-cookie-consent-v1';
+            var dialog = document.getElementById('cookieConsent');
+            var status = document.getElementById('cookieConsentStatus');
+
+            function loadAds() {
+                if (document.querySelector('script[data-brotein-consented-ads]')) return;
+                var script = document.createElement('script');
+                script.async = true;
+                script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3237410805813404';
+                script.crossOrigin = 'anonymous';
+                script.dataset.broteinConsentedAds = 'true';
+                script.addEventListener('error', function () {
+                    console.error('Google AdSense could not be loaded after advertising consent.');
+                });
+                document.head.appendChild(script);
+            }
+
+            function openDialog() {
+                if (dialog.open) return;
+                if (typeof dialog.showModal !== 'function') {
+                    console.error('Cookie preferences are unavailable because this browser does not support modal dialogs.');
+                    return;
+                }
+                dialog.showModal();
+            }
+
+            function saveChoice(choice) {
+                var adsWereLoaded = Boolean(document.querySelector('script[data-brotein-consented-ads]'));
+                var saved = false;
+                try {
+                    localStorage.setItem(choiceKey, choice);
+                    saved = true;
+                } catch (error) {
+                    console.warn('Could not save the cookie preference; the choice may be asked again on a later visit.', error);
+                }
+                if (!saved && choice === 'essential' && adsWereLoaded) {
+                    status.textContent = 'Your choice could not be saved. Allow browser storage, then try again to stop optional ads on future visits.';
+                    return;
+                }
+                status.textContent = '';
+                if (dialog.open) dialog.close();
+                if (choice === 'all') loadAds();
+                else if (adsWereLoaded && saved) window.location.reload();
+            }
+
+            dialog.addEventListener('cancel', function (event) {
+                event.preventDefault();
+            });
+            document.getElementById('cookieAcceptAll').addEventListener('click', function () {
+                saveChoice('all');
+            });
+            document.getElementById('cookieEssentialOnly').addEventListener('click', function () {
+                saveChoice('essential');
+            });
+            document.getElementById('cookieSettingsLink').addEventListener('click', function (event) {
+                event.preventDefault();
+                openDialog();
+            });
+
+            var choice = null;
+            try {
+                choice = localStorage.getItem(choiceKey);
+            } catch (error) {
+                console.warn('Could not read the saved cookie preference; showing cookie choices.', error);
+            }
+            if (choice === 'all') loadAds();
+            if (choice !== 'all' && choice !== 'essential') openDialog();
+        })();
+    </script>
     <script src="local-price.js?v=1"></script>
     <script src="ui.js?v=5"></script>
     <script src="landing.js?v=8"></script>

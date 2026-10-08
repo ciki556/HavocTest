@@ -1,7 +1,7 @@
 /* Brotein: the one stylesheet for every page.
 
    Type: Archivo (display, wide) and Geist (UI). Shapes: pill buttons, 16px
-   cards, 10px inputs. One accent at a time (lime, orange or cobalt, chosen in
+   cards, 10px inputs. One accent at a time (lime, orange, cobalt or pink, chosen in
    Settings) over a warm light or a cool dark surface. Shadows are tinted to
    the background, never plain black. No gradients on text, no glass.
 
@@ -50,6 +50,9 @@
 [data-accent="cobalt"] {
     --accent: #3b74f0; --accent-strong: #2c63de; --accent-ink: #0b173a; --accent-text: #1f55cc; --accent-soft: #d6e2fc;
 }
+[data-accent="pink"] {
+    --accent: #fd4e7a; --accent-strong: #e43c68; --accent-ink: #3a0717; --accent-text: #be123c; --accent-soft: #fbd0dc;
+}
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -64,6 +67,7 @@
     }
     :root:not([data-theme="light"])[data-accent="orange"] { --accent-text: #ff9557; --accent-soft: rgba(234, 122, 58, 0.16); }
     :root:not([data-theme="light"])[data-accent="cobalt"] { --accent-text: #7ea6ff; --accent-soft: rgba(59, 116, 240, 0.18); }
+    :root:not([data-theme="light"])[data-accent="pink"] { --accent-text: #ff8ba8; --accent-soft: rgba(253, 78, 122, 0.16); }
 }
 :root[data-theme="dark"] {
     color-scheme: dark;
@@ -77,6 +81,7 @@
 }
 :root[data-theme="dark"][data-accent="orange"] { --accent-text: #ff9557; --accent-soft: rgba(234, 122, 58, 0.16); }
 :root[data-theme="dark"][data-accent="cobalt"] { --accent-text: #7ea6ff; --accent-soft: rgba(59, 116, 240, 0.18); }
+:root[data-theme="dark"][data-accent="pink"] { --accent-text: #ff8ba8; --accent-soft: rgba(253, 78, 122, 0.16); }
 
 /* Older scripts still write these names into inline styles. They resolve to
    the new tokens so nothing they draw falls out of the palette. */

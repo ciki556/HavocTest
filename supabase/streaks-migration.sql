@@ -8,6 +8,26 @@
 -- Needs: profiles, workout_plans, calendar_logs, calendar_reschedules,
 -- set_logs, xp_week_awards, apply_xp(), award_achievement(), are_friends().
 
+alter table public.profiles add column if not exists premium_expires_at timestamptz;
+
+create or replace function public.has_premium(p_user_id uuid)
+returns boolean
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select exists (
+        select 1
+          from public.profiles p
+         where p.id = p_user_id
+           and p.package = 'PREMIUM'
+           and (p.premium_expires_at is null or p.premium_expires_at > now())
+    );
+$$;
+
+revoke execute on function public.has_premium(uuid) from public, anon;
+grant execute on function public.has_premium(uuid) to authenticated;
+
 -- ==========================================================================
 -- Streaks
 -- ==========================================================================
@@ -1069,7 +1089,7 @@ begin
     out_list := out_list || public.award_achievement(me, 'one_year', 'One year in', 50,
         prof.created_at <= now() - interval '365 days');
     out_list := out_list || public.award_achievement(me, 'supporter', 'Supporter', 25,
-        upper(coalesce(prof.package, 'FREE')) = 'PREMIUM');
+        public.has_premium(me));
     out_list := out_list || public.award_achievement(me, 'comeback', 'Comeback', 20, v_comeback);
     out_list := out_list || public.award_achievement(me, 'variety_3_goals', 'Variety', 30, v_goals >= 3);
     out_list := out_list || public.award_achievement(me, 'meals_tracked', 'Meal tracker', 15, v_meal_days >= 7);
@@ -1115,7 +1135,7 @@ begin
         'bio', target.bio,
         'xp', coalesce(target.xp, 0),
         'level', coalesce(target.level, 1),
-        'package', coalesce(target.package, 'FREE'),
+        'package', case when public.has_premium(target.id) then 'PREMIUM' else 'FREE' end,
         'is_admin', coalesce(target.is_admin, false),
         'created_at', target.created_at,
         'achievements', coalesce(target.achievements, '{}'::jsonb),

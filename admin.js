@@ -106,7 +106,7 @@
     }
 
     function renderStats() {
-        const premium = users.filter((u) => String(u.package || 'FREE').toUpperCase() === 'PREMIUM').length;
+        const premium = users.filter((u) => window.BroteinPremium.isActive(u)).length;
         const week = daysAgo(7);
         const month = daysAgo(30);
         $('statTotal').textContent = users.length;
@@ -159,8 +159,8 @@
         const needle = query.trim().toLowerCase();
         let list = users.filter((user) => {
             if (filter === 'admin' && !user.is_admin) return false;
-            if (filter === 'PREMIUM' && String(user.package).toUpperCase() !== 'PREMIUM') return false;
-            if (filter === 'FREE' && String(user.package).toUpperCase() === 'PREMIUM') return false;
+            if (filter === 'PREMIUM' && !window.BroteinPremium.isActive(user)) return false;
+            if (filter === 'FREE' && window.BroteinPremium.isActive(user)) return false;
             if (!needle) return true;
             return [user.name, user.username, user.email]
                 .some((field) => String(field || '').toLowerCase().includes(needle));
@@ -192,7 +192,7 @@
         const slice = list.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
 
         $('usersBody').innerHTML = slice.map((user) => {
-            const isPremium = String(user.package || 'FREE').toUpperCase() === 'PREMIUM';
+            const isPremium = window.BroteinPremium.isActive(user);
             const self = user.id === (me && me.id);
             return `<tr>
                 <td>
@@ -272,7 +272,7 @@
         if (!button) return;
         const user = findUser(button.dataset.id);
         if (!user) return;
-        const isPremium = String(user.package || 'FREE').toUpperCase() === 'PREMIUM';
+        const isPremium = window.BroteinPremium.isActive(user);
 
         if (button.dataset.act === 'view') return showDetail(user);
 
@@ -420,7 +420,7 @@
     async function loadUsers() {
         const { data, error } = await db
             .from('profiles')
-            .select('id, name, username, email, package, is_admin, created_at')
+            .select('id, name, username, email, package, premium_expires_at, is_admin, created_at')
             .order('created_at', { ascending: false });
 
         if (error) {

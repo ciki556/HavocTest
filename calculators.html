@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <link rel="stylesheet" href="brotein.css?v=61">
     <link rel="stylesheet" href="page-transition.css?v=13">
-    <script src="appearance.js?v=2"></script>
+    <script src="appearance.js?v=3"></script>
     <script src="page-transition.js?v=14"></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
@@ -171,7 +171,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js?v=4"></script>
+    <script src="supabase-client.js?v=5"></script>
     <script src="xp-system.js?v=3"></script>
     <script src="questionnaire.js?v=2"></script>
     <script>
@@ -332,10 +332,6 @@
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
 
-        function normalizePackageName(value) {
-            return String(value || 'FREE').toUpperCase();
-        }
-
         function getCurrentUser() {
             try {
                 const user = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
@@ -354,7 +350,7 @@
 
             const { data: profile } = await db
                 .from('profiles')
-                .select('name, email, package, is_admin')
+                .select('name, email, package, premium_expires_at, is_admin')
                 .eq('id', session.user.id)
                 .maybeSingle();
 
@@ -362,7 +358,8 @@
                 ...user,
                 name: profile?.name || user.name || 'User',
                 email: profile?.email || user.email || session.user.email,
-                package: normalizePackageName(profile?.package || user.package || 'FREE'),
+                package: window.BroteinPremium.packageName(profile || user),
+                premium_expires_at: profile?.premium_expires_at ?? user.premium_expires_at ?? null,
                 isAdmin: Boolean(profile?.is_admin),
                 guest: false,
                 loggedIn: true
@@ -392,8 +389,7 @@
             if (adminBtn) adminBtn.style.display = user && !user.guest && user.isAdmin ? 'block' : 'none';
 
             const isGuest = !!user && user.guest === true;
-            const packageName = normalizePackageName(user?.package);
-            const isPremium = packageName === 'PREMIUM';
+            const isPremium = window.BroteinPremium.isActive(user);
             nameEl.classList.toggle('premium-user', isPremium);
 
             if (isGuest) {

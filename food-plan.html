@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <link rel="stylesheet" href="brotein.css?v=61">
     <link rel="stylesheet" href="page-transition.css?v=13">
-    <script src="appearance.js?v=2"></script>
+    <script src="appearance.js?v=3"></script>
     <script src="page-transition.js?v=14"></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
@@ -184,7 +184,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js?v=4"></script>
+    <script src="supabase-client.js?v=5"></script>
     <script src="xp-system.js?v=3"></script>
     <script src="questionnaire.js?v=2"></script>
     <script src="food-plan-builder.js"></script>
@@ -352,10 +352,6 @@
             }
         }
 
-        function normalizePackageName(value) {
-            return String(value || 'FREE').toUpperCase();
-        }
-
         async function isPremiumAccount() {
             const user = getCurrentUser();
             if (!user || user.guest) return false;
@@ -365,19 +361,24 @@
                 if (session) {
                     const { data: profile } = await window.broteinSupabase
                         .from('profiles')
-                        .select('package')
+                        .select('package, premium_expires_at')
                         .eq('id', session.user.id)
                         .maybeSingle();
 
-                    const packageName = String(profile?.package || user.package || 'FREE').toUpperCase();
-                    if (packageName !== String(user.package || 'FREE').toUpperCase()) {
-                        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({ ...user, package: packageName }));
+                    const account = {
+                        package: profile?.package || user.package || 'FREE',
+                        premium_expires_at: profile?.premium_expires_at ?? user.premium_expires_at ?? null
+                    };
+                    const packageName = window.BroteinPremium.packageName(account);
+                    if (packageName !== window.BroteinPremium.packageName(user) ||
+                        account.premium_expires_at !== user.premium_expires_at) {
+                        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({ ...user, ...account, package: packageName }));
                     }
-                    return packageName === 'PREMIUM';
+                    return window.BroteinPremium.isActive(account);
                 }
             }
 
-            return String(user?.package || 'FREE').toUpperCase() === 'PREMIUM';
+            return window.BroteinPremium.isActive(user);
         }
 
         function canGenerateFoodPlan() {
@@ -460,7 +461,7 @@
 
             const { data: profile } = await window.broteinSupabase
                 .from('profiles')
-                .select('name, email, package, is_admin, weight, weight_unit, height, age, gender')
+                .select('name, email, package, premium_expires_at, is_admin, weight, weight_unit, height, age, gender')
                 .eq('id', session.user.id)
                 .maybeSingle();
 
@@ -476,7 +477,8 @@
                 ...user,
                 name: profile?.name || user.name || 'User',
                 email: profile?.email || user.email || session.user.email,
-                package: normalizePackageName(profile?.package || user.package || 'FREE'),
+                package: window.BroteinPremium.packageName(profile || user),
+                premium_expires_at: profile?.premium_expires_at ?? user.premium_expires_at ?? null,
                 isAdmin: Boolean(profile?.is_admin),
                 profile: {
                     ...(user.profile || {}),
@@ -635,8 +637,7 @@
             const adminBtn = document.querySelector('.admin-btn');
             const user = currentUser || null;
             const isGuest = !user || user.guest === true;
-            const packageName = normalizePackageName(user?.package);
-            const isPremium = packageName === 'PREMIUM';
+            const isPremium = window.BroteinPremium.isActive(user);
             nameEl.classList.toggle('premium-user', isPremium);
 
             if (profileBtn) profileBtn.style.display = user && !isGuest ? 'block' : 'none';

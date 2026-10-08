@@ -89,31 +89,29 @@ function getGoalPlan(goal, days, gender, priorities = []) {
 
 const RECOVERY_LINES = [
     'Train each muscle group 2x per week when recovering well',
-    'Use 3–4 hard sets per exercise in the 6–12 rep range for hypertrophy',
+    'Start with 2 hard sets per exercise; add sets as needed, up to 5.',
     'Sleep 7–9 hours nightly and keep 1–2 rest days if training 4+ days a week',
     'Warm up for 5–10 minutes before each session and progress by adding reps before load',
     'Keep protein high and place carbs around training for better performance and recovery'
 ];
 
-function getGoalVolume(goal, gender) {
+function getGoalVolume(goal) {
     let volume;
     switch (goal) {
         case 'loss':
-            volume = { mainSets: 3, accessorySets: 2, emphasis: 'fat-loss-friendly volume' };
+            volume = { mainSets: 2, accessorySets: 2, emphasis: 'fat-loss-friendly volume' };
             break;
         case 'maintain':
-            volume = { mainSets: 3, accessorySets: 3, emphasis: 'balanced volume' };
+            volume = { mainSets: 2, accessorySets: 2, emphasis: 'balanced volume' };
             break;
         case 'gain':
-            volume = { mainSets: 4, accessorySets: 3, emphasis: 'performance and size' };
+            volume = { mainSets: 2, accessorySets: 2, emphasis: 'performance and size' };
             break;
         case 'muscle':
         default:
-            volume = { mainSets: 4, accessorySets: 3, emphasis: 'hypertrophy-focused volume' };
+            volume = { mainSets: 2, accessorySets: 2, emphasis: 'hypertrophy-focused volume' };
     }
-    return String(gender || 'male').toLowerCase() === 'male'
-        ? { ...volume, mainSets: 2, accessorySets: 2 }
-        : volume;
+    return volume;
 }
 
 function formatExercise(primary, alternates, sets) {
@@ -126,7 +124,7 @@ function formatExercise(primary, alternates, sets) {
 function getSessionExercises(title, plan, index = 0) {
     const goal = plan.goal || 'muscle';
     const gender = String(plan.gender || 'male').toLowerCase();
-    const volume = getGoalVolume(goal, gender);
+    const volume = getGoalVolume(goal);
     const dayBias = index % 2 === 0 ? 'primary' : 'secondary';
 
     if (gender === 'female' && title !== 'Push') {
@@ -136,33 +134,32 @@ function getSessionExercises(title, plan, index = 0) {
                     formatExercise('Romanian Deadlift', ['Hip Thrust', 'Good Morning'], `${volume.mainSets} x 8–10`),
                     formatExercise('Goblet Squat', ['Leg Press', 'Hack Squat'], `${volume.mainSets} x 6–8`),
                     formatExercise('Walking Lunge', ['Split Squat', 'Bulgarian Split Squat'], `${volume.accessorySets} x 10–12`),
-                    formatExercise('Leg Curl', ['Single-Leg Romanian Deadlift', 'Nordic Curl'], `${volume.accessorySets} x 8–12`),
-                    'Plank — 3 x 30–45s'
+                    formatExercise('Leg Curl', ['Lying Leg Curl', 'Nordic Curl'], `${volume.accessorySets} x 8–12`),
+                    'Plank — 2 x 30–45s'
                 ];
             case 'Back & Core':
                 return [
                     formatExercise('Lat Pulldown', ['Assisted Pull-Up', 'Machine-assisted Pull-Up'], `${volume.mainSets} x 6–10`),
-                    formatExercise('Chest-Supported Row', ['Seated Cable Row', 'One-Arm Dumbbell Row'], `${volume.mainSets} x 8–10`),
-                    formatExercise('Seated Cable Row', ['Single-Arm Cable Row', 'One-Arm Dumbbell Row'], `${volume.accessorySets} x 8–10`),
-                    'Dead Bug — 3 x 10–12',
-                    'Cable Crunch — 3 x 10–12'
+                    formatExercise('Chest-Supported Row', ['Seated Cable Row'], `${volume.mainSets} x 8–10`),
+                    formatExercise('One-Arm Dumbbell Row', ['Single-Arm Cable Row'], `${volume.accessorySets} x 8–10`),
+                    'Dead Bug — 2 x 10–12',
+                    'Cable Crunch — 2 x 10–12'
                 ];
             case 'Legs & Core':
                 return [
                     formatExercise('Leg Press', ['Hack Squat', 'Goblet Squat'], `${volume.mainSets} x 6–8`),
                     formatExercise('Hip Thrust', ['Romanian Deadlift', 'Glute Bridge'], `${volume.mainSets} x 8–10`),
-                    formatExercise('Leg Curl', ['Nordic Curl', 'Single-Leg Romanian Deadlift'], `${volume.accessorySets} x 8–12`),
+                    formatExercise('Leg Curl', ['Lying Leg Curl', 'Nordic Curl'], `${volume.accessorySets} x 8–12`),
                     formatExercise('Split Squat', ['Walking Lunge', 'Bulgarian Split Squat'], `${volume.accessorySets} x 10–12`),
-                    'Plank — 3 x 30–45s',
-                    'Dead Bug — 2 x 10–12'
+                    'Plank — 2 x 30–45s'
                 ];
             case 'Chest, Back & Core':
                 return [
                     formatExercise('Machine Chest Press', ['Incline Dumbbell Press', 'Cable Press'], `${volume.mainSets} x 6–8`),
                     formatExercise('Cable Fly', ['Dumbbell Fly', 'Band Fly'], `${volume.accessorySets} x 10–15`),
                     formatExercise('Lat Pulldown', ['Assisted Pull-Up', 'Machine-assisted Pull-Up'], `${volume.mainSets} x 6–10`),
-                    formatExercise('Chest-Supported Row', ['Seated Cable Row', 'One-Arm Dumbbell Row'], `${volume.accessorySets} x 8–10`),
-                    'Plank — 3 x 30–45s'
+                    formatExercise('Chest-Supported Row', ['Seated Cable Row'], `${volume.accessorySets} x 8–10`),
+                    'Plank — 2 x 30–45s'
                 ];
             default:
                 break;
@@ -172,18 +169,19 @@ function getSessionExercises(title, plan, index = 0) {
     switch (title) {
         case 'Push': {
             const benchPrimary = goal === 'loss' ? 'Machine Chest Press' : 'Barbell Bench Press';
-            const benchAlt = goal === 'loss' ? ['Incline Dumbbell Press', 'Cable Press'] : ['Incline Dumbbell Press', 'Smith Machine Press'];
+            const benchAlt = goal === 'loss' ? ['Flat Dumbbell Press', 'Smith Machine Press'] : ['Machine Chest Press', 'Flat Dumbbell Press'];
             const pressVariant = gender === 'female' ? 'Seated Dumbbell Shoulder Press' : 'Standing Overhead Press';
             const chestVariant = goal === 'loss' ? 'Cable Fly' : 'Dumbbell Fly';
             const tricepsVariant = goal === 'loss' ? 'Cable Triceps Pressdown' : 'Skull Crusher';
+            const flyAlternates = goal === 'loss' ? ['Dumbbell Fly', 'Band Fly'] : ['Cable Fly', 'Band Fly'];
             return [
                 formatExercise(benchPrimary, benchAlt, `${volume.mainSets} x 6–8`),
-                formatExercise('Incline Dumbbell Press', ['Machine Press', 'Flat Dumbbell Press'], `${volume.accessorySets} x 8–10`),
+                formatExercise('Incline Dumbbell Press', ['Incline Machine Press', 'Incline Smith Machine Press'], `${volume.accessorySets} x 8–10`),
                 formatExercise(pressVariant, ['Arnold Press', 'Landmine Press'], `${volume.accessorySets} x 8–10`),
                 formatExercise('Cable Lateral Raise', ['Dumbbell Lateral Raise', 'Machine Lateral Raise'], `${volume.accessorySets} x 12–15`),
-                formatExercise(chestVariant, ['Cable Fly', 'Push-Up'], `${volume.accessorySets} x 10–15`),
-                formatExercise(tricepsVariant, ['Rope Pressdown', 'Close-Grip Bench Press'], `${volume.accessorySets} x 10–12`),
-                formatExercise('Close-Grip Bench Press', ['Weighted Dip', 'Rope Pressdown'], `${volume.accessorySets} x 6–10`)
+                formatExercise(chestVariant, flyAlternates, `${volume.accessorySets} x 10–15`),
+                formatExercise(tricepsVariant, ['Rope Pressdown', 'Band Pressdown'], `${volume.accessorySets} x 10–12`),
+                formatExercise('Close-Grip Bench Press', ['Weighted Dip', 'Bench Dip'], `${volume.accessorySets} x 6–10`)
             ];
         }
         case 'Pull': {
@@ -213,7 +211,7 @@ function getSessionExercises(title, plan, index = 0) {
             return [
                 formatExercise(squatMain, squatAlt, `${volume.mainSets} x 6–8`),
                 formatExercise(hingeMain, hingeAlt, `${volume.mainSets} x 8–10`),
-                formatExercise(hamstringMain, ['Nordic Curl', 'Single-Leg Romanian Deadlift'], `${volume.accessorySets} x 8–12`),
+                formatExercise(hamstringMain, ['Nordic Curl', 'Lying Leg Curl'], `${volume.accessorySets} x 8–12`),
                 formatExercise('Walking Lunges', ['Split Squat', 'Bulgarian Split Squat'], `${volume.accessorySets} x 10–12`),
                 formatExercise('Calf Raise', ['Seated Calf Raise', 'Single-Leg Calf Raise'], `${volume.accessorySets} x 10–15`),
                 `Plank — ${volume.accessorySets} x 30–45s`
@@ -222,9 +220,9 @@ function getSessionExercises(title, plan, index = 0) {
         case 'Upper': {
             const upperMain = goal === 'gain' ? 'Incline Bench Press' : 'Bench Press';
             return [
-                formatExercise(upperMain, ['Flat DB Press', 'Machine Press'], `${volume.mainSets} x 6–8`),
+                formatExercise(upperMain, goal === 'gain' ? ['Incline Dumbbell Press', 'Incline Machine Press'] : ['Flat DB Press', 'Machine Chest Press'], `${volume.mainSets} x 6–8`),
                 formatExercise('Lat Pulldown', ['Assisted Pull-Up', 'Machine-assisted Pull-Up'], `${volume.mainSets} x 6–10`),
-                formatExercise('Seated Dumbbell Shoulder Press', ['Arnold Press', 'Machine Press'], `${volume.accessorySets} x 8–10`),
+                formatExercise('Seated Dumbbell Shoulder Press', ['Arnold Press', 'Machine Shoulder Press'], `${volume.accessorySets} x 8–10`),
                 formatExercise('Chest-Supported Row', ['Seated Cable Row', 'One-Arm Row'], `${volume.accessorySets} x 8–10`),
                 formatExercise('Cable Lateral Raise', ['Dumbbell Lateral Raise', 'Machine Lateral Raise'], `${volume.accessorySets} x 12–15`)
             ];
@@ -235,7 +233,7 @@ function getSessionExercises(title, plan, index = 0) {
             return [
                 formatExercise(lowerMain, lowerAlt, `${volume.mainSets} x 6–8`),
                 formatExercise('Hip Thrust', ['Glute Bridge', 'Good Morning'], `${volume.mainSets} x 8–10`),
-                formatExercise('Leg Curl', ['Single-Leg Romanian Deadlift', 'Nordic Curl'], `${volume.accessorySets} x 8–12`),
+                formatExercise('Leg Curl', ['Lying Leg Curl', 'Nordic Curl'], `${volume.accessorySets} x 8–12`),
                 formatExercise('Split Squat', ['Bulgarian Split Squat', 'Walking Lunge'], `${volume.accessorySets} x 10–12`),
                 formatExercise('Calf Raise', ['Seated Calf Raise', 'Single-Leg Calf Raise'], `${volume.accessorySets} x 10–15`)
             ];
@@ -244,7 +242,7 @@ function getSessionExercises(title, plan, index = 0) {
             return [
                 'Bike Intervals — 6 rounds of 30s hard / 60s easy',
                 'Rowing — 4 x 500m moderate',
-                'Kettlebell Swings — 3 x 15',
+                'Kettlebell Swings — 2 x 15',
                 'Core Circuit — 2 x 10–12 reps each'
             ];
         }
@@ -260,7 +258,7 @@ function getSessionExercises(title, plan, index = 0) {
             ];
         }
         default:
-            return ['Full Body Compound Work — 3 x 8–10', 'Accessible Accessory Work — 2 x 12', 'Core Circuit — 2 x 10–12'];
+            return ['Full Body Compound Work — 2 x 8–10', 'Accessible Accessory Work — 2 x 12', 'Core Circuit — 2 x 10–12'];
     }
 }
 

@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <link rel="stylesheet" href="brotein.css?v=61">
     <link rel="stylesheet" href="page-transition.css?v=13">
-    <script src="appearance.js?v=2"></script>
+    <script src="appearance.js?v=3"></script>
     <script src="page-transition.js?v=14"></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
@@ -207,21 +207,17 @@
 
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js?v=4"></script>
+    <script src="supabase-client.js?v=5"></script>
     <script src="xp-system.js?v=3"></script>
     <script src="questionnaire.js?v=2"></script>
-    <script src="plan-builder.js?v=3"></script>
+    <script src="plan-builder.js?v=4"></script>
     <script src="food-plan-builder.js"></script>
-    <script src="plan-engine.js?v=9"></script>
+    <script src="plan-engine.js?v=10"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
         let savedPlan = null;
         let savedFoodPlan = null;
-
-        function normalizePackageName(value) {
-            return String(value || 'FREE').toUpperCase();
-        }
 
         function getCurrentUser() {
             try {
@@ -241,7 +237,7 @@
 
             const { data: profile } = await db
                 .from('profiles')
-                .select('name, email, package, is_admin, weight, weight_unit, height, age, gender')
+                .select('name, email, package, premium_expires_at, is_admin, weight, weight_unit, height, age, gender')
                 .eq('id', session.user.id)
                 .maybeSingle();
 
@@ -249,7 +245,8 @@
                 ...user,
                 name: profile?.name || user.name || 'User',
                 email: profile?.email || user.email || session.user.email,
-                package: normalizePackageName(profile?.package || user.package || 'FREE'),
+                package: window.BroteinPremium.packageName(profile || user),
+                premium_expires_at: profile?.premium_expires_at ?? user.premium_expires_at ?? null,
                 isAdmin: Boolean(profile?.is_admin),
                 profile: {
                     ...(user.profile || {}),
@@ -291,7 +288,7 @@
             if (!savedPlan) {
                 details.style.display = 'none';
                 empty.style.display = 'block';
-                const isPremium = String(profile?.package || 'FREE').toUpperCase() === 'PREMIUM';
+                const isPremium = window.BroteinPremium.isActive(profile);
                 document.getElementById('planEmptyText').textContent = isPremium
                     ? 'You don\'t have a saved plan yet. Generate one and it will be kept here.'
                     : 'Workout plans are a Premium feature. Upgrade to generate your personal plan.';
@@ -564,7 +561,7 @@ async function loadFavoritesForProfile() {
             if (!savedFoodPlan) {
                 details.style.display = 'none';
                 empty.style.display = 'block';
-                const isPremium = String(profile?.package || 'FREE').toUpperCase() === 'PREMIUM';
+                const isPremium = window.BroteinPremium.isActive(profile);
                 document.getElementById('foodEmptyText').textContent = isPremium
                     ? 'You don\'t have a saved food plan yet. Generate one and it will be kept here.'
                     : 'Food plans are a Premium feature. Upgrade to get your weekly nutrition plan.';
@@ -642,7 +639,7 @@ async function loadFavoritesForProfile() {
             }
 
             savedFoodPlan = null;
-            const { data: profile } = await db.from('profiles').select('package').eq('id', (await db.auth.getSession()).data.session.user.id).maybeSingle();
+            const { data: profile } = await db.from('profiles').select('package, premium_expires_at').eq('id', (await db.auth.getSession()).data.session.user.id).maybeSingle();
             renderFoodPlan(profile);
             setFoodStatus('Food plan deleted. You can now generate a new one.', 'success');
         });
@@ -660,7 +657,7 @@ async function loadFavoritesForProfile() {
             }
 
             const [{ data: profile }, { data: plan, error: planError }, { data: foodPlan, error: foodError }] = await Promise.all([
-                db.from('profiles').select('name, email, package, created_at, weight, weight_unit, height, age, gender, avatar_url, is_admin').eq('id', session.user.id).maybeSingle(),
+                db.from('profiles').select('name, email, package, premium_expires_at, created_at, weight, weight_unit, height, age, gender, avatar_url, is_admin').eq('id', session.user.id).maybeSingle(),
                 db.from('workout_plans').select('*').eq('user_id', session.user.id).maybeSingle(),
                 db.from('food_plans').select('*').eq('user_id', session.user.id).maybeSingle()
             ]);
@@ -675,10 +672,11 @@ async function loadFavoritesForProfile() {
 
             const currentUser = getCurrentUser();
             if (currentUser) {
-                const packageName = normalizePackageName(profile?.package || currentUser.package || 'FREE');
+                const packageName = window.BroteinPremium.packageName(profile || currentUser);
                 localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({
                     ...currentUser,
                     package: packageName,
+                    premium_expires_at: profile?.premium_expires_at ?? currentUser.premium_expires_at ?? null,
                     profile: loadedProfile
                 }));
             }
@@ -766,7 +764,7 @@ async function loadFavoritesForProfile() {
 
             savedPlan = null;
             document.getElementById('openPdfFallback').style.display = 'none';
-            const { data: profile } = await db.from('profiles').select('package').eq('id', (await db.auth.getSession()).data.session.user.id).maybeSingle();
+            const { data: profile } = await db.from('profiles').select('package, premium_expires_at').eq('id', (await db.auth.getSession()).data.session.user.id).maybeSingle();
             renderPlan(profile);
             setPlanStatus('Plan deleted. You can now generate a new one.', 'success');
 

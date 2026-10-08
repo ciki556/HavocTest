@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <link rel="stylesheet" href="brotein.css?v=61">
     <link rel="stylesheet" href="page-transition.css?v=13">
-    <script src="appearance.js?v=2"></script>
+    <script src="appearance.js?v=3"></script>
     <script src="page-transition.js?v=14"></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
@@ -104,7 +104,7 @@
 
     <script src="local-price.js?v=1"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js?v=4"></script>
+    <script src="supabase-client.js?v=5"></script>
     <script src="xp-system.js?v=3"></script>
     <script>
         (function () {
@@ -131,8 +131,8 @@
                 if (!db) return null;
                 const { data: { session } } = await db.auth.getSession();
                 if (!session) return null;
-                const { data } = await db.from('profiles').select('package').eq('id', session.user.id).maybeSingle();
-                return String(data?.package || 'FREE').toUpperCase();
+                const { data } = await db.from('profiles').select('package, premium_expires_at').eq('id', session.user.id).maybeSingle();
+                return window.BroteinPremium.packageName(data || { package: 'FREE' });
             }
 
             button.addEventListener('click', async function () {
@@ -149,7 +149,7 @@
                     return;
                 }
                 const user = getCurrentUser();
-                if (user) localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({ ...user, package: 'PREMIUM' }));
+                if (user) localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({ ...user, package: 'PREMIUM', premium_expires_at: null }));
                 await window.BroteinXP?.claim();
                 setStatus('Premium is on. Enjoy.', 'ok');
                 setTimeout(() => { window.location.href = 'home.html'; }, 700);

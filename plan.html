@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <link rel="stylesheet" href="brotein.css?v=61">
     <link rel="stylesheet" href="page-transition.css?v=13">
-    <script src="appearance.js?v=2"></script>
+    <script src="appearance.js?v=3"></script>
     <script src="page-transition.js?v=14"></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
@@ -170,10 +170,10 @@
 
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js?v=4"></script>
+    <script src="supabase-client.js?v=5"></script>
     <script src="xp-system.js?v=3"></script>
     <script src="questionnaire.js?v=2"></script>
-    <script src="plan-engine.js?v=9"></script>
+    <script src="plan-engine.js?v=10"></script>
     <script>
         // ---- Questionnaire ----
         const QUESTIONS = [
@@ -523,7 +523,7 @@
                 setPlanStatus('Log in with your account to generate and save a plan.', 'error');
                 return;
             }
-            if (String(user.package || 'FREE').toUpperCase() !== 'PREMIUM') {
+            if (!window.BroteinPremium.isActive(user)) {
                 setPlanStatus('Premium access required. Transactions are processed in USD.', 'error', { href: 'pricing.html', text: 'See Premium pricing' });
                 return;
             }
@@ -604,10 +604,6 @@
         const db = window.broteinSupabase;
         let hasSavedPlan = false;
 
-        function normalizePackageName(value) {
-            return String(value || 'FREE').toUpperCase();
-        }
-
         async function syncCurrentUserFromProfile() {
             const user = getCurrentUser();
             if (!user || user.guest || !db) return user;
@@ -617,7 +613,7 @@
 
             const { data: profile } = await db
                 .from('profiles')
-                .select('name, email, package, is_admin')
+                .select('name, email, package, premium_expires_at, is_admin')
                 .eq('id', session.user.id)
                 .maybeSingle();
 
@@ -625,7 +621,8 @@
                 ...user,
                 name: profile?.name || user.name || 'User',
                 email: profile?.email || user.email || session.user.email,
-                package: normalizePackageName(profile?.package || user.package || 'FREE'),
+                package: window.BroteinPremium.packageName(profile || user),
+                premium_expires_at: profile?.premium_expires_at ?? user.premium_expires_at ?? null,
                 isAdmin: Boolean(profile?.is_admin),
                 guest: false,
                 loggedIn: true
@@ -660,7 +657,7 @@
                     if (!session) return currentUser;
                     const { data: profile } = await window.broteinSupabase
                         .from('profiles')
-                        .select('package')
+                        .select('package, premium_expires_at')
                         .eq('id', session.user.id)
                         .maybeSingle();
                     const packageName = String(profile?.package || currentUser.package || 'FREE').toUpperCase();
@@ -688,8 +685,7 @@
             if (adminBtn) adminBtn.style.display = user && !user.guest && user.isAdmin ? 'block' : 'none';
 
             const isGuest = !!user && user.guest === true;
-            const packageName = normalizePackageName(user?.package);
-            const isPremium = packageName === 'PREMIUM';
+            const isPremium = window.BroteinPremium.isActive(user);
             nameEl.classList.toggle('premium-user', isPremium);
 
             if (isGuest) {

@@ -237,7 +237,7 @@
         if (!session) return;
         const hasRequestPanel = Boolean($('requestsCard'));
         const [me, requests, messageThreads] = await Promise.all([
-            db.from('profiles').select('name, username, is_admin, package').eq('id', session.user.id).maybeSingle(),
+            db.from('profiles').select('name, username, is_admin, package, premium_expires_at').eq('id', session.user.id).maybeSingle(),
             hasRequestPanel ? Promise.resolve({ data: null, error: null }) : db.rpc('my_friend_requests'),
             db.rpc('my_friends')
         ]);
@@ -246,7 +246,7 @@
         if (messageThreads.error) console.warn('Could not load message notifications:', messageThreads.error.message);
         const profile = me.data || {};
         if (profile.is_admin && $('adminLink')) $('adminLink').hidden = false;
-        if (String(profile.package || 'FREE').toUpperCase() !== 'PREMIUM' && $('upgradeLink')) $('upgradeLink').hidden = false;
+        if (!window.BroteinPremium.isActive(profile) && $('upgradeLink')) $('upgradeLink').hidden = false;
 
         const unreadMessages = messageThreads.error ? 0 : (messageThreads.data || []).reduce(
             (total, friend) => total + Math.max(0, Number(friend.unread) || 0), 0

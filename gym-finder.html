@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <link rel="stylesheet" href="brotein.css?v=61">
     <link rel="stylesheet" href="page-transition.css?v=13">
-    <script src="appearance.js?v=2"></script>
+    <script src="appearance.js?v=3"></script>
     <script src="page-transition.js?v=14"></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
@@ -46,6 +46,13 @@
         /* Filters | results, with the map setting the height. */
         .three { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: stretch; }
         .filters { padding: 20px; align-self: start; }
+        .finder-menu { border: 1px solid var(--line-2); border-radius: 12px; padding: 0 14px; background: var(--surface-2); }
+        .finder-menu + .finder-menu { margin-top: 12px; }
+        .finder-menu > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; color: var(--ink); font-size: 0.94rem; font-weight: 600; cursor: pointer; list-style: none; }
+        .finder-menu > summary::-webkit-details-marker { display: none; }
+        .finder-menu > summary::after { content: "+"; color: var(--accent-text); }
+        .finder-menu[open] > summary::after { content: "\2212"; }
+        .finder-menu-content { padding-bottom: 14px; }
         .filters-label { margin: 20px 0 10px; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
         .filters-label:first-child { margin-top: 0; }
         .gym-privacy { margin: 22px 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--ink-3); }
@@ -147,8 +154,7 @@
         .gym-review-reply-form .btn { flex: 0 0 36px; width: 36px; height: 36px; padding: 0; }
         .gym-review-empty { margin: 0; color: var(--ink-3); font-size: 0.82rem; }
 
-        /* Favourites sit in the narrow column: just the name and the star. */
-        .gym-favorites-section h2 { margin: 0 0 10px; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
+        /* Saved gyms show only the name and the star. */
         #gymFavoritesList .gym-item { padding: 11px 13px; border-radius: 10px; box-shadow: none; background: var(--bg-2); }
         #gymFavoritesList .gym-name { font-size: 0.9rem; }
         #gymFavoritesList .gym-meta { font-size: 0.78rem; }
@@ -235,43 +241,48 @@
             </div>
 
             <div class="three">
-                <aside class="card filters" aria-label="Favourites and filters">
-                    <section id="gymFavorites" class="gym-favorites-section" hidden style="margin-bottom:22px">
-                        <h2>Your favourites</h2>
+                <aside class="card filters" aria-label="Saved gyms and search options">
+                    <details id="gymFavorites" class="finder-menu" hidden>
+                        <summary>Saved Gyms</summary>
                         <ul id="gymFavoritesList" class="gym-favorites-list"></ul>
-                    </section>
+                    </details>
 
-                    <p class="filters-label">Sort</p>
-                    <div class="toggle" id="gymSortToggle">
-                        <button type="button" data-sort="open" class="is-active">Open first</button>
-                        <button type="button" data-sort="distance">Nearest</button>
-                    </div>
+                    <details class="finder-menu">
+                        <summary>Search Options</summary>
+                        <div class="finder-menu-content">
+                            <p class="filters-label">Sort</p>
+                            <div class="toggle" id="gymSortToggle">
+                                <button type="button" data-sort="open" class="is-active">Open first</button>
+                                <button type="button" data-sort="distance">Nearest</button>
+                            </div>
 
-                    <p class="filters-label">Units</p>
-                    <div class="toggle" id="gymUnitToggle">
-                        <button type="button" data-unit="km" class="is-active">km</button>
-                        <button type="button" data-unit="mi">mi</button>
-                    </div>
+                            <p class="filters-label">Units</p>
+                            <div class="toggle" id="gymUnitToggle">
+                                <button type="button" data-unit="km" class="is-active">km</button>
+                                <button type="button" data-unit="mi">mi</button>
+                            </div>
 
-                    <p class="filters-label"><label for="gymRadius">Radius</label></p>
-                    <select class="inp" id="gymRadius">
-                        <option value="2">2 km</option>
-                        <option value="5" selected>5 km</option>
-                        <option value="10">10 km</option>
-                        <option value="20">20 km</option>
-                    </select>
+                            <p class="filters-label"><label for="gymRadius">Radius</label></p>
+                            <select class="inp" id="gymRadius">
+                                <option value="2">2 km</option>
+                                <option value="5" selected>5 km</option>
+                                <option value="10">10 km</option>
+                                <option value="20">20 km</option>
+                            </select>
 
-                    <p class="filters-label">Filters</p>
-                    <div class="gym-filters" id="gymFilters">
-                        <button type="button" class="gym-filter-chip" data-filter="open24">Open 24/7</button>
-                        <button type="button" class="gym-filter-chip" data-filter="sauna">Sauna</button>
-                        <button type="button" class="gym-filter-chip" data-filter="pool">Swimming pool</button>
-                        <button type="button" class="gym-filter-chip" data-filter="women">Women only</button>
-                        <button type="button" class="gym-filter-chip" data-filter="wheelchair">Wheelchair accessible</button>
-                        <button type="button" class="gym-filter-chip" data-filter="showers">Showers</button>
-                    </div>
+                            <p class="filters-label">Filters</p>
+                            <div class="gym-filters" id="gymFilters">
+                                <button type="button" class="gym-filter-chip" data-filter="open24">Open 24/7</button>
+                                <button type="button" class="gym-filter-chip" data-filter="sauna">Sauna</button>
+                                <button type="button" class="gym-filter-chip" data-filter="pool">Swimming pool</button>
+                                <button type="button" class="gym-filter-chip" data-filter="women">Women only</button>
+                                <button type="button" class="gym-filter-chip" data-filter="wheelchair">Wheelchair accessible</button>
+                                <button type="button" class="gym-filter-chip" data-filter="showers">Showers</button>
+                            </div>
 
-                    <p class="gym-privacy">Your location is only used to search and is never saved.</p>
+                            <p class="gym-privacy">Your location is only used to search and is never saved.</p>
+                        </div>
+                    </details>
                 </aside>
 
                 <div>
@@ -297,16 +308,12 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js?v=4"></script>
+    <script src="supabase-client.js?v=5"></script>
     <script src="xp-system.js?v=3"></script>
     <script src="questionnaire.js?v=2"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
-
-        function normalizePackageName(value) {
-            return String(value || 'FREE').toUpperCase();
-        }
 
         function getCurrentUser() {
             try {
@@ -326,7 +333,7 @@
 
             const { data: profile } = await db
                 .from('profiles')
-                .select('name, email, package, is_admin')
+                .select('name, email, package, premium_expires_at, is_admin')
                 .eq('id', session.user.id)
                 .maybeSingle();
 
@@ -334,7 +341,8 @@
                 ...user,
                 name: profile?.name || user.name || 'User',
                 email: profile?.email || user.email || session.user.email,
-                package: normalizePackageName(profile?.package || user.package || 'FREE'),
+                package: window.BroteinPremium.packageName(profile || user),
+                premium_expires_at: profile?.premium_expires_at ?? user.premium_expires_at ?? null,
                 isAdmin: Boolean(profile?.is_admin),
                 guest: false,
                 loggedIn: true
@@ -364,8 +372,7 @@
             if (adminBtn) adminBtn.style.display = user && !user.guest && user.isAdmin ? 'block' : 'none';
 
             const isGuest = !!user && user.guest === true;
-            const packageName = normalizePackageName(user?.package);
-            const isPremium = packageName === 'PREMIUM';
+            const isPremium = window.BroteinPremium.isActive(user);
             nameEl.classList.toggle('premium-user', isPremium);
 
             if (isGuest) {

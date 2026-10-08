@@ -1,6 +1,6 @@
 // Theme and accent. Loaded in <head> on every page so the choice is applied
 // before anything paints: data-theme (light | dark, absent for auto) and
-// data-accent (orange | cobalt, absent for lime) on <html>.
+// data-accent (orange | cobalt | pink, absent for lime) on <html>.
 //
 // The choice is kept in this browser straight away and, once Supabase has
 // loaded, mirrored to profiles.appearance so it follows a member between
@@ -11,7 +11,7 @@
     var ACCENT_KEY = 'brotein-accent';
     var LANGUAGE_KEY = 'brotein-language';
     var THEMES = ['auto', 'light', 'dark'];
-    var ACCENTS = ['lime', 'orange', 'cobalt'];
+    var ACCENTS = ['lime', 'orange', 'cobalt', 'pink'];
     var LANGUAGES = ['auto', 'en', 'es', 'fr', 'de'];
 
     function read(key, allowed, fallback) {

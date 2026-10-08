@@ -141,14 +141,13 @@ const PRIORITY_MUSCLES = {
     glutes: ['glutes'], legs: ['legs'], core: ['core']
 };
 
-// Sets and reps per goal. Few hard sets: the big lifts get 3 heavy sets, the rest
-// 2 sets (3 when there's an hour), all taken close to failure. Nearly everything is
-// 6–8; only the small isolation moves (isoReps) go a little higher. rir = reps left in the tank.
+// All exercises start at two sets; goal-specific rep ranges and effort still vary.
+// rir = reps left in the tank.
 const GOAL_PRESCRIPTION = {
-    muscle: { mainSets: 3, accessorySets: 2, mainReps: '6–8', accessoryReps: '6–8', isoReps: '8–10', rir: '0–1' },
-    strength: { mainSets: 4, accessorySets: 2, mainReps: '3–5', accessoryReps: '6–8', isoReps: '8–10', rir: '1–2' },
-    loss: { mainSets: 3, accessorySets: 2, mainReps: '6–8', accessoryReps: '6–8', isoReps: '8–10', rir: '0–1' },
-    health: { mainSets: 3, accessorySets: 2, mainReps: '6–8', accessoryReps: '6–8', isoReps: '8–10', rir: '1–2' }
+    muscle: { mainSets: 2, accessorySets: 2, mainReps: '6–8', accessoryReps: '6–8', isoReps: '8–10', rir: '0–1' },
+    strength: { mainSets: 2, accessorySets: 2, mainReps: '3–5', accessoryReps: '6–8', isoReps: '8–10', rir: '1–2' },
+    loss: { mainSets: 2, accessorySets: 2, mainReps: '6–8', accessoryReps: '6–8', isoReps: '8–10', rir: '0–1' },
+    health: { mainSets: 2, accessorySets: 2, mainReps: '6–8', accessoryReps: '6–8', isoReps: '8–10', rir: '1–2' }
 };
 
 // Patterns where 6–8 doesn't suit the movement: raises, flys, rear delts and calves.
@@ -362,14 +361,6 @@ function pickPriorityExercise(muscles, answers, used, usedFocus, variant) {
     return null;
 }
 
-function setsForSlot(slot, prescription, priorityMuscles, exercise, longSession, gender) {
-    if (String(gender || 'male').toLowerCase() !== 'female') return 2;
-    let sets = slot.role === 'main' ? prescription.mainSets : prescription.accessorySets;
-    if (slot.role !== 'main' && longSession) sets += 1;
-    if (exercise && priorityMuscles.includes(exercise.muscle)) sets += 1;
-    return Math.max(2, sets);
-}
-
 function estimateMinutes(exercises) {
     // Heavy sets need longer rests than accessories. Plus a warm-up.
     const minutes = exercises.reduce((total, exercise) => total + exercise.sets * (exercise.role === 'main' ? 3 : 2), 0);
@@ -487,7 +478,6 @@ function buildWorkoutPlan(answers) {
         : priorities;
     const priorityMuscles = supportedPriorities.flatMap((key) => PRIORITY_MUSCLES[key] || []);
     const minutes = Number(answers.sessionMinutes) || 60;
-    const longSession = minutes >= 60;   // an hour buys a third set on the smaller lifts
     const bonus = minutes > 60;          // and "60+" adds one more exercise
     const seenTypes = {};
 
@@ -496,7 +486,7 @@ function buildWorkoutPlan(answers) {
         const variant = seenTypes[type] + (TEMPLATE_VARIANT[type] || 0);
         const template = DAY_TEMPLATES[type] || DAY_TEMPLATES.Upper;
         const used = new Set();
-        const usedFocus = isFemale ? null : new Set();
+        const usedFocus = new Set();
 
         const toEntry = (slot, exercise, role, extra) => ({
             name: exercise.name,
@@ -505,7 +495,7 @@ function buildWorkoutPlan(answers) {
             focus: exerciseFocus(exercise),
             role,
             trim: slot.trim ?? 2,
-            sets: setsForSlot({ role }, prescription, priorityMuscles, exercise, longSession, answers.gender),
+            sets: 2,
             reps: repsFor(exercise, role, prescription),
             priority: extra || priorityMuscles.includes(exercise.muscle)
         });
