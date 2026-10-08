@@ -5,24 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Brotein | Log in</title>
     <meta name="description" content="Log in to Brotein or create a free account for your plans, your progress and your friends." />
+    <!-- Guests arrive here first, before the service worker has the fonts. -->
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
-    <link rel="manifest" href="manifest.json?v=2">
-    <link rel="apple-touch-icon" href="icons/broteinico-apple-180.png">
+    <link rel="manifest" href="manifest.json?v=3">
+    <link rel="apple-touch-icon" href="broteinico-apple-180.png">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Brotein">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f3ef">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121316">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="brotein.css?v=65">
-    <link rel="stylesheet" href="page-transition.css?v=13">
-    <script src="appearance.js?v=3"></script>
-    <script src="page-transition.js?v=14"></script>
+    <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
+    <link rel="stylesheet" href="brotein.css?v=66">
+    <link rel="stylesheet" href="page-transition.css?v=14">
+    <script src="appearance.js?v=6"></script>
+    <script src="page-transition.js?v=16"></script>
+    <script src="i18n.js?v=5" defer></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
     <!-- /head -->
@@ -212,8 +214,8 @@
     </footer>
     <!-- /foot -->
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js?v=5"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+    <script src="supabase-client.js?v=7"></script>
     <script src="profanity.js?v=1"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
@@ -835,6 +837,6 @@
     </script>
 
     <script src="local-price.js?v=1"></script>
-    <script src="ui.js?v=5"></script>
+    <script src="ui.js?v=7"></script>
 </body>
 </html>

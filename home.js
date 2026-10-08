@@ -117,6 +117,7 @@
         const { data: { session } } = await db.auth.getSession();
         if (!session) return;   // gate.js is already sending them to log in
         const user = session.user;
+        renderStreak();   // needs nothing below; asked for alongside it
 
         const since = mondayOf(new Date());
         const [profileRes, planRes, logsRes, movesRes] = await Promise.all([
@@ -136,7 +137,6 @@
         const overrides = Array.isArray(profile.training_day_overrides) ? profile.training_day_overrides : null;
         renderPrompt(planRow, overrides, logs.some((l) => l.log_date === dayKey(new Date()) && l.workout_done), movesRes.data || []);
         renderWeek(logs, planRow);
-        renderStreak();
     }
 
     // The streak as a chain of the last fourteen days, under today's session.

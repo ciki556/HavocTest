@@ -31,6 +31,16 @@ try {
         let presenceHeartbeat = null;
 
         function updatePresenceHeartbeat() {
+            // Nobody is looking while the app is in the background, and moving
+            // between pages would otherwise send one ping per page.
+            if (document.hidden) return;
+            try {
+                const last = Number(localStorage.getItem('brotein_presence_at')) || 0;
+                if (Date.now() - last < 20000) return;
+                localStorage.setItem('brotein_presence_at', String(Date.now()));
+            } catch (error) {
+                // No storage: ping as before.
+            }
             window.broteinSupabase.rpc('heartbeat_presence').then(({ error }) => {
                 if (error) console.warn('Presence heartbeat failed:', error.message);
             }).catch((error) => console.warn('Presence heartbeat failed:', error));

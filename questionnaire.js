@@ -19,6 +19,11 @@
         return `brotein_questionnaire_skipped_${userId}`;
     }
 
+    // Set once the profile has all four stats, so later visits skip the profile read.
+    function doneKey(userId) {
+        return `brotein_profile_complete_${userId}`;
+    }
+
     function isComplete(profile) {
         return Boolean(profile && profile.weight > 0 && profile.height > 0 && profile.age > 0 && profile.gender);
     }
@@ -174,6 +179,12 @@
                 }));
             }
 
+            try {
+                localStorage.setItem(doneKey(userId), '1');
+            } catch (storageError) {
+                // Private mode: the profile is just read again next time.
+            }
+
             close();
 
             // Fill in whatever form is on this page right away.
@@ -196,6 +207,7 @@
 
         try {
             if (localStorage.getItem(skipKey(session.user.id))) return;
+            if (localStorage.getItem(doneKey(session.user.id))) return;
         } catch (error) {
             // Ignore storage errors and just check the profile.
         }
@@ -206,7 +218,15 @@
             .eq('id', session.user.id)
             .maybeSingle();
 
-        if (error || !profile || isComplete(profile)) return;
+        if (error || !profile) return;
+        if (isComplete(profile)) {
+            try {
+                localStorage.setItem(doneKey(session.user.id), '1');
+            } catch (storageError) {
+                // Private mode: it will just check again next time.
+            }
+            return;
+        }
         show(profile, session.user.id);
     }
 

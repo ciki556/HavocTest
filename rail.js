@@ -36,10 +36,82 @@
         }
     }
 
+    // What the menu showed on the last page (admin and Premium links, your
+    // face, the Chats count), kept for this browser session so the next page
+    // paints it at once. Refreshed from the database at most every 30 s, and
+    // only ever used for the account that is signed in.
+    const NAV_KEY = 'brotein_nav';
+    const NAV_FRESH_MS = 30000;
+
+    function signedInUserId() {
+        try {
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (/^sb-.+-auth-token$/.test(key)) {
+                    const stored = JSON.parse(localStorage.getItem(key) || 'null');
+                    return (stored && stored.user && stored.user.id) || null;
+                }
+            }
+        } catch (error) {
+            // No storage: nothing is reused.
+        }
+        return null;
+    }
+
+    function readNav() {
+        try {
+            const nav = JSON.parse(sessionStorage.getItem(NAV_KEY) || 'null');
+            const uid = signedInUserId();
+            return nav && uid && nav.uid === uid ? nav : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function writeNav(patch) {
+        const uid = signedInUserId();
+        if (!uid) return;
+        const current = readNav() || { uid };
+        try {
+            sessionStorage.setItem(NAV_KEY, JSON.stringify(Object.assign(current, patch, { uid })));
+        } catch (error) {
+            // Private mode: the next page asks again.
+        }
+    }
+
+    function forgetNav() {
+        try { sessionStorage.removeItem(NAV_KEY); } catch (error) { /* nothing kept */ }
+    }
+
+    function paintNav(nav) {
+        if (!nav) return;
+        if (nav.isAdmin && $('adminLink')) $('adminLink').hidden = false;
+        if (typeof nav.premium === 'boolean' && $('upgradeLink')) $('upgradeLink').hidden = nav.premium;
+        if (Number.isFinite(nav.badge)) setBadge($('messagesLink'), nav.badge);
+        const face = $('topAvatar');
+        if (face && nav.face) {
+            face.textContent = nav.face.initials;
+            face.dataset.avatar = nav.face.avatar;
+        }
+    }
+
+    // The feed script keeps the Chats count on the hub and the Chats page.
+    // Settings tells it when the plan changes.
+    window.BroteinNav = {
+        rememberBadge: (count) => writeNav({ badge: Math.max(0, Number(count) || 0) }),
+        setPremium: (premium) => {
+            writeNav({ premium: Boolean(premium) });
+            if ($('upgradeLink')) $('upgradeLink').hidden = Boolean(premium);
+        },
+        forget: forgetNav
+    };
+    paintNav(readNav());
+
     const logout = $('logoutBtn');
     if (logout) {
         function signOut() {
             localStorage.removeItem('brotein_current_user');
+            forgetNav();
             const done = db ? db.auth.signOut() : Promise.resolve();
             done.finally(() => { window.location.href = 'index.html'; });
         }
@@ -87,8 +159,15 @@
     // it still; it is only built here on a page that lacks it. Tools opens a
     // menu of every rail link marked data-tool.
     const rail = document.querySelector('.rail');
-    const here = location.pathname.split('/').pop() || 'index.html';
-    const pageOf = (href) => String(href || '').split('#')[0].split('?')[0];
+    // The live site serves pages without .html (/home), the local server with
+    // it (home.html); both are compared as home.html.
+    const pageName = (path) => {
+        const last = String(path || '').split('/').pop();
+        if (!last) return 'index.html';
+        return last.includes('.') ? last : last + '.html';
+    };
+    const here = pageName(location.pathname);
+    const pageOf = (href) => pageName(String(href || '').split('#')[0].split('?')[0]);
     // Only a link's own words: a badge may already be sitting in it.
     const labelOf = (link) => Array.from(link.childNodes)
         .filter((node) => node.nodeType === Node.TEXT_NODE)
@@ -234,19 +313,27 @@
     async function decorate() {
         if (!db) return;
         const { data: { session } } = await db.auth.getSession();
-        if (!session) return;
+        if (!session) {
+            forgetNav();
+            return;
+        }
+        const cached = readNav();
+        if (cached && cached.at && Date.now() - cached.at < NAV_FRESH_MS) return;
+        // On the hub and the Chats page the feed script counts messages and
+        // requests itself, so only the profile is needed there.
         const hasRequestPanel = Boolean($('requestsCard'));
+        const none = Promise.resolve({ data: null, error: null });
         const [me, requests, messageThreads] = await Promise.all([
             db.from('profiles').select('name, username, is_admin, package, premium_expires_at').eq('id', session.user.id).maybeSingle(),
-            hasRequestPanel ? Promise.resolve({ data: null, error: null }) : db.rpc('my_friend_requests'),
-            db.rpc('my_friends')
+            hasRequestPanel ? none : db.rpc('my_friend_requests'),
+            hasRequestPanel ? none : db.rpc('my_friends')
         ]);
         if (me.error) console.warn('Could not load the navigation profile:', me.error.message);
         if (requests.error) console.warn('Could not load friend-request notifications:', requests.error.message);
         if (messageThreads.error) console.warn('Could not load message notifications:', messageThreads.error.message);
         const profile = me.data || {};
         if (profile.is_admin && $('adminLink')) $('adminLink').hidden = false;
-        if (!window.BroteinPremium.isActive(profile) && $('upgradeLink')) $('upgradeLink').hidden = false;
+        if (!me.error && $('upgradeLink')) $('upgradeLink').hidden = window.BroteinPremium.isActive(profile);
 
         const unreadMessages = messageThreads.error ? 0 : (messageThreads.data || []).reduce(
             (total, friend) => total + Math.max(0, Number(friend.unread) || 0), 0
@@ -267,13 +354,22 @@
                 }).length;
             }
             setBadge($('messagesLink'), unreadMessages + incoming);
+            if (!requests.error && !messageThreads.error) writeNav({ badge: unreadMessages + incoming });
         }
 
-        const face = $('topAvatar');
-        if (face) {
-            // avatars.js draws the face in; the initials are the fallback.
-            face.textContent = initials(profile.name || session.user.user_metadata?.name);
-            face.dataset.avatar = profile.username || session.user.id;
+        // avatars.js draws the face in; the initials are the fallback.
+        const face = { initials: initials(profile.name || session.user.user_metadata?.name), avatar: profile.username || session.user.id };
+        if ($('topAvatar')) {
+            $('topAvatar').textContent = face.initials;
+            $('topAvatar').dataset.avatar = face.avatar;
+        }
+        if (!me.error) {
+            writeNav({
+                at: Date.now(),
+                isAdmin: Boolean(profile.is_admin),
+                premium: window.BroteinPremium.isActive(profile),
+                face
+            });
         }
     }
 

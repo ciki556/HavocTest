@@ -16,12 +16,17 @@
     const POST_LIMIT_NOTICE = 'Your post exceeds the 500-character limit.';
     const POLL_MS = 5000;
     const MESSAGE_NOTIFY_POLL_MS = 10000;
+    // The hub only shows online dots and badges: one quiet tick lets the
+    // phone's radio rest between checks.
+    const HUB_POLL_MS = 30000;
     let messageNotificationPollInFlight = false;
     let notificationPollInFlight = false;
     let friends = [];
     let me = null;          // your own profile row: name, username, avatar
     let scope = 'friends';  // whose posts the feed shows: 'friends' or 'all'
     const SCOPE_KEY = 'brotein-feed-scope';
+    const DEFAULT_SCOPE_KEY = 'brotein-feed-default';  // the scope worked out last visit
+    let feedSeq = 0;
     let openWith = '';
     let lastMessageId = 0;
     let lastReceiptAt = null;
@@ -37,6 +42,7 @@
     const onSocialPage = Boolean($('viewMessages'));
     // Waiting friend requests: counted on the Chats link with the unread messages.
     let pendingRequests = 0;
+    let requestsKnown = false;  // until then the count would leave out requests
 
     function escapeHtml(value) {
         return String(value ?? '')
@@ -233,11 +239,14 @@
     }
 
     // Posts people wrote and the things friends did, newest first.
-    async function loadFeed() {
+    async function loadFeed(ready) {
+        const seq = ++feedSeq;
         const [events, posts] = await Promise.all([
             db.rpc('friend_feed', { p_limit: FEED_LIMIT }),
-            db.rpc('post_feed', { p_scope: scope, p_limit: FEED_LIMIT })
+            db.rpc('post_feed', { p_scope: scope, p_limit: FEED_LIMIT }),
+            ready   // the friends list, when the feed starts before it (empty-state wording)
         ]);
+        if (seq !== feedSeq) return;   // a newer load (scope switch, new post) took over
         if (events.error) console.error('friend_feed failed:', events.error.message);
         if (posts.error) console.error('post_feed failed:', posts.error.message);
         if (events.error && posts.error) {
@@ -261,6 +270,8 @@
         }
 
         $('feedList').innerHTML = rows.map((row) => row.post ? postHtml(row.post) : eventHtml(row.event)).join('');
+        // New faces keep their online dots until the next presence check.
+        applyPresence(Object.values(presenceByUsername));
     }
 
     // ---- writing a post -------------------------------------------------
@@ -693,6 +704,7 @@
                 !acceptedFriendUsernames.has(username);
         });
         pendingRequests = incoming.length;
+        requestsKnown = true;
         setRailBadge('#peopleTab', incoming.length);
         updateUnreadUi(friends);
         $('requestsCard').hidden = !incoming.length;
@@ -710,6 +722,8 @@
     async function loadNotifications() {
         const list = $('notificationsList');
         if (!list || !db || notificationPollInFlight) return;
+        if (document.hidden && list.dataset.loaded) return;
+        list.dataset.loaded = '1';
         notificationPollInFlight = true;
         try {
             const { data, error } = await db.rpc('my_notifications');
@@ -869,6 +883,8 @@
             badge.hidden = totalUnread === 0;
         }
         setRailBadge('#messagesLink', totalUnread + pendingRequests);
+        // The next page paints this count straight away (rail.js).
+        if (requestsKnown) window.BroteinNav?.rememberBadge(totalUnread + pendingRequests);
         renderInbox(rows);
 
         document.querySelectorAll('#friendsRow [data-open], #threadList [data-open]').forEach((button) => {
@@ -1024,7 +1040,9 @@
                 }).join('')
                 : '<p class="sub" style="padding:10px">No friends yet. Find people on the Home page.</p>';
         }
-            return friends;
+        // Redrawn faces keep their online dots until the next presence check.
+        applyPresence(Object.values(presenceByUsername));
+        return friends;
     }
 
     function applyPresence(rows) {
@@ -1046,6 +1064,9 @@
     }
 
     async function refreshPresence() {
+        // Nobody sees the dots while the app is in the background.
+        if (document.hidden && presenceStarted) return;
+        presenceStarted = true;
         const { data, error } = await db.rpc('friend_presence');
         if (error) {
             console.warn('Could not refresh friend presence:', error.message);
@@ -1171,10 +1192,13 @@
         if (onSocialPage) history.replaceState(null, '', '#messages/' + encodeURIComponent(openWith));
 
         await loadThread();
-        // Opening it marks it read, so the badges follow.
-        await loadFriends();
-        await refreshPresence();
-        polling = setInterval(loadThread, POLL_MS);
+        if (openWith !== person.username) return;   // another chat was opened meanwhile
+        // Coming back to the app may have restarted the poll while this loaded.
+        clearInterval(polling);
+        if (!document.hidden && !$('viewMessages').hidden) polling = setInterval(loadThread, POLL_MS);
+        // Opening it marks it read, so the badges follow; loadFriends keeps the
+        // online dots from the presence already loaded.
+        loadFriends();
     }
 
     $('text')?.addEventListener('input', () => {
@@ -1235,6 +1259,8 @@
     });
 
     // ---- start ----------------------------------------------------------
+    let presenceStarted = false;
+
     async function start() {
         if (!db) return;
         const { data: { session } } = await db.auth.getSession();
@@ -1244,42 +1270,60 @@
             return;
         }
 
-        const mine = await db.from('profiles').select('name, username').eq('id', session.user.id).maybeSingle();
+        // On the hub the feed needs only its scope, so when that is already
+        // known it loads alongside your row and your friends, not after them.
+        const friendsSoon = loadFriends();
+        let early = '';
+        if (!onSocialPage) {
+            try { early = localStorage.getItem(SCOPE_KEY) || localStorage.getItem(DEFAULT_SCOPE_KEY) || ''; } catch (e) {}
+            if (early) { setScope(early, false); loadFeed(friendsSoon); }
+        }
+
+        // Your own row and your friends together; everything that needs the
+        // friends list then starts at once instead of one after another.
+        const [mine] = await Promise.all([
+            db.from('profiles').select('name, username').eq('id', session.user.id).maybeSingle(),
+            friendsSoon
+        ]);
         me = mine.data || {};
-        updatePresence(null);
         if ($('composeAvatar')) {
             $('composeAvatar').textContent = initials(me.name, me.username);
             $('composeAvatar').dataset.avatar = me.username || session.user.id;
         }
 
-        await loadFriends();
-        await loadRequests();
-        await loadNotifications();
-        await refreshPresence();
-        loadFriendStreaks();
-        setInterval(refreshPresence, POLL_MS);
-        setInterval(pollMessageNotifications, MESSAGE_NOTIFY_POLL_MS);
-        setInterval(loadNotifications, MESSAGE_NOTIFY_POLL_MS);
         // Your friends' posts when you have friends, everyone's when you don't,
-        // unless you picked one yourself.
+        // unless you picked one yourself. The worked-out choice is kept for the
+        // next visit; the feed loads here only if there was no guess or it was wrong.
         if (!onSocialPage) {
             let saved = '';
             try { saved = localStorage.getItem(SCOPE_KEY) || ''; } catch (e) {}
-            setScope(saved || (friends.length ? 'friends' : 'all'), false);
-            loadFeed();
+            const want = (saved || (friends.length ? 'friends' : 'all')) === 'all' ? 'all' : 'friends';
+            if (!saved) { try { localStorage.setItem(DEFAULT_SCOPE_KEY, want); } catch (e) {} }
+            if (!early || want !== scope) { setScope(want, false); loadFeed(); }
         }
 
-        if (!onSocialPage) {
-            // Leave chats unopened until the receiver selects one.
-            openThread('');
-            return;
+        // Open the chat now; requests, notifications and presence load
+        // alongside it instead of in front of it.
+        if (onSocialPage) {
+            const hash = decodeURIComponent(location.hash.slice(1));
+            if (hash.startsWith('messages')) show('messages', hash.split('/')[1] || '');
+            else if (hash === 'people' && $('viewPeople')) show('people');
+            else show('messages', friends[0]?.username || '');
         }
-
-        const hash = decodeURIComponent(location.hash.slice(1));
-        if (hash.startsWith('messages')) show('messages', hash.split('/')[1] || '');
-        else if (hash === 'people' && $('viewPeople')) show('people');
-        else if (onSocialPage) show('messages', friends[0]?.username || '');
-        else show('feed');
+        await Promise.all([loadRequests(), loadNotifications(), refreshPresence()]);
+        loadFriendStreaks();
+        if (onSocialPage) {
+            // An open chat needs typing dots and new messages quickly.
+            setInterval(refreshPresence, POLL_MS);
+            setInterval(pollMessageNotifications, MESSAGE_NOTIFY_POLL_MS);
+            setInterval(loadNotifications, MESSAGE_NOTIFY_POLL_MS);
+        } else {
+            setInterval(() => {
+                refreshPresence();
+                pollMessageNotifications();
+                loadNotifications();
+            }, HUB_POLL_MS);
+        }
     }
 
     start();

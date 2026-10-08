@@ -429,38 +429,47 @@
     const observedAttributes = ['alt', 'aria-label', 'placeholder', 'title'];
     const ignoredContent = '[data-no-translate], .who-link, .handle, .body, #bioText, #displayName, [data-avatar]';
 
+    // The language apply() last handled and its catalog, kept so each string
+    // does not ask Appearance for the language again.
+    let lastApplied = null;
+    let catalog = null;
+
     function language() {
         const appearance = window.BroteinAppearance;
         return appearance ? appearance.get().resolvedLanguage : 'en';
     }
 
     function translated(source) {
-        const catalog = translations[language()];
-        return catalog && Object.prototype.hasOwnProperty.call(catalog, source)
-            ? catalog[source] : source;
+        // Before the first apply() there is no cached catalog yet, so look it up.
+        const table = lastApplied === null ? translations[language()] : catalog;
+        return table && Object.prototype.hasOwnProperty.call(table, source)
+            ? table[source] : source;
     }
 
     function translateTextNode(node) {
         const parent = node.parentElement;
-        if (!parent || parent.closest('script, style, code, pre, [contenteditable="true"], ' + ignoredContent)) return;
+        if (!parent) return;
 
         const previous = translatedText.get(node);
         const source = previous && node.nodeValue === previous.value ? previous.source : node.nodeValue;
         const leading = (source.match(/^\s*/) || [''])[0];
         const trailing = (source.match(/\s*$/) || [''])[0];
         const content = source.slice(leading.length, source.length - trailing.length);
+        // Whitespace between tags is most text nodes: skip it before the costlier closest().
         if (!content) return;
+        if (parent.closest('script, style, code, pre, [contenteditable="true"], ' + ignoredContent)) return;
         const value = leading + translated(content) + trailing;
         translatedText.set(node, { source: source, value: value });
         if (node.nodeValue !== value) node.nodeValue = value;
     }
 
     function translateAttribute(element, name) {
+        // Most elements lack the attribute, so check that before closest().
+        const current = element.getAttribute(name);
+        if (current === null) return;
         if (element.closest && element.closest(ignoredContent)) return;
         const previous = translatedAttributes.get(element);
         const saved = previous && previous[name];
-        const current = element.getAttribute(name);
-        if (current === null) return;
         const source = saved && current === saved.value ? saved.source : current;
         const value = translated(source);
         const entry = previous || {};
@@ -487,13 +496,38 @@
         }
     }
 
-    function apply() {
-        document.documentElement.lang = language();
-        translateTree(document.documentElement);
-    }
+    // English is the source text, so an English page needs no work at all: no
+    // walk over the page and no watching every change. Only once another
+    // language is chosen does the page get translated and watched, and switching
+    // back to English restores the text once and stops watching.
+    let translatedOnce = false;
+    let watching = false;
 
-    document.addEventListener('languagechange', apply);
-    apply();
+    function apply() {
+        const current = language();
+        document.documentElement.lang = current;
+        // A theme change fires languagechange too; the same language needs no new
+        // walk, since the observer already keeps the page translated.
+        if (current === lastApplied) return;
+        lastApplied = current;
+        catalog = translations[current] || null;
+        if (current === 'en' && !translatedOnce) return;
+        translatedOnce = current !== 'en';
+        translateTree(document.documentElement);
+        if (current === 'en') {
+            observer.disconnect();
+            watching = false;
+        } else if (!watching) {
+            observer.observe(document.documentElement, {
+                subtree: true,
+                childList: true,
+                characterData: true,
+                attributes: true,
+                attributeFilter: observedAttributes
+            });
+            watching = true;
+        }
+    }
 
     const observer = new MutationObserver(function (changes) {
         changes.forEach(function (change) {
@@ -506,13 +540,8 @@
             }
         });
     });
-    observer.observe(document.documentElement, {
-        subtree: true,
-        childList: true,
-        characterData: true,
-        attributes: true,
-        attributeFilter: observedAttributes
-    });
+    document.addEventListener('languagechange', apply);
+    apply();
 
     window.BroteinI18n = {
         getLanguage: language,

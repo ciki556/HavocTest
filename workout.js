@@ -7,6 +7,7 @@
     const db = window.broteinSupabase;
     const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const MAX_SETS = 5;
+    const RECENT_LIMIT = 1000;  // also PostgREST's default row cap
     const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     const ARROW = '<svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
@@ -113,6 +114,21 @@
         const monday = mondayOf(now);
         const sunday = new Date(monday);
         sunday.setDate(monday.getDate() + 6);
+        const sixWeeksAgo = new Date(now);
+        sixWeeksAgo.setDate(sixWeeksAgo.getDate() - 42);
+
+        // The last six weeks of sets for every exercise, asked for alongside the
+        // plan so most visits need no second round trip. Awaited only on a
+        // training day, so the rest day card doesn't wait for it.
+        const recentRequest = db.from('set_logs')
+            .select('exercise, log_date, set_number, weight_kg, reps, created_at')
+            .eq('user_id', user.id)
+            .gte('log_date', dayKey(sixWeeksAgo))
+            .lte('log_date', today)
+            .order('log_date', { ascending: false })
+            .order('set_number', { ascending: true })
+            .limit(RECENT_LIMIT)
+            .then((r) => r);
 
         const [planRes, profileRes, logsRes, movesRes] = await Promise.all([
             db.from('workout_plans').select('*').eq('user_id', user.id).maybeSingle(),
@@ -162,7 +178,7 @@
             ? sessionMinutes
             : Math.round(exercises.reduce((total, exercise) => total + exercise.sets * 2.5, 0) + 8);
 
-        const history = await loadHistory(exercises.map((e) => e.name));
+        const history = await historyFor(exercises.map((e) => e.name), recentRequest);
         const setStartTimes = history.filter((set) => set.log_date === today)
             .map((set) => Date.parse(set.created_at))
             .filter(Number.isFinite);
@@ -172,6 +188,20 @@
         }
         buildExercises(history);
         render();
+    }
+
+    // The six-week window is enough when every exercise has an earlier session
+    // in it. Exercises it misses go to the year-long query, and so does
+    // everything if the window errored or came back full (it may be cut off).
+    async function historyFor(names, recentRequest) {
+        const recentRes = await recentRequest;
+        const rows = recentRes.data || [];
+        if (recentRes.error || rows.length >= RECENT_LIMIT) return loadHistory(names);
+
+        const recent = rows.filter((h) => names.includes(h.exercise));
+        const missing = names.filter((n) => !recent.some((h) => h.exercise === n && h.log_date < today));
+        if (!missing.length) return recent;
+        return recent.filter((h) => !missing.includes(h.exercise)).concat(await loadHistory(missing));
     }
 
     // Today's sets and everything from the last year for these exercises.

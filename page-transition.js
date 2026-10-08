@@ -36,7 +36,9 @@
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const root = document.documentElement;
     const phone = window.matchMedia('(max-width: 1080px)').matches;
-    const native = phone && ('onpagereveal' in window);
+    // The browser's own page transitions. Detected by their API, not by the
+    // onpagereveal attribute, which some engines that support them lack.
+    const native = phone && ('PageRevealEvent' in window || 'CSSViewTransitionRule' in window);
 
     // ---- where a page sits, for the phone moves ----------------------------
     // The bottom-bar tab it belongs to (Home 0, Tools 1, Today 2, Chats 3,
@@ -49,9 +51,17 @@
         'workout.html': [2, 0],
         'social.html': [3, 0],
         'dashboard.html': [4, 0],
-        'achievements.html': [4, 1], 'settings.html': [4, 1], 'shop.html': [4, 1], 'upgrade.html': [4, 1], 'admin.html': [4, 1],
+        'achievements.html': [4, 1], 'settings.html': [4, 1], 'shop.html': [4, 1], 'upgrade.html': [4, 1], 'admin.html': [4, 1], 'referrals.html': [4, 1],
         'profile.html': [null, 1]
     };
+
+    // The live site serves pages without .html (/home), the local server with
+    // it (home.html); both mean home.html here.
+    function pageName(pathname) {
+        const last = String(pathname || '').split('/').pop();
+        if (!last) return 'index.html';
+        return last.includes('.') ? last : last + '.html';
+    }
 
     function place(url) {
         let parsed;
@@ -61,7 +71,7 @@
             return null;
         }
         if (parsed.origin !== location.origin) return null;
-        const page = parsed.pathname.split('/').pop() || 'index.html';
+        const page = pageName(parsed.pathname);
         const spot = PLACES[page];
         if (!spot) return null;
         // A conversation is a step in from the list of chats.
@@ -119,11 +129,11 @@
         ripple = document.createElement('div');
         ripple.className = 'vt-ripple';
         ripple.setAttribute('aria-hidden', 'true');
-        ripple.innerHTML = '<i class="ph ph-play"></i>';
+        ripple.innerHTML = '<i class="ph ph-barbell"></i>';
         (document.body || root).appendChild(ripple);
     }
 
-    window.BroteinTransition = { kind: '', native, place, kindFor };
+    window.BroteinTransition = { kind: '', native, place, kindFor, pageName };
 
     if (native) {
         // Leaving: say where the next page came from, and carry the Today card
@@ -234,7 +244,7 @@
     }
 
     function currentPage() {
-        return location.pathname.split('/').pop() || 'index.html';
+        return pageName(location.pathname);
     }
 
     const leftover = readHandoff();
@@ -302,7 +312,7 @@
         if (!link || link.target === '_blank' || link.hasAttribute('download')) return null;
         const href = link.getAttribute('href') || '';
         if (!href || href.startsWith('#') || href.startsWith('http') || href.startsWith('mailto:') || href.startsWith('tel:')) return null;
-        return /\.html$/.test(pageOf(href)) ? href : null;
+        return /\.html$/.test(pageName(pageOf(href))) ? href : null;
     }
 
     // The bare file name, which is what the two lists above are written in.
@@ -346,6 +356,7 @@
             }, true);
             return;
         }
+        if (phone) return;
 
         // Arriving on the quiet transition: let it finish, then get out of the way.
         if (root.classList.contains('pf-in')) {
@@ -388,7 +399,7 @@
 
             // Same page with a different query (one profile to the next) is left
             // to the browser: there is nothing to transition between.
-            const page = pageOf(href);
+            const page = pageName(pageOf(href));
             if (page === currentPage()) return;
 
             const mode = modeFor(page);

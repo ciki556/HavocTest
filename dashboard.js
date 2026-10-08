@@ -278,9 +278,10 @@
 
     // The streak comes from the server (streak.js asks my_streak()), so the
     // number here and the one on your public profile can never differ.
-    async function renderStreak() {
+    // `pending` is that request, started early by start().
+    async function renderStreak(pending) {
         if (!window.BroteinStreak) return;
-        const streak = await window.BroteinStreak.mine();
+        const streak = await pending;
         window.BroteinStreak.render($('streakCard'), streak);
         $('statStreak').textContent = streak ? Number(streak.current) || 0 : 0;
         if (streak) window.BroteinStreak.know(profile.username, streak.current);
@@ -412,6 +413,17 @@
         if (!session) return showGuest();
         user = session.user;
 
+        // None of these need the profile row, so they go out alongside it
+        // instead of one round trip later.
+        const rest = Promise.all([
+            db.from('calendar_logs').select('log_date, workout_done').eq('user_id', user.id),
+            db.from('workout_plans').select('*').eq('user_id', user.id).maybeSingle(),
+            db.from('food_plans').select('*').eq('user_id', user.id).maybeSingle(),
+            db.from('gym_ratings').select('gym_osm_id').eq('user_id', user.id),
+            db.from('favorite_gyms').select('gym_osm_id, name, address').eq('user_id', user.id)
+        ]);
+        const streakRequest = window.BroteinStreak ? window.BroteinStreak.mine() : Promise.resolve(null);
+
         const { data, error } = await db.from('profiles').select('*').eq('id', user.id).maybeSingle();
         if (error || !data) return showGuest();
         profile = data;
@@ -422,14 +434,9 @@
         renderIdentity();
         renderXp();
         renderAchievements();
+        renderStreak(streakRequest);
 
-        const [logs, plans, food, ratings, gyms] = await Promise.all([
-            db.from('calendar_logs').select('log_date, workout_done').eq('user_id', user.id),
-            db.from('workout_plans').select('*').eq('user_id', user.id).maybeSingle(),
-            db.from('food_plans').select('*').eq('user_id', user.id).maybeSingle(),
-            db.from('gym_ratings').select('gym_osm_id').eq('user_id', user.id),
-            db.from('favorite_gyms').select('gym_osm_id, name, address').eq('user_id', user.id)
-        ]);
+        const [logs, plans, food, ratings, gyms] = await rest;
 
         savedGyms = gyms.data || [];
 
@@ -446,7 +453,6 @@
         const joined = profile.created_at ? new Date(profile.created_at) : null;
         $('statWorkouts').textContent = logRows.filter((l) => l.workout_done).length;
         $('statRatings').textContent = (ratings.data || []).length;
-        renderStreak();
         $('statDays').textContent = joined
             ? Math.max(0, Math.floor((Date.now() - joined) / 86400000)) : 0;
 

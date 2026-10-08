@@ -162,6 +162,7 @@
             : 'Everything you need to start. Premium adds a workout plan and a food plan built for you. All transactions are processed in USD.';
         $('goPremium').hidden = premium;
         $('cancelPremium').hidden = !premium;
+        window.BroteinNav?.setPremium(premium);
         mirror({
             package: premium ? 'PREMIUM' : 'FREE',
             premium_expires_at: profile.premium_expires_at || null
@@ -245,10 +246,12 @@
         const { data: { session } } = await db.auth.getSession();
         if (!session) return;   // gate.js is already sending them to log in
         user = session.user;
+        // Doesn't need the profile, so ask now instead of after it.
+        const rewardRequest = db.rpc('my_referral_reward_status').then((r) => r);
         const { data } = await db.from('profiles').select('*').eq('id', user.id).maybeSingle();
         profile = data || {};
         renderAccount();
-        const { data: rewardData, error: rewardError } = await db.rpc('my_referral_reward_status');
+        const { data: rewardData, error: rewardError } = await rewardRequest;
         if (rewardError) {
             status('planStatus', 'Could not load referral reward status: ' + rewardError.message, 'bad');
         } else {

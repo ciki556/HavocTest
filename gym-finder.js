@@ -63,8 +63,55 @@ function themeColor(name, fallback) {
         radiusEl.disabled = busy;
     }
 
-    function initMap() {
-        if (map || !window.L) return;
+    // Leaflet (about 150 KB) is only needed once a search or a saved gym opens
+    // the map, so it loads then instead of holding up the page. The service
+    // worker keeps it after the first time.
+    const LEAFLET_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
+    const MAP_LOAD_ERROR = 'The map could not load. Check your connection and try again.';
+    let leafletLoading = null;
+
+    function loadLeaflet() {
+        // The load in progress first: its script can be ready before its stylesheet.
+        if (leafletLoading) return leafletLoading;
+        if (window.L) return Promise.resolve();
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = LEAFLET_BASE + 'leaflet.min.css';
+        css.crossOrigin = 'anonymous';
+        const script = document.createElement('script');
+        script.src = LEAFLET_BASE + 'leaflet.min.js';
+        script.crossOrigin = 'anonymous';
+        leafletLoading = Promise.all([
+            // Without its stylesheet the map only looks off, so that never stops it.
+            new Promise((resolve) => { css.onload = css.onerror = resolve; }),
+            new Promise((resolve, reject) => {
+                script.onload = () => (window.L ? resolve() : reject(new Error('Leaflet did not start.')));
+                script.onerror = () => reject(new Error('Leaflet could not be loaded.'));
+            })
+        ]).catch((error) => {
+            // Forget the failed try so the next search or tap loads it again.
+            leafletLoading = null;
+            css.remove();
+            script.remove();
+            throw error;
+        });
+        // Before the page's own <style>, so its #gymMap overrides still come after Leaflet's rules.
+        document.head.insertBefore(css, document.head.querySelector(':scope > style'));
+        document.head.appendChild(script);
+        return leafletLoading;
+    }
+
+    // Resolves to false when Leaflet cannot be loaded; callers show why.
+    async function initMap() {
+        if (map) return true;
+        try {
+            await loadLeaflet();
+        } catch (error) {
+            console.error('Map failed to load:', error);
+            return false;
+        }
+        // Two taps can wait on the same load; only the first builds the map.
+        if (map) return true;
         map = L.map('gymMap', { scrollWheelZoom: false }).setView([50, 10], 4);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
@@ -72,6 +119,7 @@ function themeColor(name, fallback) {
         }).addTo(map);
         resultsLayer = L.layerGroup().addTo(map);
         favoriteLayer = L.layerGroup().addTo(map);
+        return true;
     }
 
     function distanceKm(lat1, lon1, lat2, lon2) {
@@ -450,9 +498,11 @@ function themeColor(name, fallback) {
 
     // Opens a saved gym on the map: its own marker if it is in the current
     // results, otherwise a pin dropped just for it.
-    function showFavoriteOnMap(favorite) {
-        initMap();
-        if (!map) return;
+    async function showFavoriteOnMap(favorite) {
+        if (!await initMap()) {
+            setStatus(MAP_LOAD_ERROR, 'error');
+            return;
+        }
 
         const lat = Number(favorite.lat);
         const lon = Number(favorite.lon);
@@ -1288,20 +1338,31 @@ async function refreshAndWireRatingsForRenderedList() {
     }
 
     async function searchAround(origin) {
-        initMap();
         lastSearch = origin;
         hideSuggestions();
         const radiusKm = Number(radiusEl.value);
         setBusy(true);
         setStatus(`Looking for gyms within ${radiusKm} km...`);
         document.getElementById('gymResults').hidden = false;
-        map.invalidateSize();
+        if (map) map.invalidateSize();
+        // The first time, Leaflet loads while the gyms are being fetched.
+        const mapReady = initMap();
         renderSkeleton();
 
         try {
-            const results = await fetchGyms(origin.lat, origin.lon, radiusKm, (step, total) => {
-                setStatus(`Busy area. Searching part ${step} of ${total}`);
-            });
+            const [results, mapLoaded] = await Promise.all([
+                fetchGyms(origin.lat, origin.lon, radiusKm, (step, total) => {
+                    setStatus(`Busy area. Searching part ${step} of ${total}`);
+                }),
+                mapReady
+            ]);
+            if (!mapLoaded) {
+                if (mapSkeletonEl) mapSkeletonEl.hidden = true;
+                listEl.innerHTML = '';
+                countEl.textContent = '';
+                setStatus(MAP_LOAD_ERROR, 'error');
+                return;
+            }
             const timeZone = origin.isUser ? Intl.DateTimeFormat().resolvedOptions().timeZone : timeZoneAt(origin.lat, origin.lon);
             const now = localNow(timeZone);
             const seen = new Set();

@@ -8,7 +8,11 @@
 // three.js and its FBX loader come from jsDelivr through the import map in
 // index.html. Nothing is fetched until the stage is close to the viewport,
 // and nothing is drawn while it is off screen.
-const stage = document.getElementById('stage3d');
+//
+// Phones and the home-screen app skip it: building the scene costs about
+// 1.5 MB of script and an 810 KB model on every visit to the page, which made
+// moving between tabs lag. The drawing already in the card shows instead.
+const stage = window.matchMedia('(max-width: 1080px)').matches ? null : document.getElementById('stage3d');
 let stageVisible = false;
 let modelStarting = false;
 
@@ -43,19 +47,19 @@ async function start(modelName) {
     const assetUrl = (path) => new URL(path, import.meta.url).href;
     const modelConfig = modelName === 'beach-chair'
         ? {
-            file: assetUrl('models/source/beach%20chair.fbx'),
+            file: assetUrl('models/source/beach%20chair.fbx?v=1'),
             texturePath: assetUrl('models/textures/'),
             textureFiles: {
-                'roblox wood texture.png': assetUrl('models/textures/roblox_wood_texture.png'),
-                'towel texture.jpg': assetUrl('models/textures/towel_texture.jpg')
+                'roblox wood texture.png': assetUrl('models/textures/roblox_wood_texture.png?v=1'),
+                'towel texture.jpg': assetUrl('models/textures/towel_texture.jpg?v=1')
             },
             orientLongAxis: false,
             baseRotation: { x: 0.08, y: 1.8, z: 0 },
             rotationSpeed: 0.35
         }
         : {
-            file: assetUrl('models/dumbbell.fbx'),
-            texture: assetUrl('models/dumbbell.jpg'),
+            file: assetUrl('models/dumbbell.fbx?v=1'),
+            texture: assetUrl('models/dumbbell.jpg?v=1'),
             orientLongAxis: true,
             baseRotation: { x: 0.35, y: 0, z: -0.28 },
             rotationSpeed: 0.35

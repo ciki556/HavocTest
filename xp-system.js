@@ -219,6 +219,7 @@
     // Fetches the signed-in user's xp and paints the ring. Safe to call on
     // any page; it's a no-op when logged out or Supabase isn't configured.
     async function refreshRing() {
+        if (!document.querySelector('.account-trigger')) return null;
         try {
             const ctx = await getSessionAndDb();
             if (!ctx) return null;

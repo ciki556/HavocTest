@@ -1,3 +1,12 @@
 .DS_Store
 # Throwaway mockups and test pages made while designing; not part of the site.
 zz-*
+
+# Local tool caches and installers, never part of the site.
+.wrangler/
+node_modules/
+*.msi
+*.exe
+
+# Written by the Supabase CLI when the project is linked; local only.
+supabase/.temp/

@@ -6,29 +6,29 @@ import re, sys, glob
 
 HEAD = """<!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
-    <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json?v=3">
+    <link rel="apple-touch-icon" href="broteinico-apple-180.png">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Brotein">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f3ef">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121316">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="brotein.css?v=61">
-    <link rel="stylesheet" href="page-transition.css?v=13">
-    <script src="appearance.js?v=2"></script>
-    <script src="page-transition.js?v=14"></script>
+    <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
+    <link rel="stylesheet" href="brotein.css?v=66">
+    <link rel="stylesheet" href="page-transition.css?v=14">
+    <script src="appearance.js?v=6"></script>
+    <script src="page-transition.js?v=16"></script>
+    <script src="i18n.js?v=5" defer></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
     <!-- /head -->"""
 
 RAIL = """<!-- rail -->
         <aside class="rail" aria-label="Menu">
-            <a class="logo" href="home.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <a class="logo" href="home.html"><img src="broteinlogo.png?v=1" alt="Brotein" loading="lazy" decoding="async"></a>
             <span class="rail-cap">Do</span>
             <a href="workout.html" data-tab="today"><i class="ph ph-play"></i> Today</a>
             <a href="calendar.html" data-tool data-note="Your week, weigh-ins and moved sessions"><i class="ph ph-calendar-blank"></i> Calendar</a>
@@ -51,7 +51,7 @@ RAIL = """<!-- rail -->
         <nav class="tabbar" aria-label="Menu">
             <a href="home.html" data-tab="home"><i class="ph ph-house"></i><span>Home</span></a>
             <button type="button" data-tab="tools" aria-haspopup="dialog" aria-expanded="false" aria-controls="toolsMenu"><i class="ph ph-toolbox" aria-hidden="true"></i><span>Tools</span></button>
-            <a href="workout.html" data-tab="today" class="is-today"><i class="ph ph-play"></i><span>Today</span></a>
+            <a href="workout.html" data-tab="today" class="is-today"><i class="ph ph-barbell"></i><span>Today</span></a>
             <a href="social.html#messages" data-tab="chats"><i class="ph ph-chats"></i><span>Chats</span></a>
             <a href="dashboard.html" data-tab="profile"><i class="ph ph-user"></i><span>Profile</span></a>
         </nav>

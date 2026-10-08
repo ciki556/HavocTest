@@ -143,67 +143,67 @@ html.pt-covered::before {
 html[class*="vt-"]::view-transition-old(*),
 html[class*="vt-"]::view-transition-new(*) { mix-blend-mode: normal; }
 
+/* Short and transform-only, so they stay smooth on a phone: no filters on the
+   full-screen snapshots, and nothing long enough to keep a second tap waiting. */
 @keyframes vt-in-from-right { from { transform: translateX(100%); } }
 @keyframes vt-out-to-right { to { transform: translateX(100%); } }
 @keyframes vt-out-to-left { to { transform: translateX(-30%); } }
 @keyframes vt-in-from-left { from { transform: translateX(-30%); } }
-@keyframes vt-sink { to { transform: translateX(-25%); filter: brightness(0.72); } }
-@keyframes vt-rise { from { transform: translateX(-25%); filter: brightness(0.72); } }
-@keyframes vt-dim { to { filter: brightness(0.7); } }
-@keyframes vt-undim { from { filter: brightness(0.7); } }
+@keyframes vt-sink { to { transform: translateX(-25%); } }
+@keyframes vt-rise { from { transform: translateX(-25%); } }
 @keyframes vt-fade-in { from { opacity: 0; } }
 @keyframes vt-fade-out { to { opacity: 0; } }
 @keyframes vt-hold { from, to { opacity: 1; } }
-@keyframes vt-show-late { 0%, 52% { opacity: 0; } 53%, 100% { opacity: 1; } }
+@keyframes vt-show-late { 0%, 44% { opacity: 0; } 45%, 100% { opacity: 1; } }
 @keyframes vt-flood {
     0% { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 90%)); transform: translateY(0); animation-timing-function: cubic-bezier(0.7, 0, 0.3, 1); }
-    52% { clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 90%)); transform: translateY(0); animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
+    44% { clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 90%)); transform: translateY(0); animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
     100% { clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 90%)); transform: translateY(-100%); }
 }
 
 /* Another tab: the new page slides in from the side of the tab you tapped. */
-html.vt-tab-next::view-transition-old(root) { animation: vt-out-to-left 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-html.vt-tab-next::view-transition-new(root) { animation: vt-in-from-right 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; box-shadow: -10px 0 30px rgba(0, 0, 0, 0.16); }
-html.vt-tab-prev::view-transition-old(root) { z-index: 1; animation: vt-out-to-right 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; box-shadow: -10px 0 30px rgba(0, 0, 0, 0.16); }
-html.vt-tab-prev::view-transition-new(root) { animation: vt-in-from-left 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+html.vt-tab-next::view-transition-old(root) { animation: vt-out-to-left 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+html.vt-tab-next::view-transition-new(root) { animation: vt-in-from-right 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; box-shadow: -6px 0 18px rgba(0, 0, 0, 0.14); }
+html.vt-tab-prev::view-transition-old(root) { z-index: 1; animation: vt-out-to-right 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; box-shadow: -6px 0 18px rgba(0, 0, 0, 0.14); }
+html.vt-tab-prev::view-transition-new(root) { animation: vt-in-from-left 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
 /* Going deeper slides the new screen over; back slides it away again. */
-html.vt-push::view-transition-old(root) { animation: vt-sink 440ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-html.vt-push::view-transition-new(root) { animation: vt-in-from-right 440ms cubic-bezier(0.16, 1, 0.3, 1) both; box-shadow: -12px 0 32px rgba(0, 0, 0, 0.2); }
-html.vt-pop::view-transition-old(root) { z-index: 1; animation: vt-out-to-right 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both; box-shadow: -12px 0 32px rgba(0, 0, 0, 0.2); }
-html.vt-pop::view-transition-new(root) { animation: vt-rise 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+html.vt-push::view-transition-old(root) { animation: vt-sink 300ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+html.vt-push::view-transition-new(root) { animation: vt-in-from-right 300ms cubic-bezier(0.16, 1, 0.3, 1) both; box-shadow: -6px 0 18px rgba(0, 0, 0, 0.16); }
+html.vt-pop::view-transition-old(root) { z-index: 1; animation: vt-out-to-right 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both; box-shadow: -6px 0 18px rgba(0, 0, 0, 0.16); }
+html.vt-pop::view-transition-new(root) { animation: vt-rise 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
 /* Anything else: a short crossfade. */
-html.vt-swap::view-transition-old(root) { animation: vt-fade-out 160ms ease both; }
-html.vt-swap::view-transition-new(root) { animation: vt-fade-in 220ms ease both; }
+html.vt-swap::view-transition-old(root) { animation: vt-fade-out 140ms ease both; }
+html.vt-swap::view-transition-new(root) { animation: vt-fade-in 180ms ease both; }
 
 /* Start on the Today card: the card grows into the workout page and its title
    travels to the page heading. Back home from that workout reverses it. */
 html.vt-morph::view-transition-group(vt-session),
 html.vt-morph::view-transition-group(vt-session-title),
 html.vt-morph-back::view-transition-group(vt-session),
-html.vt-morph-back::view-transition-group(vt-session-title) { animation-duration: 480ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+html.vt-morph-back::view-transition-group(vt-session-title) { animation-duration: 340ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
 html.vt-morph::view-transition-group(vt-session-title),
 html.vt-morph-back::view-transition-group(vt-session-title) { z-index: 2; }
 html.vt-morph::view-transition-old(vt-session),
 html.vt-morph::view-transition-new(vt-session),
 html.vt-morph-back::view-transition-old(vt-session),
 html.vt-morph-back::view-transition-new(vt-session) { height: 100%; object-fit: cover; object-position: 50% 0; }
-html.vt-morph::view-transition-old(vt-session) { animation: vt-fade-out 180ms ease both; }
-html.vt-morph::view-transition-new(vt-session) { animation: vt-fade-in 260ms 140ms ease both; }
-html.vt-morph::view-transition-old(root) { animation: vt-dim 480ms ease both; }
-html.vt-morph::view-transition-new(root) { animation: vt-fade-in 200ms 280ms ease both; }
-html.vt-morph-back::view-transition-old(vt-session) { animation: vt-fade-out 220ms 60ms ease both; }
-html.vt-morph-back::view-transition-new(vt-session) { animation: vt-fade-in 260ms 160ms ease both; }
-html.vt-morph-back::view-transition-old(root) { animation: vt-fade-out 240ms ease both; }
-html.vt-morph-back::view-transition-new(root) { animation: vt-undim 480ms ease both; }
+html.vt-morph::view-transition-old(vt-session) { animation: vt-fade-out 140ms ease both; }
+html.vt-morph::view-transition-new(vt-session) { animation: vt-fade-in 200ms 100ms ease both; }
+html.vt-morph::view-transition-old(root) { animation: vt-fade-out 340ms ease both; }
+html.vt-morph::view-transition-new(root) { animation: vt-fade-in 160ms 180ms ease both; }
+html.vt-morph-back::view-transition-old(vt-session) { animation: vt-fade-out 160ms 40ms ease both; }
+html.vt-morph-back::view-transition-new(vt-session) { animation: vt-fade-in 200ms 120ms ease both; }
+html.vt-morph-back::view-transition-old(root) { animation: vt-fade-out 180ms ease both; }
+html.vt-morph-back::view-transition-new(root) { animation: vt-fade-in 340ms ease both; }
 
 /* The raised Today button: the accent floods out from it, the workout page
    appears under the colour, and the colour lifts away. */
 .vt-ripple { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-size: 3.4rem; pointer-events: none; view-transition-name: vt-ripple; }
-html.vt-ripple::view-transition-old(root) { animation: vt-hold 900ms both; }
-html.vt-ripple::view-transition-new(root) { animation: vt-show-late 900ms both; }
-html.vt-ripple::view-transition-new(vt-ripple) { animation: vt-flood 900ms both; }
+html.vt-ripple::view-transition-old(root) { animation: vt-hold 520ms both; }
+html.vt-ripple::view-transition-new(root) { animation: vt-show-late 520ms both; }
+html.vt-ripple::view-transition-new(vt-ripple) { animation: vt-flood 520ms both; }
 
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*),

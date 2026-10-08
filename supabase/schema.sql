@@ -1759,13 +1759,18 @@ begin
     update public.messages as m set read_at = now()
         where m.recipient_id = me and m.sender_id = them and m.read_at is null;
 
+    -- Newest N, handed back oldest-first so the chat reads top to bottom.
     return query
-    select m.id, m.sender_id = me, m.body, m.created_at, m.delivered_at, m.read_at
-    from public.messages m
-    where (m.sender_id = me and m.recipient_id = them)
-       or (m.sender_id = them and m.recipient_id = me)
-    order by m.created_at
-    limit greatest(1, least(p_limit, 300));
+    select t.id, t.mine, t.body, t.created_at, t.delivered_at, t.read_at
+    from (
+        select m.id, m.sender_id = me as mine, m.body, m.created_at, m.delivered_at, m.read_at
+        from public.messages m
+        where (m.sender_id = me and m.recipient_id = them)
+           or (m.sender_id = them and m.recipient_id = me)
+        order by m.created_at desc, m.id desc
+        limit greatest(1, least(p_limit, 300))
+    ) t
+    order by t.created_at, t.id;
 end;
 $$;
 

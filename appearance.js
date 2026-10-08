@@ -44,6 +44,9 @@
         for (var i = 0; i < locales.length; i += 1) {
             var parts = String(locales[i]).replace(/_/g, '-').split('-');
             var language = parts[0].toLowerCase();
+            // English stops the search, so a region like en-CH or a later
+            // language in the list does not translate the page for an English reader.
+            if (language === 'en') return 'en';
             var region = parts.slice(1).find(function (part) { return /^[A-Za-z]{2}$/.test(part); });
             if (supported.indexOf(language) !== -1) return language;
             if (region && countryLanguage[region.toUpperCase()]) return countryLanguage[region.toUpperCase()];
@@ -106,7 +109,14 @@
         db.auth.getSession().then(function (result) {
             var session = result.data.session;
             if (!session) return;
+            try {
+                if (sessionStorage.getItem('brotein_appearance_pulled') === session.user.id) return;
+            } catch (error) {
+                // No storage: check every time, as before.
+            }
             return db.from('profiles').select('appearance').eq('id', session.user.id).maybeSingle().then(function (res) {
+                if (res.error) return;
+                try { sessionStorage.setItem('brotein_appearance_pulled', session.user.id); } catch (error) { /* no storage */ }
                 var saved = res.data && res.data.appearance;
                 if (!saved || typeof saved !== 'object') return;
                 var theme = THEMES.indexOf(saved.theme) !== -1 ? saved.theme : state.theme;

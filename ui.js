@@ -5,13 +5,6 @@
 (function () {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const appearance = window.BroteinAppearance;
-    const languageScript = document.createElement('script');
-    languageScript.src = 'i18n.js?v=2';
-    document.head.appendChild(languageScript);
-    const noticeStyles = document.createElement('link');
-    noticeStyles.rel = 'stylesheet';
-    noticeStyles.href = 'notifications.css?v=2';
-    document.head.appendChild(noticeStyles);
 
     const noticeQueue = [];
     let activeNotice = null;
@@ -182,6 +175,9 @@
         }
         // Short sheets take the whole gesture; long ones keep their own scrolling.
         card.style.touchAction = handleOnly(card) ? '' : 'none';
+        // Only the open sheet holds touches until script answers, so the rest
+        // of the page scrolls at once. Adding the same listener twice is ignored.
+        card.addEventListener('pointermove', onMove, { capture: true, passive: false });
     }
 
     // Closes a sheet the way its own Cancel would.
@@ -263,6 +259,8 @@
         if (!phone.matches || event.button !== 0 || drag) return;
         const card = event.target.closest(CARDS);
         if (!card || !isOpen(card)) return;
+        // For a sheet that opened before the observer ran, or at desktop width.
+        card.addEventListener('pointermove', onMove, { capture: true, passive: false });
         const box = card.getBoundingClientRect();
         const onHandle = Boolean(event.target.closest('.sheet-handle')) || event.clientY - box.top < 30;
         if (!onHandle && (handleOnly(card) || event.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
@@ -271,9 +269,11 @@
             startY: event.clientY, lastY: event.clientY, lastT: event.timeStamp,
             speed: 0, offset: 0, height: box.height, active: false
         };
-    }, true);
+    }, { capture: true, passive: true });
 
-    document.addEventListener('pointermove', (event) => {
+    // On the card, not the document: a non-passive pointer listener makes iOS
+    // wait for the main thread before every scroll it covers.
+    function onMove(event) {
         if (!drag || event.pointerId !== drag.id) return;
         const dy = event.clientY - drag.startY;
         if (!drag.active) {
@@ -298,7 +298,7 @@
         drag.card.style.transform = `translateY(${drag.offset}px)`;
         drag.host.style.setProperty('--sheet-dim', String(Math.max(0, 1 - Math.max(0, drag.offset) / drag.height)));
         if (event.cancelable) event.preventDefault();
-    }, { capture: true, passive: false });
+    }
 
     function release(event) {
         if (!drag || event.pointerId !== drag.id) return;
@@ -336,8 +336,10 @@
             { duration: 380, easing: ARRIVE });
         d.host.animate([{ '--sheet-dim': dimNow }, { '--sheet-dim': 1 }], { duration: 300, easing: 'ease' });
     }
-    document.addEventListener('pointerup', release, true);
-    document.addEventListener('pointercancel', release, true);
+    // Passive and on the document: none of these cancels the pointer event,
+    // and a release outside the card must still end the drag.
+    document.addEventListener('pointerup', release, { capture: true, passive: true });
+    document.addEventListener('pointercancel', release, { capture: true, passive: true });
 
     window.BroteinSheet = { dismiss, enter };
 })();
@@ -349,3 +351,39 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localho
         navigator.serviceWorker.register('sw.js').catch((error) => console.warn('Offline support is not available:', error.message));
     });
 }
+
+// The PDF library (jsPDF, about 360 KB) is only needed when a plan is saved
+// as a PDF. Pages with a PDF button carry data-pdf on <body>; there it loads in
+// the background once the page is up, and the button waits for it only if it
+// is not there yet. The workout plan asks for it at the last quiz step instead.
+// Kept by the service worker after the first time.
+(function () {
+    const SRC = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+    let loading = null;
+
+    function ready() {
+        if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf);
+        if (!loading) {
+            loading = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = SRC;
+                script.crossOrigin = 'anonymous';
+                script.onload = () => (window.jspdf ? resolve(window.jspdf) : reject(new Error('The PDF library did not start.')));
+                script.onerror = () => {
+                    loading = null;
+                    script.remove();
+                    reject(new Error('The PDF library could not be loaded.'));
+                };
+                document.head.appendChild(script);
+            });
+        }
+        return loading;
+    }
+
+    window.BroteinPdf = { ready };
+    if (document.body && document.body.hasAttribute('data-pdf')) {
+        const later = () => setTimeout(() => ready().catch(() => {}), 1200);
+        if (document.readyState === 'complete') later();
+        else window.addEventListener('load', later, { once: true });
+    }
+})();
