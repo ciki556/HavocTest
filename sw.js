@@ -5,7 +5,7 @@
 //   ?v= files    kept after the first load (a new version has a new address)
 //   fonts        the same, from Google Fonts and the icon CDN
 // Supabase, other APIs and everything unversioned go straight to the network.
-const CACHE = 'brotein-v3';
+const CACHE = 'brotein-v4';
 const OFFLINE = 'offline.html';
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
 
@@ -49,6 +49,30 @@ self.addEventListener('fetch', (event) => {
         if (response.ok && response.type !== 'opaque') event.waitUntil(keep(cache, request, response.clone(), url, versioned));
         return response;
     })());
+});
+
+// Reminders pushed by the send-reminders function, shown with the site closed.
+self.addEventListener('push', (event) => {
+    let message = {};
+    try { message = event.data ? event.data.json() : {}; } catch (error) { /* fall back to the defaults */ }
+    event.waitUntil(self.registration.showNotification(message.title || 'Brotein', {
+        body: message.body || '',
+        icon: 'icons/broteinico-192.png',
+        badge: 'icons/broteinico-192.png',
+        tag: message.tag || 'brotein',
+        data: { url: message.url || 'home.html' }
+    }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const target = new URL((event.notification.data && event.notification.data.url) || 'home.html', self.location.origin).href;
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+        for (const client of windows) {
+            if ('focus' in client) return client.navigate(target).then((c) => (c || client).focus()).catch(() => client.focus());
+        }
+        return self.clients.openWindow(target);
+    }));
 });
 
 async function keep(cache, request, response, url, versioned) {

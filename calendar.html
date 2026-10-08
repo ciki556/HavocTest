@@ -280,6 +280,10 @@
         const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
         const NOTIFY_ENABLED_KEY = 'brotein_notifications_enabled';
         const NOTIFY_LAST_SENT_KEY = 'brotein_notif_last_sent';
+        const VAPID_PUBLIC_KEY = 'BPtPQIlYkb5JSJqGGO3O7B8d88pDvFWtj-QfGoQjHDQ0_ZJAaeEraWP6K6AaOTzfKWaRvlrvKb1XDzywo64V-5k';
+        // True once this device is registered for background push; the server
+        // then sends the reminders and the page must not send a second copy.
+        let pushActive = false;
 
         let currentWorkoutPlan = null;
         let currentWorkoutRow = null;
@@ -1129,8 +1133,54 @@
             if (error) console.error('Could not save calendar log:', error.message);
         }
 
+        // ---- Background push ----
+        function pushKeyBytes() {
+            const padded = (VAPID_PUBLIC_KEY + '='.repeat((4 - VAPID_PUBLIC_KEY.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+            return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
+        }
+
+        // Registers this device so reminders arrive with the page closed.
+        // Returns false where push is unavailable; the page then sends them itself.
+        async function syncPushSubscription() {
+            pushActive = false;
+            if (!currentUserId || localStorage.getItem(NOTIFY_ENABLED_KEY) !== 'true') return false;
+            if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+            if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+            try {
+                const registration = await navigator.serviceWorker.ready;
+                const subscription = await registration.pushManager.getSubscription()
+                    || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKeyBytes() });
+                const json = subscription.toJSON();
+                const { error } = await window.broteinSupabase.rpc('save_push_subscription', {
+                    p_endpoint: json.endpoint,
+                    p_p256dh: json.keys.p256dh,
+                    p_auth: json.keys.auth
+                });
+                if (error) throw error;
+                pushActive = true;
+            } catch (error) {
+                console.error('Background reminders are not available:', error.message);
+            }
+            return pushActive;
+        }
+
+        async function removePushSubscription() {
+            pushActive = false;
+            if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+            try {
+                const registration = await navigator.serviceWorker.ready;
+                const subscription = await registration.pushManager.getSubscription();
+                if (!subscription) return;
+                await window.broteinSupabase.from('push_subscriptions').delete().eq('endpoint', subscription.endpoint);
+                await subscription.unsubscribe();
+            } catch (error) {
+                console.error('Could not remove the push subscription:', error.message);
+            }
+        }
+
         // ---- Missed-workout nudge ----
         function maybeSendMissedWorkoutNudge() {
+            if (pushActive) return;
             if (localStorage.getItem(NOTIFY_ENABLED_KEY) !== 'true') return;
             if (!('Notification' in window) || Notification.permission !== 'granted') return;
             if (!currentWorkoutPlan) return;
@@ -1195,6 +1245,7 @@
 
             renderWeekFromState();
             await refreshStreak();
+            await syncPushSubscription();
             await maybeSendDailyReminder();
             maybeSendMissedWorkoutNudge();
         }
@@ -1244,7 +1295,7 @@
         }
 
         async function maybeSendDailyReminder() {
-            if (dailyReminderInFlight || !currentUserId || localStorage.getItem(NOTIFY_ENABLED_KEY) !== 'true') return;
+            if (pushActive || dailyReminderInFlight || !currentUserId || localStorage.getItem(NOTIFY_ENABLED_KEY) !== 'true') return;
             if (!('Notification' in window) || Notification.permission !== 'granted') return;
 
             const sentKey = dailyReminderSentKey();
@@ -1333,6 +1384,7 @@
                     return;
                 }
                 localStorage.setItem(NOTIFY_ENABLED_KEY, 'false');
+                await removePushSubscription();
                 updateNotifyButton();
                 return;
             }
@@ -1357,6 +1409,7 @@
             }
             localStorage.setItem(NOTIFY_ENABLED_KEY, 'true');
             updateNotifyButton();
+            await syncPushSubscription();
             await maybeSendDailyReminder();
         }
 
