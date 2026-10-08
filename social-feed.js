@@ -75,16 +75,19 @@
     }
 
     function ago(value) {
-        const seconds = Math.round((Date.now() - new Date(value)) / 1000);
-        if (seconds < 60) return 'just now';
-        const minutes = Math.round(seconds / 60);
-        if (minutes < 60) return minutes + ' minute' + (minutes === 1 ? '' : 's') + ' ago';
-        const hours = Math.round(minutes / 60);
-        if (hours < 24) return hours + ' hour' + (hours === 1 ? '' : 's') + ' ago';
-        const days = Math.round(hours / 24);
-        if (days === 1) return 'yesterday';
-        if (days < 7) return days + ' days ago';
-        return new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+        const seconds = Math.max(0, Math.floor((Date.now() - new Date(value)) / 1000));
+        if (seconds < 60) return 'now';
+        const minutes = Math.floor(seconds / 60);
+        if (minutes < 60) return minutes + 'm';
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return hours + 'h';
+        const days = Math.floor(hours / 24);
+        if (days < 7) return days + 'd';
+        const weeks = Math.floor(days / 7);
+        if (weeks < 5) return weeks + 'w';
+        const months = Math.floor(days / 30);
+        if (months < 12) return months + 'mo';
+        return Math.floor(days / 365) + 'y';
     }
 
     const GOALS = { loss: 'fat loss', maintain: 'maintenance', gain: 'weight gain', muscle: 'muscle gain' };
@@ -174,14 +177,14 @@
             ? '<button type="button" class="post-delete" data-del="' + post.id + '" aria-label="Delete post" title="Delete post"><i class="ph ph-x" aria-hidden="true"></i></button>'
             : '';
         return '<article class="post" data-post="' + post.id + '">' + action + avatar(post) +
-            '<div><div class="who">' + profileLink(post) + ' <span class="handle">@' + u + '</span>' +
+            '<div><div class="who">' + profileLink(post) + (post.mine ? '' : ' <span class="handle">@' + u + '</span>') +
             '<time class="post-time">' + escapeHtml(ago(post.created_at)) + '</time></div>' +
             (bodyText ? '<p class="body">' + escapeHtml(bodyText) + '</p>' : '') + gifHtml +
             '<div class="post-foot"><div class="post-actions">' +
             '<button type="button" class="post-action like-action' + (liked ? ' is-liked' : '') + '" data-like="' + id + '" aria-pressed="' + liked + '" aria-label="' + (liked ? 'Liked' : 'Like') + '" title="' + (liked ? 'Liked' : 'Like') + '">' +
             '<i class="ph ph-heart" aria-hidden="true"></i><span data-like-count>' + (Number(post.like_count) || 0) + '</span></button>' +
             '<button type="button" class="post-action reply-action" data-replies="' + id + '" aria-expanded="false" aria-label="Replies" title="Replies"><i class="ph ph-chat-circle" aria-hidden="true"></i><span data-reply-count>' + (Number(post.reply_count) || 0) + '</span></button>' +
-            (post.mine ? '' : '<button type="button" class="post-action' + (reported ? ' is-reported' : '') + '" data-report="' + id + '"' + (reported ? ' disabled' : '') + '><i class="ph ph-flag" aria-hidden="true"></i> ' + (reported ? 'Reported' : 'Report') + '</button>') +
+            (post.mine ? '' : '<button type="button" class="post-action report-action' + (reported ? ' is-reported' : '') + '" data-report="' + id + '" aria-label="' + (reported ? 'Post reported' : 'Report post') + '" title="' + (reported ? 'Post reported' : 'Report post') + '"' + (reported ? ' disabled' : '') + '><i class="ph ph-flag" aria-hidden="true"></i></button>') +
             '</div></div>' +
             '<div class="post-replies" data-reply-panel hidden><div class="post-reply-list" data-reply-list></div>' +
             '<form class="reply-composer" data-reply-form data-post-id="' + id + '"><label class="hide" for="reply-' + id + '">Write a reply</label>' +
