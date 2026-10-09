@@ -9,16 +9,28 @@
 // index.html. Nothing is fetched until the stage is close to the viewport,
 // and nothing is drawn while it is off screen.
 //
-// Phones and the home-screen app skip it: building the scene costs about
-// 1.5 MB of script and an 810 KB model on every visit to the page, which made
-// moving between tabs lag. The drawing already in the card shows instead.
-const stage = window.matchMedia('(max-width: 1080px)').matches ? null : document.getElementById('stage3d');
+// Load on demand near the viewport so phones only fetch the scene when it can
+// be seen.
+const compact = window.matchMedia('(max-width: 1080px)').matches;
+const stage = document.getElementById('stage3d');
 let stageVisible = false;
 let modelStarting = false;
 
 if (stage) {
     stage.addEventListener('modelready', startSelectedModel);
-    if (typeof window.IntersectionObserver === 'function') {
+    if (compact) {
+        const checkPosition = () => {
+            const bounds = stage.getBoundingClientRect();
+            if (bounds.top > window.innerHeight + 600 || bounds.bottom < -600) return;
+            stageVisible = true;
+            window.removeEventListener('scroll', checkPosition);
+            window.removeEventListener('resize', checkPosition);
+            startSelectedModel();
+        };
+        window.addEventListener('scroll', checkPosition, { passive: true });
+        window.addEventListener('resize', checkPosition, { passive: true });
+        checkPosition();
+    } else if (typeof window.IntersectionObserver === 'function') {
         const io = new IntersectionObserver((entries) => {
             if (!entries[0].isIntersecting) return;
             io.disconnect();
@@ -39,10 +51,10 @@ function startSelectedModel() {
 }
 
 async function start(modelName) {
-    const [THREE, { FBXLoader }, { RoomEnvironment }] = await Promise.all([
+    const [THREE, { FBXLoader }, environment] = await Promise.all([
         import('three'),
         import('three/addons/loaders/FBXLoader.js'),
-        import('three/addons/environments/RoomEnvironment.js')
+        compact ? Promise.resolve(null) : import('three/addons/environments/RoomEnvironment.js')
     ]);
     const assetUrl = (path) => new URL(path, import.meta.url).href;
     const modelConfig = modelName === 'beach-chair'
@@ -67,11 +79,11 @@ async function start(modelName) {
 
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
     const renderer = new THREE.WebGLRenderer({
-        antialias: window.devicePixelRatio <= 1,
+        antialias: !compact && window.devicePixelRatio <= 1,
         alpha: true,
         powerPreference: 'low-power'
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.25 : 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     stage.appendChild(renderer.domElement);
@@ -88,8 +100,11 @@ async function start(modelName) {
 
     // The iron is nearly black, so it is the reflections that give it shape:
     // a soft studio room all round, a key light, and a rim in the accent.
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    if (environment) {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(new environment.RoomEnvironment(), 0.04).texture;
+        pmrem.dispose();
+    }
 
     const css = () => getComputedStyle(document.documentElement);
     const read = (name, fallback) => new THREE.Color(css().getPropertyValue(name).trim() || fallback);
@@ -106,7 +121,11 @@ async function start(modelName) {
         const texture = new THREE.TextureLoader().load(modelConfig.texture);
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        const iron = new THREE.MeshStandardMaterial({ map: texture, metalness: 0.75, roughness: 0.5 });
+        const iron = new THREE.MeshStandardMaterial({
+            map: texture,
+            metalness: compact ? 0.2 : 0.75,
+            roughness: compact ? 0.7 : 0.5
+        });
 
         model = await new FBXLoader().loadAsync(modelConfig.file);
         model.traverse((part) => { if (part.isMesh) part.material = iron; });

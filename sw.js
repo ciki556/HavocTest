@@ -17,7 +17,7 @@
 // page never opened since the worker was installed) the page comes from the
 // network instead, so a page never runs with scripts it was not built for.
 const ASSETS = 'brotein-assets-v5';
-const PAGES = 'brotein-pages-v1';
+const PAGES = 'brotein-pages-v2';
 const OFFLINE = '/offline';
 const OFFLINE_ICON = 'broteinico-192.png?v=1';
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];

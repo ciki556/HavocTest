@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=66">
+    <link rel="stylesheet" href="brotein.css?v=69">
     <link rel="stylesheet" href="page-transition.css?v=14">
     <script src="appearance.js?v=8"></script>
     <script src="page-transition.js?v=16"></script>
@@ -78,12 +78,8 @@
             <section class="panel big-card" id="profileCard" style="display:none;">
                 <div class="card-top">
                     <div class="identity">
-                        <div class="avatar" id="avatar"></div>
-
-                        <div>
-                            <h2 id="displayName"></h2>
-                            <p class="handle" id="handle"></p>
-                            <div class="chips" id="chips"></div>
+                        <div class="profile-avatar-meta">
+                            <div class="avatar" id="avatar"></div>
                             <p class="since" id="memberSince"></p>
                             <div class="xp">
                                 <div class="xp-track" role="progressbar" aria-label="Progress to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="xpTrack">
@@ -91,6 +87,12 @@
                                 </div>
                                 <p id="xpMeta"></p>
                             </div>
+                        </div>
+
+                        <div>
+                            <h2 id="displayName"></h2>
+                            <p class="handle" id="handle"></p>
+                            <div class="chips" id="chips"></div>
                         </div>
 
                         <div class="top-actions" id="topActions"></div>
