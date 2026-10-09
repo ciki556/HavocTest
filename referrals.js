@@ -3,12 +3,13 @@
     const $ = (id) => document.getElementById(id);
     const codeContent = $('codeContent');
     const status = $('referralStatus');
+    const redeemStatus = $('redeemStatus');
     const people = $('referralPeople');
     let referralCode = null;
 
-    function setStatus(message, ok) {
-        status.textContent = message || '';
-        status.className = 'status ' + (ok ? 'ok' : 'bad');
+    function setStatus(message, ok, target = status) {
+        target.textContent = message || '';
+        target.className = 'status ' + (ok ? 'ok' : 'bad');
     }
 
     function setBusy(button, busy) {
@@ -196,17 +197,17 @@
         const code = $('referralInput').value.trim();
         if (!code) return;
         setBusy(button, true);
-        setStatus('', true);
+        setStatus('', true, redeemStatus);
         const { error } = await db.rpc('redeem_referral_code', { p_code: code });
         setBusy(button, false);
         if (error) {
-            setStatus(error.message, false);
+            setStatus(error.message, false, redeemStatus);
             return;
         }
         $('referralInput').value = '';
         $('referralInput').disabled = true;
         button.disabled = true;
-        setStatus('Referral code applied. Thanks for joining through a friend!', true);
+        setStatus('Referral code applied. Thanks for joining through a friend!', true, redeemStatus);
     });
 
     async function start() {
@@ -255,7 +256,7 @@
         if (rows.some((row) => row.used_code)) {
             $('referralInput').disabled = true;
             $('redeemButton').disabled = true;
-            setStatus('You have already used a referral code.', true);
+            setStatus('You have already used a referral code.', true, redeemStatus);
         }
     }
 

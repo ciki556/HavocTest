@@ -7,8 +7,8 @@
     <meta name="description" content="Calorie and protein targets from your body and your goal, with a week of meals that hit them." />
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
-    <link rel="manifest" href="manifest.json?v=3">
-    <link rel="apple-touch-icon" href="broteinico-apple-180.png">
+    <link rel="manifest" href="manifest.json?v=4">
+    <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/broteinico-apple-180.png?v=2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Brotein">
@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="brotein.css?v=66">
     <link rel="stylesheet" href="page-transition.css?v=14">
-    <script src="appearance.js?v=6"></script>
+    <script src="appearance.js?v=8"></script>
     <script src="page-transition.js?v=16"></script>
     <script src="i18n.js?v=5" defer></script>
     <script src="gate.js?v=2"></script>
@@ -132,7 +132,7 @@
                     <div data-step="2" hidden>
                         <h2 class="qh">What's the goal?</h2>
                         <p class="sub">This sets how far above or below maintenance you eat.</p>
-                        <div class="g2" data-for="goal"><button type="button" class="tile" data-v="loss"><b>Lose weight</b><span>About 20% under maintenance</span></button><button type="button" class="tile" data-v="maintain"><b>Maintain</b><span>Eat what you burn</span></button><button type="button" class="tile" data-v="gain"><b>Gain weight</b><span>15% over, more protein</span></button><button type="button" class="tile" data-v="muscle"><b>Build muscle</b><span>12% over, more protein</span></button></div>
+                        <div class="g2" data-for="goal"><button type="button" class="tile" data-v="loss"><b>Lose weight</b><span>About 20% under maintenance</span></button><button type="button" class="tile" data-v="maintain"><b>Maintain</b><span>Eat what you burn</span></button><button type="button" class="tile" data-v="gain"><b>Gain weight</b><span>About 10% over maintenance</span></button><button type="button" class="tile" data-v="muscle"><b>Build muscle</b><span>About 10% over maintenance</span></button></div>
                     </div>
 
                     <div class="nav-row">
@@ -175,6 +175,7 @@
                     </section>
                     <section class="card">
                         <div class="between"><h3 style="margin:0">Your week</h3><span class="tag" id="dayTotal"></span></div>
+                        <p class="sub" style="margin:8px 0 0">Meal calories and macros are calculated from generic USDA FoodData Central values. Brands, cooking methods and weighed portions can change the actual values.</p>
                         <div class="daytabs" id="dayTabs"></div>
                         <div id="foodDays"></div>
                     </section>
@@ -187,7 +188,7 @@
     <script src="supabase-client.js?v=7"></script>
     <script src="xp-system.js?v=4"></script>
     <script src="questionnaire.js?v=3"></script>
-    <script src="food-plan-builder.js?v=1"></script>
+    <script src="food-plan-builder.js?v=6"></script>
     <script>
         // The food plan wizard. The form's inputs keep the ids the page's
         // script has always read (gender, weightUnit, days, goal are hidden
@@ -260,10 +261,7 @@
             shownPlan = plan;
             const summary = getFoodPlanSummary(plan);
             const kcal = summary.dailyTarget;
-            // Carbs and fat use the builder's own split for a day (45% and 25% of calories).
-            const carbs = Math.round((kcal * 0.45) / 4);
-            const fat = Math.round((kcal * 0.25) / 9);
-            const protein = summary.proteinTarget;
+            const { protein, carbs, fat } = summary.averageMacros;
             const parts = [['var(--accent)', 'Protein', protein, protein * 4], ['var(--ink)', 'Carbs', carbs, carbs * 4], ['var(--line-2)', 'Fat', fat, fat * 9]];
             const macroKcal = parts.reduce((s, p) => s + p[3], 0);
             const fmt = (n) => new Intl.NumberFormat('en-US').format(Math.round(n));
@@ -289,7 +287,7 @@
                 ['Training', plan.days + ' days a week']
             ].map(([k, v]) => '<div><span class="m">' + k + '</span><span>' + v + '</span></div>').join('');
             document.getElementById('foodSummary').innerHTML = [
-                [fmt(summary.maintenance), 'kcal maintenance'], [fmt(summary.weeklyTotal), 'kcal this week'], [protein + ' g', 'protein a day']
+                [fmt(summary.maintenance), 'kcal estimated maintenance'], [fmt(summary.weeklyTotal), 'kcal this week'], [protein + ' g', 'protein in meals/day']
             ].map(([b, s]) => '<div class="tile"><b>' + b + '</b><span>' + s + '</span></div>').join('');
 
             // Today's column first, Monday = 0.

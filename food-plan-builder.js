@@ -2,158 +2,389 @@ function convertWeightToKg(weight, unit) {
     return unit === 'lbs' ? weight / 2.20462 : weight;
 }
 
-function calculateFoodPlanTargets(age, weightKg, height, goal, gender) {
+function calculateFoodPlanTargets(age, weightKg, height, goal, gender, trainingDays) {
     const sexAdjustment = gender === 'female' ? -161 : 5;
     const bmr = (10 * weightKg) + (6.25 * height) - (5 * age) + sexAdjustment;
-    const maintenance = Math.max(0, bmr * 1.55);
+    const days = Number(trainingDays) || 4;
+    const activityMultiplier = days >= 6 ? 1.725 : days >= 4 ? 1.55 : 1.375;
+    const maintenance = Math.max(0, bmr * activityMultiplier);
 
     const goalConfig = {
         loss: { label: 'Weight loss', multiplier: 0.8, proteinMultiplier: 1.8 },
-        maintain: { label: 'Maintain', multiplier: 1, proteinMultiplier: 1.8 },
-        gain: { label: 'Weight gain', multiplier: 1.15, proteinMultiplier: 2.2 },
-        muscle: { label: 'Muscle gain', multiplier: 1.12, proteinMultiplier: 2.2 }
+        maintain: { label: 'Maintain', multiplier: 1, proteinMultiplier: 1.6 },
+        gain: { label: 'Weight gain', multiplier: 1.1, proteinMultiplier: 2 },
+        muscle: { label: 'Muscle gain', multiplier: 1.1, proteinMultiplier: 2 }
     };
 
     const goalData = goalConfig[goal] || goalConfig.maintain;
     const dailyTarget = Math.round(maintenance * goalData.multiplier);
-    const weeklyTarget = dailyTarget * 7;
-    const proteinTarget = Math.round(weightKg * goalData.proteinMultiplier);
 
     return {
         maintenance,
         dailyTarget,
-        weeklyTarget,
-        proteinTarget,
+        weeklyTarget: dailyTarget * 7,
+        proteinTarget: Math.round(weightKg * goalData.proteinMultiplier),
         goalLabel: goalData.label,
-        multiplier: goalData.multiplier
+        multiplier: goalData.multiplier,
+        activityMultiplier
     };
 }
 
-function getWeeklyCaloriesBreakdown(plan) {
-    const targets = calculateFoodPlanTargets(plan.age, plan.weight, plan.height, plan.goal, plan.gender);
-    const variance = {
-        loss: [0.9, 0.92, 0.95, 1.0, 0.96, 0.94, 0.93],
-        maintain: [1, 1, 1, 1, 1, 1, 1],
-        gain: [1.08, 1.1, 1.12, 1.14, 1.1, 1.09, 1.12],
-        muscle: [1.08, 1.09, 1.12, 1.14, 1.1, 1.07, 1.11]
+// USDA FoodData Central SR Legacy generic-food values per 100 g.
+const FOOD_NUTRIENTS = {
+    oats: { name: 'Rolled oats (dry)', calories: 379, protein: 13.2, carbs: 67.7, fat: 6.52 },
+    milk: { name: 'Whole milk', calories: 61, protein: 3.15, carbs: 4.8, fat: 3.25 },
+    banana: { name: 'Banana', calories: 89, protein: 1.09, carbs: 22.8, fat: 0.33 },
+    egg: { name: 'Whole egg', calories: 143, protein: 12.56, carbs: 0.72, fat: 9.51 },
+    greekYogurt: { name: 'Plain nonfat Greek yogurt', calories: 59, protein: 10.19, carbs: 3.6, fat: 0.39 },
+    wholeWheatBread: { name: 'Whole-grain bread', calories: 252, protein: 12.45, carbs: 43.1, fat: 3.5 },
+    avocado: { name: 'Avocado', calories: 160, protein: 2, carbs: 8.5, fat: 14.7 },
+    tomato: { name: 'Tomato', calories: 18, protein: 0.88, carbs: 3.89, fat: 0.2 },
+    spinach: { name: 'Spinach', calories: 23, protein: 2.86, carbs: 3.63, fat: 0.39 },
+    oliveOil: { name: 'Olive oil', calories: 884, protein: 0, carbs: 0, fat: 100 },
+    chicken: { name: 'Chicken breast (cooked, skinless)', calories: 165, protein: 31.02, carbs: 0, fat: 3.57 },
+    rice: { name: 'White rice (cooked)', calories: 130, protein: 2.69, carbs: 28.17, fat: 0.28 },
+    broccoli: { name: 'Broccoli (cooked)', calories: 35, protein: 2.38, carbs: 7.18, fat: 0.41 },
+    salmon: { name: 'Atlantic salmon (cooked)', calories: 206, protein: 22.1, carbs: 0, fat: 12.35 },
+    potato: { name: 'Potato (baked)', calories: 93, protein: 2.5, carbs: 21.2, fat: 0.13 },
+    pasta: { name: 'Whole-wheat pasta (cooked)', calories: 149, protein: 5.8, carbs: 30.9, fat: 1.7 },
+    tomatoSauce: { name: 'Tomato pasta sauce', calories: 29, protein: 1.3, carbs: 6.5, fat: 0.2 },
+    apple: { name: 'Apple', calories: 52, protein: 0.26, carbs: 13.81, fat: 0.17 },
+    almonds: { name: 'Almonds', calories: 579, protein: 21.15, carbs: 21.55, fat: 49.93 },
+    peanutButter: { name: 'Peanut butter', calories: 588, protein: 25.09, carbs: 20, fat: 50.39 }
+};
+
+function foodItem(food, grams, minGrams = grams, maxGrams = grams) {
+    const portionGrams = Math.round(grams / 10) * 10;
+    return {
+        food,
+        grams: portionGrams,
+        minGrams: Math.min(portionGrams, Math.round(minGrams / 10) * 10),
+        maxGrams: Math.max(portionGrams, Math.round(maxGrams / 10) * 10)
+    };
+}
+
+const FOOD_RECIPES = {
+    breakfast: [
+        {
+            name: 'Banana, peanut-butter and Greek-yogurt oatmeal',
+            ingredients: [
+                foodItem('oats', 60, 30, 75),
+                foodItem('milk', 200),
+                foodItem('banana', 100),
+                foodItem('greekYogurt', 100, 75, 150),
+                foodItem('peanutButter', 10, 0, 25)
+            ]
+        },
+        {
+            name: 'Spinach and tomato eggs with whole-grain toast',
+            ingredients: [
+                foodItem('egg', 100),
+                foodItem('wholeWheatBread', 70, 35, 140),
+                foodItem('spinach', 40),
+                foodItem('tomato', 100),
+                foodItem('oliveOil', 5, 2, 10),
+                foodItem('avocado', 30, 0, 120)
+            ]
+        },
+        {
+            name: 'Apple, almond and Greek-yogurt oats',
+            ingredients: [
+                foodItem('greekYogurt', 100),
+                foodItem('oats', 40, 20, 90),
+                foodItem('apple', 100),
+                foodItem('almonds', 10, 5, 45)
+            ]
+        }
+    ],
+    lunch: [
+        {
+            name: 'Chicken, rice, broccoli and avocado bowl',
+            ingredients: [
+                foodItem('chicken', 250),
+                foodItem('rice', 160, 100, 300),
+                foodItem('broccoli', 150),
+                foodItem('oliveOil', 5, 2, 15),
+                foodItem('avocado', 40, 0, 75)
+            ]
+        },
+        {
+            name: 'Chicken, baked potato, broccoli and avocado plate',
+            ingredients: [
+                foodItem('chicken', 250),
+                foodItem('potato', 180, 100, 220),
+                foodItem('broccoli', 150),
+                foodItem('oliveOil', 5, 2, 15),
+                foodItem('avocado', 40, 0, 75)
+            ]
+        }
+    ],
+    dinner: [
+        {
+            name: 'Salmon, potatoes, broccoli and avocado',
+            ingredients: [
+                foodItem('salmon', 150),
+                foodItem('potato', 150, 100, 220),
+                foodItem('broccoli', 160),
+                foodItem('oliveOil', 5, 2, 20),
+                foodItem('avocado', 40, 0, 75)
+            ]
+        },
+        {
+            name: 'Tomato chicken whole-wheat pasta',
+            ingredients: [
+                foodItem('chicken', 75),
+                foodItem('pasta', 150, 80, 300),
+                foodItem('tomatoSauce', 120, 80, 220),
+                foodItem('spinach', 50),
+                foodItem('oliveOil', 3, 1, 15)
+            ]
+        }
+    ],
+    snack: [
+        {
+            name: 'Apple, almond and Greek-yogurt oats',
+            ingredients: [
+                foodItem('greekYogurt', 100),
+                foodItem('apple', 120, 80, 200),
+                foodItem('almonds', 10, 5, 45),
+                foodItem('oats', 20, 0, 100)
+            ]
+        },
+        {
+            name: 'Banana and Greek-yogurt oats',
+            ingredients: [
+                foodItem('greekYogurt', 100),
+                foodItem('banana', 100, 70, 180),
+                foodItem('oats', 20, 0, 100),
+                foodItem('almonds', 10, 5, 45)
+            ]
+        }
+    ]
+};
+
+const WEEKLY_RECIPE_ROTATION = [
+    [0, 0, 0, 0],
+    [1, 1, 1, 1],
+    [2, 0, 1, 0],
+    [0, 1, 0, 1],
+    [1, 0, 1, 0],
+    [2, 1, 0, 1],
+    [0, 0, 0, 0]
+];
+
+const MEAL_CALORIE_SHARES = [0.24, 0.3, 0.29, 0.17];
+const MEAL_NAMES = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+const WEEKLY_CALORIE_FACTORS = [0.96, 0.98, 1.02, 1.04, 0.97, 1.03, 1];
+
+function nutritionForIngredients(ingredients) {
+    return ingredients.reduce((total, item) => {
+        const food = FOOD_NUTRIENTS[item.food];
+        const factor = item.grams / 100;
+        total.calories += food.calories * factor;
+        total.protein += food.protein * factor;
+        total.carbs += food.carbs * factor;
+        total.fat += food.fat * factor;
+        return total;
+    }, { calories: 0, protein: 0, carbs: 0, fat: 0 });
+}
+
+function adjustIngredientsToCalories(ingredients, calorieDelta) {
+    let remaining = calorieDelta;
+    while (Math.abs(remaining) > 0.01) {
+        const direction = Math.sign(remaining);
+        let bestItem = null;
+        let bestAmount = 0;
+        let bestRemainder = Math.abs(remaining);
+
+        ingredients.forEach((item) => {
+            const food = FOOD_NUTRIENTS[item.food];
+            const availableSteps = Math.floor((direction > 0
+                ? item.maxGrams - item.grams
+                : item.grams - item.minGrams) / 10);
+            if (availableSteps < 1) return;
+
+            const caloriesPerGram = food.calories / 100;
+            const amount = Math.min(availableSteps,
+                Math.max(1, Math.round(Math.abs(remaining) / (caloriesPerGram * 10)))) * 10;
+            const remainder = Math.abs(remaining - direction * amount * caloriesPerGram);
+            if (remainder < bestRemainder) {
+                bestItem = item;
+                bestAmount = amount;
+                bestRemainder = remainder;
+            }
+        });
+
+        if (!bestItem) break;
+        bestItem.grams += direction * bestAmount;
+        remaining -= direction * bestAmount * FOOD_NUTRIENTS[bestItem.food].calories / 100;
+    }
+
+    return remaining;
+}
+
+function balanceMealsToTargets(meals, mealTargets) {
+    meals.forEach((meal, index) => {
+        adjustIngredientsToCalories(meal.ingredients,
+            mealTargets[index] - nutritionForIngredients(meal.ingredients).calories);
+    });
+}
+
+function balanceMealsToTarget(meals, targetCalories) {
+    const mealTargets = MEAL_CALORIE_SHARES.slice(0, meals.length)
+        .map((share) => Math.round(targetCalories * share));
+    if (meals.length === MEAL_CALORIE_SHARES.length) {
+        mealTargets[mealTargets.length - 1] += targetCalories -
+            mealTargets.reduce((sum, calories) => sum + calories, 0);
+    }
+    balanceMealsToTargets(meals, mealTargets);
+
+    if (meals.length === MEAL_CALORIE_SHARES.length) {
+        const remaining = targetCalories - meals.reduce((sum, meal) =>
+            sum + nutritionForIngredients(meal.ingredients).calories, 0);
+        adjustIngredientsToCalories(meals.flatMap((meal) => meal.ingredients), remaining);
+    }
+}
+
+function formatFoodGrams(grams) {
+    return Math.round(grams / 10) * 10 + ' g';
+}
+
+function createRecipeMeals(dayIndex, proteinTarget, goal, chickenServingGrams) {
+    const rotation = WEEKLY_RECIPE_ROTATION[dayIndex % WEEKLY_RECIPE_ROTATION.length];
+    const mainChickenGrams = chickenServingGrams || Math.min(250,
+        Math.round((proteinTarget * 0.6 / FOOD_NUTRIENTS.chicken.protein) * 10) * 10);
+    const mealTypes = goal === 'loss'
+        ? ['breakfast', 'lunch', 'dinner']
+        : ['breakfast', 'lunch', 'dinner', 'snack'];
+    const recipeGroups = mealTypes.map((mealType) => FOOD_RECIPES[mealType]);
+    const meals = recipeGroups.map((recipes, index) => {
+        const recipe = recipes[rotation[index]];
+        const chickenGrams = index === 1 ? mainChickenGrams
+            : index === 2 && recipe.ingredients.some((item) => item.food === 'chicken')
+                ? Math.round(mainChickenGrams / 2)
+                : null;
+        return {
+            name: MEAL_NAMES[index],
+            recipeName: recipe.name,
+            ingredients: recipe.ingredients.map((item) => ({
+                ...item,
+                grams: item.food === 'chicken' && chickenGrams !== null ? chickenGrams : item.grams,
+                minGrams: item.food === 'chicken' && chickenGrams !== null ? chickenGrams : item.minGrams,
+                maxGrams: item.food === 'chicken' && chickenGrams !== null ? chickenGrams : item.maxGrams
+            }))
+        };
+    });
+    return meals;
+}
+
+function addWeightLossPortions(meals, dayIndex) {
+    const rotation = WEEKLY_RECIPE_ROTATION[dayIndex % WEEKLY_RECIPE_ROTATION.length];
+    const addGrams = (meal, food, grams) => {
+        const ingredient = meal.ingredients.find((item) => item.food === food);
+        if (!ingredient) throw new Error(`Missing ${food} ingredient in ${meal.recipeName}`);
+        ingredient.grams += grams;
     };
 
-    const ratio = variance[plan.goal] || variance.maintain;
-    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    if (rotation[0] === 0) {
+        addGrams(meals[0], 'peanutButter', 10);
+        addGrams(meals[0], 'banana', 10);
+    } else if (rotation[0] === 1) {
+        addGrams(meals[0], 'wholeWheatBread', 20);
+        addGrams(meals[0], 'avocado', 10);
+    } else {
+        addGrams(meals[0], 'almonds', 10);
+        addGrams(meals[0], 'apple', 10);
+    }
 
-    return days.map((day, index) => {
-        const kcal = Math.round(targets.dailyTarget * ratio[index]);
-        const protein = Math.round(targets.proteinTarget * (plan.goal === 'loss' ? 0.96 : 1.04));
-        const carbs = Math.round((kcal * 0.45) / 4);
-        const fats = Math.round((kcal * 0.25) / 9);
+    if (rotation[1] === 0) {
+        addGrams(meals[1], 'rice', 50);
+    } else {
+        addGrams(meals[1], 'avocado', 40);
+    }
 
+    if (rotation[2] === 0) {
+        addGrams(meals[2], 'avocado', 40);
+    } else {
+        addGrams(meals[2], 'pasta', 40);
+    }
+}
+
+function buildMealsForCalories(totalCalories, dayIndex, proteinTarget, goal) {
+    let meals = createRecipeMeals(dayIndex, proteinTarget, goal, goal === 'loss' ? 250 : null);
+    if (goal === 'loss') {
+        const baselineMeals = createRecipeMeals(dayIndex, proteinTarget, 'maintain', 250);
+        balanceMealsToTarget(baselineMeals, totalCalories);
+        meals = baselineMeals.slice(0, 3).map((meal) => ({
+            ...meal,
+            ingredients: meal.ingredients.map((ingredient) => ({ ...ingredient }))
+        }));
+        addWeightLossPortions(meals, dayIndex);
+    } else {
+        balanceMealsToTarget(meals, totalCalories);
+    }
+
+    const exactCalories = meals.map((meal) => nutritionForIngredients(meal.ingredients).calories);
+    const calorieRoundingCorrection = Math.round(exactCalories.reduce((sum, calories) => sum + calories, 0)) -
+        exactCalories.reduce((sum, calories) => sum + Math.round(calories), 0);
+
+    return meals.map((meal, index) => {
+        const nutrients = nutritionForIngredients(meal.ingredients);
+        const ingredients = meal.ingredients
+            .filter((item) => item.grams > 0.05)
+            .map((item) => FOOD_NUTRIENTS[item.food].name + ' ' + formatFoodGrams(item.grams))
+            .join(' • ');
         return {
-            day,
-            calories: kcal,
-            protein,
-            carbs,
-            fats,
-            meals: buildMealsForCalories(kcal, plan.goal)
+            name: meal.name,
+            calories: Math.round(exactCalories[index]) + (index === meals.length - 1 ? calorieRoundingCorrection : 0),
+            protein: Math.round(nutrients.protein),
+            carbs: Math.round(nutrients.carbs),
+            fats: Math.round(nutrients.fat),
+            detail: meal.recipeName + ': ' + ingredients
         };
     });
 }
 
-function buildMealsForCalories(totalCalories, goal) {
-    const isCut = goal === 'loss';
-    const mealRatios = isCut
-        ? [0.34, 0.33, 0.33]
-        : [0.25, 0.3, 0.3, 0.15];
+function getWeeklyCaloriesBreakdown(plan) {
+    const targets = calculateFoodPlanTargets(plan.age, plan.weight, plan.height, plan.goal, plan.gender, plan.days);
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const dailyTargets = WEEKLY_CALORIE_FACTORS.map((factor) => Math.round(targets.dailyTarget * factor));
+    dailyTargets[dailyTargets.length - 1] += targets.weeklyTarget -
+        dailyTargets.reduce((sum, dailyTarget) => sum + dailyTarget, 0);
 
-    const mealNames = isCut
-        ? ['Breakfast', 'Lunch', 'Dinner']
-        : ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
-
-    const calories = mealRatios.map((ratio) => Math.round(totalCalories * ratio));
-    const diff = totalCalories - calories.reduce((sum, value) => sum + value, 0);
-    calories[0] += diff;
-
-    const mealTemplates = {
-        Breakfast: {
-            cut: {
-                main: 'Egg scramble: 3 eggs • 150 g spinach • 140 g potatoes • 1 whole-grain toast',
-                alt: 'Greek yogurt 250 g • berries 200 g • 2 rice cakes'
-            },
-            gain: {
-                main: 'Oats 90 g cooked with milk • 3 eggs • 1 banana 120 g • 25 g nuts',
-                alt: 'Bagel 100 g • cottage cheese 250 g • berries 200 g'
-            },
-            maintain: {
-                main: 'Oats 80 g cooked with milk • 2 eggs • berries 150 g',
-                alt: 'Greek yogurt 250 g • oats 70 g • apple 180 g'
-            }
-        },
-        Lunch: {
-            cut: {
-                main: 'Chicken breast 220 g • rice 180 g • broccoli 300 g • 10 ml olive oil',
-                alt: 'Turkey mince 220 g • potatoes 200 g • green beans 300 g'
-            },
-            gain: {
-                main: 'Chicken breast 250 g • rice 220 g • vegetables 300 g • 15 ml olive oil',
-                alt: 'Lean beef 250 g • potatoes 220 g • mixed veg 300 g'
-            },
-            maintain: {
-                main: 'Chicken breast 220 g • rice 200 g • vegetables 300 g • 10 ml olive oil',
-                alt: 'Turkey breast 220 g • potatoes 220 g • asparagus 250 g'
-            }
-        },
-        Dinner: {
-            cut: {
-                main: 'Salmon 200 g • potatoes 250 g • broccoli 250 g • 10 ml olive oil',
-                alt: 'Cod 220 g • rice 220 g • greens 300 g'
-            },
-            gain: {
-                main: 'Salmon 220 g • potatoes 300 g • rice 200 g • vegetables 250 g',
-                alt: 'Lean beef 220 g • rice 250 g • spinach 300 g'
-            },
-            maintain: {
-                main: 'Salmon 200 g • rice 220 g • vegetables 300 g • 10 ml olive oil',
-                alt: 'Chicken thighs 220 g • potatoes 250 g • zucchini 250 g'
-            }
-        },
-        Snack: {
-            cut: {
-                main: 'Whey protein 30 g • banana 120 g',
-                alt: 'Greek yogurt 200 g • almonds 15 g'
-            },
-            gain: {
-                main: 'Whey protein 35 g • banana 150 g • peanut butter 20 g',
-                alt: 'Cottage cheese 250 g • apple 180 g'
-            },
-            maintain: {
-                main: 'Whey protein 30 g • fruit 150 g • yogurt 200 g',
-                alt: 'Protein shake 30 g • berries 150 g'
-            }
-        }
-    };
-
-    return mealNames.map((mealName, index) => {
-        const templateKey = isCut ? 'cut' : goal === 'gain' || goal === 'muscle' ? 'gain' : 'maintain';
-        const proteinRatio = isCut ? 0.32 : goal === 'gain' || goal === 'muscle' ? 0.35 : 0.33;
-        const protein = Math.round((calories[index] * proteinRatio) / 4);
-
+    return days.map((day, index) => {
+        const meals = buildMealsForCalories(dailyTargets[index], index, targets.proteinTarget, plan.goal);
         return {
-            name: mealName,
-            calories: calories[index],
-            protein,
-            detail: mealTemplates[mealName][templateKey]
+            day,
+            calories: meals.reduce((sum, meal) => sum + meal.calories, 0),
+            protein: meals.reduce((sum, meal) => sum + meal.protein, 0),
+            carbs: meals.reduce((sum, meal) => sum + meal.carbs, 0),
+            fats: meals.reduce((sum, meal) => sum + meal.fats, 0),
+            meals
         };
     });
 }
 
 function getFoodPlanSummary(plan) {
-    const targets = calculateFoodPlanTargets(plan.age, plan.weight, plan.height, plan.goal, plan.gender);
-    const meals = getWeeklyCaloriesBreakdown(plan);
+    const targets = calculateFoodPlanTargets(plan.age, plan.weight, plan.height, plan.goal, plan.gender, plan.days);
+    const days = getWeeklyCaloriesBreakdown(plan);
+    const average = (key) => days.reduce((sum, day) => sum + day[key], 0) / days.length;
+    const weeklyTotal = days.reduce((sum, day) => sum + day.calories, 0);
+    const weeklyAverage = Math.round(weeklyTotal / days.length);
 
     return {
         ...targets,
-        days: meals,
-        weeklyAverage: Math.round(meals.reduce((sum, day) => sum + day.calories, 0) / meals.length),
-        weeklyTotal: meals.reduce((sum, day) => sum + day.calories, 0)
+        recommendedDailyTarget: targets.dailyTarget,
+        dailyTarget: weeklyAverage,
+        weeklyTarget: weeklyTotal,
+        days,
+        weeklyAverage,
+        weeklyTotal,
+        averageMacros: {
+            protein: Math.round(average('protein')),
+            carbs: Math.round(average('carbs')),
+            fat: Math.round(average('fats'))
+        }
     };
 }
 

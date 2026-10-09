@@ -10,6 +10,7 @@
   "background_color": "#121316",
   "theme_color": "#121316",
   "icons": [
+    { "src": "broteinico-apple-180.png?v=2", "sizes": "180x180", "type": "image/png", "purpose": "any" },
     { "src": "broteinico-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "broteinico-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "broteinico-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }

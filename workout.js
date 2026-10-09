@@ -6,6 +6,7 @@
     const $ = (id) => document.getElementById(id);
     const db = window.broteinSupabase;
     const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const MIN_SETS = 2;
     const MAX_SETS = 5;
     const RECENT_LIMIT = 1000;  // also PostgREST's default row cap
     const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -244,7 +245,7 @@
                 ? mine.filter((h) => h.log_date === lastDate).map((h) => ({ w: h.weight_kg == null ? null : Number(h.weight_kg), r: Number(h.reps) }))
                 : [];
 
-            const count = Math.max(ex.sets, ...todays.map((t) => t.set_number));
+            const count = Math.min(MAX_SETS, Math.max(MIN_SETS, ex.sets, ...todays.map((t) => t.set_number)));
             ex.rows = [];
             let todaysWeight = null;   // coming back mid-workout, open sets follow today's weight
             for (let i = 0; i < count; i++) {
@@ -291,7 +292,10 @@
             ${ex.alternates.length ? `<p class="ex-alt">or ${ex.alternates.map(escapeHtml).join(' / ')}</p>` : ''}
             <p class="ex-last">${lastLine(ex)}</p>
             ${ex.rows.map((row, si) => rowHtml(ex, ei, row, si)).join('')}
-            <button type="button" class="add-set" data-add="${ei}"><i class="ph ph-plus" aria-hidden="true"></i> Add a set</button>
+            <div class="set-actions">
+                <button type="button" class="add-set" data-add="${ei}"><i class="ph ph-plus" aria-hidden="true"></i> Add a set</button>
+                <button type="button" class="remove-set" data-remove="${ei}"${ex.rows.length <= MIN_SETS ? ' disabled' : ''}><i class="ph ph-minus" aria-hidden="true"></i> Remove a set</button>
+            </div>
             <p class="set-limit-notice" role="status" hidden>Woah, slow down buddy, more than 5 sets isn't optimal.</p>
         </section>`;
     }
@@ -416,7 +420,7 @@
     }
 
     // ---- events -----------------------------------------------------------
-    $('wkBody').addEventListener('click', (event) => {
+    $('wkBody').addEventListener('click', async (event) => {
         const tick = event.target.closest('.tick');
         if (tick) {
             const el = tick.closest('.set');
@@ -427,6 +431,7 @@
         if (add) {
             const ei = Number(add.dataset.add);
             const ex = exercises[ei];
+            if (ex.removingSet) return;
             if (ex.rows.length >= MAX_SETS) {
                 const limitNotice = add.closest('.ex').querySelector('.set-limit-notice');
                 if (limitNotice) limitNotice.hidden = false;
@@ -434,6 +439,35 @@
             }
             const prev = ex.rows[ex.rows.length - 1] || { w: '', r: '' };
             ex.rows.push({ w: prev.w, r: prev.r, done: false, edited: false });
+            redrawCard(ei);
+            progress();
+            return;
+        }
+        const remove = event.target.closest('[data-remove]');
+        if (remove) {
+            const ei = Number(remove.dataset.remove);
+            const ex = exercises[ei];
+            if (ex.removingSet || ex.rows.length <= MIN_SETS) return;
+
+            const setIndex = ex.rows.length - 1;
+            const row = ex.rows[setIndex];
+            if (row.done) {
+                ex.removingSet = true;
+                remove.closest('.set-actions').querySelectorAll('button').forEach((button) => { button.disabled = true; });
+                const failure = await removeSet(ei, setIndex);
+                ex.removingSet = false;
+                if (failure) {
+                    paintRow(ei, setIndex, 'failed', failure);
+                    const actions = document.querySelector(`[data-card="${ei}"] .set-actions`);
+                    if (actions) {
+                        actions.querySelector('.add-set').disabled = false;
+                        actions.querySelector('.remove-set').disabled = ex.rows.length <= MIN_SETS;
+                    }
+                    return;
+                }
+            }
+
+            ex.rows.pop();
             redrawCard(ei);
             progress();
         }

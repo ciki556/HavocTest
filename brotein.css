@@ -1,8 +1,9 @@
 /* Brotein: the one stylesheet for every page.
 
    Type: Archivo (display, wide) and Geist (UI). Shapes: pill buttons, 16px
-   cards, 10px inputs. One accent at a time (lime, orange, cobalt or pink, chosen in
-   Settings) over a warm light or a cool dark surface. Shadows are tinted to
+   cards, 10px inputs. One accent at a time (lime, orange, cobalt, pink or a
+   Premium custom colour, chosen in Settings) over a warm light or cool dark
+   surface. Shadows are tinted to
    the background, never plain black. No gradients on text, no glass.
 
    appearance.js sets data-theme and data-accent on <html> before paint. */
@@ -895,9 +896,12 @@ h3 .unread { margin-left: 8px; }
 .set.saving .tick { opacity: 0.55; }
 .set.failed .tick { border-color: var(--bad); color: var(--bad); }
 .set-err { grid-column: 2 / -1; margin: -4px 0 4px; font-size: 0.8rem; color: var(--bad); }
-.add-set { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 0; border: 0; background: none; color: var(--accent-text); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
-.add-set i { font-size: 1rem; }
-.add-set:hover { text-decoration: underline; }
+.set-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; }
+.add-set, .remove-set { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 0; border: 0; background: none; color: var(--accent-text); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+.remove-set { color: var(--ink-2); }
+.add-set i, .remove-set i { font-size: 1rem; }
+.add-set:hover:not(:disabled), .remove-set:hover:not(:disabled) { text-decoration: underline; }
+.add-set:disabled, .remove-set:disabled { opacity: 0.45; cursor: not-allowed; }
 .set-limit-notice { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--ink); font-size: 0.84rem; }
 .set-limit-notice[hidden] { display: none; }
 .wk-foot { position: sticky; bottom: 0; z-index: 5; margin: 20px -32px -120px; padding: 16px 32px 28px; background: linear-gradient(to bottom, transparent, var(--bg) 35%); display: flex; justify-content: space-between; align-items: center; gap: 14px; }
@@ -940,6 +944,22 @@ h3 .unread { margin-left: 8px; }
 .swatch { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 10px; border-radius: var(--r-pill); border: 1.5px solid var(--line-2); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
 .swatch i { width: 24px; height: 24px; border-radius: 50%; background: var(--sw); }
 .swatch[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
+.custom-accent-option { position: relative; display: flex; align-items: center; }
+.custom-swatch { --sw: #b7d83a; cursor: pointer; }
+.custom-swatch[aria-disabled="true"] { opacity: 0.72; cursor: not-allowed; }
+.custom-swatch[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
+.custom-accent-picker { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+.custom-accent-picker[hidden] { display: none !important; }
+.custom-accent-picker input[type="color"] { width: 38px; height: 38px; padding: 3px; border: 1px solid var(--line-2); border-radius: 50%; background: var(--surface); cursor: pointer; }
+.custom-accent-picker input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.custom-accent-picker input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.custom-accent-picker input[type="color"]:disabled { cursor: not-allowed; }
+.custom-accent-close { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); font: 1.4rem/1 var(--font-ui); cursor: pointer; }
+.custom-accent-close:hover { background: var(--surface-2); color: var(--ink); }
+.custom-accent-lock { display: inline-flex !important; align-items: center; gap: 4px; margin: 0 !important; color: var(--ink-3) !important; font-size: 0.72rem !important; }
+.custom-accent-lock[hidden] { display: none !important; }
+.custom-accent-note { margin: 8px 0 0; }
+.custom-accent-note a { color: var(--accent-text); font-weight: 600; }
 .settings-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .settings-row:last-child { border-bottom: 0; }
 .settings-row b { display: block; font-size: 0.95rem; font-weight: 600; }

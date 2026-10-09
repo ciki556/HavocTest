@@ -63,6 +63,7 @@ security definer set search_path = ''
 as $$
 declare
     chosen_package text := upper(coalesce(new.raw_user_meta_data ->> 'package', 'FREE'));
+    chosen_gender text := lower(coalesce(new.raw_user_meta_data ->> 'gender', ''));
     display_name text;
     wanted_username text;
     base_username text;
@@ -70,6 +71,10 @@ declare
 begin
     if chosen_package not in ('FREE', 'PREMIUM') then
         chosen_package := 'FREE';
+    end if;
+
+    if chosen_gender not in ('male', 'female') then
+        chosen_gender := null;
     end if;
 
     display_name := coalesce(
@@ -98,8 +103,16 @@ begin
     end if;
 
     loop
-        insert into public.profiles (id, name, email, package, username)
-        values (new.id, display_name, new.email, chosen_package, wanted_username)
+        insert into public.profiles (id, name, email, package, username, gender, appearance)
+        values (
+            new.id,
+            display_name,
+            new.email,
+            chosen_package,
+            wanted_username,
+            chosen_gender,
+            jsonb_build_object('accent', case when chosen_gender = 'female' then 'pink' else 'lime' end)
+        )
         on conflict do nothing;
         exit when found;
 
@@ -2165,7 +2178,7 @@ create policy "Users manage own set logs"
 -- ==========================================================================
 
 -- The theme and accent chosen in Settings, so they follow a member between
--- devices: {"theme": "auto" | "light" | "dark", "accent": "lime" | "orange" | "cobalt" | "pink"}.
+-- devices. Custom colors are stored in customAccent as a #rrggbb string.
 alter table public.profiles add column if not exists appearance jsonb;
 grant update (appearance) on public.profiles to authenticated;
 

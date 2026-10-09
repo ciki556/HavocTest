@@ -11,7 +11,80 @@
     let user = null;
     let profile = null;
     let referralRewardPending = false;
+    let customAccentReady = false;
+    let customAccentBeforeOpen = null;
     const choice = { unit: 'kg', gender: 'male' };
+    const appearance = window.BroteinAppearance;
+
+    async function saveCustomAccent() {
+        if (!hasPremium()) return;
+        const current = appearance.get();
+        const saved = await appearance.set({ accent: 'custom', customAccent: current.customAccent });
+        status('customAccentStatus', saved
+            ? 'Custom accent saved to your account.'
+            : 'Custom accent is active on this device but could not be saved to your account.',
+        saved ? 'ok' : 'bad');
+    }
+
+    function hasPremium() {
+        return Boolean(profile && window.BroteinPremium.isActive(profile));
+    }
+
+    function reflectCustomAccent() {
+        if (!customAccentReady || !appearance) return;
+        const premium = hasPremium();
+        const current = appearance.get();
+        if (!premium && current.accent === 'custom') {
+            appearance.set({ accent: 'lime' });
+        }
+        const selected = appearance.get();
+        $('customAccentColor').disabled = !premium;
+        $('customAccentSelect').setAttribute('aria-disabled', String(!premium));
+        $('customAccentSelect').setAttribute('aria-pressed', String(selected.accent === 'custom'));
+        $('customAccentSelect').style.setProperty('--sw', selected.customAccent);
+        if ($('customAccentColor').value.toLowerCase() !== selected.customAccent.toLowerCase()) {
+            $('customAccentColor').value = selected.customAccent;
+        }
+        $('customAccentLock').hidden = premium;
+        $('customAccentNote').hidden = premium;
+    }
+
+    function closeCustomAccentPicker() {
+        $('customAccentPicker').hidden = true;
+        $('customAccentSelect').setAttribute('aria-expanded', 'false');
+    }
+
+    $('customAccentSelect').addEventListener('click', function () {
+        if (!hasPremium()) {
+            $('customAccentNote').hidden = false;
+            return;
+        }
+        if ($('customAccentPicker').hidden) customAccentBeforeOpen = appearance.get().customAccent;
+        $('customAccentPicker').hidden = false;
+        this.setAttribute('aria-expanded', 'true');
+        appearance.previewCustomAccent(appearance.get().customAccent);
+        status('customAccentStatus', 'Choose a colour, then close the picker to save it to your account.');
+    });
+    $('customAccentClose').addEventListener('click', async function () {
+        closeCustomAccentPicker();
+        customAccentBeforeOpen = null;
+        $('customAccentSelect').focus();
+        await saveCustomAccent();
+    });
+    document.addEventListener('click', function (event) {
+        if (!event.target.closest('[data-accent-pick]')) return;
+        if (!$('customAccentPicker').hidden && customAccentBeforeOpen) {
+            appearance.previewCustomAccent(customAccentBeforeOpen);
+        }
+        customAccentBeforeOpen = null;
+        closeCustomAccentPicker();
+    });
+    $('customAccentColor').addEventListener('input', function () {
+        if (!hasPremium()) return;
+        appearance.previewCustomAccent(this.value);
+        status('customAccentStatus', '');
+    });
+    document.addEventListener('themechange', reflectCustomAccent);
 
     function status(id, message, kind) {
         const el = $(id);
@@ -195,6 +268,7 @@
         profile.premium_expires_at = refreshedProfile.premium_expires_at;
         const startedReferralReward = referralRewardPending && window.BroteinPremium.isActive(profile);
         referralRewardPending = false;
+        reflectCustomAccent();
         renderPlan();
         status('planStatus', startedReferralReward
             ? 'Your current Premium ended. Your free 30-day Premium reward is now active.'
@@ -250,6 +324,8 @@
         const rewardRequest = db.rpc('my_referral_reward_status').then((r) => r);
         const { data } = await db.from('profiles').select('*').eq('id', user.id).maybeSingle();
         profile = data || {};
+        customAccentReady = true;
+        reflectCustomAccent();
         renderAccount();
         const { data: rewardData, error: rewardError } = await rewardRequest;
         if (rewardError) {

@@ -1,6 +1,6 @@
 // Theme and accent. Loaded in <head> on every page so the choice is applied
 // before anything paints: data-theme (light | dark, absent for auto) and
-// data-accent (orange | cobalt | pink, absent for lime) on <html>.
+// data-accent (orange | cobalt | pink | custom, absent for lime) on <html>.
 //
 // The choice is kept in this browser straight away and, once Supabase has
 // loaded, mirrored to profiles.appearance so it follows a member between
@@ -9,10 +9,73 @@
     var root = document.documentElement;
     var THEME_KEY = 'brotein-theme';
     var ACCENT_KEY = 'brotein-accent';
+    var CUSTOM_ACCENT_KEY = 'brotein-custom-accent';
     var LANGUAGE_KEY = 'brotein-language';
     var THEMES = ['auto', 'light', 'dark'];
-    var ACCENTS = ['lime', 'orange', 'cobalt', 'pink'];
+    var ACCENTS = ['lime', 'orange', 'cobalt', 'pink', 'custom'];
     var LANGUAGES = ['auto', 'en', 'es', 'fr', 'de'];
+    var DEFAULT_CUSTOM_ACCENT = '#b7d83a';
+
+    function validHex(value) {
+        return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+    }
+
+    function readCustomAccent() {
+        try {
+            var value = localStorage.getItem(CUSTOM_ACCENT_KEY);
+            return validHex(value) ? value : DEFAULT_CUSTOM_ACCENT;
+        } catch (error) {
+            return DEFAULT_CUSTOM_ACCENT;
+        }
+    }
+
+    function rgb(value) {
+        return [
+            parseInt(value.slice(1, 3), 16),
+            parseInt(value.slice(3, 5), 16),
+            parseInt(value.slice(5, 7), 16)
+        ];
+    }
+
+    function hex(color) {
+        return '#' + color.map(function (value) {
+            return Math.round(value).toString(16).padStart(2, '0');
+        }).join('');
+    }
+
+    function mix(first, second, amount) {
+        return first.map(function (value, index) {
+            return value + (second[index] - value) * amount;
+        });
+    }
+
+    function luminance(color) {
+        var channels = color.map(function (value) {
+            var channel = value / 255;
+            return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+        });
+        return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+    }
+
+    function contrast(first, second) {
+        var values = [luminance(first), luminance(second)].sort(function (a, b) { return b - a; });
+        return (values[0] + 0.05) / (values[1] + 0.05);
+    }
+
+    function readableAccentText(accent, background) {
+        var black = [18, 19, 22];
+        var white = [255, 255, 255];
+        var target = contrast(black, background) >= contrast(white, background) ? black : white;
+        if (contrast(accent, background) >= 4.5) return hex(accent);
+        var low = 0;
+        var high = 1;
+        for (var i = 0; i < 16; i += 1) {
+            var middle = (low + high) / 2;
+            if (contrast(mix(accent, target, middle), background) >= 4.5) high = middle;
+            else low = middle;
+        }
+        return hex(mix(accent, target, high));
+    }
 
     function read(key, allowed, fallback) {
         try {
@@ -26,6 +89,7 @@
     var state = {
         theme: read(THEME_KEY, THEMES, 'auto'),
         accent: read(ACCENT_KEY, ACCENTS, 'lime'),
+        customAccent: readCustomAccent(),
         language: read(LANGUAGE_KEY, LANGUAGES, 'auto')
     };
 
@@ -58,9 +122,32 @@
         return state.language === 'auto' ? detectedLanguage() : state.language;
     }
 
+    function paintCustomAccent() {
+        var properties = ['--accent', '--accent-strong', '--accent-ink', '--accent-text', '--accent-soft'];
+        if (state.accent !== 'custom') {
+            properties.forEach(function (property) { root.style.removeProperty(property); });
+            return;
+        }
+
+        var color = rgb(state.customAccent);
+        var dark = state.theme === 'dark' ||
+            (state.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var background = dark ? [18, 19, 22] : [243, 243, 239];
+        var black = [18, 19, 22];
+        var white = [255, 255, 255];
+        root.style.setProperty('--accent', state.customAccent);
+        root.style.setProperty('--accent-strong', hex(mix(color, black, 0.12)));
+        root.style.setProperty('--accent-ink', contrast(color, black) >= contrast(color, white) ? hex(black) : hex(white));
+        root.style.setProperty('--accent-text', readableAccentText(color, background));
+        root.style.setProperty('--accent-soft', dark
+            ? 'rgba(' + color.join(', ') + ', 0.16)'
+            : hex(mix(background, color, 0.16)));
+    }
+
     function paint() {
         if (state.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', state.theme);
         if (state.accent === 'lime') root.removeAttribute('data-accent'); else root.setAttribute('data-accent', state.accent);
+        paintCustomAccent();
         root.lang = resolvedLanguage();
         // Both theme-color tags (one per system scheme) follow the theme you picked.
         var dark = state.theme === 'dark' || (state.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -75,6 +162,7 @@
         try {
             localStorage.setItem(THEME_KEY, state.theme);
             localStorage.setItem(ACCENT_KEY, state.accent);
+            localStorage.setItem(CUSTOM_ACCENT_KEY, state.customAccent);
             localStorage.setItem(LANGUAGE_KEY, state.language);
         } catch (error) {
             // Storage blocked: the choice lasts for this page only.
@@ -86,12 +174,24 @@
     function sync() {
         var db = window.broteinSupabase;
         if (!db) return Promise.resolve(false);
+        var preferences = {
+            theme: state.theme, accent: state.accent,
+            customAccent: state.customAccent, language: state.language
+        };
         return db.auth.getSession().then(function (result) {
             var session = result.data.session;
             if (!session) return false;
-            return db.from('profiles').update({ appearance: { theme: state.theme, accent: state.accent, language: state.language } })
-                .eq('id', session.user.id).then(function (response) {
+            return db.from('profiles').update({ appearance: preferences })
+                .eq('id', session.user.id)
+                .select('appearance')
+                .maybeSingle()
+                .then(function (response) {
                     if (response.error) throw response.error;
+                    var saved = response.data && response.data.appearance;
+                    if (!saved || saved.accent !== preferences.accent ||
+                        saved.customAccent !== preferences.customAccent) {
+                        throw new Error('The account did not confirm the appearance update.');
+                    }
                     return true;
                 });
         }).catch(function (error) {
@@ -108,23 +208,35 @@
         if (!db) return;
         db.auth.getSession().then(function (result) {
             var session = result.data.session;
-            if (!session) return;
+            if (!session) {
+                if (state.accent === 'custom') {
+                    state.accent = 'lime';
+                    remember();
+                    paint();
+                }
+                return;
+            }
             try {
                 if (sessionStorage.getItem('brotein_appearance_pulled') === session.user.id) return;
             } catch (error) {
                 // No storage: check every time, as before.
             }
-            return db.from('profiles').select('appearance').eq('id', session.user.id).maybeSingle().then(function (res) {
+            return db.from('profiles').select('appearance, package, premium_expires_at').eq('id', session.user.id).maybeSingle().then(function (res) {
                 if (res.error) return;
                 try { sessionStorage.setItem('brotein_appearance_pulled', session.user.id); } catch (error) { /* no storage */ }
                 var saved = res.data && res.data.appearance;
-                if (!saved || typeof saved !== 'object') return;
+                if (!saved || typeof saved !== 'object') saved = {};
                 var theme = THEMES.indexOf(saved.theme) !== -1 ? saved.theme : state.theme;
                 var accent = ACCENTS.indexOf(saved.accent) !== -1 ? saved.accent : state.accent;
                 var language = LANGUAGES.indexOf(saved.language) !== -1 ? saved.language : state.language;
-                if (theme === state.theme && accent === state.accent && language === state.language) return;
+                var customAccent = validHex(saved.customAccent) ? saved.customAccent : state.customAccent;
+                var isPremium = window.BroteinPremium && window.BroteinPremium.isActive(res.data);
+                if (accent === 'custom' && !isPremium) accent = 'lime';
+                if (theme === state.theme && accent === state.accent &&
+                    customAccent === state.customAccent && language === state.language) return;
                 state.theme = theme;
                 state.accent = accent;
+                state.customAccent = customAccent;
                 state.language = language;
                 remember();
                 paint();
@@ -136,10 +248,24 @@
         THEMES: THEMES,
         ACCENTS: ACCENTS,
         LANGUAGES: LANGUAGES,
-        get: function () { return { theme: state.theme, accent: state.accent, language: state.language, resolvedLanguage: resolvedLanguage() }; },
+        get: function () {
+            return {
+                theme: state.theme, accent: state.accent, customAccent: state.customAccent,
+                language: state.language, resolvedLanguage: resolvedLanguage()
+            };
+        },
+        previewCustomAccent: function (value) {
+            if (!validHex(value)) return false;
+            state.accent = 'custom';
+            state.customAccent = value;
+            remember();
+            paint();
+            return true;
+        },
         set: function (next) {
             if (next && THEMES.indexOf(next.theme) !== -1) state.theme = next.theme;
             if (next && ACCENTS.indexOf(next.accent) !== -1) state.accent = next.accent;
+            if (next && validHex(next.customAccent)) state.customAccent = next.customAccent;
             if (next && LANGUAGES.indexOf(next.language) !== -1) state.language = next.language;
             remember();
             paint();

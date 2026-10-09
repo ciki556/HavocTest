@@ -180,51 +180,49 @@
 
     // ---- load -------------------------------------------------------------
     async function start() {
-        if (!db) return show('guestCard');
+        try {
+            if (!db) return show('guestCard');
 
-        const { data: { session } } = await db.auth.getSession();
-        if (!session) return show('guestCard');
+            const { data: { session } } = await db.auth.getSession();
+            if (!session) return show('guestCard');
 
-        // No handle asked for: your own hub is the page you wanted.
-        if (!wanted) {
-            window.location.replace('dashboard.html');
-            return;
+            // No handle asked for: your own hub is the page you wanted.
+            if (!wanted) {
+                window.location.replace('dashboard.html');
+                return;
+            }
+
+            const { data, error } = await db.rpc('public_profile', { p_username: wanted });
+            if (error) return missing('Could not load that profile: ' + error.message);
+            if (!data) return missing(`Nobody goes by @${wanted}.`);
+
+            person = data;
+            document.title = `Brotein | ${data.name || '@' + data.username}`;
+            show('profileCard');
+
+            renderIdentity();
+            renderXp();
+            renderWeek(data.week || []);
+            renderGym();
+            renderAchievements();
+            renderActions(data.is_self ? 'self' : data.relation);
+
+            // The streak is worked out server side too, with the rest of the card.
+            const streak = data.streak || null;
+            if (window.BroteinStreak) {
+                window.BroteinStreak.render($('streakBox'), streak, { quiet: true });
+            }
+
+            const joined = data.created_at ? new Date(data.created_at) : null;
+            $('statWorkouts').textContent = data.workouts || 0;
+            $('statStreak').textContent = streak ? Number(streak.current) || 0 : (data.week_streak || 0);
+            $('statGyms').textContent = data.gyms || 0;
+            $('statRatings').textContent = data.ratings || 0;
+            $('statDays').textContent = joined
+                ? Math.max(0, Math.floor((Date.now() - joined) / 86400000)) : 0;
+        } catch (error) {
+            missing('Could not load that profile: ' + (error instanceof Error ? error.message : String(error)));
         }
-
-        const [profileResult, premiumResult] = await Promise.all([
-            db.rpc('public_profile', { p_username: wanted }),
-            db.rpc('public_profile_premium_active', { p_username: wanted })
-        ]);
-        if (profileResult.error) return missing('Could not load that profile: ' + profileResult.error.message);
-        if (premiumResult.error) return missing('Could not load Premium status: ' + premiumResult.error.message);
-        const data = profileResult.data;
-        if (!data) return missing(`Nobody goes by @${wanted}.`);
-
-        data.package = premiumResult.data ? 'PREMIUM' : 'FREE';
-        person = data;
-        document.title = `Brotein | ${data.name || '@' + data.username}`;
-        show('profileCard');
-
-        renderIdentity();
-        renderXp();
-        renderWeek(data.week || []);
-        renderGym();
-        renderAchievements();
-        renderActions(data.is_self ? 'self' : data.relation);
-
-        // The streak is worked out server side too, with the rest of the card.
-        const streak = data.streak || null;
-        if (window.BroteinStreak) {
-            window.BroteinStreak.render($('streakBox'), streak, { quiet: true });
-        }
-
-        const joined = data.created_at ? new Date(data.created_at) : null;
-        $('statWorkouts').textContent = data.workouts || 0;
-        $('statStreak').textContent = streak ? Number(streak.current) || 0 : (data.week_streak || 0);
-        $('statGyms').textContent = data.gyms || 0;
-        $('statRatings').textContent = data.ratings || 0;
-        $('statDays').textContent = joined
-            ? Math.max(0, Math.floor((Date.now() - joined) / 86400000)) : 0;
     }
 
     start();

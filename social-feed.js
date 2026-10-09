@@ -183,7 +183,7 @@
             ? '<button type="button" class="post-delete" data-del="' + post.id + '" aria-label="Delete post" title="Delete post"><i class="ph ph-x" aria-hidden="true"></i></button>'
             : '';
         return '<article class="post" data-post="' + post.id + '">' + action + avatar(post) +
-            '<div><div class="who">' + profileLink(post) + (post.mine ? '' : ' <span class="handle">@' + u + '</span>') +
+            '<div><div class="who">' + profileLink(post) +
             '<time class="post-time">' + escapeHtml(ago(post.created_at)) + '</time></div>' +
             (bodyText ? '<p class="body">' + escapeHtml(bodyText) + '</p>' : '') + gifHtml +
             '<div class="post-foot"><div class="post-actions">' +
