@@ -6,8 +6,8 @@ import re, sys, glob
 
 HEAD = """<!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
-    <link rel="manifest" href="manifest.json?v=3">
-    <link rel="apple-touch-icon" href="broteinico-apple-180.png">
+    <link rel="manifest" href="manifest.json?v=4">
+    <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/broteinico-apple-180.png?v=2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Brotein">
@@ -17,11 +17,11 @@ HEAD = """<!-- head -->
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=66">
+    <link rel="stylesheet" href="brotein.css?v=72">
     <link rel="stylesheet" href="page-transition.css?v=14">
-    <script src="appearance.js?v=6"></script>
-    <script src="page-transition.js?v=16"></script>
-    <script src="i18n.js?v=5" defer></script>
+    <script src="appearance.js?v=8"></script>
+    <script src="page-transition.js?v=17"></script>
+    <script src="i18n.js?v=6" defer></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
     <!-- /head -->"""
@@ -32,6 +32,7 @@ RAIL = """<!-- rail -->
             <span class="rail-cap">Do</span>
             <a href="workout.html" data-tab="today"><i class="ph ph-play"></i> Today</a>
             <a href="calendar.html" data-tool data-note="Your week, weigh-ins and moved sessions"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="exercises.html" data-tool data-note="How to do every exercise, with photos"><i class="ph ph-book-open-text"></i> Exercise forms</a>
             <span class="rail-cap">People</span>
             <a href="home.html" data-tab="home"><i class="ph ph-house"></i> Home</a>
             <a href="social.html#messages" id="messagesLink" data-tab="chats"><i class="ph ph-chats"></i> Chats</a>

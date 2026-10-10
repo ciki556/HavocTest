@@ -47,7 +47,18 @@ if (stage) {
 function startSelectedModel() {
     if (!stage || !stageVisible || modelStarting || stage.dataset.model === 'pending') return;
     modelStarting = true;
-    start(stage.dataset.model || 'dumbbell').catch((error) => console.error('The 3D model could not be shown:', error));
+    const run = () => {
+        // Not while the app is in the background; start when it comes back.
+        if (document.hidden) { document.addEventListener('visibilitychange', run, { once: true }); return; }
+        start(stage.dataset.model || 'dumbbell').catch((error) => console.error('The 3D model could not be shown:', error));
+    };
+    if (!compact) { run(); return; }
+    // On phones Home is the tab people pass through most. Building the scene
+    // takes a few long tasks, so it waits until the page has settled: a quick
+    // visit never builds it, and a tap on another tab never waits for it.
+    // (iOS has no requestIdleCallback, hence the timer.)
+    const later = () => setTimeout(run, 1500);
+    if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
 }
 
 async function start(modelName) {

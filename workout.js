@@ -11,6 +11,7 @@
     const RECENT_LIMIT = 1000;  // also PostgREST's default row cap
     const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     const ARROW = '<svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    const SAVED_NOTE = '<span class="ex-saved" role="status"><i class="ph ph-check" aria-hidden="true"></i> Saved to your plan</span>';
 
     const now = new Date();
     const today = dayKey(now);
@@ -26,6 +27,7 @@
     let plannedMinutes = null;
     let workoutStartedAt = null;
     let workoutFinishedAt = null;
+    let swapSaves = Promise.resolve();   // plan saves run one after another, see saveSwap()
 
     function dayKey(date) {
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -87,11 +89,15 @@
     }
 
     // ---- screens that aren't the workout ---------------------------------
-    function showCard(title, text, href, label) {
+    // links: [[href, label], ...]; the first is the main action.
+    function showCard(title, text, links = []) {
         $('wkTitle').textContent = title;
+        const buttons = links.map(([href, label], i) => i === 0
+            ? `<a class="btn accent" href="${href}">${label} <i class="ph ph-arrow-right"></i></a>`
+            : `<a class="btn quiet" href="${href}">${label}</a>`).join('');
         $('wkBody').innerHTML = `<section class="panel card wk-card">
             <p style="margin-top:0">${text}</p>
-            ${href ? `<a class="btn accent" href="${href}">${label} <i class="ph ph-arrow-right"></i></a>` : ''}
+            ${buttons ? `<div class="wk-acts">${buttons}</div>` : ''}
         </section>`;
         $('wkFoot').style.display = 'none';
         $('wkProgress').style.display = 'none';
@@ -107,7 +113,7 @@
 
         const session = db ? (await db.auth.getSession()).data.session : null;
         if (!session) {
-            showCard('Log in to train', 'Log in and today&rsquo;s workout from your plan shows up here, ready to tick off.', 'login.html', 'Log in');
+            showCard('Log in to train', 'Log in and today&rsquo;s workout from your plan shows up here, ready to tick off.', [['login.html', 'Log in']]);
             return;
         }
         user = session.user;
@@ -149,7 +155,8 @@
         doneToday = Boolean(weekLogs[today]?.workout_done);
 
         if (!planRow) {
-            showCard('No plan yet', 'Build a workout plan first. Then every training day shows up here with its exercises.', 'plan.html', 'Build my plan');
+            showCard('No plan yet', 'Get a workout plan first: answer a few questions and it&rsquo;s built for you, or pick the exercises yourself. Then every training day shows up here.',
+                [['plan.html', 'Answer nine questions'], ['workout-builder.html', 'Pick my own exercises']]);
             return;
         }
 
@@ -162,19 +169,32 @@
         if (movedIn) slot = { type: 'training', session: movedIn.session_data, moved: true };
         else if (moves.some((m) => m.original_date === today)) slot = { type: 'rest' };
         if (!slot || slot.type !== 'training') {
-            showCard('Rest day', 'Nothing is scheduled today. Recovery is part of the plan. Training anyway? Swap a day in the calendar to move a session to today.', 'calendar.html', 'Open calendar');
+            showCard('Rest day', 'Nothing is scheduled today. Recovery is part of the plan. Training anyway? Swap a day in the calendar to move a session to today.', [['calendar.html', 'Open calendar']]);
             return;
         }
 
-        const lines = slot.session.exercises;
-        $('wkTitle').textContent = slot.session.title;
+        // A moved session is a frozen copy, so swaps saved since still need applying.
+        const day = slot.moved ? withSwaps(slot.session) : slot.session;
+        const lines = day.exercises;
+        const baseLines = planLinesFor(slot, day, lines.length);
+        $('wkTitle').textContent = day.title;
+        // A plan you built names its days after body parts ("Back"), which the
+        // translator would read as the navigation word.
+        if (planRow.answers?.kind === 'custom') $('wkTitle').setAttribute('data-no-translate', '');
         $('wkDate').textContent += slot.moved ? ', moved session' : `, day ${slot.dayNumber}`;
-        exercises = lines.map((line) => {
+        exercises = lines.map((line, i) => {
             const exercise = parseExerciseLine(line);
-            exercise.sets = 2;
+            // Generated plans start every exercise at two sets; a plan you built
+            // yourself keeps the sets you picked.
+            exercise.sets = planRow.answers?.kind === 'custom' ? exercise.sets : 2;
+            // The plan's own exercise behind this card: swaps are saved under it.
+            exercise.baseLine = baseLines ? baseLines[i] : null;
+            const base = exercise.baseLine ? parseExerciseLine(exercise.baseLine) : null;
+            exercise.planName = base ? base.name : planKeyFor(exercise.name);
+            exercise.planTarget = base ? base.target : null;
             return exercise;
         });
-        const sessionMinutes = Number(slot.session.minutes);
+        const sessionMinutes = Number(day.minutes);
         plannedMinutes = Number.isFinite(sessionMinutes) && sessionMinutes > 0
             ? sessionMinutes
             : Math.round(exercises.reduce((total, exercise) => total + exercise.sets * 2.5, 0) + 8);
@@ -236,33 +256,36 @@
     // Each exercise gets rows to tick. Rows already saved today come back ticked;
     // the rest are filled from the newest earlier session of the same exercise.
     function buildExercises(history) {
-        exercises.forEach((ex) => {
-            const mine = history.filter((h) => h.exercise === ex.name);
-            const todays = mine.filter((h) => h.log_date === today);
-            const lastDate = mine.find((h) => h.log_date < today)?.log_date || null;
-            ex.lastDate = lastDate;
-            ex.last = lastDate
-                ? mine.filter((h) => h.log_date === lastDate).map((h) => ({ w: h.weight_kg == null ? null : Number(h.weight_kg), r: Number(h.reps) }))
-                : [];
+        exercises.forEach((ex) => buildOne(ex, history));
+    }
 
-            const count = Math.min(MAX_SETS, Math.max(MIN_SETS, ex.sets, ...todays.map((t) => t.set_number)));
-            ex.rows = [];
-            let todaysWeight = null;   // coming back mid-workout, open sets follow today's weight
-            for (let i = 0; i < count; i++) {
-                const saved = todays.find((t) => t.set_number === i + 1);
-                if (saved) {
-                    todaysWeight = kg(saved.weight_kg);
-                    ex.rows.push({ w: todaysWeight, r: String(saved.reps), done: true, edited: true });
-                    continue;
-                }
-                const from = ex.last[i] || ex.last[ex.last.length - 1];
-                const row = from
-                    ? { w: kg(from.w), r: String(from.r), done: false, edited: false }
-                    : { w: '', r: ex.lowReps == null ? '' : String(ex.lowReps), done: false, edited: false };
-                if (todaysWeight !== null) row.w = todaysWeight;
-                ex.rows.push(row);
+    // One card's "Last time" and rows; also used again after a swap.
+    function buildOne(ex, history) {
+        const mine = history.filter((h) => h.exercise === ex.name);
+        const todays = mine.filter((h) => h.log_date === today);
+        const lastDate = mine.find((h) => h.log_date < today)?.log_date || null;
+        ex.lastDate = lastDate;
+        ex.last = lastDate
+            ? mine.filter((h) => h.log_date === lastDate).map((h) => ({ w: h.weight_kg == null ? null : Number(h.weight_kg), r: Number(h.reps) }))
+            : [];
+
+        const count = Math.min(MAX_SETS, Math.max(MIN_SETS, ex.sets, ...todays.map((t) => t.set_number)));
+        ex.rows = [];
+        let todaysWeight = null;   // coming back mid-workout, open sets follow today's weight
+        for (let i = 0; i < count; i++) {
+            const saved = todays.find((t) => t.set_number === i + 1);
+            if (saved) {
+                todaysWeight = kg(saved.weight_kg);
+                ex.rows.push({ w: todaysWeight, r: String(saved.reps), done: true, edited: true });
+                continue;
             }
-        });
+            const from = ex.last[i] || ex.last[ex.last.length - 1];
+            const row = from
+                ? { w: kg(from.w), r: String(from.r), done: false, edited: false }
+                : { w: '', r: ex.lowReps == null ? '' : String(ex.lowReps), done: false, edited: false };
+            if (todaysWeight !== null) row.w = todaysWeight;
+            ex.rows.push(row);
+        }
     }
 
     // ---- drawing ----------------------------------------------------------
@@ -285,11 +308,22 @@
         </div>`;
     }
 
+    // Form and Swap. Left out if exercise-library.js didn't load.
+    function toolsHtml(ex, ei) {
+        if (!window.BroteinExercises) return '';
+        return `<div class="ex-tools">
+                <button type="button" class="btn quiet xs" data-form="${ei}" aria-describedby="exName${ei}"><i class="ph ph-info" aria-hidden="true"></i> Form</button>
+                <button type="button" class="btn quiet xs" data-swap="${ei}" aria-describedby="exName${ei}"${ex.swapping ? ' disabled' : ''}><i class="ph ph-arrows-left-right" aria-hidden="true"></i> ${ex.swapping ? 'Swapping…' : 'Swap'}</button>
+                ${ex.savedToPlan ? SAVED_NOTE : ''}
+            </div>`;
+    }
+
     function cardHtml(ex, ei) {
         const complete = ex.rows.length && ex.rows.every((r) => r.done);
-        return `<section class="panel card ex${complete ? ' is-complete' : ''}" data-card="${ei}">
-            <div class="ex-top"><h2>${escapeHtml(ex.name)}</h2><span class="target">${ex.rows.length} &times; ${escapeHtml(ex.target)}</span></div>
-            ${ex.alternates.length ? `<p class="ex-alt">or ${ex.alternates.map(escapeHtml).join(' / ')}</p>` : ''}
+        return `<section class="panel card ex${complete ? ' is-complete' : ''}" data-card="${ei}"${ex.swapping ? ' aria-busy="true"' : ''}>
+            <div class="ex-top"><h2 id="exName${ei}" data-no-translate>${escapeHtml(ex.name)}</h2><span class="target">${ex.rows.length} &times; ${escapeHtml(ex.target)}</span></div>
+            ${ex.alternates.length ? `<p class="ex-alt">or <span data-no-translate>${ex.alternates.map(escapeHtml).join(' / ')}</span></p>` : ''}
+            ${toolsHtml(ex, ei)}
             <p class="ex-last">${lastLine(ex)}</p>
             ${ex.rows.map((row, si) => rowHtml(ex, ei, row, si)).join('')}
             <div class="set-actions">
@@ -397,7 +431,7 @@
         const ex = exercises[ei];
         const row = ex.rows[si];
         const el = rowEl(ei, si);
-        if (!el || el.classList.contains('saving')) return;
+        if (!el || el.classList.contains('saving') || ex.swapping) return;
 
         if (!row.done) {
             const problem = check(ex, row);
@@ -419,6 +453,184 @@
         progress();
     }
 
+    // ---- swapping an exercise ---------------------------------------------
+    // Swaps live on the plan row (exercise_swaps) under the plan's own name for
+    // the exercise, so one swap changes every day that has it. plan-engine.js
+    // applies them and works out the next object to save.
+    // Applied even with no swaps left: a copy moved while a swap was on holds
+    // the swapped names, and its baseExercises bring the plan's own back.
+    function withSwaps(session) {
+        if (typeof applyExerciseSwaps !== 'function') return session;
+        return applyExerciseSwaps(session, planRow?.exercise_swaps || null);
+    }
+
+    // The plan's own line behind each card (plan-engine keeps them as
+    // baseExercises), or null when they aren't known: a moved copy without
+    // them may hold swapped names, so its cards go by name instead.
+    function planLinesFor(slot, day, count) {
+        if (slot.moved && !Array.isArray(slot.session.baseExercises)) return null;
+        const base = day.baseExercises;
+        if (Array.isArray(base) && base.length === count) return base;
+        // Without swap support in plan-engine the lines are the plan's own.
+        return typeof applyExerciseSwaps === 'function' ? null : day.exercises;
+    }
+
+    // The plan's name behind a name that may already be a swap.
+    function planKeyFor(name) {
+        return typeof swapKeyFor === 'function' ? swapKeyFor(planRow?.exercise_swaps, name) : name;
+    }
+
+    // Before the exercise list has loaded this simply finds nothing.
+    function libraryItem(name) {
+        try {
+            return window.BroteinExercises?.find(name) || null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    // The card's new target, worked out as plan-engine does for what it saves:
+    // seconds for something held or walked, 8–12 for a lift in a timed slot,
+    // otherwise the slot's own target.
+    function targetFor(newName, oldTarget) {
+        if (typeof swapTarget === 'function') return swapTarget(newName, oldTarget);
+        return /\d\s*(s|sec|secs|seconds)\b/i.test(oldTarget) ? '8–12' : oldTarget;
+    }
+
+    // Every name on today's cards, plus what the library calls it, so a swap
+    // can't put one exercise on two cards: both would write the same set rows.
+    function namesOnCards() {
+        const names = [];
+        exercises.forEach((ex) => {
+            names.push(ex.name);
+            if (ex.swapTo) names.push(ex.swapTo);   // a card still swapping counts as its new name
+            const item = libraryItem(ex.name);
+            if (item && item.name !== ex.name) names.push(item.name);
+        });
+        return names;
+    }
+
+    // A card mid-save, mid-remove or mid-swap waits, or old and new names mix.
+    function cardBusy(ei) {
+        const ex = exercises[ei];
+        return !ex || ex.swapping || ex.removingSet || Boolean(document.querySelector(`[data-card="${ei}"] .set.saving`));
+    }
+
+    function openSwap(ei) {
+        if (!window.BroteinExercises || cardBusy(ei)) return;
+        window.BroteinExercises.openPicker({
+            // Translated on its own: the whole title, with the name in it, is in no dictionary.
+            title: (window.BroteinI18n ? window.BroteinI18n.t('Swap') : 'Swap') + ' ' + exercises[ei].name,
+            exclude: namesOnCards(),
+            onPick: (item) => { swapExercise(ei, item); }
+        });
+    }
+
+    // The card keeps its place (indexes tie rows to it) and its number of sets;
+    // its name, target, "Last time" and rows switch to the new exercise.
+    async function swapExercise(ei, item) {
+        const ex = exercises[ei];
+        if (!item || !item.name || cardBusy(ei)) return;
+        // Picking the plan's own exercise again undoes the swap, under the plan's name.
+        const planItem = libraryItem(ex.planName);
+        const backToPlan = item.name.toLowerCase() === ex.planName.toLowerCase() || Boolean(planItem && planItem.id === item.id);
+        const picked = typeof cleanExerciseName === 'function' ? cleanExerciseName(item.name) : item.name;
+        const newName = backToPlan ? ex.planName : picked;
+        const oldName = ex.name;
+        const oldTarget = ex.target;
+        if (!newName || newName === oldName) return;
+
+        const logged = ex.rows.some((row) => row.done);
+        if (logged) {
+            const message = `Swapping removes the sets you logged for ${oldName} today.`;
+            const ok = window.BroteinUI
+                ? await window.BroteinUI.confirm(message, { title: 'Swap exercise', confirmLabel: 'Swap' })
+                : window.confirm(message);
+            if (!ok || cardBusy(ei) || ex.name !== oldName) return;
+        }
+
+        ex.swapping = true;
+        ex.swapTo = newName;
+        redrawCard(ei);
+        try {
+            if (logged && canSave) {
+                const { error } = await db.from('set_logs').delete()
+                    .eq('user_id', user.id).eq('log_date', today).eq('exercise', oldName);
+                if (error) {
+                    const failed = `Couldn't remove the sets you logged for ${oldName}, so nothing was swapped. Check your connection and try again.`;
+                    if (window.BroteinUI) window.BroteinUI.notify(failed, { title: 'Swap exercise' });
+                    else notice(escapeHtml(failed));
+                    return;
+                }
+            }
+
+            const target = backToPlan ? (ex.planTarget || targetFor(newName, oldTarget)) : targetFor(newName, oldTarget);
+            const shape = parseExerciseLine(`Swap — 1 × ${target}`);
+            ex.name = newName;
+            ex.alternates = [];
+            ex.target = shape.target;
+            ex.timed = shape.timed;
+            ex.lowReps = shape.lowReps;
+            ex.sets = ex.rows.length;      // keeps any sets added today
+            ex.savedToPlan = false;
+            buildOne(ex, []);              // the old exercise's rows and ticks go now, history follows
+
+            saveSwap(ex, oldName, oldTarget, backToPlan ? newName : { name: newName, id: item.id ?? null });
+
+            if (canSave) buildOne(ex, await loadHistory([newName]));
+        } catch (error) {
+            console.error('Swap failed:', error);
+        } finally {
+            ex.swapping = false;
+            ex.swapTo = null;
+            redrawCard(ei);
+            progress();
+        }
+    }
+
+    function unmigrated(error) {
+        return ['42703', '42501', 'PGRST204'].includes(error.code) || /exercise_swaps|permission denied/i.test(error.message || '');
+    }
+
+    // Marked so a later save that works can clear it again.
+    function swapNotice(text) {
+        notice(`<span data-swap-notice>${text}</span>`);
+    }
+
+    // Saves the swap into the plan; picking the plan's own exercise (a plain
+    // name) takes the swap out again. One save at a time, each from the newest
+    // swaps, so quick swaps on two cards don't overwrite each other. A missing
+    // update policy shows up as no row coming back.
+    function saveSwap(ex, oldName, oldTarget, picked) {
+        if (!planRow) return;
+        const newName = typeof picked === 'string' ? picked : picked.name;
+        swapSaves = swapSaves.then(async () => {
+            if (typeof nextExerciseSwaps !== 'function') {
+                swapNotice('Swapped for today. Refresh the page to save swaps to your plan.');
+                return;
+            }
+            const next = nextExerciseSwaps(planRow.exercise_swaps, oldName, picked, oldTarget, ex.baseLine || undefined);
+            const value = Object.keys(next).length ? next : null;
+            const { data, error } = await db.from('workout_plans')
+                .update({ exercise_swaps: value }).eq('user_id', user.id).select('id');
+
+            if (error && !unmigrated(error)) {
+                swapNotice('Swapped for today, but it couldn&rsquo;t be saved to your plan. Check your connection, then refresh the page and swap it again to keep it.');
+                return;
+            }
+            if (error || !data?.length) {
+                swapNotice('Swapped for today. Saving swaps to your plan needs the latest database update.');
+                return;
+            }
+            planRow.exercise_swaps = value;
+            if ($('wkNotice').querySelector('[data-swap-notice]')) notice('');
+            if (ex.name !== newName) return;   // swapped again meanwhile
+            ex.savedToPlan = true;
+            const tools = document.querySelector(`[data-card="${exercises.indexOf(ex)}"] .ex-tools`);
+            if (tools && !tools.querySelector('.ex-saved')) tools.insertAdjacentHTML('beforeend', SAVED_NOTE);
+        }).catch((error) => console.warn('Swap not saved to the plan:', error));
+    }
+
     // ---- events -----------------------------------------------------------
     $('wkBody').addEventListener('click', async (event) => {
         const tick = event.target.closest('.tick');
@@ -427,11 +639,22 @@
             toggle(Number(el.dataset.e), Number(el.dataset.s));
             return;
         }
+        const form = event.target.closest('[data-form]');
+        if (form) {
+            const ex = exercises[Number(form.dataset.form)];
+            if (ex && window.BroteinExercises) window.BroteinExercises.openForm(ex.name);
+            return;
+        }
+        const swap = event.target.closest('[data-swap]');
+        if (swap) {
+            openSwap(Number(swap.dataset.swap));
+            return;
+        }
         const add = event.target.closest('[data-add]');
         if (add) {
             const ei = Number(add.dataset.add);
             const ex = exercises[ei];
-            if (ex.removingSet) return;
+            if (ex.removingSet || ex.swapping) return;
             if (ex.rows.length >= MAX_SETS) {
                 const limitNotice = add.closest('.ex').querySelector('.set-limit-notice');
                 if (limitNotice) limitNotice.hidden = false;
@@ -447,7 +670,7 @@
         if (remove) {
             const ei = Number(remove.dataset.remove);
             const ex = exercises[ei];
-            if (ex.removingSet || ex.rows.length <= MIN_SETS) return;
+            if (ex.removingSet || ex.swapping || ex.rows.length <= MIN_SETS) return;
 
             const setIndex = ex.rows.length - 1;
             const row = ex.rows[setIndex];
@@ -506,7 +729,7 @@
         const si = Number(el.dataset.s);
         const ex = exercises[ei];
         const row = ex.rows[si];
-        if (!row.done) return;
+        if (!row.done || ex.swapping) return;
         const problem = check(ex, row);
         if (problem) {
             paintRow(ei, si, 'failed', problem.message);
@@ -573,7 +796,7 @@
 
         let winsHtml;
         if (up.length) {
-            winsHtml = `<p class="sub" style="margin:22px 0 0">Better than last time</p><ul class="wins">${up.map(([name, gain]) => `<li><span>${escapeHtml(name)}</span><b>${gain}</b></li>`).join('')}</ul>`;
+            winsHtml = `<p class="sub" style="margin:22px 0 0">Better than last time</p><ul class="wins">${up.map(([name, gain]) => `<li><span data-no-translate>${escapeHtml(name)}</span><b>${gain}</b></li>`).join('')}</ul>`;
         } else if (firstEver) {
             winsHtml = '<p>First workout logged. Next time every number is filled in for you. Just beat it.</p>';
         } else {
@@ -735,6 +958,6 @@
 
     load().catch((error) => {
         console.error('Workout page failed to load:', error);
-        showCard('Something went wrong', 'The workout couldn&rsquo;t load. Refresh the page to try again.', '', '');
+        showCard('Something went wrong', 'The workout couldn&rsquo;t load. Refresh the page to try again.');
     });
 })();

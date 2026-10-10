@@ -37,6 +37,21 @@
     let typingTimer = null;
     let typingUntil = 0;
     let lastTypingSentAt = 0;
+    // Messages you sent that the thread hasn't shown back yet. Each is drawn
+    // faded at the end of the chat until the server's copy takes its place.
+    let pendingSends = [];
+    let pendingSendCount = 0;
+    // The words of a send that failed after you moved to another chat, kept
+    // for their own chat instead of landing in the box of the one you're in.
+    let unsentText = Object.create(null);
+    // loadThread: the request on its way, one more queued behind it, and a
+    // count of all of them, to tell which answers must hold a sent message.
+    let threadLoad = null;
+    let threadLoadNext = null;
+    let threadLoadCount = 0;
+    // A request the phone slept on can hang for good, and every later one
+    // waits behind it, so after this long it counts as a connection failure.
+    const THREAD_STALL_MS = 30000;
 
     // social.html is the full messages page; the hub shows the feed.
     const onSocialPage = Boolean($('viewMessages'));
@@ -96,7 +111,7 @@
         return Math.floor(days / 365) + 'y';
     }
 
-    const GOALS = { loss: 'fat loss', maintain: 'maintenance', gain: 'weight gain', muscle: 'muscle gain' };
+    const GOALS = { loss: 'fat loss', maintain: 'maintenance', gain: 'weight gain', muscle: 'muscle gain', strength: 'strength', health: 'general fitness' };
 
     // One line of the feed, in words.
     function describe(event) {
@@ -115,7 +130,10 @@
                 const found = list.find((a) => a.key === event.detail);
                 return 'Just made an Achievement: <b>' + escapeHtml(found ? found.title : event.detail.replace(/_/g, ' ')) + '</b>';
             }
-            case 'workout_plan': return 'has created a <b>new workout plan for ' + escapeHtml(GOALS[event.detail] || event.detail) + '</b>';
+            // 'custom' is a plan they picked themselves in the workout builder.
+            case 'workout_plan': return event.detail === 'custom'
+                ? 'built <b>their own workout plan</b>'
+                : 'has created a <b>new workout plan for ' + escapeHtml(GOALS[event.detail] || event.detail) + '</b>';
             case 'food_plan': return 'built a food plan for ' + escapeHtml(GOALS[event.detail] || event.detail);
             case 'rating': {
                 const n = Number(event.detail) || 0;
@@ -174,8 +192,10 @@
         const rawBody = String(post.body || '');
         const gifMatch = rawBody.match(/\n*\[giphy:([A-Za-z0-9_-]{1,80})\]\s*$/);
         const bodyText = gifMatch ? rawBody.slice(0, gifMatch.index).trimEnd() : rawBody;
+        // The animated WebP of the same GIF, about half the bytes of the
+        // original. The feed swaps in the .gif if it fails.
         const gifHtml = gifMatch
-            ? '<img class="post-gif" src="https://media.giphy.com/media/' + encodeURIComponent(gifMatch[1]) + '/giphy.gif" alt="GIF shared by ' + u + '" loading="lazy">'
+            ? '<img class="post-gif" src="https://media.giphy.com/media/' + encodeURIComponent(gifMatch[1]) + '/giphy.webp" alt="GIF shared by ' + u + '" loading="lazy" decoding="async">'
             : '';
         const liked = Boolean(post.liked_by_me);
         const reported = Boolean(post.reported_by_me);
@@ -273,6 +293,17 @@
         // New faces keep their online dots until the next presence check.
         applyPresence(Object.values(presenceByUsername));
     }
+
+    // A GIF's WebP can fail: a phone older than iOS 14, or an old GIF Giphy
+    // never made one for. Then it gets the original .gif, once. Image errors
+    // don't bubble, hence the capture phase; the CSP rules out onerror="".
+    $('feedList')?.addEventListener('error', (event) => {
+        const img = event.target;
+        if (!img.classList?.contains('post-gif') || img.dataset.gifFallback) return;
+        img.dataset.gifFallback = 'true';
+        const gif = img.src.replace(/\/giphy\.webp$/, '/giphy.gif');
+        if (gif !== img.src) img.src = gif;
+    }, true);
 
     // ---- writing a post -------------------------------------------------
     const postForm = $('postForm');
@@ -1085,14 +1116,33 @@
         if (b) openThread(b.dataset.open);
     }));
 
-    function dayLabel(value) {
-        const date = new Date(value);
+    // The words over each day's messages and the time on each one. Built once
+    // per drawing, not once per bubble: making a formatter is the slow part of
+    // toLocaleTimeString, and a thread holds up to 200 messages.
+    function threadClock() {
+        const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+        const dateFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' });
         const today = new Date();
         const yesterday = new Date();
         yesterday.setDate(today.getDate() - 1);
-        if (date.toDateString() === today.toDateString()) return 'Today';
-        if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
-        return date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+        const todayKey = today.toDateString();
+        const yesterdayKey = yesterday.toDateString();
+        let lastKey = null;
+        let lastLabel = '';
+        return {
+            time: (date) => timeFormat.format(date),
+            day(date) {
+                // Messages come oldest first, so most share the day before them.
+                const key = date.toDateString();
+                if (key !== lastKey) {
+                    lastKey = key;
+                    lastLabel = key === todayKey ? 'Today'
+                        : key === yesterdayKey ? 'Yesterday'
+                            : dateFormat.format(date);
+                }
+                return lastLabel;
+            }
+        };
     }
 
     function showChatError(action, error) {
@@ -1103,48 +1153,158 @@
             : message || `Couldn't ${action}. Please try again.`;
     }
 
-    async function loadThread() {
-        if (!openWith) return;
+    const NO_MESSAGES = '<p class="sub" style="margin:auto">No messages yet. Say something.</p>';
+
+    // A message on its way: your usual bubble, faded, with no tick yet.
+    function pendingHtml(pending, clock) {
+        return '<div class="b me is-pending" data-pending="' + pending.key + '">' + escapeHtml(pending.body) +
+            '<span class="t"><time>' + clock.time(pending.at) + '</time></span></div>';
+    }
+
+    // Which of your sends to draw after this answer's rows, oldest first.
+    function pendingFor(username, rows, loadNumber) {
+        // An answer asked for after a send landed has it as a real row.
+        const answered = (pending) => pending.landed !== null && pending.landed < loadNumber;
+        // Each row stands for one send, so two "ok"s sent quickly stay two.
+        const matched = new Set();
+        const claim = (pending) => {
+            const real = rows.find((row) => row.mine && !matched.has(row) &&
+                Number(row.id) > pending.after && row.body === pending.body);
+            if (real) matched.add(real);
+            return real;
+        };
+        // Sends this answer is sure to hold claim their rows first.
+        pendingSends.filter((p) => p.username === username && answered(p)).forEach(claim);
+        pendingSends = pendingSends.filter((p) => !answered(p));
+        // One asked for just before a send landed can hold it too: then it
+        // shows once, as the real row.
+        return pendingSends.filter((p) => p.username === username && !claim(p));
+    }
+
+    // One conversation request at a time: on a slow connection the 5-second
+    // poll would stack them up. Asking while one is out queues one more behind
+    // it, shared by everyone who asks meanwhile, so the refresh after a send
+    // is never dropped.
+    function loadThread() {
+        if (!threadLoad) {
+            threadLoad = fetchThread().finally(() => { threadLoad = null; });
+            return threadLoad;
+        }
+        if (!threadLoadNext) {
+            const again = () => {
+                threadLoadNext = null;
+                return loadThread();
+            };
+            threadLoadNext = threadLoad.then(again, again);
+        }
+        return threadLoadNext;
+    }
+
+    async function fetchThread() {
+        const username = openWith;
+        if (!username) return;
+        const loadNumber = ++threadLoadCount;
         let data;
+        let stallTimer = null;
         try {
-            const result = await db.rpc('conversation', { p_username: openWith, p_limit: 200 });
+            const stalled = new Promise((resolve) => {
+                stallTimer = setTimeout(resolve, THREAD_STALL_MS, { error: { message: 'Load failed' } });
+            });
+            const result = await Promise.race([db.rpc('conversation', { p_username: username, p_limit: 200 }), stalled]);
+            if (username !== openWith) return;   // another chat was opened meanwhile
             if (result.error) {
                 showChatError('load messages', result.error);
                 return;
             }
             data = result.data;
         } catch (error) {
+            if (username !== openWith) return;
             showChatError('load messages', error);
             return;
+        } finally {
+            clearTimeout(stallTimer);
         }
         $('chatStatus').textContent = '';
         const rows = data || [];
+        const pending = pendingFor(username, rows, loadNumber);
         const latestMine = [...rows].reverse().find((row) => row.mine);
         const receiptAt = latestMine ? latestMine.read_at : null;
         const repliedAfterLatestMine = latestMine && rows.some((row) =>
             !row.mine && new Date(row.created_at) > new Date(latestMine.created_at));
         const latestWasSeen = Boolean(latestMine && (latestMine.read_at || repliedAfterLatestMine));
         const typingNow = Boolean(presenceByUsername[String(openWith).toLowerCase()]?.typing);
-        if (rows.length && String(rows[rows.length - 1].id) === String(lastMessageId) && receiptAt === lastReceiptAt && typingNow === lastTypingRendered) return;
-
         const box = $('messageList');
+        // A bubble drawn by a send, or one to take away, is a change too.
+        const pendingKeys = pending.map((p) => p.key).join(',');
+        const pendingShown = Array.from(box.querySelectorAll('[data-pending]'), (el) => el.dataset.pending).join(',');
+        if (rows.length && String(rows[rows.length - 1].id) === String(lastMessageId) && receiptAt === lastReceiptAt && typingNow === lastTypingRendered && pendingKeys === pendingShown) return;
+
         const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+        const clock = threadClock();
         let lastDay = '';
-        box.innerHTML = rows.map((row) => {
-            const day = dayLabel(row.created_at);
+        const dayLine = (date) => {
+            const day = clock.day(date);
             const divider = day === lastDay ? '' : '<span class="day-line">' + day + '</span>';
             lastDay = day;
+            return divider;
+        };
+        const html = rows.map((row) => {
+            const at = new Date(row.created_at);
             const receipt = row.mine && latestMine && row.id === latestMine.id
                 ? '<span class="receipt' + (latestWasSeen ? ' is-seen' : '') + '" role="img" aria-label="' + (latestWasSeen ? 'Seen' : 'Delivered') + '" title="' + (latestWasSeen ? 'Seen' : 'Delivered') + '"><i class="ph ph-' + (latestWasSeen ? 'checks' : 'check') + '" aria-hidden="true"></i></span>' : '';
-            return divider + '<div class="b ' + (row.mine ? 'me' : 'them') + '">' + escapeHtml(row.body) +
-                '<span class="t"><time>' + new Date(row.created_at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + '</time>' + receipt + '</span></div>';
-        }).join('') + (typingNow ? '<div class="typing-indicator" aria-label="' + escapeHtml(openWith) + ' is typing"><i></i><i></i><i></i></div>' : '');
-        if (!rows.length && !typingNow) box.innerHTML = '<p class="sub" style="margin:auto">No messages yet. Say something.</p>';
+            return dayLine(at) + '<div class="b ' + (row.mine ? 'me' : 'them') + '">' + escapeHtml(row.body) +
+                '<span class="t"><time>' + clock.time(at) + '</time>' + receipt + '</span></div>';
+        }).join('') + pending.map((p) => dayLine(p.at) + pendingHtml(p, clock)).join('') +
+            (typingNow ? '<div class="typing-indicator" aria-label="' + escapeHtml(openWith) + ' is typing"><i></i><i></i><i></i></div>' : '');
+        box.innerHTML = rows.length || pending.length || typingNow ? html : NO_MESSAGES;
 
         lastMessageId = rows.length ? rows[rows.length - 1].id : 0;
         lastReceiptAt = receiptAt;
         lastTypingRendered = typingNow;
         if (atBottom || rows.length <= 1) box.scrollTop = box.scrollHeight;
+    }
+
+    // A send goes on screen straight away, at the end of the chat but above
+    // the typing dots, and the chat scrolls down to it.
+    function showPendingSend(pending) {
+        const box = $('messageList');
+        if (!box) return;
+        box.querySelector(':scope > .sub')?.remove();   // the "No messages yet" line
+        const clock = threadClock();
+        const day = clock.day(pending.at);
+        // The last day line on screen may already be in another language (i18n.js).
+        const last = Array.from(box.querySelectorAll('.day-line')).pop();
+        const shown = last ? last.textContent : '';
+        const divider = shown === day || shown === window.BroteinI18n?.t(day) ? '' : '<span class="day-line">' + day + '</span>';
+        const typing = box.querySelector('.typing-indicator');
+        if (typing) typing.insertAdjacentHTML('beforebegin', divider + pendingHtml(pending, clock));
+        else box.insertAdjacentHTML('beforeend', divider + pendingHtml(pending, clock));
+        box.scrollTop = box.scrollHeight;
+    }
+
+    // The send failed: its bubble comes back out and its words go back in the box.
+    function failSend(pending, error) {
+        pendingSends = pendingSends.filter((p) => p !== pending);
+        const box = $('messageList');
+        const bubble = box?.querySelector('[data-pending="' + pending.key + '"]');
+        if (bubble) {
+            // A day line drawn for it goes too, unless another bubble follows.
+            const line = bubble.previousElementSibling;
+            if (line?.classList.contains('day-line') && !bubble.nextElementSibling?.classList.contains('b')) line.remove();
+            bubble.remove();
+            if (!box.children.length) box.innerHTML = NO_MESSAGES;
+        }
+        showChatError('send message', error);
+        // Anything typed since stays, ahead of it, so two failed sends come back in order.
+        const restore = (typed) => typed.trim() ? typed.trimEnd() + ' ' + pending.body : pending.body;
+        if (pending.username !== openWith) {
+            // You're in another chat now: its box is no place for these words.
+            unsentText[pending.username] = restore(unsentText[pending.username] || '');
+            $('chatStatus').textContent = 'Your message to @' + pending.username + " didn't send. It's back in your chat with them.";
+            return;
+        }
+        const input = $('text');
+        input.value = restore(input.value);
     }
 
     function renderTypingIndicator(isTyping) {
@@ -1184,6 +1344,13 @@
         }
 
         $('composer').hidden = false;
+        // The words of a send to this chat that failed while you were elsewhere.
+        const unsent = unsentText[person.username];
+        if (unsent) {
+            delete unsentText[person.username];
+            const input = $('text');
+            input.value = input.value.trim() ? input.value.trimEnd() + ' ' + unsent : unsent;
+        }
         $('head').innerHTML = avatar(person) + '<div>' + profileLink(person) +
             '<span class="sub" style="display:block;margin:2px 0 0">@' + escapeHtml(person.username) +
             (person.level ? ', level ' + Number(person.level) : '') + '</span></div>' +
@@ -1230,18 +1397,23 @@
         updatePresence(null);
         input.value = '';
         $('chatStatus').textContent = '';
+        // On screen now, faded, instead of after the send and a reload.
+        // after: the newest message shown, so only a newer row can be this one.
+        const pending = { key: ++pendingSendCount, username: openWith, body, at: new Date(), after: Number(lastMessageId) || 0, landed: null };
+        pendingSends.push(pending);
+        showPendingSend(pending);
         try {
-            const { error } = await db.rpc('send_message', { p_username: openWith, p_body: body });
+            const { error } = await db.rpc('send_message', { p_username: pending.username, p_body: body });
             if (error) {
-                showChatError('send message', error);
-                input.value = body;
+                failSend(pending, error);
                 return;
             }
         } catch (error) {
-            showChatError('send message', error);
-            input.value = body;
+            failSend(pending, error);
             return;
         }
+        // Every conversation request from here on comes back with it.
+        pending.landed = threadLoadCount;
         await loadThread();
         loadFriends();
     });

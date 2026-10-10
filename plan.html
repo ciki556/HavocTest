@@ -18,16 +18,19 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=66">
+    <link rel="stylesheet" href="brotein.css?v=72">
     <link rel="stylesheet" href="page-transition.css?v=14">
     <script src="appearance.js?v=8"></script>
-    <script src="page-transition.js?v=16"></script>
-    <script src="i18n.js?v=5" defer></script>
+    <script src="page-transition.js?v=17"></script>
+    <script src="i18n.js?v=6" defer></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
     <!-- /head -->
     <style>
         .quiz-panel { max-width: 720px; margin: 0 auto; }
+        /* The other way in: picking the exercises by hand (workout-builder.html). */
+        .quiz-alt { max-width: 720px; margin: 0 auto 14px; font-size: 0.92rem; color: var(--ink-2); }
+        .quiz-alt a { color: var(--accent-text); font-weight: 600; text-decoration: underline; }
         .quiz-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
         .quiz-head h2 { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--ink-3); }
         .quiz-step { font-size: 0.86rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
@@ -90,6 +93,7 @@
             <span class="rail-cap">Do</span>
             <a href="workout.html" data-tab="today"><i class="ph ph-play"></i> Today</a>
             <a href="calendar.html" data-tool data-note="Your week, weigh-ins and moved sessions"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="exercises.html" data-tool data-note="How to do every exercise, with photos"><i class="ph ph-book-open-text"></i> Exercise forms</a>
             <span class="rail-cap">People</span>
             <a href="home.html" data-tab="home"><i class="ph ph-house"></i> Home</a>
             <a href="social.html#messages" id="messagesLink" data-tab="chats"><i class="ph ph-chats"></i> Chats</a>
@@ -123,6 +127,8 @@
                 </div>
                 <span class="tag grad"><i class="ph ph-sparkle"></i> Premium</span>
             </div>
+
+            <p class="quiz-alt">Rather pick your own exercises? <a href="workout-builder.html">Build your own plan</a></p>
 
             <section class="card-lg quiz-panel" aria-labelledby="custom-plan-heading">
                 <div class="quiz-head">
@@ -172,7 +178,7 @@
     <script src="supabase-client.js?v=7"></script>
     <script src="xp-system.js?v=4"></script>
     <script src="questionnaire.js?v=3"></script>
-    <script src="plan-engine.js?v=10"></script>
+    <script src="plan-engine.js?v=12"></script>
     <script>
         // ---- Questionnaire ----
         const QUESTIONS = [
@@ -576,6 +582,7 @@
                 db.from('profiles').update({ training_day_overrides: null }).eq('id', session.user.id)
                     .then(({ error: swapError }) => { if (swapError) console.error('Could not reset swapped days:', swapError.message); });
                 document.querySelector('.quiz-panel').style.display = 'none';
+                document.querySelector('.quiz-alt').hidden = true;
                 renderPlanPreview(plan);
                 await downloadPlanPdf(plan);
                 document.getElementById('previewStatus').textContent = 'Plan saved to your profile and PDF downloaded.';

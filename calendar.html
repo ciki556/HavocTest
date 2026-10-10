@@ -18,11 +18,11 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=66">
+    <link rel="stylesheet" href="brotein.css?v=72">
     <link rel="stylesheet" href="page-transition.css?v=14">
     <script src="appearance.js?v=8"></script>
-    <script src="page-transition.js?v=16"></script>
-    <script src="i18n.js?v=5" defer></script>
+    <script src="page-transition.js?v=17"></script>
+    <script src="i18n.js?v=6" defer></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
     <!-- /head -->
@@ -63,6 +63,11 @@
         .modal-exercise-list li { padding: 12px 2px; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
         .modal-exercise-list li:last-child { border-bottom: 0; }
         .modal-exercise-list .logged { display: block; margin-top: 5px; font-size: 0.84rem; color: var(--accent-text); font-weight: 600; }
+        /* name, sets and a Form button on one line; the logged sets go under it */
+        .modal-exercise-list .ex-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: center; }
+        .modal-exercise-list .ex-name { font-weight: 500; }
+        .modal-exercise-list .ex-sets { font-size: 0.86rem; color: var(--ink-3); white-space: nowrap; }
+        .day-modal-section .extra-cap { margin: 18px 0 2px; font-size: 0.84rem; font-weight: 600; color: var(--ink-3); }
         .modal-done-toggle { display: flex; align-items: center; gap: 14px; margin-top: 22px; flex-wrap: wrap; }
         .modal-done-toggle span { font-size: 0.88rem; color: var(--ink-3); }
         #modalDoneBtn, .start-workout { order: -1; display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 46px; padding: 0 22px; border-radius: var(--r-pill); border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg); font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: transform 0.15s ease; }
@@ -160,6 +165,7 @@
             <span class="rail-cap">Do</span>
             <a href="workout.html" data-tab="today"><i class="ph ph-play"></i> Today</a>
             <a href="calendar.html" data-tool data-note="Your week, weigh-ins and moved sessions"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="exercises.html" data-tool data-note="How to do every exercise, with photos"><i class="ph ph-book-open-text"></i> Exercise forms</a>
             <span class="rail-cap">People</span>
             <a href="home.html" data-tab="home"><i class="ph ph-house"></i> Home</a>
             <a href="social.html#messages" id="messagesLink" data-tab="chats"><i class="ph ph-chats"></i> Chats</a>
@@ -269,11 +275,12 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="supabase-client.js?v=7"></script>
+    <script src="exercise-library.js?v=3"></script>
     <script src="xp-system.js?v=4"></script>
     <script src="streak.js?v=10"></script>
     <script src="questionnaire.js?v=3"></script>
     <script src="plan-builder.js?v=4"></script>
-    <script src="plan-engine.js?v=10"></script>
+    <script src="plan-engine.js?v=12"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -346,10 +353,19 @@
             return entry?.type === 'training' ? entry.session : null;
         }
 
+        // A moved session is a snapshot taken when it was moved, so exercise
+        // swaps saved since then are laid over it here. Plan days already have them.
+        function swappedSnapshot(session) {
+            // Even with no swaps left, a snapshot taken while one was on goes
+            // back to the plan's own lines.
+            if (!session || typeof applyExerciseSwaps !== 'function') return session;
+            return applyExerciseSwaps(session, (currentWorkoutRow && currentWorkoutRow.exercise_swaps) || null);
+        }
+
         function getWorkoutForDate(date) {
             const dateKey = formatDateKey(date);
             const movedToDate = reschedulesByTarget[dateKey];
-            if (movedToDate) return movedToDate.session_data;
+            if (movedToDate) return swappedSnapshot(movedToDate.session_data);
             if (reschedulesBySource[dateKey]) return null;
             return getBaseWorkoutForDate(date);
         }
@@ -383,6 +399,32 @@
 
         function friendlyWorkoutName(title) {
             return title === 'Legs' ? 'Leg' : title;
+        }
+
+        // Hand-picked plans name their days after body parts ("Back"), which
+        // the translator would otherwise read as the navigation word.
+        function customDayTitleAttr() {
+            return currentWorkoutRow?.answers?.kind === 'custom' ? ' data-no-translate' : '';
+        }
+
+        // Exercise names that are held for time rather than counted, for logged
+        // sets with no plan line to say so (the same test a swap uses for its target).
+        // Whole words, as in plan-engine.js, so a crunch isn't a run.
+        const TIMED_LOG_NAME = /\b(planks?|holds?|dead hang|bar hang|wall sit|carry|carries|farmers?|walk|walks|run|running|bike|jump rope)\b/i;
+
+        function dayFormButton(name) {
+            if (!window.BroteinExercises || !name) return '';
+            return `<button type="button" class="btn quiet xs" data-form="${escapeHtml(name)}"><i class="ph ph-info" aria-hidden="true"></i> Form<span class="hide" data-no-translate>: ${escapeHtml(name)}</span></button>`;
+        }
+
+        // One exercise of the open day: name, sets and the Form button. Sets
+        // logged on workout.html are added under it by showLoggedSets.
+        function dayExerciseItem(line) {
+            const parsed = parseExerciseLine(line);
+            const [left, right = ''] = String(line).split(' — ');
+            return `<li data-ex="${escapeHtml(parsed.name)}"${parsed.timed ? ' data-timed' : ''}><div class="ex-line">` +
+                `<span class="ex-name" data-no-translate>${escapeHtml(left)}</span>` +
+                `<span class="ex-sets">${escapeHtml(right)}</span>${dayFormButton(parsed.name)}</div></li>`;
         }
 
         // ---- Streak + weekly summary ----
@@ -464,7 +506,7 @@
                 const missedBadge = isMissed ? `<span class="missed-badge">Missed</span>` : '';
 
                 const workoutBody = workout
-                    ? `<div class="day-section-body">${escapeHtml(workout.title)}<div class="day-chip">${movedWorkout ? 'Moved session · ' : ''}${workout.exercises.length} exercises</div></div>`
+                    ? `<div class="day-section-body"><span${customDayTitleAttr()}>${escapeHtml(workout.title)}</span><div class="day-chip">${movedWorkout ? 'Moved session · ' : ''}${workout.exercises.length} exercises</div></div>`
                     : movedFromDay
                         ? `<div class="day-section-body muted">Moved workout<div class="day-chip">To ${escapeHtml(formatRescheduleDate(new Date(movedFromDay.rescheduled_date + 'T00:00:00')))}</div></div>`
                     : workoutPlan
@@ -792,7 +834,7 @@
                     <div class="day-modal-section">
                         <h4>${escapeHtml(workout.title)} day</h4>
                         ${targetMove ? `<p class="moved-note">Moved from ${escapeHtml(formatRescheduleDate(new Date(targetMove.original_date + 'T00:00:00')))}</p>` : ''}
-                        <ul class="modal-exercise-list">${workout.exercises.map((exercise) => `<li data-ex="${escapeHtml(parseExerciseLine(exercise).name)}">${escapeHtml(exercise)}</li>`).join('')}</ul>
+                        <ul class="modal-exercise-list">${workout.exercises.map(dayExerciseItem).join('')}</ul>
                     </div>
                 `;
                 if (currentUserId) {
@@ -918,7 +960,25 @@
             }
         }
 
+        function loggedSetsText(sets, timed) {
+            return sets.map((row) => timed ? `${row.reps} s`
+                : `${row.weight_kg == null ? 'BW' : Number(row.weight_kg)} × ${row.reps}`).join(' · ');
+        }
+
+        // Whether sets logged under a name with no plan line were held for time:
+        // a swap that gave it a timed target says so, otherwise the name does.
+        function loggedAsTimed(name) {
+            const swaps = currentWorkoutRow?.exercise_swaps || {};
+            const swap = Object.values(swaps).find((entry) => entry && entry.name === name);
+            if (swap && swap.reps) return /\d\s*(s|sec|secs|seconds)\b/i.test(swap.reps);
+            // The Today page takes its target from swapTarget, so ask it the same way.
+            if (typeof swapTarget === 'function') return /\d\s*(s|sec|secs|seconds)\b/i.test(swapTarget(name, ''));
+            return TIMED_LOG_NAME.test(name) && !/\bair bike\b/i.test(name);
+        }
+
         // Under each exercise of an open day: the sets logged on workout.html.
+        // Sets logged under a name the plan no longer shows (an exercise swapped
+        // since, or swapped that day) are listed after the plan's exercises.
         async function showLoggedSets(dateKey) {
             const { data, error } = await window.broteinSupabase.from('set_logs')
                 .select('exercise, set_number, weight_kg, reps')
@@ -926,14 +986,26 @@
                 .eq('log_date', dateKey)
                 .order('set_number', { ascending: true });
             if (error || !data || !data.length || openDayKey !== dateKey) return;
-            document.querySelectorAll('#dayModalBody .modal-exercise-list li[data-ex]').forEach((li) => {
+            const items = Array.from(document.querySelectorAll('#dayModalBody .modal-exercise-list li[data-ex]'));
+            items.forEach((li) => {
                 const sets = data.filter((row) => row.exercise === li.dataset.ex);
                 if (!sets.length || li.querySelector('.logged')) return;
-                const timed = parseExerciseLine(li.textContent).timed;
-                const text = sets.map((row) => timed ? `${row.reps} s`
-                    : `${row.weight_kg == null ? 'BW' : Number(row.weight_kg)} × ${row.reps}`).join(' · ');
-                li.insertAdjacentHTML('beforeend', `<span class="logged">${escapeHtml(text)}</span>`);
+                li.insertAdjacentHTML('beforeend', `<span class="logged">${escapeHtml(loggedSetsText(sets, li.hasAttribute('data-timed')))}</span>`);
             });
+
+            const list = document.querySelector('#dayModalBody .modal-exercise-list');
+            if (!list || document.querySelector('#dayModalBody .logged-extra')) return;
+            const planned = new Set(items.map((li) => li.dataset.ex));
+            const extra = [];
+            data.forEach((row) => {
+                if (!planned.has(row.exercise) && !extra.includes(row.exercise)) extra.push(row.exercise);
+            });
+            if (!extra.length) return;
+            list.insertAdjacentHTML('afterend', `<p class="extra-cap">Also logged</p><ul class="modal-exercise-list logged-extra">${extra.map((name) => {
+                const sets = data.filter((row) => row.exercise === name);
+                return `<li data-ex="${escapeHtml(name)}"><div class="ex-line"><span class="ex-name" data-no-translate>${escapeHtml(name)}</span><span class="ex-sets"></span>${dayFormButton(name)}</div>` +
+                    `<span class="logged">${escapeHtml(loggedSetsText(sets, loggedAsTimed(name)))}</span></li>`;
+            }).join('')}</ul>`);
         }
 
         function closeDayModal() {
@@ -1046,6 +1118,11 @@
         }
 
         document.getElementById('dayModalClose').addEventListener('click', closeDayModal);
+        // The day's Form buttons; the body is redrawn on every open, the listener stays.
+        document.getElementById('dayModalBody').addEventListener('click', (event) => {
+            const button = event.target.closest('[data-form]');
+            if (button && window.BroteinExercises) window.BroteinExercises.openForm(button.dataset.form);
+        });
         document.getElementById('dayModalBackdrop').addEventListener('click', (event) => {
             if (event.target.id === 'dayModalBackdrop') closeDayModal();
         });

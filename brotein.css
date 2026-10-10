@@ -348,6 +348,8 @@ h3, .h2 { font-family: var(--font-display); font-stretch: 105%; font-weight: 700
     width: 100%; height: 46px; padding: 0 14px; border-radius: var(--r-input); border: 1.5px solid var(--line-2);
     background: var(--surface-2); color: var(--ink); font: inherit; font-size: 0.95rem; outline: none;
 }
+/* iPhone zooms the page into any field under 16px and stays zoomed. */
+@media (pointer: coarse) { .inp, .field input, .field select, .field textarea { font-size: 16px; } }
 .inp::placeholder, .field input::placeholder, .field textarea::placeholder { color: var(--ink-3); }
 .inp:focus, .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
 textarea.inp, .field textarea { height: auto; min-height: 110px; padding: 12px 14px; resize: vertical; }
@@ -775,6 +777,8 @@ h3 .unread { margin-left: 8px; }
 .b { max-width: 78%; padding: 9px 13px; border-radius: 16px; font-size: 0.9rem; line-height: 1.4; overflow-wrap: anywhere; }
 .b.me { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 5px; }
 .b.them { align-self: flex-start; background: var(--bg-2); border-bottom-left-radius: 5px; }
+/* yours, shown the moment you send it; full colour once the server has it */
+.b.me.is-pending { opacity: 0.6; }
 .b .t { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 7px; margin-top: 3px; font-size: 0.66rem; opacity: 0.6; }
 .b .t time, .b .receipt { white-space: nowrap; }
 .b .receipt { display: inline-flex; flex: 0 0 auto; align-items: center; margin: 0; line-height: 1; }
@@ -1049,7 +1053,8 @@ h3 .unread { margin-left: 8px; }
 .chat-report__status:empty { display: none; }
 .chat-report__status.is-success { color: var(--ok); }
 .chat-report__actions { justify-content: flex-end; margin-top: 4px; }
-.post-gif { display: block; width: min(420px, 100%); max-height: 320px; margin-top: 10px; border-radius: 8px; object-fit: contain; object-position: left center; background: var(--bg-2); }
+/* The box is sized before the GIF arrives, so the feed doesn't jump when it does. */
+.post-gif { display: block; width: min(420px, 100%); aspect-ratio: 4 / 3; max-height: 320px; margin-top: 10px; border-radius: 8px; object-fit: contain; object-position: left center; background: var(--bg-2); }
 .compose .status:empty { display: none; }
 .post .body { margin: 6px 0 0; font-size: 1rem; line-height: 1.5; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .post .handle { font-size: 0.84rem; color: var(--ink-3); }
@@ -1231,4 +1236,112 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
 @media (prefers-reduced-motion: no-preference) {
     .app-notice[open] { animation: app-notice-in 140ms ease-out both; }
     @keyframes app-notice-in { from { opacity: 0; transform: translateY(6px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+}
+
+/* ==========================================================================
+   Exercise forms, picker and builder (exercise-library.js, exercises.html,
+   the Form and Swap row on Today). Both sheets are ordinary .sheet/.sheet-card
+   popups, so ui.js turns them into bottom sheets on phones.
+   ========================================================================== */
+
+.ex-sheet .sheet-card { overscroll-behavior: contain; --ex-pad: 24px; }
+.ex-sheet .sheet-card:focus { outline: none; }
+/* The form opens on top of the picker; the second dim is lighter. */
+.ex-form-sheet { z-index: 1001; }
+.ex-form-sheet.is-stacked { background: rgba(12, 13, 16, calc(0.35 * var(--sheet-dim, 1))); }
+@media (min-width: 1081px) {
+    .ex-form-sheet .sheet-card { width: min(540px, 100%); }
+    .ex-picker .sheet-card { width: min(580px, 100%); height: min(720px, 86vh); }
+}
+@media (max-width: 1080px) {
+    .ex-sheet .sheet-card { --ex-pad: 20px; }
+    /* One height while typing, so the sheet does not jump with every letter. */
+    html .ex-picker .sheet-card { height: 88dvh; }
+}
+
+/* the form sheet: name, muscles, the photos, the steps */
+.ex-form-head h3 { margin: 0; overflow-wrap: anywhere; }
+.ex-shown { margin: 4px 0 0; font-size: 0.84rem; color: var(--ink-3); }
+.ex-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ex-meta:empty { display: none; }
+.ex-also { margin: 8px 0 0; font-size: 0.84rem; color: var(--ink-2); }
+.ex-form-body { margin-top: 18px; }
+.ex-form-body .ex-loading { margin: 0; }
+.ex-none { margin: 0 0 6px; font-size: 0.92rem; color: var(--ink-2); }
+.ex-fail { padding: 14px 16px; border-radius: 12px; background: var(--bg-2); font-size: 0.9rem; color: var(--ink-2); }
+.ex-fail p { margin: 0 0 10px; }
+
+/* Start and end of the movement, one on top of the other. The end photo shows
+   for 1.2 s, then the start for 1.2 s: a hard cut, never a fade. */
+.ex-photo { position: relative; aspect-ratio: 850 / 567; margin: 0 0 18px; border-radius: 14px; overflow: hidden; background: var(--bg-2); }
+.ex-photo figure { position: absolute; inset: 0; margin: 0; }
+.ex-photo img { width: 100%; height: 100%; object-fit: cover; }
+.ex-photo figcaption { position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.72rem; font-weight: 600; box-shadow: var(--shadow); }
+.ex-photo figure + figure { opacity: 0; }
+.ex-photo.is-ready figure + figure { animation: ex-flip 2.4s steps(1, end) infinite; }
+@keyframes ex-flip { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+    .ex-photo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; aspect-ratio: auto; overflow: visible; border-radius: 0; background: none; }
+    .ex-photo figure { position: relative; inset: auto; aspect-ratio: 850 / 567; border-radius: 12px; overflow: hidden; background: var(--bg-2); }
+    .ex-photo figure + figure, .ex-photo.is-ready figure + figure { opacity: 1; animation: none; }
+}
+
+.ex-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: ex-step; }
+.ex-steps li { counter-increment: ex-step; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; font-size: 0.93rem; line-height: 1.55; }
+.ex-steps li::before { content: counter(ex-step); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--bg-2); color: var(--ink-2); font-size: 0.78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ex-form-sheet .sheet-actions { align-items: center; margin-top: 22px; }
+.ex-credit { flex: 1 1 220px; margin: 0; font-size: 0.74rem; line-height: 1.5; color: var(--ink-3); }
+.ex-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.ex-credit a:hover { color: var(--ink); }
+
+/* the picker: title, search and parts stay put while the list scrolls under them */
+/* It sticks at the card's very top edge, so it carries its own 14px of space above the title. */
+.ex-pick-head { position: sticky; top: 0; z-index: 2; margin: -14px calc(-1 * var(--ex-pad)) 0; padding: 14px var(--ex-pad) 12px; background: var(--surface); box-shadow: 0 1px 0 var(--line); }
+.ex-pick-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 2px; margin-bottom: 12px; }
+.ex-pick-top h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ex-pick-top .sheet-actions { flex: none; margin: 0; }
+
+.ex-search-wrap { position: relative; display: block; }
+.ex-search-wrap > i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 1.1rem; color: var(--ink-3); pointer-events: none; }
+/* 16px: anything smaller and iOS zooms the page when the field is tapped. */
+.inp.ex-search { padding-left: 42px; font-size: 16px; }
+.ex-search::-webkit-search-decoration { -webkit-appearance: none; }
+.ex-parts { margin-top: 12px; }
+.ex-parts .filter-chip { flex: none; }
+/* In the picker the parts are one row that scrolls sideways, edge to edge. */
+.ex-picker .ex-parts { flex-wrap: nowrap; overflow-x: auto; margin: 12px calc(-1 * var(--ex-pad)) 0; padding: 0 var(--ex-pad) 2px; scrollbar-width: none; }
+.ex-picker .ex-parts::-webkit-scrollbar { display: none; }
+
+.ex-msg { margin: 18px 0 4px; text-align: center; font-size: 0.92rem; color: var(--ink-2); }
+.ex-msg:empty { display: none; }
+.ex-msg .btn { margin-top: 10px; }
+.ex-results { margin: 6px 0 0; padding: 0; list-style: none; }
+.ex-more { display: flex; justify-content: center; margin-top: 14px; }
+
+/* A picker row: the whole row is the choice, with its Form button beside it. */
+.ex-item { display: flex; align-items: center; gap: 10px; padding: 0 2px; border-bottom: 1px solid var(--line); }
+.ex-item:last-child { border-bottom: 0; }
+.ex-item-name { flex: 1 1 auto; align-self: stretch; min-width: 0; display: block; padding: 11px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ex-item-name b { display: block; font-size: 0.95rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.ex-item-name small { display: block; margin-top: 2px; font-size: 0.8rem; line-height: 1.35; color: var(--ink-3); }
+.ex-item-name:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.ex-item .btn.xs { flex: none; }
+
+/* Form and Swap on a Today card, between the name and "Last time". */
+.ex-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
+
+/* The Exercise forms page: rows with the start photo, two columns when there is room. */
+.ex-library .ex-search-wrap { max-width: 560px; }
+.ex-results.is-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 4px 16px; margin-top: 14px; }
+.ex-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ex-row:hover { background: var(--bg-2); }
+.ex-row > .ph { font-size: 1rem; color: var(--ink-3); }
+.ex-thumb { display: grid; place-items: center; width: 56px; height: 38px; border-radius: 8px; overflow: hidden; background: var(--bg-2); color: var(--ink-3); font-size: 1.15rem; }
+.ex-row:hover .ex-thumb { background: var(--surface); }
+.ex-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ex-row-text b { display: block; font-size: 0.95rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.ex-row-text small { display: block; margin-top: 2px; font-size: 0.8rem; line-height: 1.35; color: var(--ink-3); }
+@media (max-width: 600px) {
+    .ex-library .ex-parts { flex-wrap: nowrap; overflow-x: auto; margin: 12px -22px 0; padding: 0 22px 2px; scrollbar-width: none; }
+    .ex-library .ex-parts::-webkit-scrollbar { display: none; }
 }

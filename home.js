@@ -36,6 +36,15 @@
         $('promptIcon').className = 'day-icon ph ' + icon;
     }
 
+    // A session moved in the calendar is a snapshot from the day it was moved,
+    // so exercise swaps saved since then are laid over it (plan-engine.js).
+    function withPlanSwaps(session, planRow) {
+        // Even with no swaps left, a snapshot taken while one was on goes back
+        // to the plan's own lines.
+        if (!session || typeof applyExerciseSwaps !== 'function') return session;
+        return applyExerciseSwaps(session, (planRow && planRow.exercise_swaps) || null);
+    }
+
     function setHeroModel(model) {
         const stage = $('stage3d');
         if (!stage) return;
@@ -53,7 +62,7 @@
             kicker.textContent = 'Today';
             setPromptIcon('ph-calendar-blank');
             title.textContent = 'No plan yet';
-            text.textContent = 'Answer nine questions and your week is built for you.';
+            text.textContent = 'Answer nine questions and your week is built for you, or pick your own exercises.';
             btn.innerHTML = 'Build my plan <i class="ph ph-arrow-right"></i>';
             btn.href = 'plan.html';
             return;
@@ -63,7 +72,7 @@
         // came from is free: today follows the move, not just the weekly plan.
         const todayKey = dayKey(new Date());
         const movedIn = (moves || []).find((m) => m.rescheduled_date === todayKey && m.session_data);
-        if (movedIn) slot = { type: 'training', session: movedIn.session_data, moved: true };
+        if (movedIn) slot = { type: 'training', session: withPlanSwaps(movedIn.session_data, planRow), moved: true };
         else if ((moves || []).some((m) => m.original_date === todayKey)) slot = { type: 'rest' };
         if (!slot || slot.type !== 'training') {
             setHeroModel('beach-chair');
@@ -80,6 +89,9 @@
         const session = slot.session;
         setPromptIcon(promptIcon(session.title));
         kicker.textContent = slot.moved ? 'Today, a session you moved here' : `Today, day ${slot.dayNumber} of ${planRow.days}`;
+        // Hand-picked plans name their days after body parts ("Back"), which
+        // the translator would otherwise read as the navigation word.
+        title.toggleAttribute('data-no-translate', planRow.answers?.kind === 'custom');
         title.textContent = session.title;
         text.textContent = `${session.exercises.length} exercises${session.minutes ? `, about ${session.minutes} minutes` : ''}`;
         if (doneToday) {

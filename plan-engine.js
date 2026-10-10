@@ -13,6 +13,11 @@
 //   cardio: 'none' | 'some' | 'lots',
 //   name, gender, age, weight (kg), height (cm)
 // }
+//
+// Plans picked by hand in workout-builder.html come in as
+// { kind: 'custom', goal: 'custom', days, sessionMinutes, custom: [...], name, gender, age, weight, height }
+// and go to buildCustomPlan (further down). Swaps saved on the Today page
+// (workout_plans.exercise_swaps) arrive as answers.swaps through rowToAnswers.
 
 // Which kit each answer to "where do you train" unlocks.
 const EQUIPMENT_TIERS = {
@@ -130,7 +135,7 @@ const EXERCISES = [
     { name: 'Farmer Carry', pattern: 'core', focus: 'core_stability', muscle: 'core', equip: 'dumbbell', avoid: [], beginner: true, reps: '30–45 s' }
 ];
 
-const GOAL_LABELS = { muscle: 'Build muscle', loss: 'Lose fat', strength: 'Get stronger', health: 'Stay in shape' };
+const GOAL_LABELS = { muscle: 'Build muscle', loss: 'Lose fat', strength: 'Get stronger', health: 'Stay in shape', custom: 'Your own plan' };
 const EXPERIENCE_LABELS = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
 const EQUIPMENT_LABELS = { full: 'Full gym', basic: 'Basic gym', home: 'Home with dumbbells', bodyweight: 'Bodyweight only' };
 const MUSCLE_LABELS = { chest: 'Chest', back: 'Back', shoulders: 'Shoulders', arms: 'Arms', legs: 'Legs', glutes: 'Glutes', core: 'Core' };
@@ -466,8 +471,10 @@ function recoveryNotes(answers) {
     return notes;
 }
 
-// Builds the whole plan from the questionnaire answers.
+// Builds the whole plan from the questionnaire answers (or a hand-picked plan,
+// see buildCustomPlan). Saved swaps in answers.swaps replace exercises at the end.
 function buildWorkoutPlan(answers) {
+    if (answers && answers.kind === 'custom') return buildCustomPlan(answers);
     const prescription = GOAL_PRESCRIPTION[answers.goal] || GOAL_PRESCRIPTION.muscle;
     const isFemale = String(answers.gender || '').toLowerCase() === 'female';
     const priorities = Array.isArray(answers.priorities) ? answers.priorities : [];
@@ -556,6 +563,8 @@ function buildWorkoutPlan(answers) {
         };
     });
 
+    swapPlanExercises(days, answers.swaps);
+
     // Weekly sets per muscle, so the user can see where the work actually goes.
     const weeklySets = {};
     days.forEach((day) => day.exercises.forEach((exercise) => {
@@ -577,12 +586,353 @@ function buildWorkoutPlan(answers) {
     };
 }
 
+// ---- Plans picked by hand (workout-builder.html) ----
+//
+// answers.custom = [{ title, exercises: [{ name, id, sets, reps, part? }] }], one
+// entry per training day, so answers.days (and the row's days) is custom.length.
+// The exercises stay exactly as picked; this only adds what my-plans.html, the
+// PDF and sessionsFromRow read, in the same shape buildWorkoutPlan returns.
+
+// Body parts from exercise-data/index.json as plain words: used for day titles
+// and the weekly set counts on My plans.
+const BODY_PART_WORDS = {
+    chest: 'chest', back: 'back', shoulders: 'shoulders', neck: 'neck', cardio: 'cardio', waist: 'core',
+    'upper arms': 'arms', 'lower arms': 'forearms', 'upper legs': 'legs', 'lower legs': 'calves'
+};
+
+const CUSTOM_PROGRESSION = [
+    'Stop each set about 1–2 reps short of failure: heavy, but with a little left in the tank.',
+    'Hit the top of the range on every set of an exercise? Next time add a little weight, or a few seconds on the timed ones.',
+    'Adding weight every 1–2 weeks on the big lifts is good going.',
+    'Every 6th week, do half the sets at the same weights to freshen up.',
+    'Log your weight and reps in each workout. The numbers tell you exactly when to add.'
+];
+
+const CUSTOM_RECOVERY = [
+    'Warm up 5–10 minutes and do 1–2 light sets before your first heavy exercise.',
+    'Rest 1–2 minutes between sets, a little longer on the heavy lifts.',
+    'Sleep 7–9 hours. That does more for progress than any exercise swap.'
+];
+
+// Names end up in "Name — 2 × 8–12" lines, which parseExerciseLine splits on
+// ' — ', ' or ' and ' / ', and in set_logs.exercise (at most 120 characters).
+function cleanExerciseName(value) {
+    if (typeof value !== 'string') return '';
+    return value.replace(/\s+(—|or|\/)\s+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+
+function cleanExerciseTarget(value) {
+    if (typeof value !== 'string' && typeof value !== 'number') return '';
+    return String(value).replace(/\s+—\s+/g, ' ').trim().slice(0, 24);
+}
+
+// The dataset body part of a picked exercise: stored with it, or looked up in
+// exercise-library.js when that page has it loaded. Null when unknown.
+function customExercisePart(item) {
+    if (typeof item.part === 'string' && item.part) return item.part;
+    try {
+        const library = typeof window !== 'undefined' ? window.BroteinExercises : null;
+        const found = library && item.id ? library.byId(String(item.id)) : null;
+        return found && found.part ? found.part : null;
+    } catch (error) {
+        return null;   // the library's data isn't loaded yet
+    }
+}
+
+// A day's title from the body parts of its exercises: the two most common
+// ("Chest and shoulders"), a single one ("Back"), or "Full body" when three or
+// more parts share the top spot. Ties go to the part picked first. Takes part
+// strings or exercises with a `part`.
+function customDayTitle(parts) {
+    const counts = new Map();
+    (Array.isArray(parts) ? parts : []).forEach((entry) => {
+        const word = BODY_PART_WORDS[typeof entry === 'string' ? entry : entry && entry.part];
+        if (word) counts.set(word, (counts.get(word) || 0) + 1);
+    });
+    const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);   // stable, so ties keep their order
+    if (!ranked.length) return 'Workout';
+    if (ranked.filter(([, count]) => count === ranked[0][1]).length >= 3) return 'Full body';
+    const text = ranked.slice(0, 2).map(([word]) => word).join(' and ');
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// One picked exercise as a plan entry. Sets 1-10 (the builder offers 1-6),
+// reps default to 8–12. Never a "main" lift, so the minutes come out at about
+// two a set plus the warm-up.
+function customPlanEntry(item) {
+    if (!item || typeof item !== 'object') return null;
+    const name = cleanExerciseName(item.name);
+    if (!name) return null;
+    const part = customExercisePart(item);
+    const known = EXERCISES.find((exercise) => exercise.name === name);
+    return {
+        name,
+        id: item.id != null && item.id !== '' ? String(item.id) : null,
+        part,
+        muscle: BODY_PART_WORDS[part] || (known ? known.muscle : null),
+        pattern: known ? known.pattern : null,
+        focus: known ? exerciseFocus(known) : null,
+        role: 'accessory',
+        trim: 2,
+        sets: Math.min(10, Math.max(1, Math.round(Number(item.sets)) || 3)),
+        reps: cleanExerciseTarget(item.reps) || '8–12',
+        priority: false
+    };
+}
+
+function buildCustomPlan(answers) {
+    const custom = Array.isArray(answers.custom) ? answers.custom : [];
+    const days = custom.map((day, index) => {
+        const exercises = (day && Array.isArray(day.exercises) ? day.exercises : []).map(customPlanEntry).filter(Boolean);
+        const title = typeof day?.title === 'string' ? day.title.trim().slice(0, 60) : '';
+        return {
+            day: `Day ${index + 1}`,
+            title: title || customDayTitle(exercises),
+            exercises,
+            minutes: estimateMinutes(exercises),
+            trimmed: 0
+        };
+    });
+
+    swapPlanExercises(days, answers.swaps);
+
+    // Only exercises whose body part is known count towards the weekly sets.
+    const weeklySets = {};
+    days.forEach((day) => day.exercises.forEach((exercise) => {
+        if (exercise.muscle) weeklySets[exercise.muscle] = (weeklySets[exercise.muscle] || 0) + exercise.sets;
+    }));
+
+    return {
+        answers,
+        split: days.map(() => 'Custom'),
+        days,
+        budget: null,
+        prescription: null,
+        priorityMuscles: [],
+        weeklySets,
+        cardio: null,
+        progression: CUSTOM_PROGRESSION.slice(),
+        recovery: CUSTOM_RECOVERY.slice(),
+        sessionMinutes: days.length ? Math.max(...days.map((day) => day.minutes)) : (Number(answers.sessionMinutes) || 0)
+    };
+}
+
+// The plan's days as builder days ({ title, exercises: [{ name, id, sets, reps }] }),
+// swaps included, for any kind of plan: lets workout-builder.html start from
+// the plan someone has now without losing what they swapped on the Today page.
+function customDaysFromRow(row) {
+    if (!row) return [];
+    if (row.answers) {
+        return buildWorkoutPlan(rowToAnswers(row)).days.map((day) => ({
+            title: day.title,
+            exercises: day.exercises.map((exercise) => ({
+                name: exercise.name, id: exercise.id || null, sets: exercise.sets, reps: exercise.reps
+            }))
+        }));
+    }
+    return sessionsFromRow(row).map((session) => ({
+        title: session.title,
+        exercises: session.exercises.map((line) => {
+            const exercise = parseExerciseLine(line);
+            return { name: exercise.name, id: null, sets: exercise.sets, reps: exercise.target };
+        })
+    }));
+}
+
+// ---- Exercise swaps (workout_plans.exercise_swaps) ----
+//
+// { "<the plan's own exercise name>": { name: "<new name>", id: "<dataset id or null>", reps?: "<new target>" } }
+// Keyed by the plan's own name, so one swap covers every day with that exercise.
+// `reps` is only there when the swap changed the target (a plank for a row).
+
+function isExerciseSwapMap(swaps) {
+    return Boolean(swaps) && typeof swaps === 'object' && !Array.isArray(swaps);
+}
+
+// One stored swap, tidied up; null when it can't be used.
+function readExerciseSwap(entry) {
+    if (!entry || typeof entry !== 'object') return null;
+    const name = cleanExerciseName(entry.name);
+    if (!name) return null;
+    const swap = { name, id: entry.id != null && entry.id !== '' ? String(entry.id) : null };
+    const reps = cleanExerciseTarget(entry.reps);
+    if (reps) swap.reps = reps;
+    return swap;
+}
+
+function exerciseSwapFor(swaps, name) {
+    return isExerciseSwapMap(swaps) && Object.prototype.hasOwnProperty.call(swaps, name) ? readExerciseSwap(swaps[name]) : null;
+}
+
+function sameExerciseName(a, b) {
+    return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+}
+
+// The swap for each exercise of one day, null where none applies. A swap can
+// come from another day, so it may name an exercise this day already has;
+// two cards with one name would log into the same set rows on the Today
+// page, so such a swap is left out on this day (the later one when two land
+// on the same name). Repeats until no swapped name clashes.
+function swapsForDay(names, swaps) {
+    const picked = names.map((name) => exerciseSwapFor(swaps, name));
+    for (;;) {
+        const shown = names.map((name, index) => String(picked[index] ? picked[index].name : name).trim().toLowerCase());
+        let clash = -1;
+        for (let index = shown.length - 1; index >= 0 && clash < 0; index--) {
+            if (picked[index] && shown.some((other, at) => at !== index && other === shown[index])) clash = index;
+        }
+        if (clash < 0) return picked;
+        picked[clash] = null;
+    }
+}
+
+// Swaps in a built plan's exercise objects (sets stay; reps change when the swap says so).
+function swapPlanExercises(days, swaps) {
+    if (!isExerciseSwapMap(swaps)) return;
+    days.forEach((day) => {
+        const picked = swapsForDay(day.exercises.map((exercise) => exercise.name), swaps);
+        day.exercises.forEach((exercise, index) => {
+            const swap = picked[index];
+            if (!swap) return;
+            exercise.swappedFrom = exercise.name;
+            exercise.name = swap.name;
+            exercise.id = swap.id;
+            if (swap.reps) exercise.reps = swap.reps;
+            // A custom plan counts weekly sets by body part, so follow the new
+            // exercise's when the exercise list knows it (most swaps keep the part).
+            const part = 'part' in exercise ? customExercisePart({ id: swap.id, name: swap.name }) : null;
+            if (part) {
+                exercise.part = part;
+                exercise.muscle = BODY_PART_WORDS[part] || exercise.muscle;
+            }
+        });
+    });
+}
+
+// The name a session line is logged under (what parseExerciseLine calls name).
+function exerciseLineName(line) {
+    const text = String(line);
+    const cut = text.indexOf(' — ');
+    return (cut < 0 ? text : text.slice(0, cut)).split(' or ')[0].trim();
+}
+
+// One session line with its swap applied: the name changes, alternates go
+// ("A or B / C — 2 x 8–10" becomes "New — 2 x 8–10"), the sets stay.
+function swapExerciseLine(line, swap) {
+    const text = String(line);
+    if (!swap) return text;
+    const cut = text.indexOf(' — ');
+    const right = cut < 0 ? '' : text.slice(cut + 3);
+    let target = right;
+    if (swap.reps) {
+        const match = right.match(/^(\s*\d+\s*[x×]\s*)(.+)$/);
+        target = match ? match[1] + swap.reps : swap.reps;
+    }
+    return target ? `${swap.name} — ${target}` : swap.name;
+}
+
+// A session ({ title, minutes, exercises: [lines] }) with the saved swaps laid
+// over it. Returns a new session; the input is left alone. The plan's own lines
+// ride along as `baseExercises`, so a session copied into calendar_reschedules
+// still knows them: applying the swaps again later starts from those, which
+// keeps a moved session right when a swap changes or is undone after the move.
+// Pages apply this to moved sessions themselves; sessionsFromRow already does.
+function applyExerciseSwaps(session, swaps) {
+    if (!session || !Array.isArray(session.exercises)) return session;
+    const saved = session.baseExercises;
+    const base = Array.isArray(saved) && saved.length === session.exercises.length && saved.every((line) => typeof line === 'string')
+        ? saved
+        : session.exercises.map(String);
+    const picked = swapsForDay(base.map(exerciseLineName), swaps);
+    return { ...session, exercises: base.map((line, index) => swapExerciseLine(line, picked[index])), baseExercises: base.slice() };
+}
+
+// Names done for time rather than reps. Whole words only, so a crunch isn't a
+// run and a hanging knee raise isn't a hang.
+const TIMED_EXERCISE_NAME = /\b(planks?|holds?|dead hang|bar hang|wall sit|carry|carries|farmers?|walk|walks|run|running|bike|jump rope)\b/i;
+
+function isTimedExerciseTarget(target) {
+    return /\d\s*(s|sec|secs|seconds)\b/i.test(String(target || ''));
+}
+
+// The target for an exercise swapped in where `oldTarget` was: timed moves get
+// 30–60 s, a rep exercise replacing a timed one gets 8–12, otherwise the old
+// target stays. Use it for the Today card so it matches what gets saved.
+function swapTarget(newName, oldTarget) {
+    const name = String(newName || '');
+    if (TIMED_EXERCISE_NAME.test(name) && !/\bair bike\b/i.test(name)) return '30–60 s';
+    if (isTimedExerciseTarget(oldTarget)) return '8–12';
+    return cleanExerciseTarget(oldTarget) || '8–12';
+}
+
+// The plan's own name behind what a card shows: the key whose swap shows that
+// name, else the name itself.
+function swapKeyFor(swaps, currentName) {
+    if (!isExerciseSwapMap(swaps)) return currentName;
+    const key = Object.keys(swaps).find((name) => {
+        const swap = readExerciseSwap(swaps[name]);
+        return swap && sameExerciseName(swap.name, currentName);
+    });
+    return key || currentName;
+}
+
+// The exercise_swaps object to save after the card showing `currentName`
+// (target `currentTarget`, e.g. '8–12' or '30–60 s') is swapped for `newItem`
+// (a BroteinExercises item { name, id }, or just a name).
+//   - Saved under the plan's own name, so swapping a swap (A to B, then B to C)
+//     saves A to C, and picking the plan's own exercise again removes the key.
+//   - `baseLine` is optional: the plan's own line for this card, which is
+//     session.baseExercises[index] (sessionsFromRow and applyExerciseSwaps set
+//     it). Pass it when you have it: it names the right key even when the same
+//     exercise is in the plan on one day and a swap result on another.
+//   - `reps` is stored only when the target differs from the plan's own one.
+// Returns a new object (the one passed in is never changed), {} when nothing
+// is swapped any more. The card's new target is swapTarget(newName, currentTarget).
+function nextExerciseSwaps(swaps, currentName, newItem, currentTarget, baseLine) {
+    const next = {};
+    if (isExerciseSwapMap(swaps)) {
+        Object.keys(swaps).forEach((key) => {
+            const swap = readExerciseSwap(swaps[key]);
+            if (swap) next[key] = swap;
+        });
+    }
+    const base = baseLine ? parseExerciseLine(baseLine) : null;
+    const key = (base && base.name) || swapKeyFor(next, cleanExerciseName(String(currentName || '')) || currentName);
+    const picked = typeof newItem === 'string' ? { name: newItem } : (newItem || {});
+    const name = cleanExerciseName(picked.name);
+    if (!key || !name) return next;
+
+    if (sameExerciseName(name, key)) {
+        delete next[key];
+        return next;
+    }
+
+    const previous = next[key] || null;
+    const target = swapTarget(name, currentTarget);
+    // Without the plan's line: if the old swap stored reps, the plan's own target
+    // is unknown, so keep storing them; otherwise the card's target is the plan's.
+    const planTarget = base ? base.target : (previous && previous.reps ? null : cleanExerciseTarget(currentTarget));
+    const entry = { name, id: picked.id != null && picked.id !== '' ? String(picked.id) : null };
+    if (target && target !== planTarget) entry.reps = target;
+    next[key] = entry;
+    return next;
+}
+
 function describeExercise(exercise) {
     return `${exercise.name} — ${exercise.sets} × ${exercise.reps}`;
 }
 
 function planSummaryChips(plan) {
     const answers = plan.answers;
+    if (answers.kind === 'custom') {
+        const count = plan.days.reduce((total, day) => total + day.exercises.length, 0);
+        return [
+            GOAL_LABELS.custom,
+            `${plan.days.length} days / week`,
+            `${plan.sessionMinutes} min a session`,
+            `${count} exercises`
+        ];
+    }
     const chips = [
         GOAL_LABELS[answers.goal] || answers.goal,
         EXPERIENCE_LABELS[answers.experience] || answers.experience,
@@ -602,6 +952,9 @@ function planSummaryChips(plan) {
 // ---- Database helpers ----
 
 function planToRow(answers, userId) {
+    // Swaps have their own column; rowToAnswers adds them for building only, so
+    // answers passed back in from a saved plan must not carry them into the new one.
+    const { swaps, ...stored } = answers;
     return {
         user_id: userId,
         name: answers.name || '',
@@ -611,14 +964,17 @@ function planToRow(answers, userId) {
         age: answers.age,
         days: Number(answers.days),
         goal: answers.goal,
-        answers
+        answers: stored
     };
 }
 
+// The answers to build a saved plan from, with its saved swaps as `swaps`.
 function rowToAnswers(row) {
-    if (row.answers) return row.answers;
+    const swaps = isExerciseSwapMap(row.exercise_swaps) ? row.exercise_swaps : null;
+    if (row.answers) return { ...row.answers, swaps };
     // Plans saved before the questionnaire: fill in sensible defaults.
     return {
+        swaps,
         goal: row.goal === 'gain' ? 'muscle' : row.goal === 'maintain' ? 'health' : row.goal,
         experience: 'intermediate',
         days: Number(row.days),
@@ -638,20 +994,22 @@ function rowToAnswers(row) {
 
 // ---- Week layout (shared with calendar.html and my-plans.html) ----
 
-// Sessions in one shape for both plan formats: questionnaire plans come from the
-// engine, older plans from plan-builder.js.
+// Sessions in one shape for every plan format: questionnaire and hand-picked
+// plans come from the engine, older plans from plan-builder.js. Saved swaps are
+// applied to all of them (each session also keeps its own lines as baseExercises).
 function sessionsFromRow(row) {
+    let sessions = [];
     if (row && row.answers) {
-        return buildWorkoutPlan(rowToAnswers(row)).days.map((day) => ({
+        sessions = buildWorkoutPlan({ ...rowToAnswers(row), swaps: null }).days.map((day) => ({
             title: day.title,
             minutes: day.minutes,
-            exercises: day.exercises.map((exercise) => `${exercise.name} — ${exercise.sets} × ${exercise.reps}`)
+            exercises: day.exercises.map(describeExercise)
         }));
+    } else if (typeof getPlanSessions === 'function' && typeof rowToPlan === 'function') {
+        sessions = getPlanSessions(rowToPlan(row));
     }
-    if (typeof getPlanSessions === 'function' && typeof rowToPlan === 'function') {
-        return getPlanSessions(rowToPlan(row));
-    }
-    return [];
+    const swaps = row ? row.exercise_swaps : null;
+    return sessions.map((session) => applyExerciseSwaps(session, swaps));
 }
 
 // One exercise line from a session ("Barbell Bench Press — 4 × 6–8", or from
@@ -776,12 +1134,20 @@ function createWorkoutPdf(plan, date = new Date()) {
     doc.text((GOAL_LABELS[answers.goal] || 'PLAN').toUpperCase(), margin, 114);
 
     // ---- Stat strip ----
-    const stats = [
-        ['DAYS / WEEK', String(answers.days)],
-        ['PER SESSION', `${plan.sessionMinutes} MIN`],
-        ['LEVEL', (EXPERIENCE_LABELS[answers.experience] || '').toUpperCase()],
-        ['TRAINING AT', (EQUIPMENT_LABELS[answers.equipment] || '').toUpperCase()]
-    ];
+    // A hand-picked plan has no level or kit, so it shows its size instead.
+    const stats = answers.kind === 'custom'
+        ? [
+            ['DAYS / WEEK', String(plan.days.length)],
+            ['PER SESSION', `${plan.sessionMinutes} MIN`],
+            ['EXERCISES', String(plan.days.reduce((total, day) => total + day.exercises.length, 0))],
+            ['SETS / WEEK', String(plan.days.reduce((total, day) => total + day.exercises.reduce((sum, exercise) => sum + exercise.sets, 0), 0))]
+        ]
+        : [
+            ['DAYS / WEEK', String(answers.days)],
+            ['PER SESSION', `${plan.sessionMinutes} MIN`],
+            ['LEVEL', (EXPERIENCE_LABELS[answers.experience] || '').toUpperCase()],
+            ['TRAINING AT', (EQUIPMENT_LABELS[answers.equipment] || '').toUpperCase()]
+        ];
     const statWidth = (width - 3 * 8) / 4;
     stats.forEach(([label, value], index) => {
         const x = margin + index * (statWidth + 8);
@@ -855,7 +1221,15 @@ function createWorkoutPdf(plan, date = new Date()) {
         let lineY = y + 38;
         day.exercises.forEach((exercise) => {
             ink(exercise.priority ? PDF.accent : PDF.muted);
-            doc.text(`${exercise.name}  ${exercise.sets} x ${exercise.reps}`, margin + 12, lineY);
+            // Long exercise names (picked or swapped in) are cut short so the sets still fit the card.
+            const tail = `  ${exercise.sets} x ${exercise.reps}`;
+            const room = leftWidth - 24 - doc.getTextWidth(tail);
+            let name = exercise.name;
+            if (doc.getTextWidth(name) > room) {
+                while (name.length > 4 && doc.getTextWidth(name + '...') > room) name = name.slice(0, -1);
+                name = name.trimEnd() + '...';
+            }
+            doc.text(name + tail, margin + 12, lineY);
             lineY += lineHeight;
         });
 

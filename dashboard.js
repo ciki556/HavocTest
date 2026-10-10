@@ -116,7 +116,7 @@
             return;
         }
 
-        const goals = { loss: 'Fat loss', maintain: 'Maintenance', gain: 'Weight gain', muscle: 'Muscle gain' };
+        const goals = { loss: 'Fat loss', maintain: 'Maintenance', gain: 'Weight gain', muscle: 'Muscle gain', strength: 'Strength', health: 'Staying in shape', custom: 'Own plan' };
         $('planSummary').textContent =
             `${planRow.days} days a week, ${goals[planRow.goal] || planRow.goal}`;
 

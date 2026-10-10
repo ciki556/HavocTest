@@ -23,7 +23,7 @@ const OFFLINE_ICON = 'broteinico-192.png?v=1';
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
 // The tab pages and the Tools pages, ready before their first tap.
 const SHELLS = ['home.html', 'workout.html', 'social.html', 'dashboard.html', 'calendar.html',
-    'plan.html', 'food-plan.html', 'gym-finder.html', 'calculators.html'];
+    'plan.html', 'food-plan.html', 'gym-finder.html', 'calculators.html', 'exercises.html'];
 // Never treated as pages.
 const SKIP = /^\/(models|supabase|tools)\//;
 
