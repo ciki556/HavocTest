@@ -593,7 +593,7 @@ function buildWorkoutPlan(answers) {
 // The exercises stay exactly as picked; this only adds what my-plans.html, the
 // PDF and sessionsFromRow read, in the same shape buildWorkoutPlan returns.
 
-// Body parts from exercise-data/index.json as plain words: used for day titles
+// Body parts from exercise-index.json as plain words: used for day titles
 // and the weekly set counts on My plans.
 const BODY_PART_WORDS = {
     chest: 'chest', back: 'back', shoulders: 'shoulders', neck: 'neck', cardio: 'cardio', waist: 'core',

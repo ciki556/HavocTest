@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Builds exercise-data/ (the search index and the step-by-step files) from
+"""Builds exercise-index.json and exercise-steps-<lang>.json (the search
+index and the step-by-step files) in the site root from
 two public datasets. Run from the site root:
 
     python3 tools/build-exercise-data.py <exercises-dataset.json> <free-exercise-db.json>
@@ -15,13 +16,18 @@ Sources, pinned so a rebuild gives the same result:
 Hand-checked mappings live next to this script:
   exercise-aliases.json  the app's own exercise names -> dataset id
   exercise-photos.json   dataset id -> free-exercise-db folder (same movement)
+  exercise-popularity.json  dataset id -> 1-5, how commonly it is done (lists sort by it)
 """
-import hashlib, json, os, re, subprocess, sys, tempfile, urllib.parse, urllib.request
+import hashlib, json, os, re, sys
 
 FREE_DB_COMMIT = 'f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5'
 PHOTO_BASE = f'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@{FREE_DB_COMMIT}/exercises/'
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', 'exercise-data')
+# Written to the site root, not a folder: the site's upload has dropped
+# subfolders before (icons/ on 2026-10-07, exercise-data/ on 2026-10-11).
+OUT = os.path.join(HERE, '..')
+INDEX_FILE = 'exercise-index.json'
+STEPS_FILE = 'exercise-steps-{}.json'
 LANGS = ['en', 'es', 'fr']
 SMALL = {'a', 'an', 'and', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with', 'v.'}
 # free-exercise-db names muscles; the index groups by the dataset's body parts.
@@ -118,55 +124,32 @@ def main(dataset_path, freedb_path):
         else:
             print('alias points nowhere', app_name, target, file=sys.stderr)
 
+    # How commonly each exercise is done, 1 (rare) to 5 (a staple), from
+    # exercise-popularity.json; the ones our own plans use count a little more.
+    # Lists show the popular ones first.
+    popularity = json.load(open(os.path.join(HERE, 'exercise-popularity.json'))) if os.path.exists(os.path.join(HERE, 'exercise-popularity.json')) else {}
+    planned = set(clean_aliases.values())
+    for item in items:
+        tier = popularity.get(item['id'], 3 if item['id'].startswith('F-') else 2)
+        item['pop'] = tier * 2 + (1 if item['id'] in planned else 0)
+
     parts = sorted({i['part'] for i in items if i['part']})
     items.sort(key=lambda i: i['name'].lower())
-    os.makedirs(OUT, exist_ok=True)
     index = {'photoBase': PHOTO_BASE, 'parts': parts, 'items': items, 'aliases': clean_aliases}
-    json.dump(index, open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    json.dump(index, open(os.path.join(OUT, INDEX_FILE), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     for lang in LANGS:
-        json.dump(steps[lang], open(os.path.join(OUT, f'steps-{lang}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        json.dump(steps[lang], open(os.path.join(OUT, STEPS_FILE.format(lang)), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     with_photo = sum(1 for i in items if i['photo'])
     print(f'{len(items)} exercises, {with_photo} with photos, {len(clean_aliases)} app aliases, parts: {", ".join(parts)}')
-    make_thumbs(sorted({i['photo'] for i in items if i['photo']}))
     bump_version()
-
-
-def make_thumbs(folders):
-    """Small copies of each start photo for lists (112 px wide, about 3 KB),
-    made once with macOS's sips; existing ones are kept."""
-    out = os.path.join(OUT, 'thumbs')
-    os.makedirs(out, exist_ok=True)
-    wanted = {f + '.jpg' for f in folders}
-    for name in os.listdir(out):
-        if name not in wanted:
-            os.remove(os.path.join(out, name))
-    made = 0
-    for folder in folders:
-        dest = os.path.join(out, folder + '.jpg')
-        if os.path.exists(dest):
-            continue
-        try:
-            with urllib.request.urlopen(PHOTO_BASE + urllib.parse.quote(folder) + '/0.jpg', timeout=30) as response:
-                data = response.read()
-            with tempfile.NamedTemporaryFile(suffix='.jpg') as tmp:
-                tmp.write(data)
-                tmp.flush()
-                subprocess.run(['sips', '-Z', '112', '-s', 'format', 'jpeg', '-s', 'formatOptions', '55', tmp.name, '--out', dest],
-                               check=True, capture_output=True)
-            made += 1
-        except Exception as error:   # a missing thumbnail falls back to the placeholder icon
-            print('thumbnail failed', folder, error, file=sys.stderr)
-    print(f'thumbnails: {made} made, {len(folders)} in all')
 
 
 def bump_version():
     """The data is fetched as ?v=VERSION and the service worker keeps it
     forever, so any change to it needs a new VERSION in exercise-library.js."""
     digest = hashlib.sha1()
-    for name in ['index.json'] + [f'steps-{lang}.json' for lang in LANGS]:
+    for name in [INDEX_FILE] + [STEPS_FILE.format(lang) for lang in LANGS]:
         digest.update(open(os.path.join(OUT, name), 'rb').read())
-    for name in sorted(os.listdir(os.path.join(OUT, 'thumbs'))):
-        digest.update(name.encode())
     record_path = os.path.join(HERE, 'exercise-data-version.json')
     record = json.load(open(record_path)) if os.path.exists(record_path) else {'version': 1, 'hash': ''}
     if record['hash'] == digest.hexdigest():

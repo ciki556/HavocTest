@@ -1,4 +1,4 @@
-// The exercise library: every exercise in exercise-data/, a way to find the
+// The exercise library: every exercise in exercise-index.json, a way to find the
 // one a plan means, and two sheets any page can open. The form sheet shows two
 // photos flipping between the start and end of the movement (when there are
 // photos) and numbered steps; the picker searches the library to choose one.
@@ -6,7 +6,7 @@
 // the first time they are needed, never with a <script> tag.
 //
 // window.BroteinExercises
-//   ready()                    Promise: loads exercise-data/index.json once; a failed load
+//   ready()                    Promise: loads exercise-index.json once; a failed load
 //                              rejects and the next call tries again.
 //   all()                      every item: { id, name, part, equip, target, also, photo }
 //   byId(id)                   the item, or null
@@ -27,8 +27,13 @@
 //
 // Photos: free-exercise-db (public domain). Steps: exercises-dataset (MIT).
 (function () {
-    const DATA = 'exercise-data/';
-    const VERSION = 2;   // set by tools/build-exercise-data.py whenever the data changes
+    // In the site root: the upload has dropped subfolders before.
+    const INDEX_URL = 'exercise-index.json';
+    const STEPS_URL = (lang) => `exercise-steps-${lang}.json`;
+    // List thumbnails: the start photo, shrunk by wsrv.nl (a free image proxy
+    // that caches for a year), so a list of 30 doesn't fetch 30 full photos.
+    const THUMB_URL = (photo) => `https://wsrv.nl/?url=${encodeURIComponent(photo.replace(/^https?:\/\//, ''))}&w=112&h=74&fit=cover&q=60`;
+    const VERSION = 4;   // set by tools/build-exercise-data.py whenever the data changes
     const PAGE = 30;            // rows drawn at a time: never the whole library
     const DEBOUNCE = 120;
     const phone = window.matchMedia('(max-width: 1080px)');
@@ -38,7 +43,7 @@
     let loading = null;
     let loaded = false;
     let items = [];
-    let byName = [];            // items sorted by name, for an empty search
+    let byName = [];            // every item, in the order an empty search lists them
     let parts = [];
     let photoBase = '';
     let aliases = {};
@@ -87,7 +92,7 @@
             if (!loose.has(plain)) loose.set(plain, item);
             const nameWords = wordsOf(item.name);
             keys.set(item, {
-                name: normalize(item.name),
+                names: [plain],
                 nameWords,
                 all: nameWords.concat(wordsOf(item.target), wordsOf(item.equip))
             });
@@ -95,8 +100,19 @@
         Object.keys(aliases).forEach((key) => {
             const plain = normalize(key);
             if (!aliasesLoose.has(plain)) aliasesLoose.set(plain, String(aliases[key]));
+            // The name our plans use is a second name to search by: "Hip Thrust"
+            // finds the entry the dataset calls a glute bridge on a bench.
+            const target = ids.get(String(aliases[key]));
+            const key2 = target && keys.get(target);
+            if (key2) {
+                const more = wordsOf(key);
+                key2.names.push(plain);
+                key2.nameWords.push(...more);
+                key2.all.push(...more);
+            }
         });
-        byName = items.slice().sort((a, b) => collator.compare(a.name, b.name));
+        // With a photo first, then the most commonly done, then by name.
+        byName = items.slice().sort(listOrder);
         parts = Array.isArray(data.parts) && data.parts.length
             ? data.parts.slice()
             : Array.from(new Set(items.map((item) => item.part).filter(Boolean))).sort();
@@ -105,7 +121,7 @@
 
     function ready() {
         if (!loading) {
-            loading = fetchJson(`${DATA}index.json?v=${VERSION}`).then(take).catch((error) => {
+            loading = fetchJson(`${INDEX_URL}?v=${VERSION}`).then(take).catch((error) => {
                 loading = null;
                 throw error;
             });
@@ -139,15 +155,12 @@
         return names.get(raw.toLowerCase()) || loose.get(plain) || null;
     }
 
-    // Lower is better. -1 (set in search): a name plans use; 0: the name starts
-    // with the query; 0.5: the query's words together in the name; 1: every
-    // word is a whole word of the name; then one more for each word that only
-    // starts a word of the name; last: found only through the muscle or the
-    // equipment.
+    // Lower is better. 1: every word of the query is a whole word of the name
+    // (or of the name our plans use for it); then one more for each word that
+    // only starts a word of the name; last: found only through the muscle or
+    // the equipment. Equally good matches are then listed like the full list:
+    // a photo first, then the most commonly done.
     function tier(key, query, words) {
-        if (key.name.startsWith(query)) return 0;
-        // The words together, as typed: "lat pulldown" in "Machine Lat Pulldown".
-        if ((' ' + key.name + ' ').includes(' ' + query + ' ')) return 0.5;
         let partial = 0;
         for (const w of words) {
             if (key.nameWords.includes(w)) continue;
@@ -157,6 +170,13 @@
         return 1 + partial;
     }
 
+    function listOrder(a, b, shortFirst) {
+        return (b.photo ? 1 : 0) - (a.photo ? 1 : 0)
+            || (Number(b.pop) || 0) - (Number(a.pop) || 0)
+            || (shortFirst ? a.name.length - b.name.length : 0)
+            || collator.compare(a.name, b.name);
+    }
+
     function search(query, options) {
         if (!loaded) { warm(); return []; }
         const part = options && options.part ? String(options.part).toLowerCase() : '';
@@ -164,16 +184,15 @@
         const q = normalize(query);
         if (!q) return pool.slice();
         const words = q.split(' ');
-        // The names plans use ("Lat Pulldown") come first, as the exercise they stand for.
-        const planned = new Set();
-        aliasesLoose.forEach((id, plain) => { if (plain.startsWith(q)) planned.add(id); });
         const hits = [];
         pool.forEach((item) => {
             const key = keys.get(item);
             if (!words.every((w) => key.all.some((x) => x.startsWith(w)))) return;
-            hits.push({ item, tier: planned.has(item.id) ? -1 : tier(key, q, words) });
+            hits.push({ item, tier: tier(key, q, words) });
         });
-        hits.sort((a, b) => a.tier - b.tier || a.item.name.length - b.item.name.length || collator.compare(a.item.name, b.item.name));
+        // Best match first; among equally good matches the same order as the
+        // full list: a photo, then popularity, then the shorter name.
+        hits.sort((a, b) => a.tier - b.tier || listOrder(a.item, b.item, true));
         return hits.map((hit) => hit.item);
     }
 
@@ -191,7 +210,7 @@
 
     function stepFile(lang) {
         if (!stepFiles[lang]) {
-            stepFiles[lang] = fetchJson(`${DATA}steps-${lang}.json?v=${VERSION}`).catch((error) => {
+            stepFiles[lang] = fetchJson(`${STEPS_URL(lang)}?v=${VERSION}`).catch((error) => {
                 delete stepFiles[lang];
                 throw error;
             });
@@ -226,11 +245,10 @@
         return [`${folder}/0.jpg`, `${folder}/1.jpg`];
     }
 
-    // A small copy of the start photo for lists (tools/build-exercise-data.py
-    // makes them), so a list of 30 doesn't fetch and decode 30 full photos.
+    // A small copy of the start photo for lists.
     function thumb(item) {
-        const it = typeof item === 'string' ? ids.get(item) : item;
-        return it && it.photo ? `${DATA}thumbs/${encodeURIComponent(it.photo)}.jpg?v=${VERSION}` : null;
+        const urls = photos(item);
+        return urls ? THUMB_URL(urls[0]) : null;
     }
 
     function title(item) {

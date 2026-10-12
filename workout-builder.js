@@ -8,9 +8,13 @@
 
     const CURRENT_USER_KEY = 'brotein_current_user';
     const DRAFT_PREFIX = 'brotein_builder_draft:';
-    const REPS = ['5–8', '8–12', '12–15', '30–60 s'];
     const DEFAULT_REPS = '8–12';
     const TIMED_REPS = '30–60 s';
+    // What the target box starts at, and what it accepts, counted in reps or seconds.
+    const UNITS = {
+        reps: { start: '8–12', min: 1, max: 100 },
+        sec: { start: '30–60', min: 5, max: 600 }
+    };
     const DEFAULT_SETS = 3;
     // The Today page logs between two and five sets of anything.
     const MIN_SETS = 2;
@@ -28,10 +32,74 @@
     };
     const UPPER_WORDS = ['back', 'chest', 'arms', 'shoulders', 'neck'];
 
+    // Ready-made days to start from. The names are the ones generated plans
+    // use, so a lift keeps its history whichever kind of plan it is in, and
+    // each has a form guide (almost all with photos).
+    const PRESETS = [
+        { key: 'push', label: 'Push', exercises: [
+            ['Barbell Bench Press', 3, '5–8'], ['Incline Dumbbell Press', 3, '8–12'], ['Seated Dumbbell Shoulder Press', 3, '8–12'],
+            ['Dumbbell Lateral Raise', 3, '12–15'], ['Rope Triceps Pressdown', 3, '8–12'], ['Overhead Dumbbell Extension', 2, '8–12']] },
+        { key: 'pull', label: 'Pull', exercises: [
+            ['Lat Pulldown', 3, '8–12'], ['Barbell Row', 3, '5–8'], ['Seated Cable Row', 3, '8–12'],
+            ['Face Pull', 3, '12–15'], ['Dumbbell Curl', 3, '8–12'], ['Hammer Curl', 2, '8–12']] },
+        { key: 'legs', label: 'Legs', exercises: [
+            ['Back Squat', 3, '5–8'], ['Romanian Deadlift', 3, '8–12'], ['Leg Press', 3, '8–12'],
+            ['Lying Leg Curl', 3, '8–12'], ['Leg Extension', 3, '12–15'], ['Standing Calf Raise', 3, '12–15']] },
+        { key: 'upper', label: 'Upper body', exercises: [
+            ['Barbell Bench Press', 3, '5–8'], ['Lat Pulldown', 3, '8–12'], ['Seated Dumbbell Shoulder Press', 3, '8–12'],
+            ['Seated Cable Row', 3, '8–12'], ['Dumbbell Curl', 2, '8–12'], ['Rope Triceps Pressdown', 2, '8–12']] },
+        { key: 'lower', label: 'Lower body', exercises: [
+            ['Back Squat', 3, '5–8'], ['Romanian Deadlift', 3, '8–12'], ['Bulgarian Split Squat', 3, '8–12'],
+            ['Lying Leg Curl', 3, '8–12'], ['Standing Calf Raise', 3, '12–15'], ['Plank', 3, '30–60 s']] },
+        { key: 'full', label: 'Full body', exercises: [
+            ['Back Squat', 3, '5–8'], ['Barbell Bench Press', 3, '5–8'], ['Lat Pulldown', 3, '8–12'],
+            ['Romanian Deadlift', 3, '8–12'], ['Seated Dumbbell Shoulder Press', 2, '8–12'], ['Plank', 2, '30–60 s']] },
+        { key: 'chest', label: 'Chest', exercises: [
+            ['Barbell Bench Press', 3, '5–8'], ['Incline Dumbbell Press', 3, '8–12'], ['Machine Chest Press', 3, '8–12'],
+            ['Cable Fly', 3, '12–15'], ['Weighted Dip', 2, '8–12']] },
+        { key: 'back', label: 'Back', exercises: [
+            ['Lat Pulldown', 3, '8–12'], ['Barbell Row', 3, '5–8'], ['One-Arm Dumbbell Row', 3, '8–12'],
+            ['Seated Cable Row', 3, '8–12'], ['Back Extension', 3, '12–15']] },
+        { key: 'shoulders', label: 'Shoulders', exercises: [
+            ['Standing Overhead Press', 3, '5–8'], ['Seated Dumbbell Shoulder Press', 3, '8–12'], ['Dumbbell Lateral Raise', 3, '12–15'],
+            ['Rear-Delt Dumbbell Fly', 3, '12–15'], ['Face Pull', 3, '12–15'], ['Dumbbell Shrug', 2, '8–12']] },
+        { key: 'arms', label: 'Arms', exercises: [
+            ['Barbell Curl', 3, '8–12'], ['Rope Triceps Pressdown', 3, '8–12'], ['Hammer Curl', 3, '8–12'],
+            ['Dumbbell Skull Crusher', 3, '8–12'], ['Incline Dumbbell Curl', 2, '12–15'], ['Overhead Dumbbell Extension', 2, '12–15']] },
+        { key: 'core', label: 'Core', exercises: [
+            ['Plank', 3, '30–60 s'], ['Dead Bug', 3, '8–12'], ['Cable Crunch', 3, '12–15'],
+            ['Hanging Knee Raise', 3, '8–12'], ['Farmer Carry', 3, '30–60 s']] },
+        { key: 'home', label: 'At home', exercises: [
+            ['Push-Up', 3, '8–12'], ['Bodyweight Squat', 3, '12–15'], ['Reverse Lunge', 3, '8–12'],
+            ['Glute Bridge', 3, '12–15'], ['Plank', 3, '30–60 s'], ['Dead Bug', 2, '8–12']] }
+    ];
+    const PRESET_BY_KEY = new Map(PRESETS.map((preset) => [preset.key, preset]));
+    // How the day menu groups them.
+    const PRESET_GROUPS = [
+        ['Split days', ['push', 'pull', 'legs', 'upper', 'lower', 'full']],
+        ['Muscle days', ['chest', 'back', 'shoulders', 'arms', 'core']],
+        ['No gym', ['home']]
+    ];
+    // Whole weeks made of those days, for each number of days a week.
+    const WEEKS = {
+        2: [['Full body ×2', ['full', 'full']], ['Upper / Lower', ['upper', 'lower']]],
+        3: [['Push / Pull / Legs', ['push', 'pull', 'legs']], ['Full body ×3', ['full', 'full', 'full']],
+            ['Upper / Lower / Full body', ['upper', 'lower', 'full']]],
+        4: [['Upper / Lower ×2', ['upper', 'lower', 'upper', 'lower']], ['Push / Pull / Legs / Full body', ['push', 'pull', 'legs', 'full']]],
+        5: [['Push / Pull / Legs / Upper / Lower', ['push', 'pull', 'legs', 'upper', 'lower']],
+            ['Chest / Back / Legs / Shoulders / Arms', ['chest', 'back', 'legs', 'shoulders', 'arms']]],
+        6: [['Push / Pull / Legs ×2', ['push', 'pull', 'legs', 'push', 'pull', 'legs']], ['Upper / Lower ×3', ['upper', 'lower', 'upper', 'lower', 'upper', 'lower']]]
+    };
+    // A saved day titled "Push" comes back as the Push preset, so its name stays.
+    const PRESET_BY_LABEL = new Map(PRESETS.map((preset) => [preset.label.toLowerCase(), preset]));
+
     const state = {
         days: [],
         userId: null,
         planId: null,
+        planRow: null,
+        // Opened with ?edit (the saved plan) or blank: drafts are kept apart.
+        editing: new URLSearchParams(location.search).has('edit'),
         profile: {},
         missing: [],
         gender: '',
@@ -123,6 +191,13 @@
         return capital(`${ranked[0][0]} and ${ranked[1][0]}`);
     }
 
+    // A day started from a preset keeps the preset's name; any other day is
+    // named after its exercises.
+    function titleOf(day) {
+        const preset = day.preset && PRESET_BY_KEY.get(day.preset);
+        return preset ? preset.label : dayTitle(day.exercises);
+    }
+
     // Same estimate the engine uses for accessory work: two minutes a set, plus a warm-up.
     function dayMinutes(exercises) {
         return Math.round(exercises.reduce((total, exercise) => total + exercise.sets * 2, 0) + 8);
@@ -143,10 +218,13 @@
     // page only ever holds 2 to 6 days of well-formed exercises.
     function cleanDays(list) {
         if (!Array.isArray(list) || !list.length) return null;
-        const days = list.slice(0, MAX_DAYS).map((day) => ({
-            exercises: (Array.isArray(day && day.exercises) ? day.exercises : [])
-                .map(cleanExercise).filter(Boolean).slice(0, MAX_EXERCISES)
-        }));
+        const days = list.slice(0, MAX_DAYS).map((day) => {
+            const exercises = (Array.isArray(day && day.exercises) ? day.exercises : [])
+                .map(cleanExercise).filter(Boolean).slice(0, MAX_EXERCISES);
+            const preset = (day && PRESET_BY_KEY.get(day.preset))
+                || (day && typeof day.title === 'string' && PRESET_BY_LABEL.get(day.title.trim().toLowerCase()));
+            return preset && exercises.length ? { exercises, preset: preset.key } : { exercises };
+        });
         while (days.length < MIN_DAYS) days.push({ exercises: [] });
         return days;
     }
@@ -198,7 +276,7 @@
         try {
             // base is the plan the draft started from: a draft made before the
             // plan was replaced elsewhere is not offered again.
-            localStorage.setItem(key, JSON.stringify({ base: state.planId, days: state.days }));
+            localStorage.setItem(key, JSON.stringify({ base: state.planId, edit: state.editing, days: state.days }));
         } catch (error) {
             // Private mode or full storage: the page still works, it just won't remember.
         }
@@ -225,12 +303,38 @@
         return `<b>${sets}</b> ${sets === 1 ? 'set' : 'sets'}`;
     }
 
-    function repsHtml(reps) {
-        return /\d\s*s\b/.test(reps) ? `<b>${escapeHtml(reps)}</b>` : `<b>${escapeHtml(reps)}</b> reps`;
+    // "8–12" is counted in reps, "30–60 s" in seconds.
+    function splitTarget(reps) {
+        const text = String(reps || '');
+        const unit = /\d\s*(s|sec|secs|seconds)\b/i.test(text) ? 'sec' : 'reps';
+        // Only a unit right after a number goes, so "10 reps" keeps its last letter.
+        const range = text.replace(/(\d)\s*(s|sec|secs|seconds)\b.*$/i, '$1').trim();
+        return { unit, range: range || UNITS[unit].start };
+    }
+
+    function joinTarget(range, unit) {
+        return unit === 'sec' ? `${range} s` : range;
+    }
+
+    // Whatever was typed ("8-12", "8 to 12", "10") as one number or a low–high
+    // range within sensible limits; null when there's no number in it.
+    function cleanRange(text, unit) {
+        const limits = UNITS[unit];
+        const numbers = (String(text).match(/\d+/g) || []).slice(0, 2)
+            .map((n) => Math.min(limits.max, Math.max(limits.min, Number(n))));
+        if (!numbers.length) return null;
+        const low = Math.min(...numbers);
+        const high = Math.max(...numbers);
+        return low === high ? String(low) : `${low}–${high}`;
+    }
+
+    function unitHtml(unit) {
+        return unit === 'sec' ? 'sec' : 'reps';
     }
 
     function exerciseRow(exercise, index) {
         const item = itemFor(exercise);
+        const target = splitTarget(exercise.reps);
         const meta = item ? [item.target, item.equip].filter(Boolean).join(' · ') : '';
         return `
             <li class="wb-ex" data-ex="${index}">
@@ -245,14 +349,35 @@
                         <span class="wb-sets" aria-live="polite">${setsHtml(exercise.sets)}</span>
                         <button type="button" data-act="more" aria-label="One set more" aria-disabled="${exercise.sets >= MAX_SETS}"><i class="ph ph-plus" aria-hidden="true"></i></button>
                     </div>
-                    <button type="button" class="wb-reps" data-act="reps" title="Change reps"><span aria-live="polite">${repsHtml(exercise.reps)}</span></button>
+                    <div class="wb-target">
+                        <input class="wb-range" type="text" value="${escapeHtml(target.range)}" maxlength="9" autocomplete="off" enterkeyhint="done" aria-label="${target.unit === 'sec' ? 'Seconds' : 'Reps'} per set" data-act="range">
+                        <button type="button" class="wb-unit" data-act="unit" title="Switch between reps and seconds" aria-label="Counted in ${target.unit === 'sec' ? 'seconds' : 'reps'}. Switch">${unitHtml(target.unit)}</button>
+                    </div>
                     <button type="button" class="wb-remove" data-act="remove" aria-label="Remove exercise" title="Remove exercise"><i class="ph ph-x" aria-hidden="true"></i></button>
                 </div>
             </li>`;
     }
 
+    // A menu that fills the day; it goes back to its prompt once used, so the
+    // same preset can be picked again later.
+    function presetMenuHtml(dayIndex) {
+        // i18n.js doesn't watch the label attribute, so the group names are translated here.
+        const t = (text) => (window.BroteinI18n ? window.BroteinI18n.t(text) : text);
+        const groups = PRESET_GROUPS.map(([label, keys]) => `<optgroup label="${escapeHtml(t(label))}">${keys.map((key) =>
+            `<option value="${key}" data-no-translate>${escapeHtml(PRESET_BY_KEY.get(key).label)}</option>`).join('')}</optgroup>`).join('');
+        return `
+            <label class="wb-day-preset">
+                <span class="hide">Preset for day ${dayIndex + 1}</span>
+                <select class="wb-select" data-act="preset">
+                    <option value="">Use a preset</option>
+                    ${groups}
+                </select>
+            </label>`;
+    }
+
     function dayInner(dayIndex) {
-        const exercises = state.days[dayIndex].exercises;
+        const day = state.days[dayIndex];
+        const exercises = day.exercises;
         const list = exercises.length
             ? `<ol class="wb-list">${exercises.map(exerciseRow).join('')}</ol>`
             : '<p class="wb-none">No exercises yet.</p>';
@@ -262,13 +387,24 @@
         return `
             <div class="wb-day-head">
                 <h2 class="wb-h" id="wbDay${dayIndex}"><span>Day</span> ${dayIndex + 1}</h2>
-                <span class="wb-day-title" data-no-translate>${escapeHtml(dayTitle(exercises))}</span>
+                <span class="wb-day-title" data-no-translate>${escapeHtml(titleOf(day))}</span>
+                ${presetMenuHtml(dayIndex)}
             </div>
             ${list}
             ${add}`;
     }
 
+    function renderWeekMenu() {
+        const select = $('wbWeek');
+        if (!select) return;
+        const weeks = WEEKS[state.days.length] || [];
+        const current = state.planRow ? '<option value="current">My current plan</option>' : '';
+        select.innerHTML = '<option value="">Choose a week</option>' +
+            weeks.map(([label], index) => `<option value="${index}" data-no-translate>${escapeHtml(label)}</option>`).join('') + current;
+    }
+
     function renderDays() {
+        renderWeekMenu();
         $('wbDayList').innerHTML = state.days.map((day, dayIndex) =>
             `<section class="card" data-day="${dayIndex}" aria-labelledby="wbDay${dayIndex}">${dayInner(dayIndex)}</section>`).join('');
         $('wbDaysSeg').querySelectorAll('[data-days]').forEach((button) => {
@@ -393,17 +529,96 @@
         changed();
     }
 
-    function cycleReps(dayIndex, exIndex, row) {
+    // Typed into the target box: kept as a clean range with every key, since an
+    // iPhone leaves the box focused when Save or the unit button is tapped (no
+    // change event first). `tidy` (on change) also shows the clean range in the
+    // box, or puts back what's kept if it held no number. While a save runs the
+    // plan was already read, so nothing changes then.
+    function setRange(dayIndex, exIndex, input, tidy) {
         const exercise = state.days[dayIndex].exercises[exIndex];
-        // A target from an older plan that isn't in the list starts the cycle over.
-        exercise.reps = REPS[(REPS.indexOf(exercise.reps) + 1) % REPS.length];
-        row.querySelector('.wb-reps span').innerHTML = repsHtml(exercise.reps);
+        const target = splitTarget(exercise.reps);
+        const range = state.saving || state.leaving ? null : cleanRange(input.value, target.unit);
+        if (range && joinTarget(range, target.unit) !== exercise.reps) {
+            exercise.reps = joinTarget(range, target.unit);
+            changed();
+        }
+        if (tidy) input.value = range || target.range;
+    }
+
+    // Reps or seconds. A box still at one unit's starting range moves to the
+    // other's; anything typed by hand is kept.
+    function switchUnit(dayIndex, exIndex, row) {
+        const exercise = state.days[dayIndex].exercises[exIndex];
+        const target = splitTarget(exercise.reps);
+        const unit = target.unit === 'sec' ? 'reps' : 'sec';
+        const range = target.range === UNITS[target.unit].start ? UNITS[unit].start : (cleanRange(target.range, unit) || UNITS[unit].start);
+        exercise.reps = joinTarget(range, unit);
+        const input = row.querySelector('.wb-range');
+        input.value = range;
+        input.setAttribute('aria-label', `${unit === 'sec' ? 'Seconds' : 'Reps'} per set`);
+        const button = row.querySelector('.wb-unit');
+        button.textContent = unitHtml(unit);
+        button.setAttribute('aria-label', `Counted in ${unit === 'sec' ? 'seconds' : 'reps'}. Switch`);
         changed();
+    }
+
+    function presetDay(key) {
+        const preset = PRESET_BY_KEY.get(key);
+        return {
+            exercises: preset.exercises.map(([name, sets, reps]) => {
+                const item = itemFor({ name });
+                return { name, id: item ? item.id : null, sets, reps };
+            }),
+            preset: key
+        };
+    }
+
+    // A whole week from the menu: a split for this many days, or the plan saved now.
+    async function applyWeek(choice) {
+        let days = null;
+        if (choice === 'current') {
+            days = daysFromPlan(state.planRow);
+            if (!days || !days.length) {
+                setStatus("Couldn't open your current plan. Refresh the page and try again.", 'bad');
+                return;
+            }
+        } else {
+            const week = (WEEKS[state.days.length] || [])[Number(choice)];
+            days = week ? week[1].map(presetDay) : null;
+        }
+        if (!days || !days.length) return;
+        if (state.days.some((day) => day.exercises.length)) {
+            const ok = await confirmBox('This replaces the exercises on every day.', { title: 'Use a ready-made week', confirmLabel: 'Replace' });
+            if (!ok || state.saving || state.leaving) return;
+        }
+        state.days = days;
+        changed();
+        renderDays();
+    }
+
+    async function applyPreset(dayIndex, key) {
+        const day = state.days[dayIndex];
+        if (!PRESET_BY_KEY.has(key) || !day) return;
+        if (day.exercises.length) {
+            const ok = await confirmBox('This replaces the exercises on this day.', { title: 'Use a preset', confirmLabel: 'Replace' });
+            // The page may have moved on while the box was open.
+            if (!ok || state.days[dayIndex] !== day || state.saving || state.leaving) return;
+        }
+        // The menu is drawn again, so a keyboard keeps its place on the new one.
+        // Not on touch screens, where focusing a menu could open its picker again.
+        const menu = $('wbDayList').querySelector(`[data-day="${dayIndex}"] [data-act="preset"]`);
+        const hadFocus = Boolean(menu) && document.activeElement === menu && !window.matchMedia('(pointer: coarse)').matches;
+        state.days[dayIndex] = presetDay(key);
+        changed();
+        renderDay(dayIndex);
+        const again = hadFocus && $('wbDayList').querySelector(`[data-day="${dayIndex}"] [data-act="preset"]`);
+        if (again) again.focus({ preventScroll: true });
     }
 
     function removeExercise(dayIndex, exIndex) {
         const exercises = state.days[dayIndex].exercises;
         exercises.splice(exIndex, 1);
+        if (!exercises.length) delete state.days[dayIndex].preset;
         changed();
         renderDay(dayIndex, { ex: Math.min(exIndex, exercises.length - 1), act: 'remove' });
     }
@@ -427,10 +642,48 @@
             case 'form': openForm(exercise); break;
             case 'less': changeSets(dayIndex, exIndex, -1, row); break;
             case 'more': changeSets(dayIndex, exIndex, 1, row); break;
-            case 'reps': cycleReps(dayIndex, exIndex, row); break;
+            case 'unit': switchUnit(dayIndex, exIndex, row); break;
             case 'remove': removeExercise(dayIndex, exIndex); break;
             default: break;
         }
+    });
+
+    function rangeTyped(field, tidy) {
+        const card = field.closest('[data-day]');
+        const row = field.closest('[data-ex]');
+        if (!card || !row) return;
+        const dayIndex = Number(card.dataset.day);
+        const exIndex = Number(row.dataset.ex);
+        if (state.days[dayIndex] && state.days[dayIndex].exercises[exIndex]) setRange(dayIndex, exIndex, field, tidy);
+    }
+
+    $('wbDayList').addEventListener('input', (event) => {
+        if (event.target.dataset.act === 'range') rangeTyped(event.target, false);
+    });
+
+    $('wbDayList').addEventListener('change', (event) => {
+        const field = event.target;
+        const card = field.closest('[data-day]');
+        if (!card) return;
+        if (field.dataset.act === 'preset') {
+            const key = field.value;
+            // Back to its prompt even while saving, so it never shows a preset that wasn't used.
+            field.value = '';
+            if (key && !state.saving && !state.leaving) applyPreset(Number(card.dataset.day), key);
+        } else if (field.dataset.act === 'range') {
+            rangeTyped(field, true);
+        }
+    });
+
+    // Return in the target box finishes it, as on a phone keyboard.
+    $('wbDayList').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && event.target.dataset.act === 'range') event.target.blur();
+    });
+
+    $('wbWeek').addEventListener('change', (event) => {
+        const choice = event.target.value;
+        event.target.value = '';
+        if (choice && state.loaded && !state.saving && !state.leaving) applyWeek(choice);
     });
 
     $('wbDaysSeg').addEventListener('click', async (event) => {
@@ -519,7 +772,7 @@
     // The answers the plan row stores; plan-engine.js turns them back into days.
     function customAnswers(user, stats) {
         const custom = state.days.map((day) => ({
-            title: dayTitle(day.exercises) || 'Workout',
+            title: titleOf(day) || 'Workout',
             exercises: day.exercises.map((exercise) => {
                 const item = itemFor(exercise);
                 const saved = { name: exercise.name, id: exercise.id || (item ? item.id : null), sets: exercise.sets, reps: exercise.reps };
@@ -730,11 +983,16 @@
         // A draft started from another plan than the one saved now is dropped.
         // When the plan couldn't be read, the draft is kept and used as it is.
         const draft = readDraft();
-        const draftFits = draft && (!planKnown || (draft.base ?? null) === state.planId);
+        // A draft made on a blank page doesn't stand in for the plan "Edit exercises" opens, and the other way round.
+        const draftFits = draft && Boolean(draft.edit) === state.editing && (!planKnown || (draft.base ?? null) === state.planId);
         const draftDays = draftFits ? cleanDays(draft.days) : null;
-        if (draft && planKnown && !draftDays) clearDraft();
+        if (draft && planKnown && Boolean(draft.edit) === state.editing && !draftDays) clearDraft();
         if (draftDays && !planKnown) state.planId = draft.base ?? null;
-        state.days = draftDays || daysFromPlan(row) || emptyDays(DEFAULT_DAYS);
+        state.planRow = row || null;
+        // A blank week to fill, as many days as the saved plan has; "Edit
+        // exercises" on My plans (?edit) opens the saved plan itself.
+        const savedDays = row ? Math.min(MAX_DAYS, Math.max(MIN_DAYS, Number(row.days) || DEFAULT_DAYS)) : DEFAULT_DAYS;
+        state.days = draftDays || (state.editing ? daysFromPlan(row) : null) || emptyDays(savedDays);
 
         // With a plan already saved, back goes to it rather than to the questionnaire.
         if (row) {

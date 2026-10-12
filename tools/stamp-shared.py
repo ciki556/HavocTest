@@ -21,7 +21,7 @@ HEAD = """<!-- head -->
     <link rel="stylesheet" href="page-transition.css?v=14">
     <script src="appearance.js?v=8"></script>
     <script src="page-transition.js?v=17"></script>
-    <script src="i18n.js?v=6" defer></script>
+    <script src="i18n.js?v=9" defer></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
     <!-- /head -->"""
