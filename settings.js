@@ -35,7 +35,7 @@
         const premium = hasPremium();
         const current = appearance.get();
         if (!premium && current.accent === 'custom') {
-            appearance.set({ accent: 'lime' });
+            appearance.set({ accent: 'orange' });
         }
         const selected = appearance.get();
         $('customAccentColor').disabled = !premium;

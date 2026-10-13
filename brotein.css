@@ -37,16 +37,19 @@
     --bad-soft: #f7dcdc;
     --warn: #b7791f;
 
-    /* accent: lime */
-    --accent: #b7d83a;
-    --accent-strong: #a3c52c;
-    --accent-ink: #1d2a05;
-    --accent-text: #4f6e08;
-    --accent-soft: #e6f2bd;
+    /* accent: orange (the default; appearance.js leaves data-accent off for it) */
+    --accent: #ea7a3a;
+    --accent-strong: #d96a2b;
+    --accent-ink: #2d1407;
+    --accent-text: #b04d12;
+    --accent-soft: #f8dcc8;
 }
 
 [data-accent="orange"] {
     --accent: #ea7a3a; --accent-strong: #d96a2b; --accent-ink: #2d1407; --accent-text: #b04d12; --accent-soft: #f8dcc8;
+}
+[data-accent="lime"] {
+    --accent: #b7d83a; --accent-strong: #a3c52c; --accent-ink: #1d2a05; --accent-text: #4f6e08; --accent-soft: #e6f2bd;
 }
 [data-accent="cobalt"] {
     --accent: #3b74f0; --accent-strong: #2c63de; --accent-ink: #0b173a; --accent-text: #1f55cc; --accent-soft: #d6e2fc;
@@ -58,31 +61,38 @@
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
         color-scheme: dark;
-        --bg: #121316; --bg-2: #18191d; --surface: #1c1d22; --surface-2: #222328;
-        --ink: #f1f1ec; --ink-2: #b9bbc2; --ink-3: #84878f; --line: #2b2d33; --line-2: #35373e;
-        --shadow: 0 18px 44px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
-        --shadow-lg: 0 40px 90px rgba(0, 0, 0, 0.6);
+        --bg: #000000; --bg-2: #0d0d0d; --surface: #121212; --surface-2: #1a1a1a;
+        --ink: #ffffff; --ink-2: #b5b5b5; --ink-3: #8a8a8a; --line: #232323; --line-2: #2e2e2e;
+        --shadow: 0 18px 40px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.5);
+        --shadow-lg: 0 40px 90px rgba(0, 0, 0, 0.8);
         --logo-filter: none;
         --ok: #7fd39a; --ok-soft: rgba(127, 211, 154, 0.14); --bad: #ff7b7b; --bad-soft: rgba(255, 123, 123, 0.14); --warn: #f0be78;
-        --accent-text: var(--accent); --accent-soft: rgba(183, 216, 58, 0.14);
+        /* orange, brighter on black */
+        --accent: #ff7a1a; --accent-strong: #ec6a0c; --accent-ink: #160800; --accent-text: #ff9a52; --accent-soft: rgba(255, 122, 26, 0.16);
     }
-    :root:not([data-theme="light"])[data-accent="orange"] { --accent-text: #ff9557; --accent-soft: rgba(234, 122, 58, 0.16); }
+    :root:not([data-theme="light"])[data-accent="lime"] { --accent: #b7d83a; --accent-strong: #a3c52c; --accent-ink: #1d2a05; --accent-text: #b7d83a; --accent-soft: rgba(183, 216, 58, 0.14); }
     :root:not([data-theme="light"])[data-accent="cobalt"] { --accent-text: #7ea6ff; --accent-soft: rgba(59, 116, 240, 0.18); }
     :root:not([data-theme="light"])[data-accent="pink"] { --accent-text: #ff8ba8; --accent-soft: rgba(253, 78, 122, 0.16); }
+    /* Cards are outlined, not floating, and the phone bar is black. */
+    :root:not([data-theme="light"]) .panel, :root:not([data-theme="light"]) .card, :root:not([data-theme="light"]) .card-lg, :root:not([data-theme="light"]) .tier { border: 1px solid var(--line); box-shadow: none; }
+    :root:not([data-theme="light"]) .tabbar { background: rgba(0, 0, 0, 0.92); border-color: var(--line); }
 }
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #121316; --bg-2: #18191d; --surface: #1c1d22; --surface-2: #222328;
-    --ink: #f1f1ec; --ink-2: #b9bbc2; --ink-3: #84878f; --line: #2b2d33; --line-2: #35373e;
-    --shadow: 0 18px 44px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
-    --shadow-lg: 0 40px 90px rgba(0, 0, 0, 0.6);
+    --bg: #000000; --bg-2: #0d0d0d; --surface: #121212; --surface-2: #1a1a1a;
+    --ink: #ffffff; --ink-2: #b5b5b5; --ink-3: #8a8a8a; --line: #232323; --line-2: #2e2e2e;
+    --shadow: 0 18px 40px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 40px 90px rgba(0, 0, 0, 0.8);
     --logo-filter: none;
     --ok: #7fd39a; --ok-soft: rgba(127, 211, 154, 0.14); --bad: #ff7b7b; --bad-soft: rgba(255, 123, 123, 0.14); --warn: #f0be78;
-    --accent-text: var(--accent); --accent-soft: rgba(183, 216, 58, 0.14);
+    /* orange, brighter on black */
+    --accent: #ff7a1a; --accent-strong: #ec6a0c; --accent-ink: #160800; --accent-text: #ff9a52; --accent-soft: rgba(255, 122, 26, 0.16);
 }
-:root[data-theme="dark"][data-accent="orange"] { --accent-text: #ff9557; --accent-soft: rgba(234, 122, 58, 0.16); }
+:root[data-theme="dark"][data-accent="lime"] { --accent: #b7d83a; --accent-strong: #a3c52c; --accent-ink: #1d2a05; --accent-text: #b7d83a; --accent-soft: rgba(183, 216, 58, 0.14); }
 :root[data-theme="dark"][data-accent="cobalt"] { --accent-text: #7ea6ff; --accent-soft: rgba(59, 116, 240, 0.18); }
 :root[data-theme="dark"][data-accent="pink"] { --accent-text: #ff8ba8; --accent-soft: rgba(253, 78, 122, 0.16); }
+:root[data-theme="dark"] .panel, :root[data-theme="dark"] .card, :root[data-theme="dark"] .card-lg, :root[data-theme="dark"] .tier { border: 1px solid var(--line); box-shadow: none; }
+:root[data-theme="dark"] .tabbar { background: rgba(0, 0, 0, 0.92); border-color: var(--line); }
 
 /* Older scripts still write these names into inline styles. They resolve to
    the new tokens so nothing they draw falls out of the palette. */
@@ -1206,7 +1216,7 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
    nothing slips under the rounded corners. */
 @media (display-mode: standalone) {
     body { padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
-    html::after { content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: 900; height: env(safe-area-inset-top); background: #121316; pointer-events: none; }
+    html::after { content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: 900; height: env(safe-area-inset-top); background: #000000; pointer-events: none; }
 }
 
 /* ---- Notices (were notifications.css, loaded late by ui.js) ---- */
@@ -1344,4 +1354,136 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
 @media (max-width: 600px) {
     .ex-library .ex-parts { flex-wrap: nowrap; overflow-x: auto; margin: 12px -22px 0; padding: 0 22px 2px; scrollbar-width: none; }
     .ex-library .ex-parts::-webkit-scrollbar { display: none; }
+}
+
+/* ==========================================================================
+   Daily tasks on Home (tasks.js): the streak, small, then tabs over a deck of
+   photo cards with today's training first. The cards keep their own dark
+   photo look in both themes; everything around them follows the theme and
+   the accent. Finishing a task plays a short animation (below).
+   ========================================================================== */
+.tasks { --task-lift: 0 -6px 16px rgba(21, 22, 26, 0.22); display: grid; gap: 14px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tasks { --task-lift: 0 -10px 24px rgba(0, 0, 0, 0.75); } }
+:root[data-theme="dark"] .tasks { --task-lift: 0 -10px 24px rgba(0, 0, 0, 0.75); }
+@media (max-width: 1180px) { .social.hub .tasks { order: 1; } }
+
+.tasks-streak { padding: 14px 16px; }
+.tasks-streak .streak-chain { gap: 10px; }
+.tasks-streak .streak-top { gap: 10px; }
+.tasks-streak .streak-flame { width: 34px; height: 34px; border-radius: 10px; font-size: 1.1rem; }
+.tasks-streak .streak-count { display: flex; align-items: baseline; gap: 7px; }
+.tasks-streak .streak-count b { font-size: 1.6rem; }
+.tasks-streak .streak-count span { margin: 0; }
+.tasks-streak .chain { gap: 5px; }
+.tasks-risk { margin: 10px 0 0; font-size: 0.86rem; font-weight: 600; color: var(--ink-2); }
+
+.task-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.task-tabs button { display: inline-flex; align-items: baseline; gap: 5px; height: 34px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.task-tabs button.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.task-tabs sup { font-size: 0.72em; opacity: 0.7; font-variant-numeric: tabular-nums; }
+
+/* A flex column (not a grid): a folding card's negative margin can then close
+   the gap it leaves, so the cards below slide up without a jump at the end. */
+.task-list { display: flex; flex-direction: column; }
+.task-empty { margin: 0; padding: 26px 16px; border: 1px dashed var(--line-2); border-radius: 12px; text-align: center; font-size: 0.92rem; color: var(--ink-3); }
+.task-list .task-card + .task-empty { margin-top: 12px; }
+
+/* Each card is its own layer, so what is drawn inside it (the finish light,
+   the tick) stays under the next card where the deck overlaps. */
+.task-card { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; min-height: 148px; padding: 16px 16px 18px; border-radius: 12px; background: #121212; color: #fff; box-shadow: var(--task-lift); text-decoration: none; }
+/* Stacked like a deck: each card slides up over the one above. */
+.task-card + .task-card { margin-top: -12px; }
+.task-art { position: absolute; inset: 0; }
+.task-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.35) 45%, rgba(0, 0, 0, 0.85) 100%); }
+.task-photo { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.75) brightness(0.8); }
+.task-icon { display: grid; place-items: center; justify-items: end; width: 100%; height: 100%; padding-right: 22px; background: radial-gradient(90% 120% at 85% 20%, color-mix(in srgb, var(--tone) 70%, #000) 0%, #0c0c0c 75%); color: color-mix(in srgb, var(--tone) 60%, #fff); font-size: 7rem; }
+.task-icon i { opacity: 0.35; transform: rotate(-12deg); }
+.task-check { position: absolute; z-index: 2; top: calc(50% - 17px); right: 14px; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1.5px solid rgba(255, 255, 255, 0.75); border-radius: 7px; background: rgba(255, 255, 255, 0.12); color: #0a0a0a; font-size: 1.05rem; cursor: pointer; }
+.task-check i { opacity: 0; }
+.task-card.is-done .task-check, .task-card.is-finishing .task-check { background: #fff; border-color: #fff; }
+.task-card.is-done .task-check i, .task-card.is-finishing .task-check i { opacity: 1; }
+.task-card.is-done, .task-card.is-skipped { opacity: 0.7; }
+.task-open { position: relative; display: block; width: 100%; padding: 0 54px 0 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.task-title { margin: 0; font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 1.5rem; letter-spacing: -0.02em; line-height: 1.05; color: #fff; }
+.task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; font-size: 0.76rem; font-weight: 600; color: #d8d8d8; }
+.task-meta > span { display: inline-flex; align-items: center; gap: 4px; }
+.task-meta > span + span::before { content: ""; width: 1px; height: 10px; margin-right: 8px; background: rgba(255, 255, 255, 0.35); }
+.task-xp { color: var(--accent); }
+.task-bar { position: absolute; left: 0; right: 0; bottom: 0; display: block; height: 3px; overflow: hidden; background: rgba(255, 255, 255, 0.12); }
+.task-bar i { display: block; height: 100%; background: #fff; }
+
+/* Today's training: the same card with a Training tag and a thin white
+   outline, bright at the top-left and bottom-right corners and fading out
+   toward the middle of each edge. Tapping it opens the workout. */
+.task-card.is-training { border: 1.5px solid transparent; background: linear-gradient(#121212, #121212) padding-box, linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.45) 28%, rgba(255, 255, 255, 0) 48%, rgba(255, 255, 255, 0) 56%, rgba(255, 255, 255, 0.45) 76%, rgba(255, 255, 255, 0.9) 100%) border-box; }
+.task-tag { position: absolute; z-index: 1; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.task-go { pointer-events: none; color: #fff; }
+.task-go i { opacity: 1; }
+.task-card.is-training.is-done .task-go { color: #0a0a0a; }
+.task-card.is-training .task-meta > span:first-child { color: #fff; }
+.task-card.is-loading { min-height: 96px; pointer-events: none; }
+.task-card.is-loading .task-meta { color: #8a8a8a; }
+
+.task-toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 60; margin: 0; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 0.86rem; font-weight: 600; white-space: nowrap; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
+.task-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+.task-sheet .sheet-card { display: grid; gap: 12px; }
+.task-sheet-art { position: relative; height: 140px; border-radius: 12px; overflow: hidden; }
+.task-sheet h3 { margin: 4px 0 0; }
+.task-sheet-meta { margin: 0; font-size: 0.86rem; color: var(--ink-2); }
+.task-sheet-goal { display: grid; gap: 8px; }
+.task-sheet-goal .task-bar { position: static; height: 6px; border-radius: 999px; background: var(--line); }
+.task-sheet-goal .task-bar i { background: var(--accent); }
+
+/* ---- finishing a task ----
+   tasks.js adds .is-finishing to the card and draws the burst and "+XP" in a
+   fixed layer over the page (.task-fx, so the card does not clip them), then
+   folds the card away. */
+.task-card.is-finishing { pointer-events: none; }
+.task-card.is-finishing .task-check { animation: task-pop 0.42s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.task-card.is-finishing .task-check i { animation: task-draw 0.3s 0.08s ease-out both; }
+.task-card.is-finishing .task-bar i { width: 100% !important; transition: width 0.45s cubic-bezier(0.3, 0.8, 0.3, 1); }
+/* A light passing over the card. */
+.task-card.is-finishing::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.3) 50%, transparent 70%); transform: translateX(-100%); animation: task-sheen 0.65s 0.05s ease-out forwards; }
+
+.task-fx { position: fixed; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; }
+.task-burst { position: absolute; width: 0; height: 0; }
+.task-burst b { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--accent); animation: task-ring 0.7s cubic-bezier(0.25, 0.6, 0.35, 1) forwards; }
+.task-burst i { position: absolute; left: -2px; top: -7px; width: 4px; height: 14px; border-radius: 2px; background: var(--accent); opacity: 0; animation: task-spark 0.7s 0.05s ease-out forwards; }
+.task-burst i:nth-child(odd) { background: color-mix(in srgb, var(--accent) 45%, #fff); }
+.task-xpfly { position: absolute; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-family: var(--font-display); font-stretch: 108%; font-weight: 800; font-size: 0.92rem; white-space: nowrap; opacity: 0; animation: task-xp 1s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+.task-confetti { position: absolute; top: 0; width: 7px; height: 12px; border-radius: 2px; background: var(--accent); }
+.task-confetti.c1 { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-strong); }
+.task-confetti.c2 { background: var(--ink); }
+.task-confetti.c3 { width: 5px; height: 14px; background: color-mix(in srgb, var(--accent) 50%, #fff); }
+
+/* The Done count pops when a card lands there; every task done lights up the
+   streak card. */
+.task-tabs sup.bump { display: inline-block; animation: task-bump 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.tasks-streak.is-cheer { animation: task-cheer 1.4s ease-out; }
+.tasks-streak.is-cheer .streak-flame { animation: task-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 2; }
+
+@keyframes task-pop { 0% { transform: scale(0.7); } 55% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes task-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes task-sheen { to { transform: translateX(100%); } }
+@keyframes task-ring { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+@keyframes task-spark {
+    0% { transform: rotate(var(--a)) translateY(-16px) scaleY(0.4); opacity: 1; }
+    35% { transform: rotate(var(--a)) translateY(-32px) scaleY(1); opacity: 1; }
+    100% { transform: rotate(var(--a)) translateY(-48px) scaleY(0.2); opacity: 0; }
+}
+@keyframes task-xp {
+    0% { transform: translate(-50%, -100%) scale(0.6); opacity: 0; }
+    18% { transform: translate(-50%, -150%) scale(1.1); opacity: 1; }
+    70% { opacity: 1; }
+    100% { transform: translate(-50%, -300%) scale(1); opacity: 0; }
+}
+@keyframes task-bump { 0% { transform: scale(1); } 40% { transform: scale(1.7); } 100% { transform: scale(1); } }
+@keyframes task-cheer {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 75%, transparent); }
+    100% { box-shadow: 0 0 0 20px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .task-tabs sup.bump, .tasks-streak.is-cheer, .tasks-streak.is-cheer .streak-flame { animation: none; }
+    .task-toast { transition: none; }
 }

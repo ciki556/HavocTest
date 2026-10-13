@@ -110,7 +110,7 @@
     }
 
     // Elements given a transition name for one move, so the browser can carry
-    // them across (the Today card and the workout page, their titles).
+    // them across (Home's Training task and the workout page, their titles).
     const named = [];
     function name(element, value) {
         if (!element) return false;
@@ -120,6 +120,16 @@
     }
     function clearNames() {
         while (named.length) named.pop().style.viewTransitionName = '';
+    }
+
+    // Home's session card: the Training task drawn by tasks.js, and its title
+    // (the loading card has none yet, so its text stands in).
+    function sessionCard() {
+        return document.querySelector('.task-card.is-training');
+    }
+    function sessionTitle() {
+        const card = sessionCard();
+        return card && (card.querySelector('.task-title') || card.querySelector('.task-open'));
     }
 
     let ripple = null;
@@ -155,8 +165,8 @@
             }
             if (event.viewTransition && !reducedMotion) {
                 if (kind === 'morph') {
-                    name(document.getElementById('promptCard'), 'vt-session');
-                    name(document.getElementById('promptTitle'), 'vt-session-title');
+                    name(sessionCard(), 'vt-session');
+                    name(sessionTitle(), 'vt-session-title');
                 } else if (kind === 'morph-back') {
                     name(document.querySelector('main'), 'vt-session');
                     name(document.getElementById('wkTitle'), 'vt-session-title');
@@ -197,7 +207,7 @@
                     kind = '';
                 }
             } else if (kind === 'morph-back') {
-                if (!(name(document.getElementById('promptCard'), 'vt-session') && name(document.getElementById('promptTitle'), 'vt-session-title'))) {
+                if (!(name(sessionCard(), 'vt-session') && name(sessionTitle(), 'vt-session-title'))) {
                     clearNames();
                     kind = '';
                 }
@@ -342,10 +352,10 @@
                 if (!link || link.target === '_blank') return;
                 let kind = '';
                 if (link.matches('.tabbar a[data-tab="today"]')) kind = 'ripple';
-                else if (link.id === 'promptBtn') kind = 'morph';
+                else if (link === sessionCard() && /(^|\/)workout\.html/.test(link.getAttribute('href') || '')) kind = 'morph';
                 if (!kind) return;
                 const box = (link.querySelector('i') || link).getBoundingClientRect();
-                const title = document.getElementById('promptTitle');
+                const title = sessionTitle();
                 putJson(INTENT_KEY, {
                     kind,
                     to: link.href,

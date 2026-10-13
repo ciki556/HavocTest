@@ -1,6 +1,6 @@
 // Theme and accent. Loaded in <head> on every page so the choice is applied
 // before anything paints: data-theme (light | dark, absent for auto) and
-// data-accent (orange | cobalt | pink | custom, absent for lime) on <html>.
+// data-accent (lime | cobalt | pink | custom, absent for orange) on <html>.
 //
 // The choice is kept in this browser straight away and, once Supabase has
 // loaded, mirrored to profiles.appearance so it follows a member between
@@ -88,7 +88,7 @@
 
     var state = {
         theme: read(THEME_KEY, THEMES, 'auto'),
-        accent: read(ACCENT_KEY, ACCENTS, 'lime'),
+        accent: read(ACCENT_KEY, ACCENTS, 'orange'),
         customAccent: readCustomAccent(),
         language: read(LANGUAGE_KEY, LANGUAGES, 'auto')
     };
@@ -132,7 +132,7 @@
         var color = rgb(state.customAccent);
         var dark = state.theme === 'dark' ||
             (state.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        var background = dark ? [18, 19, 22] : [243, 243, 239];
+        var background = dark ? [0, 0, 0] : [243, 243, 239];
         var black = [18, 19, 22];
         var white = [255, 255, 255];
         root.style.setProperty('--accent', state.customAccent);
@@ -146,13 +146,13 @@
 
     function paint() {
         if (state.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', state.theme);
-        if (state.accent === 'lime') root.removeAttribute('data-accent'); else root.setAttribute('data-accent', state.accent);
+        if (state.accent === 'orange') root.removeAttribute('data-accent'); else root.setAttribute('data-accent', state.accent);
         paintCustomAccent();
         root.lang = resolvedLanguage();
         // Both theme-color tags (one per system scheme) follow the theme you picked.
         var dark = state.theme === 'dark' || (state.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (meta) {
-            meta.setAttribute('content', dark ? '#121316' : '#f3f3ef');
+            meta.setAttribute('content', dark ? '#000000' : '#f3f3ef');
         });
         document.dispatchEvent(new CustomEvent('themechange', { detail: { theme: state.theme, accent: state.accent } }));
         document.dispatchEvent(new CustomEvent('languagechange', { detail: { preference: state.language, language: resolvedLanguage() } }));

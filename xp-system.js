@@ -34,7 +34,8 @@
     // XP you can earn again and again, so there is no badge for them.
     const REPEATABLE = [
         { title: 'Session done', note: 'Tick off a workout, plus 1 XP for every week of your streak (up to 10)', xp: 5, every: 'once a day', icon: '\u2714' },
-        { title: 'Full week', note: 'Complete every session in a week', xp: 10, every: 'once a week', icon: '\u25CF' }
+        { title: 'Full week', note: 'Complete every session in a week', xp: 10, every: 'once a week', icon: '\u25CF' },
+        { title: 'Daily task', note: 'Tick off a daily task on Home, like sleep or water', xp: 2, every: 'once a day per task', icon: '\u2713' }
     ];
 
     // The achievements someone has, most recent first. The stored value is the

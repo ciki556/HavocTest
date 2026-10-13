@@ -4,29 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Brotein | Home</title>
-    <!-- Import maps are built into every browser since 2023 (iOS 16.4); only older ones need the shim. -->
-    <script>if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) { var shim = document.createElement('script'); shim.async = true; shim.crossOrigin = 'anonymous'; shim.src = 'https://cdn.jsdelivr.net/npm/es-module-shims@2.8.4/dist/es-module-shims.js'; document.head.appendChild(shim); }</script>
-    <script type="importmap">
-        { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/" } }
-    </script>
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
-    <link rel="manifest" href="manifest.json?v=4">
+    <link rel="manifest" href="manifest.json?v=5">
     <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/broteinico-apple-180.png?v=2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Brotein">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f3ef">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121316">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=72">
+    <link rel="stylesheet" href="brotein.css?v=74">
     <link rel="stylesheet" href="page-transition.css?v=14">
-    <script src="appearance.js?v=8"></script>
-    <script src="page-transition.js?v=17"></script>
-    <script src="i18n.js?v=9" defer></script>
+    <script src="appearance.js?v=9"></script>
+    <script src="page-transition.js?v=18"></script>
+    <script src="i18n.js?v=10" defer></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
     <!-- /head -->
@@ -125,55 +120,13 @@
                 </div>
 
                 <aside class="col-side">
-                    <section class="today-card is-side" id="promptCard" aria-label="Today">
-                        <div>
-                            <span class="kicker" id="promptKicker">Today</span>
-                            <h2><i class="day-icon ph ph-calendar-blank" id="promptIcon" aria-hidden="true"></i><span id="promptTitle">Loading</span></h2>
-                            <p class="kicker" id="promptText" style="display:block;margin:0">Loading your plan</p>
-                            <p class="kicker" id="promptStreak" style="display:none;margin:6px 0 0"></p>
-                            <a class="btn" id="promptBtn" href="workout.html" style="margin-top:18px">Start workout <i class="ph ph-arrow-right"></i></a>
+                    <!-- Today's tasks: drawn by tasks.js, today's training from home.js. -->
+                    <section class="tasks" id="tasks" aria-label="Today's tasks">
+                        <div class="card tasks-streak">
+                            <div id="streakCard"><p class="sub">Loading your streak</p></div>
+                            <p class="tasks-risk" id="streakRisk" hidden></p>
                         </div>
-                        <div class="week-progress">
-                            <svg class="ring" viewBox="0 0 100 100" role="img" aria-label="Sessions this week" id="weekRing">
-                                <circle class="track" cx="50" cy="50" r="42"/>
-                                <circle class="fill" cx="50" cy="50" r="42" id="weekRingFill"/>
-                                <text x="50" y="58" text-anchor="middle" id="weekRingText">0/0</text>
-                            </svg>
-                            <span class="kicker">this week</span>
-                        </div>
-                        <div class="stage3d" id="stage3d" data-model="pending" role="img" aria-label="Today's workout model">
-                            <div class="stage3d-fallback" aria-hidden="true">
-                                <svg class="fallback-dumbbell" viewBox="0 0 240 190">
-                                    <g transform="rotate(-14 120 95)" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M65 95h110" stroke="#aeb7c0" stroke-width="15"/>
-                                        <rect x="33" y="56" width="30" height="78" rx="7" fill="#41474f" stroke="#aeb7c0" stroke-width="5"/>
-                                        <rect x="177" y="56" width="30" height="78" rx="7" fill="#41474f" stroke="#aeb7c0" stroke-width="5"/>
-                                        <rect x="19" y="46" width="12" height="98" rx="6" fill="#737e87"/>
-                                        <rect x="209" y="46" width="12" height="98" rx="6" fill="#737e87"/>
-                                    </g>
-                                </svg>
-                                <svg class="fallback-chair" viewBox="0 0 240 190">
-                                    <defs>
-                                        <pattern id="chair-fallback-stripes" width="18" height="18" patternUnits="userSpaceOnUse">
-                                            <rect width="18" height="18" fill="#f4eee4"/>
-                                            <path d="M0 0v18" stroke="#df7273" stroke-width="7"/>
-                                        </pattern>
-                                    </defs>
-                                    <g fill="none" stroke="#a9683d" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="m68 27 84 22-17 48-68-23z"/>
-                                        <path d="m69 74 66 23-11 26-67-24z"/>
-                                        <path d="m68 27 5 121m-5-74-31 91m98-94 39 82m-73-55-19 58m-45 9h103"/>
-                                    </g>
-                                    <path d="m74 34 71 19-13 36-58-20z" fill="url(#chair-fallback-stripes)"/>
-                                    <path d="m72 78 56 20-8 18-56-20z" fill="url(#chair-fallback-stripes)"/>
-                                </svg>
-                            </div>
-                            <div class="shadow-pool"></div>
-                        </div>
-                    </section>
-
-                    <section class="card streak-home">
-                        <div id="streakCard"><p class="sub">Loading your streak</p></div>
+                        <div id="tasksBody"></div>
                     </section>
                 </aside>
             </div>
@@ -184,12 +137,12 @@
     <script src="supabase-client.js?v=7"></script>
     <script src="plan-builder.js?v=4"></script>
     <script src="plan-engine.js?v=13"></script>
-    <script src="xp-system.js?v=4"></script>
+    <script src="xp-system.js?v=5"></script>
     <script src="streak.js?v=10"></script>
-    <script src="home.js?v=11"></script>
+    <script src="tasks.js?v=1"></script>
+    <script src="home.js?v=12"></script>
     <script src="social-feed.js?v=54"></script>
     <script src="rail.js?v=21"></script>
     <script src="ui.js?v=7"></script>
-    <script type="module" src="hero-3d.js?v=19"></script>
 </body>
 </html>
