@@ -222,9 +222,10 @@
     function eventHtml(event) {
         const isAchievement = event.kind === 'achievement';
         const isWorkoutPlan = event.kind === 'workout_plan';
-        const highlighted = isAchievement || isWorkoutPlan;
+        const isFoodPlan = event.kind === 'food_plan';
+        const highlighted = isAchievement || isWorkoutPlan || isFoodPlan;
         const eventBadge = highlighted
-            ? '<span class="achievement-marker" role="img" aria-label="' + (isAchievement ? 'Achievement' : 'Workout plan') + '"><i class="ph ' + (isAchievement ? 'ph-trophy' : 'ph-barbell') + '" aria-hidden="true"></i></span>'
+            ? '<span class="achievement-marker" role="img" aria-label="' + (isAchievement ? 'Achievement' : isWorkoutPlan ? 'Workout plan' : 'Food plan') + '"><i class="ph ' + (isAchievement ? 'ph-trophy' : isWorkoutPlan ? 'ph-barbell' : 'ph-fork-knife') + '" aria-hidden="true"></i></span>'
             : '';
         return '<article class="post' + (highlighted ? ' achievement-post' : '') + '">' + avatar(event) +
             '<div><div class="who">' + profileLink(event) +
@@ -769,22 +770,7 @@
                 message: ['envelope-simple', 'sent you a message'],
                 friend_request: ['user-plus', 'sent you a friend request']
             };
-            // On the hub this is one quiet line above the feed: likes, replies
-            // and requests only. Messages are counted on the Chats link instead.
-            const compact = list.classList.contains('activity-line');
-            const rows = (data || []).filter((item) => !((compact || $('inbox')) && item.notification_type === 'message')).slice(0, compact ? 3 : 5);
-            if (compact) {
-                const words = { like: 'liked your post', reply: 'replied to your post', friend_request: 'wants to be friends' };
-                list.hidden = !rows.length;
-                list.innerHTML = rows.length
-                    ? '<i class="ph ph-bell" aria-hidden="true"></i>' + rows.map((item) => {
-                        const name = escapeHtml(item.actor_name || '@' + item.actor_username);
-                        const href = item.notification_type === 'friend_request' ? 'social.html#people' : 'home.html#feedList';
-                        return '<a href="' + href + '"><b>' + name + '</b> ' + (words[item.notification_type] || 'sent you a notification') + '</a>';
-                    }).join('<span aria-hidden="true">, </span>')
-                    : '';
-                return;
-            }
+            const rows = (data || []).slice(0, 5);
             if ($('inboxNote') && !document.querySelector('#inbox .inbox-row')) {
                 $('inboxNote').textContent = rows.length ? 'Your latest activity' : 'Nothing new';
             }
@@ -806,6 +792,25 @@
         } finally {
             notificationPollInFlight = false;
         }
+    }
+
+    function setupNotificationMenu() {
+        const menu = $('notificationMenu');
+        const trigger = $('notificationsToggle');
+        if (!menu || !trigger) return;
+
+        menu.addEventListener('toggle', () => {
+            trigger.setAttribute('aria-expanded', String(menu.open));
+        });
+        document.addEventListener('click', (event) => {
+            if (menu.open && !menu.contains(event.target)) menu.open = false;
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && menu.open) {
+                menu.open = false;
+                trigger.focus();
+            }
+        });
     }
 
     // ---- search ---------------------------------------------------------
@@ -1432,6 +1437,7 @@
 
     // ---- start ----------------------------------------------------------
     let presenceStarted = false;
+    setupNotificationMenu();
 
     async function start() {
         if (!db) return;

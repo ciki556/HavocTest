@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=81">
+    <link rel="stylesheet" href="brotein.css?v=84">
     <link rel="stylesheet" href="page-transition.css?v=14">
     <script src="appearance.js?v=9"></script>
     <script src="page-transition.js?v=18"></script>
@@ -89,8 +89,6 @@
                         <h4 id="requestsTitle">Friend request</h4>
                         <div id="requests"></div>
                     </div>
-                    <p class="activity-line" id="notificationsList" hidden aria-live="polite"></p>
-
 <form class="card compose" id="postForm" autocomplete="off" aria-label="Write a post">
                         <span class="av" id="composeAvatar"></span>
                         <div>
@@ -133,6 +131,19 @@
                             </div>
                         </div>
                     </section>
+                    <details class="notification-menu" id="notificationMenu">
+                        <summary class="notification-trigger notifications-heading" id="notificationsToggle" aria-controls="notificationPanel">
+                            <i class="ph ph-bell" aria-hidden="true"></i>
+                            <span>Notifications</span>
+                            <i class="ph ph-caret-down" aria-hidden="true"></i>
+                        </summary>
+                        <section class="notification-dropdown" id="notificationPanel" aria-label="Notifications">
+                            <h3>Notifications</h3>
+                            <div class="notification-list" id="notificationsList" role="list" aria-live="polite">
+                                <p class="sub notification-empty">Loading notifications</p>
+                            </div>
+                        </section>
+                    </details>
                 </aside>
             </div>
         </main>
@@ -146,7 +157,7 @@
     <script src="streak.js?v=12"></script>
     <script src="tasks.js?v=3"></script>
     <script src="home.js?v=14"></script>
-    <script src="social-feed.js?v=54"></script>
+    <script src="social-feed.js?v=57"></script>
     <script src="rail.js?v=22"></script>
     <script src="ui.js?v=8"></script>
 </body>
