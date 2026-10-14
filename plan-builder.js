@@ -293,7 +293,9 @@ function getWeeklyTrainingLayout(totalDays, overrides) {
 
     // A saved swap only counts while it still matches the plan: one left over
     // from an older plan with a different number of days would hide sessions.
-    if (Array.isArray(overrides) && overrides.length === 7 && overrides.filter(Boolean).length === days) return overrides;
+    // (An entry is false for a rest day; true, or the session's number, for
+    // a training day. See getWeeklySessionOrder for the numbers.)
+    if (Array.isArray(overrides) && overrides.length === 7 && overrides.filter(Boolean).length === days) return overrides.map(Boolean);
     if (days >= 7) return Array(7).fill(true);
 
     const block1 = days <= 3 ? days : Math.ceil(days / 2);
@@ -308,17 +310,31 @@ function getWeeklyTrainingLayout(totalDays, overrides) {
     return layout;
 }
 
+// Which session (0-based; -1 for a rest day) each weekday holds. Saved
+// overrides may number the training days (1 to days) to put the sessions in
+// another order, which is how two training days trade places on the
+// calendar; any other list, or an incomplete set of numbers, deals the
+// sessions out in order.
+function getWeeklySessionOrder(totalDays, overrides) {
+    const layout = getWeeklyTrainingLayout(totalDays, overrides);
+    const days = layout.filter(Boolean).length;
+    const matches = Array.isArray(overrides) && overrides.length === 7 && layout.every((on, i) => on === Boolean(overrides[i]));
+    const numbers = matches ? overrides.map((v) => (Number.isInteger(v) ? v : 0)) : [];
+    const given = numbers.filter(Boolean);
+    const numbered = matches && given.length === days && new Set(given).size === days && given.every((n) => n >= 1 && n <= days);
+    let next = 0;
+    return layout.map((on, i) => (on ? (numbered ? numbers[i] - 1 : next++) : -1));
+}
+
 // Returns 7 entries ({ type: 'training', dayNumber, session } or { type: 'rest' }) laying
-// out getPlanSessions() over the week using getWeeklyTrainingLayout().
+// out getPlanSessions() over the week using getWeeklySessionOrder().
 function getWeeklySchedule(plan, overrides) {
     const sessions = getPlanSessions(plan);
-    const layout = getWeeklyTrainingLayout(Number(plan.days), overrides);
-    let dayNumber = 0;
+    const order = getWeeklySessionOrder(Number(plan.days), overrides);
 
-    return layout.map((isTraining) => {
-        if (isTraining && dayNumber < sessions.length) {
-            dayNumber += 1;
-            return { type: 'training', dayNumber, session: sessions[dayNumber - 1] };
+    return order.map((index) => {
+        if (index >= 0 && index < sessions.length) {
+            return { type: 'training', dayNumber: index + 1, session: sessions[index] };
         }
         return { type: 'rest' };
     });

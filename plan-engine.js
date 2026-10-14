@@ -1031,18 +1031,18 @@ function parseExerciseLine(line) {
     };
 }
 
-// Training days spread across the week, with rest days in between.
+// Training days spread across the week, with rest days in between, each
+// holding the session the saved order gives it (getWeeklySessionOrder in
+// plan-builder.js).
 function weeklyScheduleFromRow(row, overrides) {
     const sessions = sessionsFromRow(row);
-    const layout = typeof getWeeklyTrainingLayout === 'function'
-        ? getWeeklyTrainingLayout(Number(row.days), overrides)
-        : sessions.map(() => true);
-    let dayNumber = 0;
+    const order = typeof getWeeklySessionOrder === 'function'
+        ? getWeeklySessionOrder(Number(row.days), overrides)
+        : sessions.map((s, i) => i);
 
-    return layout.map((isTraining) => {
-        if (isTraining && dayNumber < sessions.length) {
-            dayNumber += 1;
-            return { type: 'training', dayNumber, session: sessions[dayNumber - 1] };
+    return order.map((index) => {
+        if (index >= 0 && index < sessions.length) {
+            return { type: 'training', dayNumber: index + 1, session: sessions[index] };
         }
         return { type: 'rest' };
     });

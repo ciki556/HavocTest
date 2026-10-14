@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Tap Hint</title>
+  <g stroke-linecap="round" stroke-linejoin="round"><path d="M24 31V17Q24 12 28 12Q32 12 32 17V31V24Q32 19 36 19Q40 19 40 24V31V27Q40 23 44 23Q48 23 48 28V40Q48 52 37 54H28Q22 52 17 43L12 35Q10 31 13 29Q16 27 19 31L24 38" fill="none" stroke="#F8F5F2" stroke-width="3.5"/></g>
+</svg>

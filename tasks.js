@@ -83,7 +83,7 @@
     }
     function saveCache() {
         try {
-            localStorage.setItem(CACHE, JSON.stringify({ day, user: currentUserId(), celebrated, tasks: tasks.map(({ task, status, progress, paid }) => ({ task, status, progress, paid })) }));
+            localStorage.setItem(CACHE, JSON.stringify({ day, user: currentUserId(), celebrated, tasks: tasks.map(({ task, status, progress, paid, unsynced }) => ({ task, status, progress, paid, unsynced: Boolean(unsynced) })) }));
         } catch (error) { /* private mode */ }
     }
 
@@ -101,23 +101,33 @@
         if (error || !data || !Array.isArray(data.tasks)) return;
         online = true;
         const byId = new Map(data.tasks.filter((item) => LOOK[item.task]).map((item) => [item.task, item]));
+        const server = new Map();
         tasks = [...byId.values()].map((item) => {
             const spec = { task: item.task, goal: item.goal == null ? null : Number(item.goal), step: item.step == null ? null : Number(item.step), xp: Number(item.xp) || 0 };
-            // A tick on its way to the server wins over what the server had.
+            const theirs = { status: item.status, progress: Number(item.progress) || 0 };
+            server.set(item.task, theirs);
+            // A tick on its way to the server, or one made while it could not
+            // be reached, wins over what the server had.
             const mine = find(item.task);
-            if (mine && sent.has(item.task)) return { ...spec, status: mine.status, progress: mine.progress, paid: Boolean(item.paid) || mine.paid };
-            return { ...spec, status: item.status, progress: Number(item.progress) || 0, paid: Boolean(item.paid) };
+            if (mine && (sent.has(item.task) || mine.unsynced)) return { ...spec, status: mine.status, progress: mine.progress, paid: Boolean(item.paid) || mine.paid, unsynced: mine.unsynced };
+            return { ...spec, ...theirs, paid: Boolean(item.paid) };
         });
         saveCache();
         render();
+        // Now the server can take the ticks it missed (and pay them).
+        tasks.filter((item) => item.unsynced).forEach((item) => send(item.task, server.get(item.task)));
     }
 
     // Saves one task as it is now. If the save fails the task goes back to
-    // how it was before the change.
-    function send(id, before) {
-        saveCache();
-        if (!online) return;
+    // how it was before the change (and the day's celebration, if this tick
+    // had earned it). Before the server has answered, or when it cannot be
+    // reached, the change is kept here and sent once it is back.
+    function send(id, before, wasCelebrated) {
         const item = find(id);
+        if (!item) return;
+        if (!online) { item.unsynced = true; saveCache(); return; }
+        delete item.unsynced;
+        saveCache();
         const args = { p_task: id, p_status: item.status, p_progress: item.progress, p_today: day };
         const number = (sent.get(id) || 0) + 1;
         sent.set(id, number);
@@ -131,6 +141,7 @@
                 if (!data || !latest) return;
                 const now = find(id);
                 if (!now) return;
+                delete now.unsynced;
                 now.status = data.status;
                 now.progress = Number(data.progress) || 0;
                 if (data.status === 'done') now.paid = true;
@@ -142,6 +153,10 @@
                 sent.delete(id);
                 const now = find(id);
                 if (now && before) Object.assign(now, before);
+                if (now) delete now.unsynced;
+                if (wasCelebrated !== undefined) celebrated = wasCelebrated;
+                const mid = finishing.get(id);
+                if (mid) { mid.perfect = false; mid.failed = true; }
                 saveCache();
                 render();
                 toast(t('Could not save that. Check your connection and try again.'));
@@ -162,8 +177,8 @@
         return `
             <article class="task-card is-${item.status}" data-task="${item.task}">
                 <div class="task-art" aria-hidden="true"><span class="task-icon" style="--tone:${look.tone}"><i class="ph ${look.icon}"></i></span></div>
-                <button type="button" class="task-check" data-act="check" aria-pressed="${done}" aria-label="${escapeHtml(`${t(done ? 'Not done' : 'Done')}: ${t(look.title)}`)}"><i class="ph ph-check" aria-hidden="true"></i></button>
-                <button type="button" class="task-open" data-act="open">
+                <button type="button" class="task-check" data-task-act="check" aria-pressed="${done}" aria-label="${escapeHtml(`${t(done ? 'Not done' : 'Done')}: ${t(look.title)}`)}"><i class="ph ph-check" aria-hidden="true"></i></button>
+                <button type="button" class="task-open" data-task-act="open">
                     <h3 class="task-title">${look.title}</h3>
                     <span class="task-meta">
                         <span><i class="ph ph-repeat" aria-hidden="true"></i>Every day</span>
@@ -176,29 +191,40 @@
     }
 
     // Today's training as a task: the workout, a rest day or "build a plan".
-    function trainingHtml() {
+    // Always the same element (#trainingTask, in home.html from the start so
+    // page-transition.js can morph the workout page out of it and back into
+    // it): render() only changes what it shows.
+    function trainingNode() {
+        let node = document.getElementById('trainingTask');
+        if (!node) { node = document.createElement('a'); node.id = 'trainingTask'; }
         if (training.kind === 'loading') {
-            return '<article class="task-card is-training is-loading"><div class="task-art" aria-hidden="true"></div><span class="task-open"><span class="task-meta">Loading your training</span></span></article>';
+            node.className = 'task-card is-training is-loading';
+            node.removeAttribute('href');
+            node.innerHTML = '<div class="task-art" aria-hidden="true"></div><span class="task-open"><span class="task-meta">Loading your training</span></span>';
+            return node;
         }
         const found = TRAINING_PHOTO.find(([pattern]) => pattern.test(training.title || ''));
         const photo = training.kind === 'rest' ? 'Childs_Pose' : (found ? found[1] : 'Barbell_Deadlift');
         const meta = [training.kicker, training.detail].filter(Boolean);
-        return `
-            <a class="task-card is-training${training.done ? ' is-done' : ''}" href="${escapeHtml(training.href)}">
+        node.className = `task-card is-training${training.done ? ' is-done' : ''}`;
+        node.setAttribute('href', training.href);
+        node.innerHTML = `
                 <div class="task-art" aria-hidden="true"><img class="task-photo" src="${PHOTO(photo)}" alt="" loading="lazy" decoding="async"></div>
                 <span class="task-tag"><i class="ph ${training.kind === 'rest' ? 'ph-bed' : 'ph-barbell'}" aria-hidden="true"></i>Training</span>
                 <span class="task-check task-go" aria-hidden="true"><i class="ph ${training.done ? 'ph-check' : 'ph-arrow-right'}"></i></span>
                 <span class="task-open">
                     <h3 class="task-title"${training.noTranslate ? ' data-no-translate' : ''}>${escapeHtml(training.title)}</h3>
                     <span class="task-meta">${meta.map((part) => `<span>${escapeHtml(part)}</span>`).join('')}</span>
-                </span>
-            </a>`;
+                </span>`;
+        return node;
     }
 
     function render() {
         const shown = (item) => finishing.has(item.task) ? finishing.get(item.task).from : item.status;
-        const lists = { todo: [], done: [], skipped: [] };
-        tasks.forEach((item) => lists[shown(item)].push(item));
+        // Two lists. (The server still knows 'skipped' from before; it is
+        // shown as something to do.)
+        const lists = { todo: [], done: [] };
+        tasks.forEach((item) => lists[shown(item) === 'done' ? 'done' : 'todo'].push(item));
         // The training card sits on top of To-dos until it is done. A rest day
         // is shown there too, but is nothing to do, so it is not counted.
         const trainTab = training.done ? 'done' : 'todo';
@@ -206,46 +232,55 @@
         const count = (key) => lists[key].length + (counted && trainTab === key ? 1 : 0);
         const empty = {
             todo: lists.done.length ? 'All done for today. Nice.' : 'Nothing to do today.',
-            done: 'Nothing finished yet today.',
-            skipped: 'Nothing skipped.'
+            done: 'Nothing finished yet today.'
         };
         const showTraining = trainTab === tab;
         const emptyLine = lists[tab].length || (showTraining && (counted || training.kind === 'loading')) ? '' : `<p class="task-empty">${empty[tab]}</p>`;
-        const html = `
+        const fresh = document.createElement('div');
+        fresh.innerHTML = `
             <div class="task-tabs" role="tablist" aria-label="Today's tasks">
-                ${[['todo', 'To-dos'], ['done', 'Done'], ['skipped', 'Skipped']].map(([key, label]) =>
-                    `<button type="button" role="tab" data-tab="${key}" aria-selected="${tab === key}" class="${tab === key ? 'on' : ''}"><span>${label}</span><sup${bump === key ? ' class="bump"' : ''}>${count(key)}</sup></button>`).join('')}
+                ${[['todo', 'To-dos'], ['done', 'Done']].map(([key, label]) =>
+                    `<button type="button" role="tab" data-tab="${key}" aria-selected="${tab === key}" class="${tab === key ? 'on' : ''}"><span>${label}</span><small${bump === key ? ' class="bump"' : ''}>${count(key)}</small></button>`).join('')}
             </div>
             <div class="task-list" role="tabpanel">
-                ${showTraining ? trainingHtml() : ''}
+                ${showTraining ? '<i data-training-slot></i>' : ''}
                 ${lists[tab].map(cardHtml).join('')}
                 ${emptyLine}
             </div>`;
         bump = null;
 
+        // Two kinds of card never leave the page: the Training card (see
+        // trainingNode) and cards mid-animation, which would restart.
+        // Everything around them is rebuilt.
+        const keep = new Map();   // key -> live node
         const oldList = body.querySelector('.task-list');
-        const live = new Map();
-        if (oldList) finishing.forEach((info, id) => {
-            const node = oldList.querySelector(`.task-card[data-task="${id}"]`);
-            if (node) live.set(id, node);
+        if (oldList) {
+            finishing.forEach((info, id) => {
+                const node = oldList.querySelector(`.task-card[data-task="${id}"]`);
+                if (node) keep.set(id, node);
+            });
+        }
+        const train = trainingNode();
+        const oldTabs = body.querySelector('.task-tabs');
+        const freshTabs = fresh.querySelector('.task-tabs');
+        const freshList = fresh.querySelector('.task-list');
+        if (!oldList) { body.replaceChildren(freshTabs, freshList); } else if (oldTabs) { oldTabs.replaceWith(freshTabs); } else { oldList.before(freshTabs); }
+        const list = body.querySelector('.task-list');
+        const wanted = [];
+        [...freshList.children].forEach((node) => {
+            if (node.hasAttribute('data-training-slot')) { wanted.push(train); return; }
+            const live = node.dataset && keep.get(node.dataset.task);
+            wanted.push(live || node);
         });
-        if (!live.size) { body.innerHTML = html; return; }
-
-        // Cards mid-animation never leave the page (that would restart their
-        // animations): everything around them is rebuilt instead.
-        const fresh = document.createElement('div');
-        fresh.innerHTML = html;
-        body.querySelector('.task-tabs').replaceWith(fresh.querySelector('.task-tabs'));
-        const keep = new Set(live.values());
-        [...oldList.children].forEach((node) => { if (!keep.has(node)) node.remove(); });
+        const staying = new Set(wanted);
+        [...list.children].forEach((node) => { if (!staying.has(node)) node.remove(); });
         let cursor = null;
-        [...fresh.querySelector('.task-list').children].forEach((node) => {
-            const kept = node.dataset && live.get(node.dataset.task);
-            if (kept) { keep.delete(kept); cursor = kept; return; }
-            if (cursor) cursor.after(node); else oldList.prepend(node);
+        wanted.forEach((node) => {
+            if (node.parentElement !== list || (cursor ? cursor.nextElementSibling !== node : list.firstElementChild !== node)) {
+                if (cursor) cursor.after(node); else list.prepend(node);
+            }
             cursor = node;
         });
-        keep.forEach((node) => node.remove());   // its list is not on screen any more
     }
 
     let toastEl = null;
@@ -343,7 +378,10 @@
         if (!info) return;
         finishing.delete(id);
         const item = find(id);
-        bump = finishing.size ? null : 'done';
+        // The save failed meanwhile: the card is back where it was, and the
+        // "could not save" message stays.
+        const failed = info.failed || !item || !isDone(item);
+        bump = finishing.size || failed ? null : 'done';
         // If the list changes height (the last card leaves and "All done"
         // appears), grow or shrink to it instead of jumping.
         const before = body.querySelector('.task-list');
@@ -353,6 +391,7 @@
         if (!CALM && list && list.animate && Math.abs(list.offsetHeight - from) > 1) {
             list.animate([{ height: from + 'px', overflow: 'hidden' }, { height: list.offsetHeight + 'px', overflow: 'hidden' }], { duration: 240, easing: 'ease-out' });
         }
+        if (failed) return;
         if (info.perfect) {
             const workoutLeft = training.kind === 'training' && !training.done;
             toast(t(workoutLeft ? 'All tasks done. Training is next.' : 'Perfect day. Every task done.'));
@@ -369,11 +408,13 @@
         const pays = online && !item.paid;
         // Saved straight away; render() keeps drawing the card where it was.
         const before = snapshot(item);
-        finishing.set(id, { from: item.status, perfect: false });
+        const wasCelebrated = celebrated;
+        const info = { from: item.status, perfect: false, failed: false };
+        finishing.set(id, info);
         item.status = 'done';
         if (item.goal) item.progress = item.goal;
-        finishing.get(id).perfect = turnedPerfect();
-        send(id, before);
+        info.perfect = turnedPerfect();
+        send(id, before, wasCelebrated);
         if (CALM || !card || !card.animate) { commit(id); return; }
 
         // Show it full straight away.
@@ -451,17 +492,17 @@
         sheet.setAttribute('role', 'dialog');
         sheet.setAttribute('aria-modal', 'true');
         sheet.setAttribute('aria-labelledby', 'taskSheetTitle');
-        sheet.innerHTML = '<div class="sheet-card"></div>';
+        sheet.innerHTML = '<div class="sheet-card"><div class="task-sheet-body"></div></div>';
         document.body.appendChild(sheet);
         sheet.addEventListener('click', (event) => {
             if (event.target === sheet) { closeSheet(); return; }
             const button = event.target.closest('[data-sheet]');
             if (!button) return;
+            if (stale()) { location.reload(); return; }
             const act = button.dataset.sheet;
             if (act === 'close') closeSheet();
             else if (act === 'add') addProgress(sheetId);
             else if (act === 'done') { closeSheet(); finish(sheetId); }
-            else if (act === 'skip') { setStatus(sheetId, 'skipped'); closeSheet(); }
             else if (act === 'back') { setStatus(sheetId, 'todo'); closeSheet(); }
         });
         document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && sheet.classList.contains('is-open')) closeSheet(); });
@@ -471,7 +512,7 @@
         const item = find(id);
         const look = LOOK[id];
         const pct = item.goal ? Math.min(100, Math.round(item.progress / item.goal * 100)) : 0;
-        ensureSheet().querySelector('.sheet-card').innerHTML = `
+        ensureSheet().querySelector('.task-sheet-body').innerHTML = `
             <div class="task-sheet-art" aria-hidden="true"><span class="task-icon" style="--tone:${look.tone}"><i class="ph ${look.icon}"></i></span></div>
             <h3 id="taskSheetTitle">${look.title}</h3>
             <p class="task-sheet-meta"><span>Every day</span> · <span>+${item.xp} XP</span></p>
@@ -479,8 +520,7 @@
             <div class="sheet-actions task-sheet-actions">
                 ${item.status === 'todo' ? `
                     ${item.goal ? `<button type="button" class="btn quiet" data-sheet="add"><i class="ph ph-plus" aria-hidden="true"></i> ${look.add}</button>` : ''}
-                    <button type="button" class="btn accent" data-sheet="done"><i class="ph ph-check" aria-hidden="true"></i> Mark done</button>
-                    <button type="button" class="btn quiet" data-sheet="skip">Skip today</button>`
+                    <button type="button" class="btn accent" data-sheet="done"><i class="ph ph-check" aria-hidden="true"></i> Mark done</button>`
                 : '<button type="button" class="btn accent" data-sheet="back">Move back to To-dos</button>'}
                 <button type="button" class="btn quiet" data-sheet="close" data-sheet-cancel>Close</button>
             </div>`;
@@ -500,26 +540,37 @@
         sheetOpener = null;
     }
 
+    // (data-task-act, not data-act: social-feed.js listens to the whole page
+    // for its own data-act buttons.)
     root.addEventListener('click', (event) => {
+        if (stale()) { location.reload(); return; }
         const tabButton = event.target.closest('[data-tab]');
-        if (tabButton) { tab = tabButton.dataset.tab; render(); return; }
-        const button = event.target.closest('[data-act]');
+        if (tabButton) { tab = tabButton.dataset.tab === 'done' ? 'done' : 'todo'; render(); return; }
+        const button = event.target.closest('[data-task-act]');
         if (!button) return;
         const card = button.closest('[data-task]');
         if (!card || finishing.has(card.dataset.task)) return;   // on its way to Done
         const id = card.dataset.task;
-        if (button.dataset.act === 'check') {
+        if (button.dataset.taskAct === 'check') {
             if (isDone(find(id))) setStatus(id, 'todo');
             else finish(id);
-        } else if (button.dataset.act === 'open') {
+        } else if (button.dataset.taskAct === 'open') {
             openSheet(id, button);
         }
     });
 
-    // A page left open overnight starts the new day afresh.
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && dayKey(new Date()) !== day) location.reload();
-    });
+    // A page left open past midnight starts the new day afresh: at once if
+    // nothing is being done on it, otherwise on the next tap.
+    const stale = () => dayKey(new Date()) !== day;
+    function rollover() {
+        if (!stale()) return;
+        const busy = (sheet && sheet.classList.contains('is-open')) || /^(input|textarea)$/i.test((document.activeElement || {}).tagName || '');
+        if (document.visibilityState === 'visible' && !busy) location.reload();
+    }
+    document.addEventListener('visibilitychange', rollover);
+    window.addEventListener('focus', rollover);
+    const midnight = new Date(); midnight.setHours(24, 0, 1, 0);
+    setTimeout(rollover, Math.max(1000, midnight.getTime() - Date.now()));
 
     window.BroteinTasks = {
         // From home.js: { kind: 'training' | 'rest' | 'none', title, kicker,

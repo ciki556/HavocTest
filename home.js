@@ -26,13 +26,31 @@
         return applyExerciseSwaps(session, (planRow && planRow.exercise_swaps) || null);
     }
 
+    // Text with numbers in it, translated as a whole (i18n.js matches whole
+    // strings, so "Day 2 of 4" is built from "Day {n} of {total}").
+    function fill(template, values) {
+        const text = window.BroteinI18n ? window.BroteinI18n.t(template) : template;
+        return text.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+    }
+
     function setTraining(info) {
         if (window.BroteinTasks) window.BroteinTasks.setTraining(info);
     }
 
+    // i18n.js is deferred, so it may not have run yet when the plan answers
+    // come back (at once, from a cache): wait for it. Redrawn when the
+    // language changes, since the text has numbers filled in.
+    const ready = new Promise((resolve) => {
+        if (document.readyState !== 'loading') resolve();
+        else document.addEventListener('DOMContentLoaded', resolve, { once: true });
+    });
+    let lastTraining = null;
+    document.addEventListener('languagechange', () => { if (lastTraining) renderTraining(...lastTraining); });
+
     // What today asks of you, as the first task: the session, a rest day or
     // "build a plan".
     function renderTraining(planRow, overrides, doneToday, moves) {
+        lastTraining = [planRow, overrides, doneToday, moves];
         if (!planRow) {
             setTraining({ kind: 'none', title: 'No plan yet', detail: 'Answer nine questions and your week is built for you.', href: 'plan.html', done: false });
             return;
@@ -55,8 +73,10 @@
             // Hand-picked plans name their days after body parts ("Back"),
             // which the translator would otherwise read as the navigation word.
             noTranslate: planRow.answers?.kind === 'custom',
-            kicker: slot.moved ? 'Moved here' : `Day ${slot.dayNumber} of ${planRow.days}`,
-            detail: doneToday ? 'Workout done' : `${session.exercises.length} exercises${session.minutes ? `, ${session.minutes} min` : ''}`,
+            kicker: slot.moved ? 'Moved here' : fill('Day {n} of {total}', { n: slot.dayNumber, total: planRow.days }),
+            detail: doneToday ? 'Workout done'
+                : session.minutes ? fill('{n} exercises, {m} min', { n: session.exercises.length, m: session.minutes })
+                : fill('{n} exercises', { n: session.exercises.length }),
             href: 'workout.html',
             done: Boolean(doneToday)
         });
@@ -85,6 +105,7 @@
         const logs = logsRes.data || [];
         const planRow = planRes.data || null;
         const overrides = Array.isArray(profile.training_day_overrides) ? profile.training_day_overrides : null;
+        await ready;
         renderTraining(planRow, overrides, logs.some((l) => l.log_date === dayKey(new Date()) && l.workout_done), movesRes.data || []);
     }
 

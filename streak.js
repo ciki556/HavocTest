@@ -7,21 +7,25 @@
 //                  data-tier="<username>" is filled in with that person's
 //                  flame, the way avatars.js fills in faces
 //
-// The flame has five stages and a different mark for each, so how long
-// someone has kept going shows wherever their name does.
+// The flame has five stages and a different picture for each (streak-*.png
+// in the site root), so how long someone has kept going shows wherever their
+// name does. Admins wear the black crown always, streak or not.
 (function () {
     const db = window.broteinSupabase;
 
-    // The five stages, highest first. `level` picks the look in brotein.css
-    // (.flame.t1 to .t5), `icon` is the Phosphor mark.
+    // The five stages, highest first. `level` picks the size in brotein.css
+    // (.flame.t1 to .t5), `img` the picture.
+    const PICS = 'v=1';
     const TIERS = [
-        { from: 365, level: 5, name: 'Eternal', icon: 'ph-crown' },
-        { from: 100, level: 4, name: 'Inferno', icon: 'ph-meteor' },
-        { from: 30, level: 3, name: 'Blaze', icon: 'ph-flame' },
-        { from: 7, level: 2, name: 'Flame', icon: 'ph-fire' },
-        { from: 1, level: 1, name: 'Ember', icon: 'ph-fire-simple' },
-        { from: 0, level: 0, name: 'No streak yet', icon: 'ph-fire-simple' }
+        { from: 365, level: 5, name: 'Eternal', img: 'streak-eternal.png' },
+        { from: 100, level: 4, name: 'Inferno', img: 'streak-inferno.png' },
+        { from: 30, level: 3, name: 'Blaze', img: 'streak-blaze.png' },
+        { from: 7, level: 2, name: 'Flame', img: 'streak-flame.png' },
+        { from: 1, level: 1, name: 'Ember', img: 'streak-ember.png' },
+        { from: 0, level: 0, name: 'No streak yet', img: 'streak-ember.png' }
     ];
+    const ADMIN = { level: 'admin', name: 'Admin', img: 'streak-admin.png' };
+    const pic = (stage) => `<img src="${stage.img}?${PICS}" alt="" decoding="async">`;
 
     const STATE_LABEL = {
         done: 'Session done',
@@ -160,7 +164,7 @@
         el.innerHTML = `
             <div class="${classes.join(' ')}">
                 <div class="streak-top">
-                    <i class="ph ${stage.icon} streak-flame" aria-hidden="true"></i>
+                    <span class="streak-flame" aria-hidden="true">${pic(stage)}</span>
                     <div class="streak-count">
                         <b>${current}</b>
                         <span>${opts.heading || 'day streak'}</span>
@@ -207,14 +211,14 @@
         // Nothing to chain yet: one line, no row of empty links.
         if (!current) {
             const line = s.today === 'pending' ? "Day 1 is today's session." : 'Day 1 starts with your next session.';
-            el.innerHTML = `<p class="streak-zero"><i class="ph ph-fire-simple" aria-hidden="true"></i>${line}</p>`;
+            el.innerHTML = `<p class="streak-zero">${pic(TIERS[TIERS.length - 1])}${line}</p>`;
             return;
         }
         const stage = tier(current);
         el.innerHTML = `
             <div class="streak streak-chain${current > 0 ? ' is-lit' : ''}${s.at_risk ? ' is-risk' : ''}">
                 <div class="streak-top">
-                    <i class="ph ${stage.icon} streak-flame" aria-hidden="true" title="${escapeHtml(stage.name)}"></i>
+                    <span class="streak-flame" aria-hidden="true" title="${escapeHtml(stage.name)}">${pic(stage)}</span>
                     <div class="streak-count">
                         <b>${current}</b>
                         <span>day streak</span>
@@ -226,13 +230,17 @@
     }
 
     // ---- the flame beside a name --------------------------------------------
-    // The mark for a streak of `current` days, as HTML. Nothing at zero.
+    // The mark for a streak of `current` days (or the admin crown), as HTML.
+    // Nothing at zero.
+    function markHtml(stage, title, large) {
+        return `<i class="flame t${stage.level}${large ? ' is-large' : ''}" role="img" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}">${pic(stage)}</i>`;
+    }
     function tierIcon(current, opts = {}) {
+        if (opts.admin) return markHtml(ADMIN, 'Admin', opts.large);
         const n = Number(current) || 0;
         if (n < 1) return '';
         const stage = tier(n);
-        const title = `${stage.name}: ${n}-day streak`;
-        return `<i class="flame t${stage.level}${opts.large ? ' is-large' : ''} ph ${stage.icon}" role="img" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"></i>`;
+        return markHtml(stage, `${stage.name}: ${n}-day streak`, opts.large);
     }
 
     // An empty slot for `username`; the observer below fills it in.
@@ -241,7 +249,7 @@
         return username ? `<i class="flame" data-tier="${escapeHtml(username)}"${opts.large ? ' data-tier-size="large"' : ''} hidden></i>` : '';
     }
 
-    const known = new Map();        // username (lower case) -> current streak
+    const known = new Map();        // username (lower case) -> { current, admin }
     let waiting = new Set();
     let asking = null;
     let unavailable = false;        // the database update has not been run
@@ -249,13 +257,16 @@
     function paint(el) {
         const name = String(el.dataset.tier || '').toLowerCase();
         if (!known.has(name)) return false;
-        const n = known.get(name);
-        const stage = tier(n);
-        if (n < 1) {
+        const { current: n, admin } = known.get(name);
+        // Admins wear the black crown whatever their streak.
+        const stage = admin ? ADMIN : tier(n);
+        if (!admin && n < 1) {
             el.hidden = true;
+            el.innerHTML = '';
         } else {
-            const title = `${stage.name}: ${n}-day streak`;
-            el.className = `flame t${stage.level} ph ${stage.icon}${el.dataset.tierSize === 'large' ? ' is-large' : ''}`;
+            const title = admin ? 'Admin' : `${stage.name}: ${n}-day streak`;
+            el.className = `flame t${stage.level}${el.dataset.tierSize === 'large' ? ' is-large' : ''}`;
+            el.innerHTML = pic(stage);
             el.setAttribute('role', 'img');
             el.setAttribute('aria-label', title);
             el.title = title;
@@ -277,8 +288,8 @@
             console.warn('Could not load streak flames:', error.message);
             return;
         }
-        names.forEach((name) => known.set(name, 0));
-        (data || []).forEach((row) => known.set(String(row.username).toLowerCase(), Number(row.current) || 0));
+        names.forEach((name) => known.set(name, { current: 0, admin: false }));
+        (data || []).forEach((row) => known.set(String(row.username).toLowerCase(), { current: Number(row.current) || 0, admin: Boolean(row.admin) }));
         document.querySelectorAll('[data-tier]:not([data-tier-done])').forEach(paint);
         if (waiting.size) asking = setTimeout(ask, 0);
     }
@@ -296,9 +307,10 @@
     }
 
     // Set a known streak without asking (your own, or the profile being shown).
-    function know(username, current) {
+    // `admin` true gives that name the crown.
+    function know(username, current, admin) {
         if (!username) return;
-        known.set(String(username).toLowerCase(), Number(current) || 0);
+        known.set(String(username).toLowerCase(), { current: Number(current) || 0, admin: Boolean(admin) });
         document.querySelectorAll('[data-tier]').forEach((el) => {
             if (String(el.dataset.tier).toLowerCase() === String(username).toLowerCase()) paint(el);
         });

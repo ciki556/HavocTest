@@ -8,6 +8,8 @@
 -- Needs: profiles, workout_plans, calendar_logs, calendar_reschedules,
 -- set_logs, xp_week_awards, apply_xp(), award_achievement(), are_friends().
 
+-- Premium with an end date, which the shop and the streak read through
+-- has_premium(); here so this file runs on a database that predates it.
 alter table public.profiles add column if not exists premium_expires_at timestamptz;
 
 create or replace function public.has_premium(p_user_id uuid)
@@ -43,7 +45,10 @@ grant execute on function public.has_premium(uuid) to authenticated;
 
 -- Which weekdays (Monday first) are training days: the same spread as
 -- getWeeklyTrainingLayout() in plan-builder.js, so the server and the pages
--- never disagree about what was planned.
+-- never disagree about what was planned. Overrides are seven entries, one
+-- per weekday: false for a rest day, and for a training day either true or
+-- the number of the session held there (1 to days), which is how two
+-- training days trade sessions. Only which days train matters here.
 create or replace function public.training_layout(p_days integer, p_overrides jsonb)
 returns boolean[]
 language plpgsql
@@ -58,7 +63,7 @@ declare
     i integer;
 begin
     if jsonb_typeof(p_overrides) = 'array' and jsonb_array_length(p_overrides) = 7 then
-        select array_agg(e.value = 'true'::jsonb order by e.ordinality)
+        select array_agg((e.value = 'true'::jsonb or jsonb_typeof(e.value) = 'number') order by e.ordinality)
           into overrides
           from jsonb_array_elements(p_overrides) with ordinality e;
         if (select count(*) from unnest(overrides) o where o) = days then
@@ -182,6 +187,14 @@ begin
         perform public.record_training_layout(old.user_id);
         return old;
     end if;
+    -- A new plan starts from its own layout: the old plan's swapped days are
+    -- cleared here, before its first layout row is written. Cleared by the
+    -- server, so it is not a change of days (see on_training_overrides_change).
+    if tg_op = 'INSERT' then
+        update public.profiles
+           set training_day_overrides = null
+         where id = new.user_id and training_day_overrides is not null;
+    end if;
     perform public.record_training_layout(new.user_id);
     return new;
 end;
@@ -192,13 +205,76 @@ create trigger record_layout_on_plan
     after insert or update or delete on public.workout_plans
     for each row execute function public.on_workout_plan_change();
 
+-- ---------------------------------------------------------------------------
+-- Training day changes (twice a week)
+--
+-- On the calendar a member can move their training days around the week
+-- (any number of swaps, two training days can trade sessions, then
+-- confirm). Each confirmed change is one of two allowed per week (Monday to
+-- Sunday, on the member's own clock); the third is refused by the trigger
+-- below, so a page cannot get round it. The count comes from
+-- training_day_changes, which only the trigger writes.
+create or replace function public.training_changes_limit()
+returns integer
+language sql
+immutable
+as $$ select 2; $$;
+
+-- One row per confirmed change, dated on the member's own clock.
+create table if not exists public.training_day_changes (
+    id bigint generated always as identity primary key,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    changed_on date not null,
+    created_at timestamptz not null default now()
+);
+
+create index if not exists training_day_changes_user_week
+    on public.training_day_changes (user_id, changed_on);
+
+alter table public.training_day_changes enable row level security;
+revoke all privileges on table public.training_day_changes from public, anon, authenticated;
+
+-- Changes made so far in the week that holds p_day.
+create or replace function public.training_changes_used(p_user uuid, p_day date)
+returns integer
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select count(*)::integer
+      from public.training_day_changes c
+     where c.user_id = p_user
+       and c.changed_on >= date_trunc('week', p_day)::date
+       and c.changed_on <  date_trunc('week', p_day)::date + 7;
+$$;
+
+revoke execute on function public.training_changes_used(uuid, date) from public, anon, authenticated;
+
+-- The trigger on profiles.training_day_overrides: the layout bookkeeping
+-- for the streak, behind the weekly limit.
 create or replace function public.on_training_overrides_change()
 returns trigger
 language plpgsql
 security definer set search_path = ''
 as $$
+declare
+    today date;
+    used integer;
 begin
     if new.training_day_overrides is distinct from old.training_day_overrides then
+        -- Only a member's own change counts: not the server clearing the days
+        -- for a new plan (nested, see on_workout_plan_change), and not a page
+        -- clearing them either.
+        if pg_trigger_depth() <= 1 and new.training_day_overrides is not null then
+            today := public.member_today(new.id);
+            used := public.training_changes_used(new.id, today);
+            if used >= public.training_changes_limit() then
+                raise exception 'TRAINING_CHANGES_USED_UP'
+                    using hint = 'Training days can be changed twice a week. The next change is possible on Monday.',
+                          errcode = 'check_violation';
+            end if;
+            insert into public.training_day_changes (user_id, changed_on) values (new.id, today);
+        end if;
         perform public.record_training_layout(new.id);
     end if;
     return new;
@@ -209,6 +285,34 @@ drop trigger if exists record_layout_on_overrides on public.profiles;
 create trigger record_layout_on_overrides
     after update on public.profiles
     for each row execute function public.on_training_overrides_change();
+
+-- For the calendar: {used, limit, left, week_start, next_week}.
+create or replace function public.my_training_changes(p_today date default null)
+returns jsonb
+language plpgsql
+stable
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    d date;
+    used integer;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    d := public.caller_today(me, p_today);
+    used := public.training_changes_used(me, d);
+    return jsonb_build_object(
+        'used', used,
+        'limit', public.training_changes_limit(),
+        'left', greatest(0, public.training_changes_limit() - used),
+        'week_start', date_trunc('week', d)::date,
+        'next_week', date_trunc('week', d)::date + 7);
+end;
+$$;
+
+revoke execute on function public.my_training_changes(date) from public, anon;
+grant execute on function public.my_training_changes(date) to authenticated;
+-- ---------------------------------------------------------------------------
 
 -- Everyone who already has a plan starts with the layout they have now.
 -- Only for members with no history yet, so running this file again never
@@ -568,13 +672,17 @@ grant execute on function public.friend_streaks(date) to authenticated;
 -- The current streak of a handful of people by username, for the flame shown
 -- beside names in the feed, chats and lists. The same number their public
 -- profile shows; sixty names at most per call.
-create or replace function public.streak_badges(p_usernames text[], p_today date default null)
-returns table (username text, current integer)
+-- The flame beside each name, and whether the member is an admin (admins
+-- wear the crown whatever their streak). The row shape changed once, hence
+-- the drop.
+drop function if exists public.streak_badges(text[], date);
+create function public.streak_badges(p_usernames text[], p_today date default null)
+returns table (username text, current integer, admin boolean)
 language sql
 stable
 security definer set search_path = ''
 as $$
-    select p.username, (public.streak_for(p.id, p_today) ->> 'current')::integer
+    select p.username, (public.streak_for(p.id, p_today) ->> 'current')::integer, p.is_admin
       from public.profiles p
      where auth.uid() is not null
        and p.username is not null
@@ -862,6 +970,9 @@ drop trigger if exists guard_calendar_reschedule on public.calendar_reschedules;
 create trigger guard_calendar_reschedule
     before insert or update on public.calendar_reschedules
     for each row execute function public.guard_calendar_reschedule();
+
+
+-- End of streaks
 
 
 -- Session XP now carries a streak bonus and is paid once per day for good;

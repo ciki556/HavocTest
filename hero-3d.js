@@ -45,6 +45,9 @@ if (stage) {
 }
 
 function startSelectedModel() {
+    // On phones the signed-out home page shows the deck and this stage is
+    // display:none: nothing to draw, so the model is never downloaded.
+    if (!stage || !stage.offsetParent) return;
     if (!stage || !stageVisible || modelStarting || stage.dataset.model === 'pending') return;
     modelStarting = true;
     const run = () => {

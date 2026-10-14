@@ -21,9 +21,32 @@ cat <<'HEAD'
 -- Needs: profiles, workout_plans, calendar_logs, calendar_reschedules,
 -- set_logs, xp_week_awards, apply_xp(), award_achievement(), are_friends().
 
+-- Premium with an end date, which the shop and the streak read through
+-- has_premium(); here so this file runs on a database that predates it.
+alter table public.profiles add column if not exists premium_expires_at timestamptz;
+
+create or replace function public.has_premium(p_user_id uuid)
+returns boolean
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select exists (
+        select 1
+          from public.profiles p
+         where p.id = p_user_id
+           and p.package = 'PREMIUM'
+           and (p.premium_expires_at is null or p.premium_expires_at > now())
+    );
+$$;
+
+revoke execute on function public.has_premium(uuid) from public, anon;
+grant execute on function public.has_premium(uuid) to authenticated;
+
 -- ==========================================================================
 HEAD
-awk '/^-- Streaks$/ { p = 1 } p' "$S"
+# The Streaks section only: from its header to the "-- End of streaks" line.
+awk '/^-- Streaks$/ { p = 1 } p { print } p && /^-- End of streaks$/ { exit }' "$S"
 printf '\n\n-- Session XP now carries a streak bonus and is paid once per day for good;\n-- returns {xp, base, bonus, streak}.\n'
 block '-- Which days have been paid, kept apart from calendar_logs' 'grant execute on function public.grant_workout_done_xp'
 printf '\n\n-- Week-complete XP is now checked against the plan on the server.\n'

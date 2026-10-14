@@ -1143,6 +1143,19 @@ a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
 .flame.t4 { background: var(--accent); color: var(--accent-ink); }
 .flame.t5 { background: var(--ink); color: var(--bg); }
 .flame.is-large { width: 1.15em; height: 1.15em; font-size: 0.72em; vertical-align: 0.08em; }
+/* The marks are pictures now (streak-*.png): no box behind them, the picture
+   fills the slot. The admin crown is the black one. */
+.streak-flame { background: none !important; color: inherit; }
+.streak-flame img, .flame img, .streak-zero img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.streak-flame img { width: 46px; height: 46px; }
+.streak.is-compact .streak-flame img { width: 40px; height: 40px; }
+.streak.is-risk .streak-flame img { filter: saturate(0.6) brightness(0.8); }
+.flame { background: none !important; width: 1.5em; height: 1.5em; margin-left: 0.2em; border-radius: 0; vertical-align: -0.35em; }
+.flame.t5, .flame.tadmin { width: 1.7em; height: 1.7em; vertical-align: -0.4em; }
+.flame.is-large { width: 1.25em; height: 1.25em; font-size: 1em; vertical-align: -0.2em; }
+.flame.is-large.t5, .flame.is-large.tadmin { width: 1.45em; height: 1.45em; }
+.streak-zero img { width: 1.5em; height: 1.5em; opacity: 0.55; }
+
 .flame.is-large.t1, .flame.is-large.t2 { background: var(--bg-2); }
 
 /* The hub: today's session, the chain and who has written sit in the side
@@ -1357,6 +1370,25 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
 }
 
 /* ==========================================================================
+   The icon set (icons.js draws an SVG inside an <i class="ph ph-..."> it has
+   a file for; the font glyph is hidden). Warm white parts follow the text
+   colour, orange is the accent, dark details follow the background; on the
+   orange Today disc the accent parts turn dark so the dumbbell stays visible.
+   ========================================================================== */
+i.ph.has-ico::before { display: none !important; }
+i.ph.has-ico { line-height: 1; }
+.ico { display: block; width: 1em; height: 1em; --ico-accent: var(--accent); --ico-dark: var(--bg); }
+i.has-ico:not([style]) { display: inline-grid; place-items: center; width: 1em; height: 1em; vertical-align: -0.15em; }
+.tabbar a.is-today i .ico, .btn.accent .ico { --ico-accent: var(--accent-ink); }
+.task-tag .ico, .task-card .ico { --ico-dark: #121212; }
+/* The set is drawn for bigger tiles than the font glyphs: a touch larger
+   where it carries the navigation. */
+.tabbar a i.has-ico, .tabbar button i.has-ico { font-size: 1.6rem; }
+.tabbar a.is-today i.has-ico { font-size: 1.75rem; }
+.rail a i.has-ico, .rail .item i.has-ico { font-size: 1.3rem; }
+.tools-pop i.has-ico, .tools-card i.has-ico { font-size: 2rem; }
+
+/* ==========================================================================
    Daily tasks on Home (tasks.js): the streak, small, then tabs over a deck of
    photo cards with today's training first. The cards keep their own dark
    photo look in both themes; everything around them follows the theme and
@@ -1366,6 +1398,9 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tasks { --task-lift: 0 -10px 24px rgba(0, 0, 0, 0.75); } }
 :root[data-theme="dark"] .tasks { --task-lift: 0 -10px 24px rgba(0, 0, 0, 0.75); }
 @media (max-width: 1180px) { .social.hub .tasks { order: 1; } }
+/* On short desktop screens the task deck is taller than the window, so the
+   side column scrolls with the page instead of sticking. */
+@media (min-width: 1181px) and (max-height: 760px) { .social.hub .col-side { position: static; } }
 
 .tasks-streak { padding: 14px 16px; }
 .tasks-streak .streak-chain { gap: 10px; }
@@ -1378,9 +1413,9 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
 .tasks-risk { margin: 10px 0 0; font-size: 0.86rem; font-weight: 600; color: var(--ink-2); }
 
 .task-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-.task-tabs button { display: inline-flex; align-items: baseline; gap: 5px; height: 34px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.task-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: 0.88rem; font-weight: 600; line-height: 1; cursor: pointer; }
 .task-tabs button.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.task-tabs sup { font-size: 0.72em; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.task-tabs small { font-size: 0.76em; line-height: 1; opacity: 0.7; font-variant-numeric: tabular-nums; }
 
 /* A flex column (not a grid): a folding card's negative margin can then close
    the gap it leaves, so the cards below slide up without a jump at the end. */
@@ -1408,7 +1443,9 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
 .task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; font-size: 0.76rem; font-weight: 600; color: #d8d8d8; }
 .task-meta > span { display: inline-flex; align-items: center; gap: 4px; }
 .task-meta > span + span::before { content: ""; width: 1px; height: 10px; margin-right: 8px; background: rgba(255, 255, 255, 0.35); }
-.task-xp { color: var(--accent); }
+/* On the always-dark cards the accent is lifted toward white, so cobalt and
+   custom colours stay readable. */
+.task-xp { color: color-mix(in srgb, var(--accent) 55%, #fff); }
 .task-bar { position: absolute; left: 0; right: 0; bottom: 0; display: block; height: 3px; overflow: hidden; background: rgba(255, 255, 255, 0.12); }
 .task-bar i { display: block; height: 100%; background: #fff; }
 
@@ -1427,7 +1464,7 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
 .task-toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 60; margin: 0; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 0.86rem; font-weight: 600; white-space: nowrap; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
 .task-toast.on { opacity: 1; transform: translate(-50%, 0); }
 
-.task-sheet .sheet-card { display: grid; gap: 12px; }
+.task-sheet-body { display: grid; gap: 12px; }
 .task-sheet-art { position: relative; height: 140px; border-radius: 12px; overflow: hidden; }
 .task-sheet h3 { margin: 4px 0 0; }
 .task-sheet-meta { margin: 0; font-size: 0.86rem; color: var(--ink-2); }
@@ -1448,7 +1485,7 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
 
 .task-fx { position: fixed; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; }
 .task-burst { position: absolute; width: 0; height: 0; }
-.task-burst b { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--accent); animation: task-ring 0.7s cubic-bezier(0.25, 0.6, 0.35, 1) forwards; }
+.task-burst b { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent) 55%, #fff); animation: task-ring 0.7s cubic-bezier(0.25, 0.6, 0.35, 1) forwards; }
 .task-burst i { position: absolute; left: -2px; top: -7px; width: 4px; height: 14px; border-radius: 2px; background: var(--accent); opacity: 0; animation: task-spark 0.7s 0.05s ease-out forwards; }
 .task-burst i:nth-child(odd) { background: color-mix(in srgb, var(--accent) 45%, #fff); }
 .task-xpfly { position: absolute; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-family: var(--font-display); font-stretch: 108%; font-weight: 800; font-size: 0.92rem; white-space: nowrap; opacity: 0; animation: task-xp 1s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
@@ -1459,7 +1496,7 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
 
 /* The Done count pops when a card lands there; every task done lights up the
    streak card. */
-.task-tabs sup.bump { display: inline-block; animation: task-bump 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.task-tabs small.bump { display: inline-block; animation: task-bump 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .tasks-streak.is-cheer { animation: task-cheer 1.4s ease-out; }
 .tasks-streak.is-cheer .streak-flame { animation: task-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 2; }
 
@@ -1484,6 +1521,6 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
     100% { box-shadow: 0 0 0 20px color-mix(in srgb, var(--accent) 0%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .task-tabs sup.bump, .tasks-streak.is-cheer, .tasks-streak.is-cheer .streak-flame { animation: none; }
+    .task-tabs small.bump, .tasks-streak.is-cheer, .tasks-streak.is-cheer .streak-flame { animation: none; }
     .task-toast { transition: none; }
 }

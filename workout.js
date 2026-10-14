@@ -169,7 +169,7 @@
         if (movedIn) slot = { type: 'training', session: movedIn.session_data, moved: true };
         else if (moves.some((m) => m.original_date === today)) slot = { type: 'rest' };
         if (!slot || slot.type !== 'training') {
-            showCard('Rest day', 'Nothing is scheduled today. Recovery is part of the plan. Training anyway? Swap a day in the calendar to move a session to today.', [['calendar.html', 'Open calendar']]);
+            showCard('Rest day', 'Nothing is scheduled today. Recovery is part of the plan. Training anyway? Change your days in the calendar to move a session to today.', [['calendar.html', 'Open calendar']]);
             return;
         }
 

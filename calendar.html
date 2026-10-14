@@ -18,17 +18,25 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=74">
+    <link rel="stylesheet" href="brotein.css?v=79">
     <link rel="stylesheet" href="page-transition.css?v=14">
     <script src="appearance.js?v=9"></script>
     <script src="page-transition.js?v=18"></script>
-    <script src="i18n.js?v=10" defer></script>
+    <script src="i18n.js?v=16" defer></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
+    <script src="icons.js?v=2" defer></script>
     <!-- /head -->
     <style>
         .notify-btn.is-enabled { border-color: var(--ok); color: var(--ok); }
         #editScheduleBtn.is-active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+        .week-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-top: 12px; }
+        .week-foot .legend { margin: 0; }
+        .edit-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; margin: 12px 0 0; padding: 12px 16px; border: 1px solid var(--line-2); border-radius: var(--r-card); background: var(--surface); }
+        .edit-bar-text { margin: 0; font-size: 0.92rem; color: var(--ink-2); }
+        .edit-bar-text b { color: var(--ink); font-weight: 600; }
+        .edit-bar-acts { display: flex; gap: 8px; }
+        #editScheduleBtn.is-used-up { opacity: 0.6; }
 
         /* ---- the year ---- */
         .heat-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -100,26 +108,12 @@
         .week-nav-btn:hover, .week-nav-today:hover { border-color: var(--ink); }
 
         .summary-strip { display: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-        .summary-chip { padding: 14px 18px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
         .summary-chip span { display: block; font-size: 0.78rem; color: var(--ink-3); }
         .summary-chip strong { display: block; margin-top: 3px; font-family: var(--font-display); font-stretch: 108%; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
         .summary-chip.is-streak strong { color: var(--accent-text); }
-
-        .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
-        .day-card { padding: 16px 14px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); border: 1.5px solid transparent; cursor: pointer; transition: transform .15s ease, border-color .15s ease; }
-        .day-card:hover { transform: translateY(-2px); }
-        .day-card.is-today { border-color: var(--accent); }
-        .day-card.is-edit-mode { border-style: dashed; border-color: var(--line-2); }
-        .day-card.is-swap-selected { border-color: var(--ink); background: var(--bg-2); }
-        .day-card.is-open { border-color: var(--ink); }
         .day-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 12px; }
-        .day-name { font-size: 0.74rem; font-weight: 600; color: var(--ink-3); }
         .day-number { margin-top: 2px; font-family: var(--font-display); font-stretch: 108%; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
         .today-badge, .done-badge, .missed-badge, .moved-badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: 0.68rem; font-weight: 700; white-space: nowrap; }
-        .today-badge { background: var(--accent-soft); color: var(--accent-text); }
-        .done-badge { background: var(--accent); color: var(--accent-ink); }
-        .missed-badge { background: var(--bad-soft); color: var(--bad); }
-        .moved-badge { background: var(--accent-soft); color: var(--accent-text); }
         .today-badge svg, .done-badge svg { width: 11px; height: 11px; fill: currentColor; }
         .reschedule-panel { margin-top: 20px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); }
         .reschedule-panel h4 { margin: 0 0 6px; font-size: 1rem; }
@@ -131,10 +125,6 @@
         .reschedule-status { margin: 10px 0 0 !important; font-size: 0.86rem !important; }
         .reschedule-status.is-error { color: var(--bad); }
         .moved-note { margin: 0 0 12px; color: var(--accent-text); font-size: 0.88rem; font-weight: 600; }
-        .day-section-label { display: none; }
-        .day-section-body { font-size: 0.92rem; font-weight: 600; }
-        .day-section-body.muted { color: var(--ink-3); font-weight: 400; }
-        .day-chip { margin-top: 6px; font-size: 0.78rem; font-weight: 400; color: var(--ink-3); }
 
         .legend { gap: 20px; font-size: 0.8rem; }
         .legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 6px; }
@@ -154,6 +144,219 @@
             .summary-strip { grid-template-columns: 1fr; }
         }
         @media (max-width: 640px) { .heat { gap: 2px; } .hw { gap: 2px; } }
+
+        /* ==========================================================================
+           The week as a deck of dark photo cards, the same family as the task
+           cards on Home. Each day is a #121212 card in both themes (white type,
+           a big display day number, the session title large, a small tag naming
+           the family of the session); a dim exercise photo is picked by the
+           .type-* class, rest days rest in child's pose. On phones the seven
+           cards stack as a deck, each sliding 12px over the one above; on
+           desktop they sit in a row of seven. The summary becomes one outlined
+           card of big numbers, and the year heatmap sits at the bottom as a
+           quiet strip. The rules above this block are the base it builds on.
+           ========================================================================== */
+        :root {
+            --deck-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+            --deck-card: #121212;
+            --deck-line: #262626;
+            --deck-lift: 0 -6px 16px rgba(21, 22, 26, 0.22);
+        }
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) { --deck-lift: 0 -10px 24px rgba(0, 0, 0, 0.75); }
+        }
+        :root[data-theme="dark"] { --deck-lift: 0 -10px 24px rgba(0, 0, 0, 0.75); }
+
+        /* ---- page order: the week first, then an open day, then the year ---- */
+        .main { display: flex; flex-direction: column; }
+        .main > * { order: 5; }
+        .main > .page-head { order: 0; }
+        .main > section[aria-labelledby="calendar-heading"] { order: 1; }
+        .main > #dayModalBackdrop { order: 2; }
+        .main > #yearPanel { order: 3; }
+        .main > .page-copyright { order: 9; }
+
+        /* ---- the week head ---- */
+        .week-head { align-items: flex-end; gap: 10px 14px; margin: 0 0 14px; }
+        .week-head h2 { font-family: var(--font-display); font-stretch: 125%; font-weight: 900; font-size: 1.9rem; letter-spacing: -0.03em; line-height: 1; text-transform: uppercase; color: var(--ink); }
+        .week-range { display: block; margin: 6px 0 0; font-family: var(--deck-mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+        .week-nav { gap: 6px; }
+        .week-nav-btn { width: 36px; height: 36px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); color: var(--ink); }
+        .week-nav-btn svg { width: 16px; height: 16px; }
+        .week-nav-today { height: 36px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 0.84rem; font-weight: 600; }
+        .week-nav-btn:hover, .week-nav-today:hover { border-color: var(--ink); }
+
+        /* ---- the summary: three big numbers in one outlined card ---- */
+        .summary-strip { gap: 0; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+        .summary-chip { padding: 16px 18px 15px; border-radius: 0; background: none; box-shadow: none; min-width: 0; }
+        .summary-chip + .summary-chip { border-left: 1px solid var(--line); }
+        .summary-chip span { font-family: var(--deck-mono); font-size: 0.64rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); line-height: 1.3; }
+        .summary-chip strong { margin-top: 6px; font-stretch: 112%; font-size: clamp(1.6rem, 2.4vw, 2.2rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--ink); white-space: nowrap; }
+        .summary-chip.is-streak strong { color: var(--accent-text); }
+
+        /* ---- the deck ---- */
+        /* Photos: free-exercise-db (public domain) resized by wsrv.nl, picked by the
+           session family; rest days rest in child's pose. */
+        .day-card.type-push { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Bench_Press_-_Medium_Grip/0.jpg&w=720&h=320&fit=cover&q=60"); }
+        .day-card.type-pull { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Wide-Grip_Lat_Pulldown/0.jpg&w=720&h=320&fit=cover&q=60"); }
+        .day-card.type-legs { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Full_Squat/0.jpg&w=720&h=320&fit=cover&q=60"); }
+        .day-card.type-conditioning { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Mountain_Climbers/0.jpg&w=720&h=320&fit=cover&q=60"); }
+        .day-card.type-fullbody { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Clean_and_Press/0.jpg&w=720&h=320&fit=cover&q=60"); }
+        .day-card.type-rest { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Childs_Pose/0.jpg&w=720&h=320&fit=cover&q=60"); }
+
+        .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+
+        /* Each card is its own layer (the photo and its shade sit under the type,
+           and stay under the next card where the deck overlaps on phones). */
+        .day-card {
+            position: relative; isolation: isolate; overflow: hidden; min-width: 0;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+            min-height: 200px; padding: 14px 14px 15px;
+            border: 1.5px solid var(--deck-line); border-radius: 12px;
+            background: var(--deck-card); color: #fff; box-shadow: none;
+            cursor: pointer; transition: transform 0.15s ease;
+        }
+        .day-card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--deck-photo) center / cover no-repeat; filter: saturate(0.7) brightness(0.72); }
+        .day-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.45) 45%, rgba(0, 0, 0, 0.88) 100%); }
+        .day-card.type-rest::before { filter: saturate(0.4) brightness(0.55); }
+        .day-card:hover { transform: translateY(-2px); }
+
+        /* the top row: day and date on the left, a badge on the right */
+        .day-card-top { flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; margin: 0; }
+        .day-name { font-family: var(--deck-mono); font-size: 0.64rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #bdbdbd; }
+        .day-number { margin-top: 3px; font-stretch: 112%; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.04em; line-height: 0.95; color: #fff; }
+        .today-badge, .done-badge, .missed-badge, .moved-badge { height: 24px; padding: 0 9px; border-radius: 999px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+        .today-badge { background: var(--accent); color: var(--accent-ink); }
+        .done-badge { background: #fff; color: #0a0a0a; }
+        .missed-badge { background: rgba(255, 123, 123, 0.22); color: #ff9a9a; }
+        .moved-badge { background: rgba(255, 255, 255, 0.14); color: #fff; }
+
+        /* the bottom: the session title, its exercise count and the family tag */
+        .day-section { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 10px; min-width: 0; }
+        .day-section-body { flex: 1 1 auto; min-width: 0; font-family: var(--font-display); font-stretch: 100%; font-size: clamp(1.05rem, 1.3vw, 1.4rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: #fff; hyphens: auto; overflow-wrap: anywhere; }
+        .day-section-body.muted { color: #c2c2c2; font-weight: 700; }
+        .day-chip { margin-top: 6px; font-family: var(--font-ui); font-stretch: normal; font-size: 0.72rem; font-weight: 600; letter-spacing: 0; line-height: 1.3; color: #d8d8d8; hyphens: manual; }
+        /* The small tag naming the session's family (renderWeek writes it). It
+           follows the title (order), so where a narrow card wraps it sits under the name. */
+        .day-section-label { order: 1; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 34%, rgba(0, 0, 0, 0.6)); color: color-mix(in srgb, var(--accent) 60%, #fff); font-family: var(--font-ui); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.08em; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+        .day-section-label svg { display: none; }
+        .day-card.type-rest .day-section-label { background: rgba(255, 255, 255, 0.14); color: #e2e2e2; }
+        .day-section-label:empty { display: none; }
+
+        /* today: the thin white outline the Home training card wears, bright at the
+           top-left and bottom-right corners, fading out toward the middle of each edge */
+        .day-card.is-today {
+            border-color: transparent;
+            background:
+                linear-gradient(var(--deck-card), var(--deck-card)) padding-box,
+                linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.45) 28%, rgba(255, 255, 255, 0) 48%, rgba(255, 255, 255, 0) 56%, rgba(255, 255, 255, 0.45) 76%, rgba(255, 255, 255, 0.9) 100%) border-box;
+        }
+        /* the day that is open below the deck */
+        .day-card.is-open { border-color: #fff; background: var(--deck-card); }
+
+        /* ---- changing days ---- */
+        .day-card.is-edit-mode { border: 1.5px dashed rgba(255, 255, 255, 0.4); background: var(--deck-card); }
+        .day-card.is-edit-mode::before { filter: saturate(0.4) brightness(0.45); }
+        /* rest days that have gone by cannot take a session */
+        .day-card.is-edit-mode.type-rest:not(.is-rest-slot) { opacity: 0.55; }
+        /* a rest day a picked-up session can land on */
+        .day-card.is-edit-mode.is-rest-slot { border: 1.5px dashed color-mix(in srgb, var(--accent) 80%, #fff); outline: none; }
+        /* the hint under a slot or the session in hand (renderWeek writes it) */
+        .day-hint { order: 2; flex: 1 1 100%; font-size: 0.74rem; font-weight: 600; color: color-mix(in srgb, var(--accent) 60%, #fff); }
+        /* the session in hand */
+        .day-card.is-swap-selected { border: 2px solid var(--accent); background: var(--deck-card); transform: translateY(-4px); }
+        .day-card.is-swap-selected::before { filter: saturate(0.7) brightness(0.72); }
+        .day-card.is-swap-selected::after { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 35%, rgba(0, 0, 0, 0.3)) 0%, rgba(0, 0, 0, 0.88) 100%); }
+
+        /* ---- under the deck: the legend and Change days, the edit bar ---- */
+        .week-foot { margin-top: 16px; }
+        .legend { gap: 16px; font-size: 0.78rem; color: var(--ink-3); }
+        .legend .dot { width: 9px; height: 9px; margin-right: 7px; border: 1.5px solid var(--ink); border-radius: 3px; background: none; vertical-align: -1px; }
+        #editScheduleBtn { height: 40px; }
+        #editScheduleBtn.is-active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+        .edit-bar { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); }
+        .edit-bar-text { font-size: 0.9rem; }
+        .empty-plans .empty-card { border: 1px solid var(--line); border-radius: 12px; box-shadow: none; }
+        .login-note { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+
+        /* ---- the year: a quiet strip under a mono label ---- */
+        #yearPanel { margin-top: 32px; padding: 22px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+        .heat-head { gap: 10px 14px; margin-bottom: 12px; }
+        .heat-head h3 { font-family: var(--deck-mono); font-stretch: normal; font-size: 0.7rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+        .legend-h { gap: 5px; font-family: var(--deck-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+        .legend-h i { width: 9px; height: 9px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 8%, var(--bg)); }
+        /* the middle swatch carries an inline style in the markup, so it is matched to the heat's weigh-in square here */
+        .legend-h i:nth-child(2) { background: color-mix(in srgb, var(--accent) 38%, var(--bg)) !important; }
+        .heat { gap: 3px; }
+        .hw { gap: 3px; }
+        .hw button, .hw i { border-radius: 2px; background: color-mix(in srgb, var(--ink) 8%, var(--bg)); }
+        .hw .l1 { background: color-mix(in srgb, var(--accent) 38%, var(--bg)); }
+        .hw .l4 { background: var(--accent); }
+        .hw i { background: none; }
+        .hw button:hover, .hw button:focus-visible, .hw .today { outline: 1.5px solid var(--ink); outline-offset: 1px; }
+        .months { margin-top: 6px; font-family: var(--deck-mono); font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+        .heat-note { margin-top: 10px; font-size: 0.8rem; }
+
+        /* ---- one day, open: it sits where the year was ---- */
+        #dayModalBackdrop.is-open { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
+        .backlink { height: 36px; margin-bottom: 14px; padding: 0 14px 0 10px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 0.84rem; font-weight: 600; }
+        .backlink:hover { border-color: var(--ink); color: var(--ink); }
+        .day-split { gap: 12px; }
+        .day-main, .week-ring { padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: none; }
+        #dayModalTitle { margin-bottom: 12px; font-family: var(--font-ui); font-size: 0.92rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+        .day-modal-section h4 { font-stretch: 112%; font-size: clamp(1.8rem, 3.6vw, 2.6rem); }
+        .modal-exercise-list li { padding: 11px 0; }
+        .modal-exercise-list .ex-sets { font-family: var(--deck-mono); font-size: 0.76rem; letter-spacing: 0.02em; }
+        .modal-weight-section h4 { font-family: var(--deck-mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; }
+        .reschedule-panel { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+        #ringTrack { stroke: color-mix(in srgb, var(--ink) 10%, var(--surface)); }
+        .week-ring .kpi b { font-stretch: 112%; font-size: 2.2rem; }
+        .week-ring .kpi span { font-family: var(--deck-mono); font-size: 0.64rem; letter-spacing: 0.1em; text-transform: uppercase; }
+
+        /* ---- laptops with the rail: seven narrow columns ----
+           At 1280px a card is about 127px wide, so the badges drop their icon and
+           the tag is set smaller; what still does not fit wraps under the date. */
+        @media (min-width: 1001px) and (max-width: 1400px) {
+            .day-card { padding: 12px 11px 13px; }
+            .today-badge, .done-badge, .missed-badge, .moved-badge { height: 22px; padding: 0 7px; font-size: 0.56rem; letter-spacing: 0.04em; }
+            .today-badge svg, .done-badge svg { display: none; }
+            .day-number { font-size: 1.7rem; }
+            .day-section-label { padding: 0 7px; font-size: 0.54rem; letter-spacing: 0.06em; }
+        }
+
+        /* ---- phones and tablets: the stacked deck ---- */
+        @media (max-width: 1000px) {
+            .week-grid { display: flex; flex-direction: column; gap: 0; }
+            .day-card { min-height: 156px; padding: 16px 16px 18px; box-shadow: var(--deck-lift); }
+            /* Stacked like a deck: each card slides up over the one above. */
+            .day-card + .day-card { margin-top: -12px; }
+            .day-number { font-size: 2.3rem; }
+            .day-section-body { font-stretch: 112%; font-size: 1.5rem; }
+            .day-section-label { font-size: 0.62rem; }
+            .summary-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 760px) {
+            .week-head h2 { font-size: 1.7rem; }
+            .summary-chip { padding: 13px 10px 12px 14px; }
+            .summary-chip span { font-size: 0.58rem; letter-spacing: 0.1em; }
+            .summary-chip strong { font-size: 1.5rem; }
+            /* Change days directly under the deck, full width; the legend under it. */
+            .week-foot { flex-direction: column; align-items: stretch; gap: 12px; margin-top: 14px; }
+            .week-foot .legend { order: 2; justify-content: center; }
+            #editScheduleBtn { width: 100%; height: 46px; justify-content: center; font-size: 0.92rem; }
+            .edit-bar { flex-direction: column; align-items: stretch; gap: 12px; margin-top: 14px; }
+            .edit-bar-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+            .edit-bar-acts .btn { width: 100%; justify-content: center; height: 42px; }
+            .day-main, .week-ring { padding: 20px 18px; }
+            #yearPanel { margin-top: 28px; padding-top: 18px; }
+            .heat { gap: 2px; }
+            .hw { gap: 2px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .day-card { transition: none; }
+        }
     </style>
 </head>
 <body>
@@ -198,7 +401,6 @@
                     <p class="sub">Your week at a glance. Tick off sessions and keep the streak going.</p>
                 </div>
                 <div class="acts">
-                    <button type="button" class="btn quiet sm" id="editScheduleBtn"><i class="ph ph-arrows-left-right"></i> Swap a day</button>
                     <button type="button" class="btn quiet sm notify-btn" id="notifyBtn"><i class="ph ph-bell"></i><span id="notifyBtnText">Enable reminders</span></button>
                 </div>
             </div>
@@ -250,9 +452,21 @@
 
                 <div class="week-grid" id="weekGrid"></div>
 
-                <div class="legend">
-                    <span><span class="dot"></span>Today</span>
-                    <span>Tap a day for details</span>
+                <!-- Changing training days: swap as much as you like, then confirm. -->
+                <div class="edit-bar" id="editBar" hidden>
+                    <p class="edit-bar-text"><b>Tap a training day, then where it goes: a rest day to move it, another training day to swap the two.</b> <span id="editBarLeft"></span></p>
+                    <div class="edit-bar-acts">
+                        <button type="button" class="btn quiet sm" id="editCancelBtn">Cancel</button>
+                        <button type="button" class="btn accent sm" id="editConfirmBtn"><i class="ph ph-check"></i> Confirm changes</button>
+                    </div>
+                </div>
+
+                <div class="week-foot">
+                    <div class="legend">
+                        <span><span class="dot"></span>Today</span>
+                        <span>Tap a day for details</span>
+                    </div>
+                    <button type="button" class="btn quiet sm" id="editScheduleBtn"><i class="ph ph-arrows-left-right"></i> <span id="editScheduleText">Change days</span></button>
                 </div>
 
                 <div class="empty-plans" id="emptyPlans">
@@ -274,13 +488,13 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
-    <script src="supabase-client.js?v=7"></script>
+    <script src="supabase-client.js?v=8"></script>
     <script src="exercise-library.js?v=6"></script>
     <script src="xp-system.js?v=5"></script>
-    <script src="streak.js?v=10"></script>
+    <script src="streak.js?v=11"></script>
     <script src="questionnaire.js?v=3"></script>
-    <script src="plan-builder.js?v=4"></script>
-    <script src="plan-engine.js?v=13"></script>
+    <script src="plan-builder.js?v=5"></script>
+    <script src="plan-engine.js?v=14"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -306,6 +520,12 @@
         let weekOffset = 0;
         let editMode = false;
         let swapSelection = null;
+        // While changing days: the layout being built, saved only on Confirm.
+        let draftOverrides = null;
+        // Changes made this week, from the server (null until it answers, or
+        // when the database update for the limit has not been run yet).
+        let trainingChanges = null;
+        const activeOverrides = () => draftOverrides || trainingOverrides;
         let lastRenderContext = { weekDates: [], workoutByDay: {} };
         let openDayKey = null;
 
@@ -348,7 +568,7 @@
         }
 
         function getBaseWorkoutForDate(date) {
-            const schedule = weeklyScheduleFromRow(currentWorkoutRow || {}, trainingOverrides);
+            const schedule = weeklyScheduleFromRow(currentWorkoutRow || {}, activeOverrides());
             const entry = schedule[todayIndex(date)];
             return entry?.type === 'training' ? entry.session : null;
         }
@@ -378,6 +598,9 @@
             });
             return map;
         }
+
+        // What the card's tag says for each family of session.
+        const FAMILY = { 'type-push': 'Upper push', 'type-pull': 'Upper pull', 'type-legs': 'Lower body', 'type-conditioning': 'Cardio', 'type-fullbody': 'Training' };
 
         function workoutTypeClass(title) {
             switch (title) {
@@ -468,7 +691,7 @@
 
             paintStreakLabels();
             const allDone = trainingEntries.length > 0 && doneCount === trainingEntries.length;
-            document.getElementById('summaryDone').textContent = `${doneCount} / ${trainingEntries.length}${allDone ? ' ✅' : ''}`;
+            document.getElementById('summaryDone').textContent = `${doneCount} / ${trainingEntries.length}${allDone ? '' : ''}`;
             document.getElementById('summaryExercises').textContent = String(totalExercises);
         }
 
@@ -516,7 +739,13 @@
                 const classes = ['day-card', typeClass];
                 if (isToday) classes.push('is-today');
                 if (editMode) classes.push('is-edit-mode');
-                if (editMode && swapSelection === index) classes.push('is-swap-selected');
+                const picked = editMode && swapSelection === index;
+                const slot = editMode && draftOverrides && !draftOverrides[index] && index >= currentIndex;
+                if (picked) classes.push('is-swap-selected');
+                if (slot) classes.push('is-rest-slot');
+                // The card's small tag: the family of the session, or Rest.
+                const family = workout ? FAMILY[typeClass] : (workoutPlan ? 'Rest' : '');
+                const hint = picked ? 'Picked up. Tap where it goes' : (slot ? 'Move a session here' : '');
 
                 return `
                     <div class="${classes.join(' ')}" data-index="${index}">
@@ -528,8 +757,9 @@
                             ${isToday ? `<div class="today-badge">${todayIcon()} Today</div>` : (log?.workout_done ? doneBadge : (isMissed ? missedBadge : (movedWorkout || movedFromDay ? '<span class="moved-badge">Moved</span>' : '')))}
                         </div>
                         <div class="day-section">
-                            <div class="day-section-label workout">${workoutIcon()} Workout</div>
                             ${workoutBody}
+                            <div class="day-section-label workout">${family}</div>
+                            ${hint ? `<div class="day-hint">${hint}</div>` : ''}
                         </div>
                     </div>
                 `;
@@ -538,7 +768,7 @@
             grid.querySelectorAll('.day-card').forEach((card) => {
                 card.addEventListener('click', () => {
                     const index = Number(card.getAttribute('data-index'));
-                    if (editMode) handleSwapClick(index);
+                    if (editMode) { if (weekOffset === 0) handleSwapClick(index); }
                     else openDayModal(index);
                 });
             });
@@ -551,21 +781,72 @@
             renderWeekRing();
         }
 
-        // ---- Swap-a-day (edit schedule) ----
-        document.getElementById('editScheduleBtn').addEventListener('click', () => {
-            if (!currentUserId) { alert('Log in to customize your training days.'); return; }
-            if (!currentWorkoutPlan) { alert('Generate a workout plan first.'); return; }
+        // ---- Changing training days ----
+        // Any number of swaps, then Confirm. Each confirmed change is one of
+        // two a week: the server counts them (my_training_changes) and refuses
+        // a third (the trigger on profiles.training_day_overrides), so the
+        // count here only tells the member where they stand.
+        const notify = (message) => (window.BroteinUI ? window.BroteinUI.notify(message) : alert(message));
+        const fillIn = (template, values) => {
+            const text = window.BroteinI18n ? window.BroteinI18n.t(template) : template;
+            return text.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+        };
 
-            editMode = !editMode;
-            swapSelection = null;
+        async function loadTrainingChanges() {
+            if (!currentUserId || !window.broteinSupabase) return;
+            try {
+                const { data, error } = await window.broteinSupabase.rpc('my_training_changes', { p_today: formatDateKey(new Date()) });
+                trainingChanges = !error && data && typeof data.left === 'number' ? data : null;
+            } catch (error) {
+                trainingChanges = null;
+            }
+            renderChangesLeft();
+        }
+
+        function renderChangesLeft() {
+            const left = trainingChanges ? trainingChanges.left : null;
+            const bar = document.getElementById('editBarLeft');
+            if (bar) bar.textContent = left === null ? '' : fillIn(left === 1 ? '{n} change left this week.' : '{n} changes left this week.', { n: left });
             const btn = document.getElementById('editScheduleBtn');
-            btn.classList.toggle('is-active', editMode);
-            btn.textContent = editMode ? 'Cancel swap' : 'Swap a day';
-            renderWeekFromState();
-        });
+            btn.classList.toggle('is-used-up', left === 0 && !editMode);
+        }
 
+        // The layout as the draft holds it: false for a rest day, the session's
+        // number for a training day.
+        function numberedLayout(overrides) {
+            return getWeeklySessionOrder(Number(currentWorkoutPlan.days), overrides).map((index) => (index >= 0 ? index + 1 : false));
+        }
+
+        function setEditMode(on) {
+            editMode = on;
+            swapSelection = null;
+            if (on) weekOffset = 0;   // the draft is this week's
+            draftOverrides = on ? numberedLayout(trainingOverrides) : null;
+            const btn = document.getElementById('editScheduleBtn');
+            btn.classList.toggle('is-active', on);
+            document.getElementById('editScheduleText').textContent = on ? 'Cancel' : 'Change days';
+            document.getElementById('editBar').hidden = !on;
+            renderChangesLeft();
+            renderWeekFromState();
+        }
+
+        document.getElementById('editScheduleBtn').addEventListener('click', () => {
+            if (!currentUserId) { notify('Log in to customize your training days.'); return; }
+            if (!currentWorkoutPlan) { notify('Generate a workout plan first.'); return; }
+            if (!editMode && trainingChanges && trainingChanges.left <= 0) {
+                notify('No changes left this week. You can change your days again on Monday.');
+                return;
+            }
+            setEditMode(!editMode);
+        });
+        document.getElementById('editCancelBtn').addEventListener('click', () => setEditMode(false));
+        document.getElementById('editConfirmBtn').addEventListener('click', confirmDayChanges);
+
+        // In the draft a picked-up session moves to a rest day, or trades
+        // places with the session on another training day; as often as you like.
         function handleSwapClick(index) {
             if (swapSelection === null) {
+                if (!draftOverrides[index]) return;   // start from a training day
                 swapSelection = index;
                 renderWeekFromState();
                 return;
@@ -575,29 +856,32 @@
                 renderWeekFromState();
                 return;
             }
-
-            const layout = getWeeklyTrainingLayout(Number(currentWorkoutPlan.days), trainingOverrides).slice();
-            if (layout[swapSelection] === layout[index]) {
-                alert('Pick one training day and one rest day to swap.');
-                swapSelection = null;
-                renderWeekFromState();
+            // A session cannot land on a day that has gone by (the server
+            // would put the change off until Monday).
+            if (!draftOverrides[index] && index < todayIndex(new Date())) {
+                notify('That day has already gone by this week. Pick a day that is still ahead.');
                 return;
             }
+            const moving = draftOverrides[swapSelection];
+            draftOverrides[swapSelection] = draftOverrides[index];
+            draftOverrides[index] = moving;
+            swapSelection = null;
+            renderWeekFromState();
+        }
 
-            const before = layout.slice();
-            const temp = layout[swapSelection];
-            layout[swapSelection] = layout[index];
-            layout[index] = temp;
+        async function confirmDayChanges() {
+            if (!editMode || !draftOverrides) return;
+            const before = numberedLayout(trainingOverrides);
+            const layout = draftOverrides.slice();
+            if (layout.every((v, i) => v === before[i])) { setEditMode(false); return; }
 
             // Sessions can move around inside the week, not out of it: the
             // server holds the same line for the streak (record_training_layout
-            // in schema.sql), so a swap it would put off until Monday is not
-            // offered here either.
+            // in schema.sql), so a change it would put off until Monday is not
+            // saved here either.
             const fromToday = (days) => days.slice(todayIndex(new Date())).filter(Boolean).length;
             if (fromToday(layout) < fromToday(before)) {
-                alert('That would move a session onto a day that has already gone by this week. Swap it onto a day that is still ahead, or make the change on Monday.');
-                swapSelection = null;
-                renderWeekFromState();
+                notify('That would move a session onto a day that has already gone by this week. Keep as many sessions ahead of you as you have now, or make the change on Monday.');
                 return;
             }
 
@@ -607,30 +891,38 @@
                 return Boolean(layout[todayIndex(movedDate)]);
             });
             if (conflict) {
-                alert(`This swap conflicts with your moved workout on ${formatRescheduleDate(new Date(conflict.rescheduled_date + 'T00:00:00'))}. Finish or undo that move first.`);
-                swapSelection = null;
-                renderWeekFromState();
+                notify(`This change conflicts with your moved workout on ${formatRescheduleDate(new Date(conflict.rescheduled_date + 'T00:00:00'))}. Finish or undo that move first.`);
                 return;
             }
 
+            const confirmBtn = document.getElementById('editConfirmBtn');
+            confirmBtn.disabled = true;
+            const error = await saveTrainingOverrides(layout);
+            confirmBtn.disabled = false;
+            if (error) {
+                const usedUp = /TRAINING_CHANGES_USED_UP/.test(error.message || '');
+                notify(usedUp
+                    ? 'Training days can be changed twice a week. The next change is possible on Monday.'
+                    : 'Could not save your days. Check your connection and try again.');
+                if (usedUp) { setEditMode(false); await loadTrainingChanges(); }
+                return;
+            }
             trainingOverrides = layout;
-            swapSelection = null;
-            editMode = false;
-            const btn = document.getElementById('editScheduleBtn');
-            btn.classList.remove('is-active');
-            btn.textContent = 'Swap a day';
-
-            saveTrainingOverrides(layout).then(refreshStreak);
-            renderWeekFromState();
+            setEditMode(false);
+            await loadTrainingChanges();
+            if (trainingChanges) notify(fillIn(trainingChanges.left === 1 ? 'Your days are changed. {n} change left this week.' : 'Your days are changed. {n} changes left this week.', { n: trainingChanges.left }));
+            refreshStreak();
         }
 
+        // Returns the error, if any.
         async function saveTrainingOverrides(layout) {
-            if (!currentUserId || !window.broteinSupabase) return;
+            if (!currentUserId || !window.broteinSupabase) return { message: 'Not signed in' };
             const { error } = await window.broteinSupabase
                 .from('profiles')
                 .update({ training_day_overrides: layout })
                 .eq('id', currentUserId);
-            if (error) console.error('Could not save schedule swap:', error.message);
+            if (error) console.error('Could not save the training days:', error.message);
+            return error || null;
         }
 
         function isTrainingDate(date, ignoredRescheduleId = null) {
@@ -810,6 +1102,7 @@
 
         // ---- Day detail modal ----
         function openDayModal(index) {
+            if (editMode) { notify('Confirm or cancel your day changes first.'); return; }
             const { weekDates, workoutByDay } = lastRenderContext;
             const date = weekDates[index];
             const dateKey = formatDateKey(date);
@@ -1311,6 +1604,7 @@
             currentWorkoutPlan = workoutRes.data ? rowToPlan(workoutRes.data) : null;
             trainingOverrides = Array.isArray(profileRes.data?.training_day_overrides) ? profileRes.data.training_day_overrides : null;
             userRegistrationDate = profileRes.data?.created_at ? new Date(profileRes.data.created_at) : null;
+            loadTrainingChanges();
             calendarLogsByDate = logsMap;
             rescheduleFeatureReady = rescheduleResult.ready;
             indexCalendarReschedules(rescheduleResult.rows);

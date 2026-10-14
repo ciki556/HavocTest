@@ -284,7 +284,7 @@
         const streak = await pending;
         window.BroteinStreak.render($('streakCard'), streak);
         $('statStreak').textContent = streak ? Number(streak.current) || 0 : 0;
-        if (streak) window.BroteinStreak.know(profile.username, streak.current);
+        if (streak) window.BroteinStreak.know(profile.username, streak.current, profile.is_admin);
     }
 
     // ---- editing: the About text and the favourite gym live here now ------

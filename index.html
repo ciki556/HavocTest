@@ -50,13 +50,14 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=74">
+    <link rel="stylesheet" href="brotein.css?v=79">
     <link rel="stylesheet" href="page-transition.css?v=14">
     <script src="appearance.js?v=9"></script>
     <script src="page-transition.js?v=18"></script>
-    <script src="i18n.js?v=10" defer></script>
+    <script src="i18n.js?v=16" defer></script>
     <script src="gate.js?v=2"></script>
     <script type="module" src="avatars.js?v=2"></script>
+    <script src="icons.js?v=2" defer></script>
     <!-- /head -->
     <script>
         // The count-in plays once per visit, and never for people who asked
@@ -269,10 +270,292 @@
             .cookie-dialog__inner { padding: 22px 18px; }
             .cookie-dialog__actions { display: grid; grid-template-columns: 1fr; }
         }
+
+        /* ==========================================================================
+           On phones the page is a deck: the headline, Home as a member sees it
+           (streak, tabs, today's cards, all drawn by brotein.css's own task
+           cards), one card per feature, the sign-up card, how it works, the
+           free tools and a slim footer, with the two buttons in a bar under
+           the thumb. The sections above are the desktop page and are hidden
+           at this width; the deck (.phone-home) is hidden everywhere else.
+           ========================================================================== */
+        .phone-home { display: none; }
+        @media (max-width: 760px) {
+            .countin, .backdrop, .stream, header.wrap, main#main, footer.foot { display: none !important; }
+            .phone-home { display: block; }
+            /* ---- Landing "deck": the app shows itself. One phone column, 430px at
+               most, centred on anything wider. Everything is drawn with the site's
+               tokens; the only fixed colours are on the dark photo cards, which are
+               the same cards Home uses (.task-card in brotein.css). ---- */
+            .phone-home .phone { width: 100%; max-width: 430px; margin: 0 auto; padding: 0 16px calc(90px + env(safe-area-inset-bottom)); }
+
+            /* ---- a slim top bar: the logo and one button ---- */
+            .phone-home .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 64px; }
+            .phone-home .top .logo { display: flex; align-items: center; min-height: 44px; }
+            .phone-home .top .logo img { height: 30px; width: auto; filter: var(--logo-filter); }
+            .phone-home .top .btn { height: 44px; padding: 0 16px; font-size: 0.88rem; }
+
+            /* ---- the headline, short ---- */
+            .phone-home .intro { padding: 14px 0 26px; }
+            .phone-home .intro h1 { font-size: clamp(2.5rem, 11.5vw, 3rem); }
+            .phone-home .intro .lead { font-size: 1.05rem; margin-top: 14px; }
+
+            /* ---- the deck: Home's streak, tabs and task cards, then one card per
+               feature, then the sign-up card. --task-lift is the shadow each card
+               casts on the one above it, as on Home. ---- */
+            .phone-home .deck { --task-lift: 0 -6px 16px rgba(21, 22, 26, 0.22); }
+            @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .deck { --task-lift: 0 -10px 24px rgba(0, 0, 0, 0.75); } }
+            :root[data-theme="dark"] .phone-home .deck { --task-lift: 0 -10px 24px rgba(0, 0, 0, 0.75); }
+
+            /* Home, drawn as it is: a hairline separates it from the headline above.
+               The line under the greeting says what this is, in place of the date. */
+            .phone-home .mock { padding-top: 18px; border-top: 1px solid var(--line); }
+            .phone-home .mock-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
+            .phone-home .mock-h1 { margin: 0; font-family: var(--font-display); font-stretch: 108%; font-weight: 800; letter-spacing: -0.03em; font-size: 1.7rem; line-height: 1; }
+            .phone-home .mock-top .sub { margin: 6px 0 0; font-size: 0.9rem; }
+            .phone-home .mock-top .avatar.me { width: 42px; height: 42px; font-size: 0.85rem; }
+
+            .phone-home .mock .tasks-streak { margin-bottom: 14px; }
+            /* The two tabs, drawn as on Home but not pressable here. */
+            .phone-home .mock .task-tabs .tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); color: var(--ink-2); font-size: 0.88rem; font-weight: 600; line-height: 1; }
+            .phone-home .mock .task-tabs .tab.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+            .phone-home .mock .task-card, .phone-home .mock .task-check { cursor: default; }
+
+            /* The feature cards carry on the deck: the second list starts under the
+               last task card by the same 12px the cards overlap. */
+            .phone-home .more { margin-top: -12px; }
+            .phone-home .task-card.is-feature { min-height: 176px; }
+            .phone-home .task-card.is-feature .task-meta { margin-top: 10px; }
+            .phone-home .task-desc { margin: 8px 0 0; max-width: 34ch; font-size: 0.88rem; line-height: 1.45; color: #d8d8d8; }
+            /* Hover and focus turn the arrow solid at once; nothing fades. */
+            .phone-home .task-card.is-feature:hover .task-go, .phone-home .task-card.is-feature:focus-visible .task-go { background: #fff; border-color: #fff; color: #0a0a0a; }
+
+            /* The last card: the sign-up buttons. */
+            .phone-home .task-card.is-cta { min-height: 0; padding: 24px 16px 20px; }
+            .phone-home .is-cta .task-title { font-size: 1.7rem; text-wrap: balance; }
+            .phone-home .is-cta .task-desc { max-width: none; }
+            .phone-home .is-cta .acts { display: grid; gap: 10px; margin-top: 20px; }
+            .phone-home .is-cta .btn.quiet { color: #fff; border-color: rgba(255, 255, 255, 0.55); }
+            .phone-home .is-cta .btn.quiet:hover { border-color: #fff; }
+            .phone-home .is-cta .fine { margin: 14px 0 0; font-size: 0.8rem; line-height: 1.5; color: #a9a9a9; }
+            .phone-home .is-cta .fine a { display: inline-block; padding: 13px 0; margin: -13px 0; color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+            /* ---- how it works: three numbered lines ---- */
+            .phone-home .block { margin-top: 40px; }
+            .phone-home .block h2 { margin: 0 0 4px; font-family: var(--font-display); font-stretch: 112%; font-weight: 800; letter-spacing: -0.03em; font-size: 1.7rem; line-height: 1; }
+            .phone-home .block > .sub { margin-bottom: 14px; }
+            .phone-home .how { list-style: none; margin: 14px 0 0; padding: 0; counter-reset: step; }
+            .phone-home .how li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); counter-increment: step; }
+            .phone-home .how li:last-child { border-bottom: 1px solid var(--line); }
+            .phone-home .how li::before { content: counter(step); font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 1.5rem; line-height: 1; letter-spacing: -0.03em; color: var(--accent-text); }
+            .phone-home .how h3 { font-size: 1.1rem; margin: 0 0 3px; }
+            .phone-home .how p { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); }
+
+            /* ---- the free tools, one row each ---- */
+            .phone-home .rows { display: grid; }
+            .phone-home .rows a { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 64px; padding: 10px 0; border-top: 1px solid var(--line); color: inherit; }
+            .phone-home .rows a:last-child { border-bottom: 1px solid var(--line); }
+            .phone-home .rows .ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--bg-2); color: var(--ink); font-size: 1.2rem; }
+            .phone-home .rows a:hover .ico { background: var(--accent); color: var(--accent-ink); }
+            .phone-home .rows b { display: block; font-size: 0.98rem; font-weight: 600; }
+            .phone-home .rows small { display: block; margin-top: 1px; font-size: 0.82rem; line-height: 1.4; color: var(--ink-3); }
+            .phone-home .rows .go { color: var(--ink-3); font-size: 1.1rem; }
+            .phone-home .rows a:hover .go { color: var(--ink); }
+
+            /* ---- footer ---- */
+            .phone-home .pfoot { display: grid; gap: 14px; margin-top: 40px; padding: 20px 0 28px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 0.86rem; }
+            .phone-home .pfoot nav { display: flex; flex-wrap: wrap; gap: 0 18px; }
+            .phone-home .pfoot nav a { display: inline-flex; align-items: center; min-height: 44px; }
+            .phone-home .pfoot nav a:hover { color: var(--ink); }
+            .phone-home .pfoot .theme-seg { justify-self: start; }
+            .phone-home .pfoot .theme-seg button { height: 44px; padding: 0 16px; }
+            .phone-home .pfoot .copyright { margin: 0; }
+
+            /* ---- the bar under the thumb: the same two buttons, always within
+               reach. It steps aside while the sign-up card is on screen. ---- */
+            .phone-home .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; width: 100%; max-width: 430px; margin: 0 auto; display: flex; gap: 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); transition: transform 0.25s ease, visibility 0s; }
+            .phone-home .bar .btn.accent { flex: 1; }
+            .phone-home .bar.is-away { transform: translateY(110%); visibility: hidden; transition: transform 0.25s ease, visibility 0s linear 0.25s; }
+
+
+            @media (prefers-reduced-motion: reduce) {
+                .phone-home .bar, .phone-home .bar.is-away { transition: none; }
+            }
+    
+        }
     </style>
 </head>
 <body>
     <a class="skip" href="#main">Skip to content</a>
+
+    <div class="phone-home" id="phoneHome">
+        <header class="top">
+            <a class="logo" href="index.html"><img src="broteinlogo.png?v=1" alt="Brotein" decoding="async"></a>
+            <a class="btn quiet sm guest-only" href="login.html">Log in</a>
+            <a class="btn accent sm member-only" href="home.html">Open Brotein <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+        </header>
+
+        <main id="phoneMain">
+            <section class="intro">
+                <h1 class="display">Less thinking,<br>more lifting.</h1>
+                <p class="lead">A plan built around your week, a food plan to match, every gym near you, and friends who notice when you train.</p>
+            </section>
+
+            <div class="deck">
+                <!-- Home, as tasks.js and streak.js draw it: the streak, the two
+                     tabs and the deck of today's cards. Nothing here is pressable. -->
+                <section class="mock" aria-label="Home, as a member sees it">
+                    <div class="mock-top">
+                        <div>
+                            <p class="mock-h1" id="mockGreeting">Good morning</p>
+                            <p class="sub">This is Home, as a member sees it.</p>
+                        </div>
+                        <span class="avatar me" data-avatar="brotein" aria-hidden="true">B</span>
+                    </div>
+
+                    <div class="card tasks-streak">
+                        <div class="streak streak-chain is-lit">
+                            <div class="streak-top">
+                                <i class="ph ph-flame streak-flame" aria-hidden="true" title="Blaze"></i>
+                                <div class="streak-count">
+                                    <b>30</b>
+                                    <span>day streak</span>
+                                </div>
+                            </div>
+                            <div class="chain" role="img" aria-label="The last 10 days: five sessions, four rest days, today still open">
+                                <i class="done"></i><i class="rest"></i><i class="done"></i><i class="done"></i><i class="rest"></i><i class="done"></i><i class="rest"></i><i class="done"></i><i class="rest"></i><i class="pending"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="task-tabs">
+                            <span class="tab on"><span>To-dos</span><small>3</small></span>
+                            <span class="tab"><span>Done</span><small>0</small></span>
+                        </div>
+                        <div class="task-list">
+                            <article class="task-card is-training">
+                                <div class="task-art" aria-hidden="true"><img class="task-photo" src="https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Bench_Press_-_Medium_Grip/0.jpg&amp;w=720&amp;h=320&amp;fit=cover&amp;q=60" alt="" decoding="async"></div>
+                                <span class="task-tag"><i class="ph ph-barbell" aria-hidden="true"></i>Training</span>
+                                <span class="task-check task-go" aria-hidden="true"><i class="ph ph-arrow-right"></i></span>
+                                <div class="task-open">
+                                    <p class="task-title">Push</p>
+                                    <span class="task-meta"><span>Day 1 of 4</span><span>6 exercises</span></span>
+                                </div>
+                            </article>
+
+                            <article class="task-card is-todo">
+                                <div class="task-art" aria-hidden="true"><span class="task-icon" style="--tone:#4b3f86"><i class="ph ph-moon-stars"></i></span></div>
+                                <span class="task-check" aria-hidden="true"><i class="ph ph-check"></i></span>
+                                <div class="task-open">
+                                    <p class="task-title">Sleep 8 hours</p>
+                                    <span class="task-meta"><span><i class="ph ph-repeat" aria-hidden="true"></i>Every day</span></span>
+                                </div>
+                                <span class="task-bar" aria-hidden="true"><i style="width:0%"></i></span>
+                            </article>
+
+                            <article class="task-card is-todo">
+                                <div class="task-art" aria-hidden="true"><span class="task-icon" style="--tone:#2f6f9f"><i class="ph ph-drop"></i></span></div>
+                                <span class="task-check" aria-hidden="true"><i class="ph ph-check"></i></span>
+                                <div class="task-open">
+                                    <p class="task-title">Drink 2L of water</p>
+                                    <span class="task-meta"><span><i class="ph ph-repeat" aria-hidden="true"></i>Every day</span><span class="task-goal">0 / 2L</span></span>
+                                </div>
+                                <span class="task-bar" aria-hidden="true"><i style="width:0%"></i></span>
+                            </article>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- The deck carries on: one card per feature, then the sign-up card. -->
+                <section class="task-list more">
+                    <h2 class="hide">What Brotein has</h2>
+                    <a class="task-card is-feature" href="login.html?next=plan.html">
+                        <div class="task-art" aria-hidden="true"><img class="task-photo" src="https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Deadlift/0.jpg&amp;w=720&amp;h=320&amp;fit=cover&amp;q=60" alt="" loading="lazy" decoding="async"></div>
+                        <span class="task-check task-go" aria-hidden="true"><i class="ph ph-arrow-right"></i></span>
+                        <div class="task-open">
+                            <h3 class="task-title">Built around your week.</h3>
+                            <p class="task-desc">Nine questions: goal, experience, days, kit, injuries. Your plan is ready in under a minute, or pick one by hand.</p>
+                            <span class="task-meta"><span><i class="ph ph-barbell" aria-hidden="true"></i>Workout plan</span><span>Premium</span></span>
+                        </div>
+                    </a>
+
+                    <a class="task-card is-feature" href="login.html?next=food-plan.html">
+                        <div class="task-art" aria-hidden="true"><span class="task-icon" style="--tone:#5f7a2e"><i class="ph ph-fork-knife"></i></span></div>
+                        <span class="task-check task-go" aria-hidden="true"><i class="ph ph-arrow-right"></i></span>
+                        <div class="task-open">
+                            <h3 class="task-title">A food plan to match.</h3>
+                            <p class="task-desc">Calories and protein for your goal, with meals that hit them.</p>
+                            <span class="task-meta"><span><i class="ph ph-fork-knife" aria-hidden="true"></i>Food plan</span><span>Premium</span></span>
+                        </div>
+                    </a>
+
+                    <a class="task-card is-feature" href="login.html?next=calendar.html">
+                        <div class="task-art" aria-hidden="true"><span class="task-icon" style="--tone:var(--accent)"><i class="ph ph-flame"></i></span></div>
+                        <span class="task-check task-go" aria-hidden="true"><i class="ph ph-arrow-right"></i></span>
+                        <div class="task-open">
+                            <h3 class="task-title">Keep the streak going.</h3>
+                            <p class="task-desc">Tick off sessions and the chain grows. A streak saver covers a missed day, and the flame beside your name changes as the streak gets longer.</p>
+                            <span class="task-meta"><span><i class="ph ph-calendar-blank" aria-hidden="true"></i>Calendar</span><span>Free</span></span>
+                        </div>
+                    </a>
+
+                    <a class="task-card is-feature" href="login.html?next=social.html">
+                        <div class="task-art" aria-hidden="true"><img class="task-photo" src="https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Pushups/0.jpg&amp;w=720&amp;h=320&amp;fit=cover&amp;q=60" alt="" loading="lazy" decoding="async"></div>
+                        <span class="task-check task-go" aria-hidden="true"><i class="ph ph-arrow-right"></i></span>
+                        <div class="task-open">
+                            <h3 class="task-title">Train with people who notice.</h3>
+                            <p class="task-desc">A feed of what your friends logged, messages, and a flame beside every name.</p>
+                            <span class="task-meta"><span><i class="ph ph-chats" aria-hidden="true"></i>Friends, feed and messages</span><span>Free</span></span>
+                        </div>
+                    </a>
+
+                    <div class="task-card is-cta" id="deckEnd">
+                        <h2 class="task-title">Make an account and it is all yours.</h2>
+                        <p class="task-desc">Everything is free except the plans. Premium is $7.99 a month.</p>
+                        <div class="acts">
+                            <a class="btn accent wide" href="login.html?tab=register">Create a free account <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+                            <a class="btn quiet wide" href="login.html">Log in</a>
+                        </div>
+                        <p class="fine">All transactions are processed in USD. <a href="pricing.html">Everything each plan includes</a></p>
+                    </div>
+                </section>
+            </div>
+
+            <section class="block" id="how">
+                <h2>How it works</h2>
+                <ol class="how">
+                    <li><div><h3>Answer nine questions.</h3><p>Goal, experience, days, kit, injuries. Your plan is ready in under a minute.</p></div></li>
+                    <li><div><h3>Train and tick off your sets.</h3><p>Weight and reps, prefilled from last time. Most sets are a single tap.</p></div></li>
+                    <li><div><h3>Watch the week fill up.</h3><p>Your calendar, your friends' feed and your records all follow from what you logged.</p></div></li>
+                </ol>
+            </section>
+
+            <section class="block" id="tools">
+                <h2>Also free</h2>
+                <p class="sub">Make an account and they are all yours.</p>
+                <div class="rows">
+                    <a href="login.html?next=gym-finder.html"><i class="ico ph ph-map-pin" aria-hidden="true"></i><span><b>Gym finder</b><small>Every gym near you, open ones first, with today's hours and directions.</small></span><i class="go ph ph-caret-right" aria-hidden="true"></i></a>
+                    <a href="login.html?next=calculators.html"><i class="ico ph ph-calculator" aria-hidden="true"></i><span><b>Calculators</b><small>BMI and daily calories that update as you type.</small></span><i class="go ph ph-caret-right" aria-hidden="true"></i></a>
+                    <a href="login.html?next=exercises.html"><i class="ico ph ph-book-open-text" aria-hidden="true"></i><span><b>Exercise forms</b><small>How to do every exercise, with photos.</small></span><i class="go ph ph-caret-right" aria-hidden="true"></i></a>
+                </div>
+            </section>
+        </main>
+
+        <footer class="pfoot">
+            <nav aria-label="Footer"><a href="pricing.html">Pricing</a><a href="collaborations.html">Collaborations</a><a href="privacy.html">Privacy</a><a href="privacy.html#cookies">Cookie policy</a><a href="tos.html">Terms</a></nav>
+            <div class="theme-seg" role="group" aria-label="Appearance">
+                <button type="button" data-theme-pick="light">Light</button>
+                <button type="button" data-theme-pick="dark">Dark</button>
+                <button type="button" data-theme-pick="auto">Auto</button>
+            </div>
+            <small class="copyright">&copy; 2026 Brotein. All rights reserved.</small>
+        </footer>
+        <div class="bar" id="bar">
+        <a class="btn accent" href="login.html?tab=register">Create a free account</a>
+        <a class="btn quiet" href="login.html">Log in</a>
+    </div>
+    </div>
 
     <div class="countin" id="countin" aria-hidden="true">
         <div class="dial">
@@ -596,9 +879,26 @@
             if (choice !== 'all' && choice !== 'essential') openDialog();
         })();
     </script>
+    <script>
+        // The phone deck: Home's greeting by the hour, and the bar under the
+        // thumb steps aside while the sign-up card is on screen.
+        (function () {
+            if (!window.matchMedia('(max-width: 760px)').matches) return;
+            var hour = new Date().getHours();
+            var greeting = document.getElementById('mockGreeting');
+            if (greeting) greeting.textContent = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+            var bar = document.getElementById('bar');
+            var end = document.getElementById('deckEnd');
+            if (bar && end && 'IntersectionObserver' in window) {
+                new IntersectionObserver(function (entries) {
+                    bar.classList.toggle('is-away', entries[0].isIntersecting);
+                }, { threshold: 0.35 }).observe(end);
+            }
+        })();
+    </script>
     <script src="local-price.js?v=1"></script>
     <script src="ui.js?v=7"></script>
     <script src="landing.js?v=8"></script>
-    <script type="module" src="hero-3d.js?v=19"></script>
+    <script type="module" src="hero-3d.js?v=20"></script>
 </body>
 </html>
