@@ -285,6 +285,11 @@
         window.BroteinStreak.render($('streakCard'), streak);
         $('statStreak').textContent = streak ? Number(streak.current) || 0 : 0;
         if (streak) window.BroteinStreak.know(profile.username, streak.current, profile.is_admin);
+        // The mark beside your own name, drawn from your own streak (no username
+        // needed): the tier's picture, or the crown for an admin.
+        const mark = window.BroteinStreak.tierIcon(streak ? streak.current : 0, { large: true, admin: profile.is_admin });
+        const slot = $('displayName').querySelector('.flame');
+        if (slot) slot.outerHTML = mark; else if (mark) $('displayName').insertAdjacentHTML('beforeend', mark);
     }
 
     // ---- editing: the About text and the favourite gym live here now ------
