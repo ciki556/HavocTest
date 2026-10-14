@@ -279,10 +279,9 @@
     // only from its handle, and decides when the sheet opens. These fill in
     // after that, so decide again once they have.
     function fit(card) {
-        requestAnimationFrame(() => {
-            if (!phone.matches || !card.isConnected) return;
-            card.style.touchAction = card.scrollHeight > card.clientHeight + 2 ? '' : 'none';
-        });
+        // Sheets always scroll by themselves now (ui.js drags them by their
+        // top bar), so nothing is switched off here any more.
+        if (card && card.style.touchAction === 'none') card.style.touchAction = '';
     }
 
     function makeSheet(className, labelId, inner) {

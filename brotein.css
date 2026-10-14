@@ -521,7 +521,7 @@ a.av:hover { filter: brightness(0.95); }
 /* Phones and tablets: the rail goes away and a five-tab bar sits under the thumb, with Today in the middle.
    rail.js builds the bar from the rail links marked data-tab, so the rail stays the one list of pages. */
 :root { --tabbar-h: 64px; }
-.tabbar, .tools-pop, .sheet-handle { display: none; }
+.tabbar, .tools-pop, .sheet-handle, .sheet-top { display: none; }
 @font-face { font-family: "Phosphor-Fill"; src: url("https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/Phosphor-Fill.woff2") format("woff2"); font-weight: normal; font-style: normal; font-display: swap; }
 @media (max-width: 1080px) {
     .shell { grid-template-columns: minmax(0, 1fr); }
@@ -566,9 +566,19 @@ a.av:hover { filter: brightness(0.95); }
     html dialog.app-notice, html dialog.gif-picker, html dialog.emoji-picker, html dialog.chat-report-dialog { margin: auto auto 0; width: 100%; max-width: 640px; max-height: 88dvh; border: 0; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); }
     html dialog.app-notice::backdrop, html dialog.gif-picker::backdrop, html dialog.emoji-picker::backdrop, html dialog.chat-report-dialog::backdrop { opacity: var(--sheet-dim, 1); }
     html .gif-picker__inner { max-height: calc(88dvh - 24px); }
-    .sheet-handle { display: block; width: 40px; height: 5px; margin: 0 auto 14px; border-radius: 99px; background: var(--line-2); touch-action: none; cursor: grab; }
-    .tools-card > .sheet-handle { margin-bottom: 6px; }
-    dialog > .sheet-handle { margin: 10px auto 0; }
+    /* The sheet's top bar: stays in view while the sheet scrolls, holds the
+       handle and the close button, and is where a drag down starts. */
+    .sheet-top { position: sticky; top: -10px; z-index: 3; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; height: 44px; margin: -10px 0 8px; background: inherit; touch-action: none; cursor: grab; }
+    .sheet-handle { display: block; grid-column: 2; width: 40px; height: 5px; margin: 0 auto; border-radius: 99px; background: var(--line-2); }
+    .sheet-x { grid-column: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-2); font-size: 1.3rem; cursor: pointer; }
+    .sheet-x:active { background: var(--bg-2); color: var(--ink); }
+    .tools-card > .sheet-top { margin-bottom: 0; }
+    dialog > .sheet-top { margin: 0; }
+    /* While a sheet is open the page behind stays put: the backdrop takes no
+       swipes, the sheet's own scrolling never spills over, the page is held. */
+    html.sheet-open, html.sheet-open body { overflow: hidden; }
+    html .sheet, html .bq-backdrop, html .plan-modal { touch-action: none; overscroll-behavior: contain; }
+    html .sheet-card, html .plan-modal-card, html .tools-card { overscroll-behavior: contain; }
     @media (prefers-reduced-motion: reduce) {
         .tools-pop, .tools-pop.is-open, .tools-pop::before, .tools-pop.is-open::before, .tools-card, .tools-pop.is-open .tools-card { transition: none; }
     }
@@ -717,6 +727,8 @@ a.av:hover { filter: brightness(0.95); }
 .post p { margin: 2px 0 0; font-size: 0.96rem; line-height: 1.5; color: var(--ink-2); }
 .post p b { color: var(--ink); font-weight: 600; }
 .post .who { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; font-weight: 600; }
+/* The flame is a picture: centred on the name, not sat on its baseline. */
+.post .who .flame { align-self: center; width: 1.6em; height: 1.6em; margin: 0 -2px; vertical-align: middle; }
 .post .who span, .post .who .post-time { font-weight: 400; color: var(--ink-3); font-size: 0.82rem; }
 .post .who span { margin-left: 0; }
 .post .who .post-time::before { content: "·"; margin-right: 6px; }

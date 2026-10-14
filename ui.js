@@ -138,13 +138,19 @@
 
 // ---- sheets on phones ----
 // Below 1080px every popup is a sheet along the bottom (brotein.css). Opening
-// one slides it up; it can be dragged down by its handle (or anywhere, when it
-// does not scroll), follows the finger, closes past a third of its height or on
-// a flick, and springs back otherwise. The backdrop dims in step.
+// one slides it up. Its top bar stays in view while the sheet scrolls and
+// holds the handle and a close button; dragging the bar down follows the
+// finger, closes past a third of the height or on a flick, and springs back
+// otherwise. Tapping the dim backdrop closes it too. The sheet itself always
+// scrolls natively, and the page behind is held still while one is open.
 (function () {
     const phone = window.matchMedia('(max-width: 1080px)');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const CARDS = '.tools-card, .sheet-card, .plan-modal-card, dialog.app-notice, dialog.gif-picker, dialog.emoji-picker, dialog.chat-report-dialog';
+    // These get a close button in their top bar (a notice keeps its own buttons).
+    const CLOSABLE = '.sheet-card, .plan-modal-card, dialog.gif-picker, dialog.emoji-picker, dialog.chat-report-dialog';
+    // Anything open that should hold the page behind it still.
+    const OPEN = '.sheet.is-open, .plan-modal:not([hidden]), .bq-backdrop, .tools-pop.is-open, dialog.app-notice[open], dialog.gif-picker[open], dialog.emoji-picker[open], dialog.chat-report-dialog[open]';
     const ARRIVE = 'cubic-bezier(0.16, 1, 0.3, 1)';
     const LEAVE = 'cubic-bezier(0.4, 0, 1, 1)';
 
@@ -161,23 +167,25 @@
         return host.isConnected;
     }
 
-    // Lists that scroll inside the sheet: there the drag starts from the handle only.
-    function handleOnly(card) {
-        return card.matches('.gif-picker, .emoji-picker') || card.scrollHeight > card.clientHeight + 2;
+    // The top bar: the handle, and a close button on sheets that have one.
+    function addHandle(card) {
+        if (!card.querySelector(':scope > .sheet-top')) {
+            const top = document.createElement('div');
+            top.className = 'sheet-top';
+            top.innerHTML = '<span class="sheet-handle" aria-hidden="true"></span>' +
+                (card.matches(CLOSABLE) ? '<button type="button" class="sheet-x" aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>' : '');
+            card.prepend(top);
+            const close = top.querySelector('.sheet-x');
+            if (close) close.addEventListener('click', () => dismiss(card));
+        }
+        // The sheet always scrolls by itself; only the bar takes the drag.
+        card.style.touchAction = '';
+        card.addEventListener('pointermove', onMove, { capture: true, passive: true });
     }
 
-    function addHandle(card) {
-        if (!card.querySelector(':scope > .sheet-handle')) {
-            const handle = document.createElement('div');
-            handle.className = 'sheet-handle';
-            handle.setAttribute('aria-hidden', 'true');
-            card.prepend(handle);
-        }
-        // Short sheets take the whole gesture; long ones keep their own scrolling.
-        card.style.touchAction = handleOnly(card) ? '' : 'none';
-        // Only the open sheet holds touches until script answers, so the rest
-        // of the page scrolls at once. Adding the same listener twice is ignored.
-        card.addEventListener('pointermove', onMove, { capture: true, passive: false });
+    // Holds the page behind still while anything is open (html.sheet-open).
+    function syncLock() {
+        document.documentElement.classList.toggle('sheet-open', phone.matches && Boolean(document.querySelector(OPEN)));
     }
 
     // Closes a sheet the way its own Cancel would.
@@ -217,6 +225,7 @@
     // Opening: a class, the hidden attribute or a dialog's open attribute
     // changes, or the body-stats sheet is added.
     new MutationObserver((records) => {
+        syncLock();
         if (!phone.matches) return;
         records.forEach((record) => {
             if (record.type === 'childList') {
@@ -260,10 +269,10 @@
         const card = event.target.closest(CARDS);
         if (!card || !isOpen(card)) return;
         // For a sheet that opened before the observer ran, or at desktop width.
-        card.addEventListener('pointermove', onMove, { capture: true, passive: false });
+        card.addEventListener('pointermove', onMove, { capture: true, passive: true });
+        // Only the top bar drags; its close button is a button.
+        if (!event.target.closest('.sheet-top') || event.target.closest('.sheet-x')) return;
         const box = card.getBoundingClientRect();
-        const onHandle = Boolean(event.target.closest('.sheet-handle')) || event.clientY - box.top < 30;
-        if (!onHandle && (handleOnly(card) || event.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
         drag = {
             card, host: hostOf(card), id: event.pointerId,
             startY: event.clientY, lastY: event.clientY, lastT: event.timeStamp,
@@ -297,8 +306,23 @@
         drag.offset = dy > 0 ? dy : dy / 4;
         drag.card.style.transform = `translateY(${drag.offset}px)`;
         drag.host.style.setProperty('--sheet-dim', String(Math.max(0, 1 - Math.max(0, drag.offset) / drag.height)));
-        if (event.cancelable) event.preventDefault();
     }
+
+    // A tap on the dim backdrop above a sheet closes it (not a text selection
+    // that ends there, and not the second tap of a double tap).
+    let downOnBackdrop = null;
+    document.addEventListener('pointerdown', (event) => {
+        downOnBackdrop = phone.matches && event.target.matches && event.target.matches('.sheet.is-open, .bq-backdrop') ? event.target : null;
+    }, { capture: true, passive: true });
+    document.addEventListener('click', (event) => {
+        const host = event.target;
+        const was = downOnBackdrop;
+        downOnBackdrop = null;
+        if (!phone.matches || host !== was || event.detail > 1) return;
+        const card = host.querySelector('.sheet-card');
+        if (card && isOpen(card)) dismiss(card);
+    });
+    phone.addEventListener('change', syncLock);
 
     function release(event) {
         if (!drag || event.pointerId !== drag.id) return;

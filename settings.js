@@ -304,6 +304,7 @@
             return;
         }
         localStorage.removeItem(CURRENT_USER_KEY);
+        localStorage.removeItem('brotein_access_ok');
         await db.auth.signOut().catch(() => {});
         window.location.href = 'index.html';
     });
@@ -311,6 +312,8 @@
     // ---- log out, for anyone who came here looking for it -----------------
     $('logoutBtn2').addEventListener('click', () => {
         localStorage.removeItem(CURRENT_USER_KEY);
+        // The access code is asked again at the next login (gate.js).
+        localStorage.removeItem('brotein_access_ok');
         (db ? db.auth.signOut() : Promise.resolve()).finally(() => { window.location.href = 'index.html'; });
     });
 

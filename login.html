@@ -20,12 +20,12 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=79">
+    <link rel="stylesheet" href="brotein.css?v=81">
     <link rel="stylesheet" href="page-transition.css?v=14">
     <script src="appearance.js?v=9"></script>
     <script src="page-transition.js?v=18"></script>
-    <script src="i18n.js?v=17" defer></script>
-    <script src="gate.js?v=2"></script>
+    <script src="i18n.js?v=18" defer></script>
+    <script src="gate.js?v=5"></script>
     <script type="module" src="avatars.js?v=2"></script>
     <script src="icons.js?v=2" defer></script>
     <!-- /head -->
@@ -63,6 +63,8 @@
         .verification-heading p { margin: 0; }
         .verification-secondary { width: 100%; }
         .is-busy .submit-btn { opacity: 0.6; }
+        .access-input { font-size: 1.4rem; letter-spacing: 0.35em; text-align: center; font-variant-numeric: tabular-nums; }
+        .auth-card.is-access .tab-row, .auth-card.is-access .form-panel, .auth-card.is-access #emailLinkNotice { display: none !important; }
         @media (max-width: 520px) { .plan-picker { grid-template-columns: 1fr; } .auth-card { padding: 20px 16px; } }
 
         /* ==========================================================================
@@ -103,8 +105,13 @@
         /* Two photo layers take turns: the next one is loaded first, then fades in
            over the one showing (see the script under the panel). */
         .auth-photos { position: absolute; inset: 0; z-index: -2; }
-        .auth-photos i { position: absolute; inset: 0; background: 50% 42% / cover no-repeat; filter: saturate(0.75) brightness(0.72); opacity: 0; transition: opacity 1.2s ease; }
+        .auth-photos i { position: absolute; inset: 0; z-index: 0; background: 50% 42% / cover no-repeat; filter: saturate(0.75) brightness(0.72); opacity: 0; transition: opacity 1.6s ease-in-out; }
         .auth-photos i.on { opacity: 1; }
+        /* The incoming photo fades in on top of the one showing, which stays
+           fully visible underneath, so the picture never dims mid-change. */
+        .auth-photos i.is-next { z-index: 1; }
+        /* The page starts at the photo: no pulling down past it to a black gap. */
+        html, body { overscroll-behavior-y: none; }
         .auth-head::after {
             content: ""; position: absolute; inset: 0; z-index: -1;
             /* at least 0.4 dark from a quarter of the way down, where the headline
@@ -269,11 +276,23 @@
                     var src = url(PHOTOS[pick]);
                     var img = new Image();
                     img.onload = function () {
-                        var back = 1 - front;
-                        layers[back].style.backgroundImage = 'url("' + src + '")';
-                        layers[back].classList.add('on');
-                        layers[front].classList.remove('on');
-                        front = back;
+                        var incoming = layers[1 - front], outgoing = layers[front];
+                        incoming.style.transition = 'none';
+                        incoming.classList.remove('on');
+                        incoming.style.backgroundImage = 'url("' + src + '")';
+                        incoming.classList.add('is-next');
+                        void incoming.offsetWidth;
+                        incoming.style.transition = '';
+                        incoming.classList.add('on');
+                        // Once it is fully in, the old one steps back unseen.
+                        setTimeout(function () {
+                            outgoing.style.transition = 'none';
+                            outgoing.classList.remove('on');
+                            incoming.classList.remove('is-next');
+                            void outgoing.offsetWidth;
+                            outgoing.style.transition = '';
+                        }, 1700);
+                        front = 1 - front;
                         current = pick;
                     };
                     img.src = src;
@@ -395,6 +414,21 @@
                 </div>
             </div>
 
+            <!-- Temporary while Brotein is in testing: the access code, asked after signing in. -->
+            <div id="accessPanel" class="access-panel" hidden>
+                <div class="verification-heading">
+                    <h2>Enter the access code</h2>
+                    <p class="sub">Brotein is in testing. Enter the code you were given to continue.</p>
+                </div>
+                <form id="accessForm" class="fields" novalidate>
+                    <div class="fld">
+                        <label for="accessCode">Access code</label>
+                        <input class="inp access-input" id="accessCode" name="accessCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000" required />
+                    </div>
+                    <button class="btn accent submit-btn" type="submit">Continue</button>
+                    <button class="btn quiet verification-secondary" type="button" id="accessSignOut">Use another account</button>
+                </form>
+            </div>
             <div id="authStatus" class="auth-status" aria-live="polite"></div>
         </section>
     </main>
@@ -413,7 +447,7 @@
     <!-- /foot -->
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
-    <script src="supabase-client.js?v=8"></script>
+    <script src="supabase-client.js?v=11"></script>
     <script src="profanity.js?v=1"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
@@ -659,6 +693,149 @@
             if (isLogin || !pendingVerificationEmail) renderCaptcha(isLogin ? 'login' : 'register');
         }
 
+        // ---- temporary: the access code ----
+        // While Brotein is in testing, every way of signing in (password,
+        // Google, the email link) ends at one more step: the access code. Only
+        // a scrambled form of it is here. Five wrong tries sign the account
+        // out again. An accepted code counts for this login session only, so
+        // it is asked again after every logout. gate.js sends members without
+        // it back to this step and holds the switch (ACCESS).
+        const ACCESS_HASH = '0ed4ee2c';
+        const ACCESS_TRIES_KEY = 'brotein_access_tries';
+        let accessTries = 0;
+        let accessUser = null;
+
+        // Wrong tries are kept per login session, so reloading the page does
+        // not start the count again.
+        function savedTries() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(ACCESS_TRIES_KEY) || 'null');
+                return saved && saved.session === window.BroteinAccess.sessionId() ? saved.n : 0;
+            } catch (error) {
+                return 0;
+            }
+        }
+
+        function saveTries(n) {
+            try { localStorage.setItem(ACCESS_TRIES_KEY, JSON.stringify({ session: window.BroteinAccess.sessionId(), n })); } catch (error) { /* no storage */ }
+        }
+
+        function forgetTries() {
+            try { localStorage.removeItem(ACCESS_TRIES_KEY); } catch (error) { /* no storage */ }
+        }
+
+        function accessHash(text) {
+            let h = 0x811c9dc5;
+            const s = 'brotein-access:' + text;
+            for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+            return h.toString(16).padStart(8, '0');
+        }
+
+        function accessOn() {
+            return Boolean(window.BroteinAccess && window.BroteinAccess.on);
+        }
+
+        function showAccessStep(user) {
+            accessUser = user || null;
+            accessTries = savedTries();
+            document.querySelector('.auth-card').classList.add('is-access');
+            document.getElementById('accessPanel').hidden = false;
+            setStatus('');
+            const input = document.getElementById('accessCode');
+            input.value = '';
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function hideAccessStep() {
+            document.querySelector('.auth-card').classList.remove('is-access');
+            document.getElementById('accessPanel').hidden = true;
+        }
+
+        // Where every successful sign-in goes: the code step, or straight on.
+        function afterSignIn(user) {
+            if (!accessOn() || window.BroteinAccess.ok()) {
+                window.location.replace(nextTarget());
+                return;
+            }
+            showAccessStep(user);
+        }
+
+        document.getElementById('accessForm').addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const input = document.getElementById('accessCode');
+            const code = input.value.replace(/\D/g, '');
+            if (code.length !== 6) {
+                setStatus('Enter the 6-digit code.', 'error');
+                return;
+            }
+            if (accessHash(code) === ACCESS_HASH) {
+                // Saved for this login session only (gate.js), so the next
+                // login, after any logout, asks for the code again.
+                let session = window.BroteinAccess.sessionId();
+                if (!session && db) {
+                    try { session = window.BroteinAccess.idOf((await db.auth.getSession()).data.session); } catch (error) { /* offline */ }
+                }
+                if (!session) {
+                    hideAccessStep();
+                    switchTab('login');
+                    setStatus('Your session expired. Please log in again.', 'error');
+                    return;
+                }
+                const id = (accessUser && accessUser.id) || window.BroteinAccess.userId() || '';
+                try { localStorage.setItem(window.BroteinAccess.key, JSON.stringify({ user: id, session, at: Date.now() })); } catch (error) { /* no storage */ }
+                forgetTries();
+                setStatus('Code accepted. Redirecting...', 'success');
+                window.location.replace(nextTarget());
+                return;
+            }
+            accessTries += 1;
+            saveTries(accessTries);
+            input.value = '';
+            if (accessTries >= 5) {
+                forgetTries();
+                // Only this browser: the member's other devices stay signed in.
+                try { await db.auth.signOut({ scope: 'local' }); } catch (error) { /* offline */ }
+                try { localStorage.removeItem(CURRENT_USER_KEY); } catch (error) { /* no storage */ }
+                hideAccessStep();
+                switchTab('login');
+                setStatus('Too many wrong codes. Log in again to try once more.', 'error');
+                return;
+            }
+            setStatus('That code is not right.', 'error');
+            input.focus();
+        });
+
+        document.getElementById('accessSignOut').addEventListener('click', async () => {
+            try { await db.auth.signOut({ scope: 'local' }); } catch (error) { /* offline */ }
+            try { localStorage.removeItem(CURRENT_USER_KEY); } catch (error) { /* no storage */ }
+            hideAccessStep();
+            switchTab('login');
+            setStatus('');
+        });
+
+        // Opened while already signed in (gate.js sends members here without
+        // the code, with ?access=1): straight to the code step. A return from
+        // Google or the email link is left to finishGoogleAuth and
+        // finishEmailConfirmation, which ask for the code once they are done
+        // (they can still sign the account out, e.g. a new Google account).
+        const landing = new URLSearchParams(location.search);
+        const signInReturn = /(^#|&)(access_token|error)=/.test(location.hash) ||
+            landing.has('error') || landing.has('code') || landing.get('email_verified') === '1';
+        if (accessOn() && db && !signInReturn) {
+            db.auth.getSession().then(({ data }) => {
+                if (data && data.session && !window.BroteinAccess.ok()) showAccessStep(data.session.user);
+            }).catch(() => {});
+        }
+        // Signed out meanwhile (another tab, the server): back to the forms.
+        if (accessOn() && db) {
+            db.auth.onAuthStateChange((event) => {
+                if (event === 'SIGNED_OUT' && !document.getElementById('accessPanel').hidden) {
+                    hideAccessStep();
+                    switchTab('login');
+                }
+            });
+        }
+
         // Where to go after signing in: the page that sent us here, or the hub.
         function nextTarget() {
             const next = new URLSearchParams(location.search).get('next') || '';
@@ -893,7 +1070,7 @@
 
             await saveCurrentUser(session.user);
             sessionStorage.removeItem('brotein_google_consent');
-            window.location.replace(nextTarget());
+            afterSignIn(session.user);
         }
 
         async function finishEmailConfirmation() {
@@ -912,8 +1089,8 @@
                 const { data: { session }, error } = await db.auth.getSession();
                 if (!error && session?.user?.email_confirmed_at) {
                     await saveCurrentUser(session.user);
-                    setStatus('Email verified. Redirecting...', 'success');
-                    window.location.replace(nextTarget());
+                    setStatus('Email verified.', 'success');
+                    afterSignIn(session.user);
                     return;
                 }
             }
@@ -927,6 +1104,7 @@
             button.addEventListener('click', () => switchTab(button.dataset.tab));
         });
         if (new URLSearchParams(location.search).get('tab') === 'register') switchTab('register');
+        if (new URLSearchParams(location.search).has('expired')) setStatus('Your session expired. Please log in again.');
         if (new URLSearchParams(location.search).get('plan') === 'premium') {
             const premium = document.querySelector('input[name="planType"][value="PREMIUM"]');
             if (premium) premium.checked = true;
@@ -1158,13 +1336,13 @@
             }
 
             await saveCurrentUser(data.user);
-            setStatus('Login successful. Redirecting...', 'success');
-            window.location.href = nextTarget();
+            setBusy(this, false);
+            afterSignIn(data.user);
         });
 
     </script>
 
     <script src="local-price.js?v=1"></script>
-    <script src="ui.js?v=7"></script>
+    <script src="ui.js?v=8"></script>
 </body>
 </html>

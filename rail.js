@@ -111,6 +111,8 @@
     if (logout) {
         function signOut() {
             localStorage.removeItem('brotein_current_user');
+            // The access code is asked again at the next login (gate.js).
+            localStorage.removeItem('brotein_access_ok');
             forgetNav();
             const done = db ? db.auth.signOut() : Promise.resolve();
             done.finally(() => { window.location.href = 'index.html'; });

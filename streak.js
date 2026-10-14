@@ -15,7 +15,7 @@
 
     // The five stages, highest first. `level` picks the size in brotein.css
     // (.flame.t1 to .t5), `img` the picture.
-    const PICS = 'v=1';
+    const PICS = 'v=2';
     const TIERS = [
         { from: 365, level: 5, name: 'Eternal', img: 'streak-eternal.png' },
         { from: 100, level: 4, name: 'Inferno', img: 'streak-inferno.png' },
