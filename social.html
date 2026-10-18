@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="brotein.css?v=84">
     <link rel="stylesheet" href="page-transition.css?v=14">
-    <script src="appearance.js?v=10"></script>
+    <script src="appearance.js?v=11"></script>
     <script src="page-transition.js?v=18"></script>
     <script src="i18n.js?v=18" defer></script>
     <script src="gate.js?v=5"></script>
@@ -44,12 +44,24 @@
 
         /* Messages: the list of people on the left, the conversation on the right. */
         .social-mess { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: 100%; min-height: 0; margin: 0; border-top: 0; overflow: hidden; }
+        .messages-page > .page-copyright { display: none !important; }
         .social-mess:not(.has-thread) { grid-template-columns: minmax(0, 1fr); }
         .social-mess:not(.has-thread) .thread { display: none; }
-        .social-mess:not(.has-thread) .lst { border-right: 0; }
-        .messages-page.is-chat-open .view-tabs { display: none; }
+        .social-mess .thread-picker { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--line); }
+        .social-mess:not(.has-thread) .thread-picker { border-right: 0; }
+        .social-mess .thread-search { position: relative; flex: 0 0 auto; margin: 12px 12px 0; }
+        .social-mess .thread-search i { position: absolute; top: 50%; left: 12px; color: var(--ink-3); font-size: 1.1rem; transform: translateY(-50%); pointer-events: none; }
+        .social-mess .thread-search .inp { width: 100%; height: 44px; padding-left: 40px; }
+        .social-mess .lst { border-right: 0; }
         .messages-page.is-chat-open #viewMessages { grid-template-columns: minmax(0, 1fr); }
-        .messages-page.is-chat-open #threadList { display: none; }
+        .messages-page.is-chat-open .thread-picker { display: none; }
+        .social-mess .thread-picker .ci + .ci { border-top: 1px solid var(--line); border-radius: 0; }
+        .social-mess .thread-picker .ci.has-unread { border: 1px solid var(--accent); border-radius: 12px; }
+        .social-mess .ci .ci-preview { display: flex; align-items: center; gap: 5px; min-width: 0; }
+        .social-mess .ci .ci-preview-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .social-mess .ci .ci-receipt { display: inline-flex; flex: 0 0 auto; align-items: center; color: var(--ink-3); font-size: 0.82rem; line-height: 1; }
+        .social-mess .ci .ci-receipt.is-seen { color: var(--accent-text); }
+        .social-mess .ci .ci-receipt i { display: block; min-width: 0; width: auto; height: auto; padding: 0; border-radius: 0; background: transparent; color: inherit; font-size: 0.82rem; font-style: normal; font-weight: normal; line-height: 1; }
         .social-mess .lst { padding: 12px; }
         .social-mess .ci { padding: 11px 12px; border-radius: 12px; gap: 12px; }
         .social-mess .ci .av { width: 40px; height: 40px; border-radius: 12px; font-size: 0.8rem; }
@@ -63,7 +75,19 @@
         .social-mess .composer .inp { height: 46px; }
         .social-mess .composer .send-btn { flex: 0 0 46px; width: 46px; padding: 0; }
         .social-mess .composer .send-btn i { font-size: 1.15rem; }
+        .social-mess .chat-composer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+        .social-mess .chat-composer-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .social-mess .chat-composer-row .inp { flex: 1; min-width: 0; }
+        .social-mess .chat-gif-btn { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; height: 46px; padding: 0 10px; }
+        .chat-gif-preview { display: flex; flex-wrap: wrap; gap: 8px; max-height: 100px; overflow-y: auto; }
+        .chat-gif-preview[hidden] { display: none; }
+        .chat-gif-preview__item { position: relative; flex: 0 0 auto; width: 88px; height: 58px; overflow: hidden; border-radius: 8px; background: var(--bg-2); }
+        .chat-gif-preview__item img { display: block; width: 100%; height: 100%; object-fit: cover; }
+        .chat-gif-preview__item button { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 0.9rem; cursor: pointer; }
+        .social-mess .b .chat-gif { display: block; width: min(240px, 100%); max-height: 220px; margin-top: 7px; border-radius: 10px; object-fit: contain; background: var(--bg-2); }
+        .social-mess .b .chat-gif:first-child { margin-top: 0; }
         .social-mess .receipt { display: inline-flex; margin: 0; font-size: 0.68rem; }
+        .people-back { display: inline-flex; margin-bottom: 12px; }
         .typing-indicator { display: flex; align-items: center; gap: 4px; width: fit-content; padding: 12px 14px; border-radius: 18px; background: var(--bg-2); }
         .typing-indicator i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); animation: typing-bounce 1s infinite ease-in-out; }
         .typing-indicator i:nth-child(2) { animation-delay: 0.15s; }
@@ -72,28 +96,30 @@
 
         @media (max-width: 1100px) { .feedview { grid-template-columns: 1fr; } }
         @media (max-width: 1080px) {
-            .messages-page { height: calc(100vh - var(--tabbar-h)); height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top)); padding: 8px 12px 12px; }
+            .messages-page { display: flex; flex-direction: column; box-sizing: border-box; height: calc(100vh - var(--tabbar-h) - env(safe-area-inset-top)); height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top)); min-height: 0; padding: 8px 12px 0; overflow: hidden; }
+            .messages-page #socialBody { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+            .messages-page #viewMessages { flex: 1; min-height: 0; height: auto; }
         }
         @media (max-width: 760px) {
-            .messages-page { height: calc(100vh - var(--tabbar-h)); height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top)); }
+            .messages-page { height: calc(100vh - var(--tabbar-h) - env(safe-area-inset-top)); height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top)); }
             .social-mess { grid-template-columns: minmax(0, 1fr); grid-template-rows: 66px minmax(0, 1fr); height: 100%; }
+            .social-mess .thread-picker { border-right: 0; }
             .social-mess .lst { display: flex; flex-flow: row nowrap; align-items: center; gap: 6px; height: 66px; min-height: 0; max-height: 66px; padding: 8px 12px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
             .social-mess .lst::-webkit-scrollbar { display: none; }
             .social-mess .ci { flex: 0 0 auto; width: max-content; max-width: 190px; padding: 8px; scroll-snap-align: start; }
             .social-mess .ci div { flex: 0 1 auto; max-width: 125px; }
             .social-mess .ci b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-            .social-mess .ci div span { display: none; }
+            .social-mess .ci div > span { display: none; }
             .social-mess .thread { min-height: 0; overflow: hidden; }
             .social-mess .msgs { min-height: 0; padding: 14px 12px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
             .social-mess .composer { flex: 0 0 auto; padding: 10px 12px; }
             .social-mess:not(.has-thread) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-            .social-mess:not(.has-thread) .lst { display: flex; flex-direction: column; align-items: stretch; gap: 4px; height: auto; min-height: 0; max-height: none; overflow-x: hidden; overflow-y: auto; border-bottom: 0; }
+            .social-mess:not(.has-thread) .lst { display: flex; flex: 1; flex-direction: column; align-items: stretch; gap: 4px; height: auto; min-height: 0; max-height: none; overflow-x: hidden; overflow-y: auto; border-bottom: 0; }
             .social-mess:not(.has-thread) .ci { flex: 0 0 auto; width: 100%; max-width: none; padding: 11px 12px; scroll-snap-align: none; }
-            .social-mess:not(.has-thread) .ci div span { display: block; }
+            .social-mess:not(.has-thread) .ci div > .ci-preview { display: flex; }
         }
         @media (max-width: 1080px) {
             .messages-page.is-chat-open { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100vh; height: 100dvh; min-height: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); overflow: hidden; background: var(--bg); }
-            .messages-page.is-chat-open > .page-copyright { display: none; }
             .shell:has(.messages-page.is-chat-open) .tabbar { display: none; }
             .messages-page.is-chat-open #socialBody { display: flex; flex: 1; flex-direction: column; min-height: 0; }
             .messages-page.is-chat-open #viewMessages { flex: 1; grid-template-rows: minmax(0, 1fr); width: 100%; min-height: 0; height: 100%; margin: 0; border: 0; border-radius: 0; }
@@ -145,10 +171,6 @@
             </section>
 
             <div id="socialBody">
-                <div class="view-tabs" id="socialRail" role="tablist" aria-label="Chats or people">
-                    <button type="button" data-view="messages" class="on" aria-current="page"><i class="ph ph-chats" aria-hidden="true"></i> Chats</button>
-                    <button type="button" data-view="people" id="peopleTab" aria-current="false"><i class="ph ph-users" aria-hidden="true"></i> People</button>
-                </div>
                 <div class="feedview" id="viewFeed" hidden>
                     <section aria-labelledby="feedTitle">
                         <h2 class="hide" id="feedTitle">Posts and what your friends are up to</h2>
@@ -185,6 +207,7 @@
                 </div>
 
                 <div class="peopleview" id="viewPeople" hidden>
+                    <a class="btn quiet sm people-back" href="social.html#messages"><i class="ph ph-arrow-left" aria-hidden="true"></i> Back to chats</a>
                     <section class="requests" id="requestsCard" hidden>
                             <h4 id="requestsTitle">Friend request</h4>
                             <div id="requests"></div>
@@ -203,15 +226,25 @@
                 </div>
 
                 <section class="panel mess social-mess" id="viewMessages" aria-label="Messages">
-                    <div class="lst" id="threadList"></div>
+                    <div class="thread-picker">
+                        <label class="thread-search">
+                            <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+                            <input class="inp" id="threadSearch" type="search" placeholder="Search friends" aria-label="Search friends" autocomplete="off" />
+                        </label>
+                        <div class="lst" id="threadList"></div>
+                    </div>
                     <div class="thread">
                         <div class="th-head" id="head"></div>
                         <div class="msgs" id="messageList" aria-live="polite"></div>
                         <p id="chatStatus" role="status"></p>
-                        <form class="composer" id="composer" autocomplete="off" hidden>
-                            <label class="hide" for="text">Message</label>
-                            <input class="inp" id="text" type="text" placeholder="Write a message" maxlength="2000" />
-                            <button class="btn accent send-btn" type="submit" aria-label="Send message" title="Send message"><i class="ph ph-paper-plane-right" aria-hidden="true"></i></button>
+                        <form class="composer chat-composer" id="composer" autocomplete="off" hidden>
+                            <div class="chat-gif-preview" id="chatGifPreview" hidden></div>
+                            <div class="chat-composer-row">
+                                <button class="btn quiet sm chat-gif-btn" type="button" id="chatGifBtn" aria-label="Add a GIF" aria-haspopup="dialog" aria-controls="gifPickerDialog" title="Add a GIF"><i class="ph ph-image" aria-hidden="true"></i> GIF</button>
+                                <label class="hide" for="text">Message</label>
+                                <input class="inp" id="text" type="text" placeholder="Write a message" maxlength="2000" />
+                                <button class="btn accent send-btn" type="submit" aria-label="Send message" title="Send message"><i class="ph ph-paper-plane-right" aria-hidden="true"></i></button>
+                            </div>
                         </form>
                     </div>
                 </section>
@@ -223,7 +256,7 @@
     <script src="supabase-client.js?v=11"></script>
     <script src="xp-system.js?v=5"></script>
     <script src="streak.js?v=12"></script>
-    <script src="social-feed.js?v=61"></script>
+    <script src="social-feed.js?v=69"></script>
     <script src="rail.js?v=22"></script>
     <script src="ui.js?v=8"></script>
 </body>

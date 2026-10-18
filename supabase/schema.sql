@@ -1596,7 +1596,8 @@ grant execute on function public.remove_friend(text) to authenticated;
 
 
 -- Friends, with the last message and how many of theirs you have not read.
-create or replace function public.my_friends()
+drop function if exists public.my_friends();
+create function public.my_friends()
 returns table (
     username text,
     name text,
@@ -1604,6 +1605,8 @@ returns table (
     level integer,
     last_message text,
     last_at timestamptz,
+    last_mine boolean,
+    last_seen boolean,
     unread integer
 )
 language sql
@@ -1617,18 +1620,22 @@ as $$
         and (f.requester_id = auth.uid() or f.addressee_id = auth.uid())
     )
     select p.username, p.name, p.avatar_url, p.level,
-        (select m.body from public.messages m
-         where (m.sender_id = auth.uid() and m.recipient_id = p.id)
-            or (m.sender_id = p.id and m.recipient_id = auth.uid())
-         order by m.created_at desc limit 1),
-        (select m.created_at from public.messages m
-         where (m.sender_id = auth.uid() and m.recipient_id = p.id)
-            or (m.sender_id = p.id and m.recipient_id = auth.uid())
-         order by m.created_at desc limit 1),
+        last_message_row.body,
+        last_message_row.created_at,
+        coalesce(last_message_row.sender_id = auth.uid(), false),
+        coalesce(last_message_row.sender_id = auth.uid() and last_message_row.read_at is not null, false),
         (select count(*)::integer from public.messages m
          where m.sender_id = p.id and m.recipient_id = auth.uid() and m.read_at is null)
     from mates
     join public.profiles p on p.id = mates.other_id
+    left join lateral (
+        select m.body, m.created_at, m.sender_id, m.read_at
+        from public.messages m
+        where (m.sender_id = auth.uid() and m.recipient_id = p.id)
+           or (m.sender_id = p.id and m.recipient_id = auth.uid())
+        order by m.created_at desc, m.id desc
+        limit 1
+    ) last_message_row on true
     order by 6 desc nulls last, lower(p.username);
 $$;
 

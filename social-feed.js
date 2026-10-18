@@ -4,7 +4,7 @@
 //   friend_feed()          what friends did lately
 //   post_feed()            what people wrote, for your friends or everyone
 //   my_friend_requests()   requests to and from you
-//   my_friends()           friends, with the last message and unread count
+//   my_friends()           friends, with last-message receipts and unread count
 //   conversation()         one selected thread, which also marks it read
 //   send_message()         refuses anyone who is not a friend
 (function () {
@@ -22,6 +22,7 @@
     let messageNotificationPollInFlight = false;
     let notificationPollInFlight = false;
     let friends = [];
+    let warnedMissingFriendReceipts = false;
     let me = null;          // your own profile row: name, username, avatar
     let scope = 'friends';  // whose posts the feed shows: 'friends' or 'all'
     const SCOPE_KEY = 'brotein-feed-scope';
@@ -63,6 +64,31 @@
         return String(value ?? '')
             .replace(/&/g, '&amp;').replace(/</g, '&lt;')
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function parseChatBody(body) {
+        const gifIds = [];
+        const text = String(body ?? '').replace(/\[giphy:([A-Za-z0-9_-]{1,80})\]/g, (marker, id) => {
+            gifIds.push(id);
+            return '';
+        }).trim();
+        return { text, gifIds };
+    }
+
+    function giphyPreviewUrl(id) {
+        return 'https://media.giphy.com/media/' + encodeURIComponent(id) + '/giphy.webp';
+    }
+
+    function chatBodyHtml(body) {
+        const parsed = parseChatBody(body);
+        return (parsed.text ? escapeHtml(parsed.text) : '') + parsed.gifIds.map((id) =>
+            '<img class="chat-gif" src="' + giphyPreviewUrl(id) + '" alt="GIF shared in chat" loading="lazy">'
+        ).join('');
+    }
+
+    function chatMessagePreview(body) {
+        const parsed = parseChatBody(body);
+        return parsed.text ? parsed.text.slice(0, 60) : parsed.gifIds.length ? 'GIF' : '';
     }
 
     function normalizedUsername(value) {
@@ -156,11 +182,6 @@
             if (view === 'messages') openThread(username || openWith || '');
             return;
         }
-        document.querySelectorAll('[data-view]').forEach((b) => {
-            const on = b.dataset.view === view;
-            b.classList.toggle('on', on);
-            b.setAttribute('aria-current', on ? 'page' : 'false');
-        });
         $('viewFeed').hidden = view !== 'feed';
         $('viewMessages').hidden = view !== 'messages';
         if ($('viewPeople')) $('viewPeople').hidden = view !== 'people';
@@ -177,11 +198,6 @@
         }
         history.replaceState(null, '', view === 'messages' && openWith ? '#messages/' + encodeURIComponent(openWith) : '#' + view);
     }
-
-    $('socialRail')?.addEventListener('click', (event) => {
-        const b = event.target.closest('[data-view]');
-        if (b) show(b.dataset.view);
-    });
 
     // ---- feed -----------------------------------------------------------
     function setScope(value, remember) {
@@ -316,16 +332,26 @@
         const gif = img.src.replace(/\/giphy\.webp$/, '/giphy.gif');
         if (gif !== img.src) img.src = gif;
     }, true);
+    $('messageList')?.addEventListener('error', (event) => {
+        const img = event.target;
+        if (!img.classList?.contains('chat-gif') || img.dataset.gifFallback) return;
+        img.dataset.gifFallback = 'true';
+        const gif = img.src.replace(/\/giphy\.webp$/, '/giphy.gif');
+        if (gif !== img.src) img.src = gif;
+    }, true);
 
     // ---- writing a post -------------------------------------------------
     const postForm = $('postForm');
     const postText = $('postText');
     const giphyApiKey = window.BROTEIN_GIPHY_API_KEY || '';
     let selectedGif = null;
+    let selectedChatGifs = [];
+    let gifPickerTarget = 'post';
     let gifSearchTimer = null;
     let gifSearchController = null;
 
     const gifPicker = document.createElement('dialog');
+    gifPicker.id = 'gifPickerDialog';
     gifPicker.className = 'gif-picker';
     gifPicker.setAttribute('aria-labelledby', 'gifPickerTitle');
     gifPicker.innerHTML = '<div class="gif-picker__inner"><div class="gif-picker__head"><h2 id="gifPickerTitle">Choose a GIF</h2>' +
@@ -335,7 +361,7 @@
         '<button class="btn accent sm" type="submit">Search</button></form>' +
         '<p class="gif-picker__status" data-gif-status aria-live="polite"></p>' +
         '<div class="gif-picker__results" data-gif-results></div>' +
-        '<div class="gif-picker__foot"><span>Powered by GIPHY</span><span>Select a GIF to attach</span></div></div>';
+        '<div class="gif-picker__foot"><span>Powered by GIPHY</span><span id="gifPickerHint">Select a GIF to attach</span></div></div>';
     document.body.appendChild(gifPicker);
 
     const emojiPicker = document.createElement('dialog');
@@ -442,6 +468,19 @@
         updatePostButton();
     }
 
+    function updateChatGifAttachment() {
+        const preview = $('chatGifPreview');
+        if (!preview) return;
+        preview.hidden = selectedChatGifs.length === 0;
+        preview.innerHTML = selectedChatGifs.map((gif, index) => {
+            if (!/^[A-Za-z0-9_-]{1,80}$/.test(gif.id)) return '';
+            const image = safeGiphyImage(gif.preview) || giphyPreviewUrl(gif.id);
+            return '<div class="chat-gif-preview__item"><img src="' + escapeHtml(image) + '" alt="Selected GIF preview">' +
+                '<button type="button" data-remove-chat-gif="' + index + '" aria-label="Remove selected GIF" title="Remove GIF">' +
+                '<i class="ph ph-x" aria-hidden="true"></i></button></div>';
+        }).join('');
+    }
+
     let emojiSelection = { start: 0, end: 0 };
     $('emojiBtn')?.addEventListener('click', () => {
         emojiSelection = { start: postText.selectionStart, end: postText.selectionEnd };
@@ -522,13 +561,17 @@
         }
     }
 
-    $('gifBtn')?.addEventListener('click', () => {
-        gifPicker.showModal();
+    function openGifPicker(target) {
+        gifPickerTarget = target;
+        $('gifPickerHint').textContent = target === 'chat' ? 'Select a GIF to send in chat' : 'Select a GIF to attach';
+        if (!gifPicker.open) gifPicker.showModal();
         const input = $('gifSearchInput');
         input.value = '';
         searchGifs('');
         input.focus();
-    });
+    }
+    $('gifBtn')?.addEventListener('click', () => openGifPicker('post'));
+    $('chatGifBtn')?.addEventListener('click', () => openGifPicker('chat'));
     gifPicker.querySelector('[data-gif-close]').addEventListener('click', () => gifPicker.close());
     gifPicker.querySelector('[data-gif-search]').addEventListener('submit', (event) => {
         event.preventDefault();
@@ -543,9 +586,36 @@
     gifPicker.querySelector('[data-gif-results]').addEventListener('click', (event) => {
         const button = event.target.closest('[data-gif-id]');
         if (!button) return;
-        selectedGif = { id: button.dataset.gifId, preview: button.dataset.gifPreview };
+        const selected = { id: button.dataset.gifId, preview: button.dataset.gifPreview };
+        if (gifPickerTarget === 'chat') {
+            selectedChatGifs.push(selected);
+            updateChatGifAttachment();
+            const composer = $('composer');
+            const input = $('text');
+            const draftText = input.value;
+            gifPicker.close();
+            if (openWith && composer && !composer.hidden) {
+                input.value = '';
+                try {
+                    composer.requestSubmit();
+                } finally {
+                    input.value = draftText;
+                }
+            }
+            input.focus();
+            return;
+        }
+        selectedGif = selected;
         updateGifAttachment();
         gifPicker.close();
+    });
+    $('chatGifPreview')?.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-remove-chat-gif]');
+        if (!button) return;
+        const index = Number(button.dataset.removeChatGif);
+        if (!Number.isInteger(index) || index < 0 || index >= selectedChatGifs.length) return;
+        selectedChatGifs.splice(index, 1);
+        updateChatGifAttachment();
     });
     $('removeGifBtn')?.addEventListener('click', () => {
         selectedGif = null;
@@ -1058,22 +1128,39 @@
     function renderThreadList() {
         const threadList = $('threadList');
         if (!threadList) return;
-        threadList.innerHTML = friends.length
-            ? friends.map((f) => {
+        const query = ($('threadSearch')?.value || '').trim().toLowerCase();
+        const visibleFriends = friends.filter((f) =>
+            [f.name, f.username].some((value) => String(value || '').toLowerCase().includes(query)));
+        threadList.innerHTML = visibleFriends.length
+            ? visibleFriends.map((f) => {
                 const u = escapeHtml(f.username);
-                return '<button type="button" class="ci ' + (f.username === openWith ? 'on' : '') + '" data-open="' + u + '">' +
+                const receiptStatus = f.last_seen ? 'Seen' : 'Delivered';
+                const receipt = f.last_message && f.last_mine
+                    ? '<span class="ci-receipt' + (f.last_seen ? ' is-seen' : '') + '" role="img" aria-label="' + receiptStatus + '" title="' + receiptStatus + '"><i class="ph ph-' + (f.last_seen ? 'checks' : 'check') + '" aria-hidden="true"></i></span>'
+                    : '';
+                const unread = Number(f.unread) > 0;
+                const messagePreview = chatMessagePreview(f.last_message);
+                return '<button type="button" class="ci' + (f.username === openWith ? ' on' : '') + (unread ? ' has-unread' : '') + '" data-open="' + u + '">' +
                     '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
-                    '<div><b>' + escapeHtml(f.name || f.username) + '</b><span>' +
-                    (f.last_message ? escapeHtml(f.last_message).slice(0, 60) : '@' + u) + '</span></div>' +
+                    '<div><b>' + escapeHtml(f.name || f.username) + '</b><span class="ci-preview"><span class="ci-preview-text">' +
+                    (messagePreview ? escapeHtml(messagePreview) : '@' + u) + '</span>' + receipt + '</span></div>' +
                     (Number(f.unread) > 0 ? '<i class="ci-unread">' + Number(f.unread) + '</i>' : '') + '</button>';
             }).join('')
-            : '<p class="sub" style="padding:10px">No friends yet. Find people on the Home page.</p>';
+            : friends.length
+                ? '<p class="sub" style="padding:10px">No friends match that search.</p>'
+                : '<p class="sub" style="padding:10px">No friends yet. Find people on the Home page.</p>';
     }
 
     async function loadFriends() {
         const { data, error } = await db.rpc('my_friends');
         if (error) return null;
         friends = data || [];
+        if (onSocialPage && friends.some((friend) => friend.last_message &&
+            (typeof friend.last_mine !== 'boolean' || typeof friend.last_seen !== 'boolean')) &&
+            !warnedMissingFriendReceipts) {
+            warnedMissingFriendReceipts = true;
+            console.warn('Friend chat receipts are unavailable until my_friends() is updated with messages-presence-migration.sql.');
+        }
         updateUnreadUi(friends);
 
         // The home page's row of faces: tap one to open the chat.
@@ -1141,6 +1228,7 @@
     $('head')?.addEventListener('click', (event) => {
         if (event.target.closest('[data-chat-back]')) openThread('');
     });
+    $('threadSearch')?.addEventListener('input', renderThreadList);
 
     // The words over each day's messages and the time on each one. Built once
     // per drawing, not once per bubble: making a formatter is the slow part of
@@ -1183,7 +1271,7 @@
 
     // A message on its way: your usual bubble, faded, with no tick yet.
     function pendingHtml(pending, clock) {
-        return '<div class="b me is-pending" data-pending="' + pending.key + '">' + escapeHtml(pending.body) +
+        return '<div class="b me is-pending" data-pending="' + pending.key + '">' + chatBodyHtml(pending.body) +
             '<span class="t"><time>' + clock.time(pending.at) + '</time></span></div>';
     }
 
@@ -1278,7 +1366,7 @@
             const at = new Date(row.created_at);
             const receipt = row.mine && latestMine && row.id === latestMine.id
                 ? '<span class="receipt' + (latestWasSeen ? ' is-seen' : '') + '" role="img" aria-label="' + (latestWasSeen ? 'Seen' : 'Delivered') + '" title="' + (latestWasSeen ? 'Seen' : 'Delivered') + '"><i class="ph ph-' + (latestWasSeen ? 'checks' : 'check') + '" aria-hidden="true"></i></span>' : '';
-            return dayLine(at) + '<div class="b ' + (row.mine ? 'me' : 'them') + '">' + escapeHtml(row.body) +
+            return dayLine(at) + '<div class="b ' + (row.mine ? 'me' : 'them') + '">' + chatBodyHtml(row.body) +
                 '<span class="t"><time>' + clock.time(at) + '</time>' + receipt + '</span></div>';
         }).join('') + pending.map((p) => dayLine(p.at) + pendingHtml(p, clock)).join('') +
             (typingNow ? '<div class="typing-indicator" aria-label="' + escapeHtml(openWith) + ' is typing"><i></i><i></i><i></i></div>' : '');
@@ -1321,16 +1409,27 @@
             if (!box.children.length) box.innerHTML = NO_MESSAGES;
         }
         showChatError('send message', error);
-        // Anything typed since stays, ahead of it, so two failed sends come back in order.
-        const restore = (typed) => typed.trim() ? typed.trimEnd() + ' ' + pending.body : pending.body;
+        const failedContent = parseChatBody(pending.body);
+        // Anything typed since stays, ahead of the failed message's text.
+        const restore = (typed) => {
+            const current = typed.trim();
+            return current && failedContent.text
+                ? current.trimEnd() + ' ' + failedContent.text
+                : current || failedContent.text;
+        };
         if (pending.username !== openWith) {
             // You're in another chat now: its box is no place for these words.
-            unsentText[pending.username] = restore(unsentText[pending.username] || '');
+            const previous = unsentText[pending.username] || '';
+            unsentText[pending.username] = previous.trim()
+                ? previous.trimEnd() + '\n\n' + pending.body
+                : pending.body;
             $('chatStatus').textContent = 'Your message to @' + pending.username + " didn't send. It's back in your chat with them.";
             return;
         }
         const input = $('text');
         input.value = restore(input.value);
+        failedContent.gifIds.forEach((id) => selectedChatGifs.push({ id, preview: giphyPreviewUrl(id) }));
+        updateChatGifAttachment();
     }
 
     function renderTypingIndicator(isTyping) {
@@ -1353,7 +1452,12 @@
         clearInterval(polling);
         updatePresence(null);
         const person = friends.find((f) => f.username.toLowerCase() === String(username).toLowerCase());
-        openWith = person ? person.username : '';
+        const nextUsername = person ? person.username : '';
+        if (nextUsername !== openWith) {
+            selectedChatGifs = [];
+            updateChatGifAttachment();
+        }
+        openWith = nextUsername;
         $('viewMessages').classList.toggle('has-thread', Boolean(person));
         $('main').classList.toggle('is-chat-open', Boolean(person));
         lastMessageId = 0;
@@ -1379,7 +1483,13 @@
         if (unsent) {
             delete unsentText[person.username];
             const input = $('text');
-            input.value = input.value.trim() ? input.value.trimEnd() + ' ' + unsent : unsent;
+            const restored = parseChatBody(unsent);
+            const current = input.value.trim();
+            input.value = current && restored.text
+                ? current.trimEnd() + ' ' + restored.text
+                : current || restored.text;
+            restored.gifIds.forEach((id) => selectedChatGifs.push({ id, preview: giphyPreviewUrl(id) }));
+            updateChatGifAttachment();
         }
         $('head').innerHTML = '<button type="button" class="chat-back" data-chat-back aria-label="Back to chats" title="Back to chats"><i class="ph ph-arrow-left" aria-hidden="true"></i></button>' +
             avatar(person) + '<div>' + profileLink(person) +
@@ -1421,16 +1531,27 @@
     $('composer')?.addEventListener('submit', async (event) => {
         event.preventDefault();
         const input = $('text');
-        const body = input.value.trim();
-        if (!body || !openWith) return;
+        const text = input.value.trim();
+        const gifIds = selectedChatGifs
+            .map((gif) => gif.id)
+            .filter((id) => /^[A-Za-z0-9_-]{1,80}$/.test(id));
+        if ((!text && !gifIds.length) || !openWith) return;
+        const body = text + gifIds.map((id) => '\n\n[giphy:' + id + ']').join('');
+        if (body.length > 2000) {
+            $('chatStatus').textContent = 'Messages must be 2,000 characters or fewer.';
+            return;
+        }
         typingUntil = 0;
         clearTimeout(typingTimer);
         updatePresence(null);
         input.value = '';
+        selectedChatGifs = [];
+        updateChatGifAttachment();
         $('chatStatus').textContent = '';
         // On screen now, faded, instead of after the send and a reload.
         // after: the newest message shown, so only a newer row can be this one.
-        const pending = { key: ++pendingSendCount, username: openWith, body, at: new Date(), after: Number(lastMessageId) || 0, landed: null };
+        const pending = { key: ++pendingSendCount, username: openWith, body, gifIds, at: new Date(), after: Number(lastMessageId) || 0, landed: null };
+        if (gifIds.length) $('chatGifBtn').disabled = true;
         pendingSends.push(pending);
         showPendingSend(pending);
         try {
@@ -1442,6 +1563,8 @@
         } catch (error) {
             failSend(pending, error);
             return;
+        } finally {
+            if (gifIds.length) $('chatGifBtn').disabled = false;
         }
         // Every conversation request from here on comes back with it.
         pending.landed = threadLoadCount;

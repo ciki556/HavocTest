@@ -11,6 +11,7 @@
     var ACCENT_KEY = 'brotein-accent';
     var CUSTOM_ACCENT_KEY = 'brotein-custom-accent';
     var PENDING_SYNC_KEY = 'brotein-appearance-pending';
+    var LOCAL_REVISION_KEY = 'brotein-appearance-revision';
     var LANGUAGE_KEY = 'brotein-language';
     var THEMES = ['auto', 'light', 'dark'];
     var ACCENTS = ['lime', 'orange', 'cobalt', 'pink', 'custom'];
@@ -178,14 +179,47 @@
         }
     }
 
+    function localRevision() {
+        try {
+            var saved = JSON.parse(localStorage.getItem(LOCAL_REVISION_KEY) || 'null');
+            var updatedAt = Number(saved && saved.updatedAt);
+            if (!Number.isFinite(updatedAt) || updatedAt <= 0) return null;
+            return { userId: typeof saved.userId === 'string' ? saved.userId : '', updatedAt: updatedAt };
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function rememberRevision(updatedAt, userId) {
+        try {
+            localStorage.setItem(LOCAL_REVISION_KEY, JSON.stringify({
+                userId: userId || '',
+                updatedAt: updatedAt
+            }));
+        } catch (error) {
+            // The account copy remains available if local storage is blocked.
+        }
+    }
+
+    function forgetRevision() {
+        try {
+            localStorage.removeItem(LOCAL_REVISION_KEY);
+        } catch (error) {
+            // The account copy remains available if local storage is blocked.
+        }
+    }
+
     // Mirrors the choice to the profile. The column arrives with schema.sql;
     // localStorage remains available if the account update cannot be saved.
     function sync() {
         var db = window.broteinSupabase;
         if (!db) return Promise.resolve(false);
+        var revision = localRevision();
+        var updatedAt = revision ? revision.updatedAt : Date.now();
         var preferences = {
             theme: state.theme, accent: state.accent,
-            customAccent: state.customAccent, language: state.language
+            customAccent: state.customAccent, language: state.language,
+            updatedAt: updatedAt
         };
         return db.auth.getSession().then(function (result) {
             var session = result.data.session;
@@ -197,6 +231,7 @@
             } catch (error) {
                 // Local storage is optional; the account update can still proceed.
             }
+            rememberRevision(updatedAt, session.user.id);
             return db.from('profiles').update({ appearance: preferences })
                 .eq('id', session.user.id)
                 .select('appearance')
@@ -205,7 +240,8 @@
                     if (response.error) throw response.error;
                     var saved = response.data && response.data.appearance;
                     if (!saved || saved.accent !== preferences.accent ||
-                        saved.customAccent !== preferences.customAccent) {
+                        saved.customAccent !== preferences.customAccent ||
+                        Number(saved.updatedAt) !== updatedAt) {
                         throw new Error('The account did not confirm the appearance update.');
                     }
                     try {
@@ -224,8 +260,7 @@
         });
     }
 
-    // On load: if the profile remembers a different choice (set on another
-    // device), take that one.
+    // On load, the newer local or account revision wins.
     function pull() {
         var db = window.broteinSupabase;
         if (!db) return;
@@ -257,6 +292,37 @@
                 var customAccent = validHex(saved.customAccent) ? saved.customAccent : state.customAccent;
                 var isPremium = window.BroteinPremium && window.BroteinPremium.isActive(res.data);
                 if (accent === 'custom' && !isPremium) accent = 'lime';
+
+                var revision = localRevision();
+                var remoteUpdatedAt = Number(saved.updatedAt) || 0;
+                var sameUserRevision = revision && revision.userId === session.user.id;
+                var localDiffers = theme !== state.theme || accent !== state.accent ||
+                    customAccent !== state.customAccent || language !== state.language;
+                if (sameUserRevision && revision.updatedAt >= remoteUpdatedAt && localDiffers &&
+                    (state.accent !== 'custom' || isPremium)) {
+                    try { localStorage.setItem(PENDING_SYNC_KEY, session.user.id); } catch (error) { /* no storage */ }
+                    return sync().then(function () {
+                        try { sessionStorage.setItem('brotein_appearance_pulled', session.user.id); } catch (error) { /* no storage */ }
+                    });
+                }
+
+                // Older local choices predate revision tracking. Preserve a
+                // non-default accent over an unversioned/default account value.
+                if (!revision && state.accent !== 'orange' && accent === 'orange' &&
+                    (state.accent !== 'custom' || isPremium)) {
+                    state.theme = theme;
+                    state.language = language;
+                    if (state.accent !== 'custom') state.customAccent = customAccent;
+                    var migratedAt = Math.max(Date.now(), remoteUpdatedAt + 1);
+                    remember();
+                    rememberRevision(migratedAt, session.user.id);
+                    paint();
+                    try { localStorage.setItem(PENDING_SYNC_KEY, session.user.id); } catch (error) { /* no storage */ }
+                    return sync().then(function () {
+                        try { sessionStorage.setItem('brotein_appearance_pulled', session.user.id); } catch (error) { /* no storage */ }
+                    });
+                }
+
                 if (theme === state.theme && accent === state.accent &&
                     customAccent === state.customAccent && language === state.language) return;
                 state.theme = theme;
@@ -264,6 +330,8 @@
                 state.customAccent = customAccent;
                 state.language = language;
                 remember();
+                if (remoteUpdatedAt > 0) rememberRevision(remoteUpdatedAt, session.user.id);
+                else forgetRevision();
                 paint();
             });
         }).catch(function () {});
@@ -293,6 +361,8 @@
             if (next && validHex(next.customAccent)) state.customAccent = next.customAccent;
             if (next && LANGUAGES.indexOf(next.language) !== -1) state.language = next.language;
             remember();
+            var revision = localRevision();
+            rememberRevision(Math.max(Date.now(), revision ? revision.updatedAt + 1 : 0), revision && revision.userId);
             try { localStorage.setItem(PENDING_SYNC_KEY, 'pending'); } catch (error) { /* no storage */ }
             paint();
             return sync();
