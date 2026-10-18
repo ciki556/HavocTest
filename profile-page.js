@@ -56,7 +56,7 @@
         // Their flame sits beside the name; the streak came with the card.
         // Admins wear the crown whatever their streak, so the flag goes along.
         if (window.BroteinStreak) window.BroteinStreak.know(person.username, person.streak ? person.streak.current : 0, person.is_admin);
-        $('displayName').innerHTML = escapeHtml(name) +
+        $('displayName').innerHTML = `<span class="identity-name">${escapeHtml(name)}</span>` +
             (window.BroteinStreak ? window.BroteinStreak.badge(person.username, { large: true }) : '');
         $('handle').textContent = '@' + person.username;
         $('avatar').textContent = initials(name);

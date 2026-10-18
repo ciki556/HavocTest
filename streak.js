@@ -194,7 +194,7 @@
             const state = byDay[dayKey(date)] || 'none';
             const label = STATE_LABEL[state];
             const title = label ? `${date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}: ${label}` : '';
-            links.push(`<i class="${state}"${title ? ` title="${escapeHtml(title)}"` : ''}></i>`);
+            links.push(`<i class="${state}"${title ? ` title="${escapeHtml(title)}"` : ''}>${state === 'done' ? '<span class="chain-flame ph ph-flame" aria-hidden="true"></span>' : ''}</i>`);
         }
         return `<div class="chain" role="img" aria-label="The last ${CHAIN_DAYS} days">${links.join('')}</div>`;
     }
@@ -218,9 +218,8 @@
         el.innerHTML = `
             <div class="streak streak-chain${current > 0 ? ' is-lit' : ''}${s.at_risk ? ' is-risk' : ''}">
                 <div class="streak-top">
-                    <span class="streak-flame" aria-hidden="true" title="${escapeHtml(stage.name)}">${pic(stage)}</span>
                     <div class="streak-count">
-                        <b>${current}</b>
+                        <b><span class="streak-flame" aria-hidden="true" title="${escapeHtml(stage.name)}">${pic(stage)}</span>${current}</b>
                         <span>day streak</span>
                     </div>
                     ${s.at_risk ? saversHtml(s, true) : ''}

@@ -61,17 +61,18 @@
         const premium = window.BroteinPremium.isActive(profile);
         const name = profile.name || 'Unknown';
         // Your flame sits beside your name; streak.js fills the slot in.
-        $('displayName').innerHTML = escapeHtml(name) +
+        $('displayName').innerHTML = `<span class="identity-name">${escapeHtml(name)}</span>` +
             (window.BroteinStreak && profile.username ? window.BroteinStreak.badge(profile.username, { large: true }) : '');
         $('handle').textContent = profile.username ? '@' + profile.username : '';
         // Everyone's picture is their blobatar for now (avatars.js draws it).
         $('avatar').textContent = initials(name);
         $('avatar').dataset.avatar = profile.username || user.id;
 
-        const chips = [`<span class="chip level">Level ${levelInfo().level}</span>`];
+        const chips = [];
+        if (premium) chips.push('<span class="chip premium avatar-premium" id="premiumBadge"><i class="ph ph-star" aria-hidden="true"></i>Premium</span>');
         if (profile.is_admin) chips.push('<span class="chip">Admin</span>');
+        chips.push(`<span class="chip level">Level ${levelInfo().level}</span>`);
         $('chips').innerHTML = chips.join('');
-        $('premiumBadge').hidden = !premium;
 
         // Without a username there is no public profile to look at.
         $('viewPublic').style.display = profile.username ? '' : 'none';

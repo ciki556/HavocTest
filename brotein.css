@@ -597,14 +597,16 @@ a.av:hover { filter: brightness(0.95); }
 
 .identity { padding: 24px 26px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 22px; align-items: center; }
 .identity .avatar { width: 92px; height: 92px; border-radius: 22px; font-size: 1.9rem; position: relative; overflow: hidden; }
-.identity h2 { margin: 0; font-family: var(--font-display); font-stretch: 108%; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
+.identity h2 { display: flex; align-items: center; gap: 0.15em; min-width: 0; margin: 0; font-family: var(--font-display); font-stretch: 108%; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
+.identity h2 .identity-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.identity h2 .flame.is-large { width: 0.78em; height: 0.78em; margin: 0; vertical-align: 0; }
 .identity .handle { margin: 6px 0 0; font-size: 0.92rem; color: var(--accent-text); font-weight: 600; }
-.identity .chips { display: flex; gap: 7px; margin-top: 12px; flex-wrap: wrap; }
+.identity .chips { display: flex; width: 100%; justify-content: space-between; gap: 7px; margin-top: 12px; flex-wrap: wrap; }
 .identity .avatar-wrap { display: grid; justify-items: start; gap: 10px; width: 92px; min-width: 0; }
 .identity > :nth-child(2) { min-width: 0; }
-.identity .avatar-premium { max-width: 92px; height: 24px; gap: 4px; padding: 0 7px; border: 0; font-size: 0.68rem; }
+.identity .avatar-premium { gap: 4px; border: 0; }
 .identity .avatar-premium i { font-size: 0.82rem; }
-.identity .xp { width: 100%; min-width: 0; margin-top: 14px; max-width: 320px; }
+.identity .xp { width: 100%; min-width: 0; margin-top: 14px; }
 .identity .xp p { margin: 7px 0 0; font-size: 0.78rem; color: var(--ink-3); }
 .identity .xp-shop { white-space: nowrap; }
 .top-actions { display: grid; gap: 8px; }
@@ -1143,7 +1145,10 @@ a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
 .chain i.missed::after { height: 2.5px; margin-top: -1.25px; }
 .chain i.holiday { border-color: var(--ink-3); border-style: dotted; background: transparent; }
 .chain i.pending { border-color: var(--ink); border-style: dashed; }
+.chain-flame { position: absolute; inset: 0; display: grid; place-items: center; color: #4c4c4c; font-size: 0.95rem; line-height: 1; opacity: 0.9; pointer-events: none; }
 .streak-chain { gap: 14px; }
+.streak-chain .streak-count b .streak-flame { display: inline-grid; width: 1em; height: 1em; margin: 0 0.1em 0 0; border-radius: 0; vertical-align: -0.15em; }
+.streak-chain .streak-count b .streak-flame img { width: 100%; height: 100%; transform: none; }
 
 /* The flame beside a name. Five stages, each with its own mark and a louder
    look than the one before: grey, accent, tinted chip, solid chip, inverted. */

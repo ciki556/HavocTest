@@ -10,6 +10,7 @@
     var THEME_KEY = 'brotein-theme';
     var ACCENT_KEY = 'brotein-accent';
     var CUSTOM_ACCENT_KEY = 'brotein-custom-accent';
+    var PENDING_SYNC_KEY = 'brotein-appearance-pending';
     var LANGUAGE_KEY = 'brotein-language';
     var THEMES = ['auto', 'light', 'dark'];
     var ACCENTS = ['lime', 'orange', 'cobalt', 'pink', 'custom'];
@@ -169,6 +170,14 @@
         }
     }
 
+    function pendingSync() {
+        try {
+            return localStorage.getItem(PENDING_SYNC_KEY) || '';
+        } catch (error) {
+            return '';
+        }
+    }
+
     // Mirrors the choice to the profile. The column arrives with schema.sql;
     // localStorage remains available if the account update cannot be saved.
     function sync() {
@@ -181,6 +190,13 @@
         return db.auth.getSession().then(function (result) {
             var session = result.data.session;
             if (!session) return false;
+            try {
+                if (localStorage.getItem(PENDING_SYNC_KEY)) {
+                    localStorage.setItem(PENDING_SYNC_KEY, session.user.id);
+                }
+            } catch (error) {
+                // Local storage is optional; the account update can still proceed.
+            }
             return db.from('profiles').update({ appearance: preferences })
                 .eq('id', session.user.id)
                 .select('appearance')
@@ -191,6 +207,13 @@
                     if (!saved || saved.accent !== preferences.accent ||
                         saved.customAccent !== preferences.customAccent) {
                         throw new Error('The account did not confirm the appearance update.');
+                    }
+                    try {
+                        if (localStorage.getItem(PENDING_SYNC_KEY) === session.user.id) {
+                            localStorage.removeItem(PENDING_SYNC_KEY);
+                        }
+                    } catch (error) {
+                        // The account is saved even if the local retry marker cannot be cleared.
                     }
                     return true;
                 });
@@ -208,13 +231,15 @@
         if (!db) return;
         db.auth.getSession().then(function (result) {
             var session = result.data.session;
-            if (!session) {
-                if (state.accent === 'custom') {
-                    state.accent = 'lime';
-                    remember();
-                    paint();
+            if (!session) return;
+            var pending = pendingSync();
+            if (pending) {
+                if (pending === 'pending' || pending === session.user.id) {
+                    return sync().then(function () {
+                        try { sessionStorage.setItem('brotein_appearance_pulled', session.user.id); } catch (error) { /* no storage */ }
+                    });
                 }
-                return;
+                try { localStorage.removeItem(PENDING_SYNC_KEY); } catch (error) { /* no storage */ }
             }
             try {
                 if (sessionStorage.getItem('brotein_appearance_pulled') === session.user.id) return;
@@ -268,6 +293,7 @@
             if (next && validHex(next.customAccent)) state.customAccent = next.customAccent;
             if (next && LANGUAGES.indexOf(next.language) !== -1) state.language = next.language;
             remember();
+            try { localStorage.setItem(PENDING_SYNC_KEY, 'pending'); } catch (error) { /* no storage */ }
             paint();
             return sync();
         }

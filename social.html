@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="brotein.css?v=84">
     <link rel="stylesheet" href="page-transition.css?v=14">
-    <script src="appearance.js?v=9"></script>
+    <script src="appearance.js?v=10"></script>
     <script src="page-transition.js?v=18"></script>
     <script src="i18n.js?v=18" defer></script>
     <script src="gate.js?v=5"></script>
@@ -44,10 +44,18 @@
 
         /* Messages: the list of people on the left, the conversation on the right. */
         .social-mess { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: 100%; min-height: 0; margin: 0; border-top: 0; overflow: hidden; }
+        .social-mess:not(.has-thread) { grid-template-columns: minmax(0, 1fr); }
+        .social-mess:not(.has-thread) .thread { display: none; }
+        .social-mess:not(.has-thread) .lst { border-right: 0; }
+        .messages-page.is-chat-open .view-tabs { display: none; }
+        .messages-page.is-chat-open #viewMessages { grid-template-columns: minmax(0, 1fr); }
+        .messages-page.is-chat-open #threadList { display: none; }
         .social-mess .lst { padding: 12px; }
         .social-mess .ci { padding: 11px 12px; border-radius: 12px; gap: 12px; }
         .social-mess .ci .av { width: 40px; height: 40px; border-radius: 12px; font-size: 0.8rem; }
         .social-mess .ci b { font-size: 0.94rem; }
+        .social-mess .chat-back { display: grid; flex: 0 0 40px; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font: inherit; font-size: 1.3rem; cursor: pointer; }
+        .social-mess .chat-back:hover { background: var(--bg-2); }
         .social-mess .th-head { min-height: 72px; padding: 14px 22px; }
         .social-mess .msgs { gap: 8px; padding: 20px 22px; }
         .social-mess .b { max-width: 64%; padding: 11px 15px; border-radius: 18px; font-size: 0.94rem; }
@@ -67,7 +75,7 @@
             .messages-page { height: calc(100vh - var(--tabbar-h)); height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top)); padding: 8px 12px 12px; }
         }
         @media (max-width: 760px) {
-            .messages-page { height: calc(100vh - var(--tabbar-h) + 100px); height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top) + 100px); }
+            .messages-page { height: calc(100vh - var(--tabbar-h)); height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top)); }
             .social-mess { grid-template-columns: minmax(0, 1fr); grid-template-rows: 66px minmax(0, 1fr); height: 100%; }
             .social-mess .lst { display: flex; flex-flow: row nowrap; align-items: center; gap: 6px; height: 66px; min-height: 0; max-height: 66px; padding: 8px 12px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
             .social-mess .lst::-webkit-scrollbar { display: none; }
@@ -78,6 +86,19 @@
             .social-mess .thread { min-height: 0; overflow: hidden; }
             .social-mess .msgs { min-height: 0; padding: 14px 12px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
             .social-mess .composer { flex: 0 0 auto; padding: 10px 12px; }
+            .social-mess:not(.has-thread) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+            .social-mess:not(.has-thread) .lst { display: flex; flex-direction: column; align-items: stretch; gap: 4px; height: auto; min-height: 0; max-height: none; overflow-x: hidden; overflow-y: auto; border-bottom: 0; }
+            .social-mess:not(.has-thread) .ci { flex: 0 0 auto; width: 100%; max-width: none; padding: 11px 12px; scroll-snap-align: none; }
+            .social-mess:not(.has-thread) .ci div span { display: block; }
+        }
+        @media (max-width: 1080px) {
+            .messages-page.is-chat-open { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100vh; height: 100dvh; min-height: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); overflow: hidden; background: var(--bg); }
+            .messages-page.is-chat-open > .page-copyright { display: none; }
+            .shell:has(.messages-page.is-chat-open) .tabbar { display: none; }
+            .messages-page.is-chat-open #socialBody { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+            .messages-page.is-chat-open #viewMessages { flex: 1; grid-template-rows: minmax(0, 1fr); width: 100%; min-height: 0; height: 100%; margin: 0; border: 0; border-radius: 0; }
+            .messages-page.is-chat-open .social-mess { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+            .messages-page.is-chat-open .social-mess .thread { min-height: 0; }
         }
     </style>
 </head>
@@ -202,7 +223,7 @@
     <script src="supabase-client.js?v=11"></script>
     <script src="xp-system.js?v=5"></script>
     <script src="streak.js?v=12"></script>
-    <script src="social-feed.js?v=57"></script>
+    <script src="social-feed.js?v=61"></script>
     <script src="rail.js?v=22"></script>
     <script src="ui.js?v=8"></script>
 </body>

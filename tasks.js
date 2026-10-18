@@ -210,7 +210,7 @@
         node.setAttribute('href', training.href);
         node.innerHTML = `
                 <div class="task-art" aria-hidden="true"><img class="task-photo" src="${PHOTO(photo)}" alt="" loading="lazy" decoding="async"></div>
-                <span class="task-tag"><i class="ph ${training.kind === 'rest' ? 'ph-bed' : 'ph-barbell'}" aria-hidden="true"></i>Training</span>
+                <span class="task-tag"><i class="ph ${training.kind === 'rest' ? 'ph-bed' : 'ph-barbell'}" aria-hidden="true"></i>${escapeHtml(t(training.kind === 'rest' ? 'Rest' : 'Training'))}</span>
                 <span class="task-check task-go" aria-hidden="true"><i class="ph ${training.done ? 'ph-check' : 'ph-arrow-right'}"></i></span>
                 <span class="task-open">
                     <h3 class="task-title"${training.noTranslate ? ' data-no-translate' : ''}>${escapeHtml(training.title)}</h3>

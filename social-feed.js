@@ -113,6 +113,11 @@
 
     const GOALS = { loss: 'fat loss', maintain: 'maintenance', gain: 'weight gain', muscle: 'muscle gain', strength: 'strength', health: 'general fitness' };
 
+    function goalName(detail) {
+        const goal = GOALS[detail] || String(detail || '').replace(/_/g, ' ');
+        return goal.charAt(0).toUpperCase() + goal.slice(1);
+    }
+
     // One line of the feed, in words.
     function describe(event) {
         switch (event.kind) {
@@ -132,9 +137,11 @@
             }
             // 'custom' is a plan they picked themselves in the workout builder.
             case 'workout_plan': return event.detail === 'custom'
-                ? 'built <b>their own workout plan</b>'
-                : 'has created a <b>new workout plan for ' + escapeHtml(GOALS[event.detail] || event.detail) + '</b>';
-            case 'food_plan': return 'built a food plan for ' + escapeHtml(GOALS[event.detail] || event.detail);
+                ? 'Just created their own <b>custom workout plan</b>'
+                : 'Just created a new workout plan for <b>' + escapeHtml(goalName(event.detail)) + '</b>';
+            case 'food_plan': {
+                return 'Just created a food plan for <b>' + escapeHtml(goalName(event.detail)) + '</b>';
+            }
             case 'rating': {
                 const n = Number(event.detail) || 0;
                 return 'rated a gym ' + n + ' star' + (n === 1 ? '' : 's');
@@ -157,6 +164,10 @@
         $('viewFeed').hidden = view !== 'feed';
         $('viewMessages').hidden = view !== 'messages';
         if ($('viewPeople')) $('viewPeople').hidden = view !== 'people';
+        if (view !== 'messages') {
+            $('main').classList.remove('is-chat-open');
+            $('viewMessages').classList.remove('has-thread');
+        }
         if (view === 'people') renderPeople();
 
         clearInterval(polling);
@@ -982,6 +993,10 @@
                 (Number(friend.unread) || 0) > (previousUnread.get(String(friend.username || '').toLowerCase()) || 0));
             friends = updatedFriends;
             updateUnreadUi(friends);
+            if (onSocialPage && !$('viewMessages').hidden && !openWith) {
+                renderThreadList();
+                applyPresence(Object.values(presenceByUsername));
+            }
 
             const viewingThread = Boolean(openWith && (!onSocialPage || !$('viewMessages').hidden));
             // On the hub the Chats badge has just been updated; no pop-up on top.
@@ -1040,6 +1055,21 @@
         });
     }
 
+    function renderThreadList() {
+        const threadList = $('threadList');
+        if (!threadList) return;
+        threadList.innerHTML = friends.length
+            ? friends.map((f) => {
+                const u = escapeHtml(f.username);
+                return '<button type="button" class="ci ' + (f.username === openWith ? 'on' : '') + '" data-open="' + u + '">' +
+                    '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
+                    '<div><b>' + escapeHtml(f.name || f.username) + '</b><span>' +
+                    (f.last_message ? escapeHtml(f.last_message).slice(0, 60) : '@' + u) + '</span></div>' +
+                    (Number(f.unread) > 0 ? '<i class="ci-unread">' + Number(f.unread) + '</i>' : '') + '</button>';
+            }).join('')
+            : '<p class="sub" style="padding:10px">No friends yet. Find people on the Home page.</p>';
+    }
+
     async function loadFriends() {
         const { data, error } = await db.rpc('my_friends');
         if (error) return null;
@@ -1063,19 +1093,7 @@
         }
         renderPeople();
 
-        const threadList = $('threadList');
-        if (threadList) {
-            threadList.innerHTML = friends.length
-                ? friends.map((f) => {
-                    const u = escapeHtml(f.username);
-                    return '<button type="button" class="ci ' + (f.username === openWith ? 'on' : '') + '" data-open="' + u + '">' +
-                        '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
-                        '<div><b>' + escapeHtml(f.name || f.username) + '</b><span>' +
-                        (f.last_message ? escapeHtml(f.last_message).slice(0, 60) : '@' + u) + '</span></div>' +
-                        (Number(f.unread) > 0 ? '<i class="ci-unread">' + Number(f.unread) + '</i>' : '') + '</button>';
-                }).join('')
-                : '<p class="sub" style="padding:10px">No friends yet. Find people on the Home page.</p>';
-        }
+        renderThreadList();
         // Redrawn faces keep their online dots until the next presence check.
         applyPresence(Object.values(presenceByUsername));
         return friends;
@@ -1120,6 +1138,9 @@
         const b = event.target.closest('[data-open]');
         if (b) openThread(b.dataset.open);
     }));
+    $('head')?.addEventListener('click', (event) => {
+        if (event.target.closest('[data-chat-back]')) openThread('');
+    });
 
     // The words over each day's messages and the time on each one. Built once
     // per drawing, not once per bubble: making a formatter is the slow part of
@@ -1333,6 +1354,8 @@
         updatePresence(null);
         const person = friends.find((f) => f.username.toLowerCase() === String(username).toLowerCase());
         openWith = person ? person.username : '';
+        $('viewMessages').classList.toggle('has-thread', Boolean(person));
+        $('main').classList.toggle('is-chat-open', Boolean(person));
         lastMessageId = 0;
         lastReceiptAt = null;
         lastTypingRendered = null;
@@ -1342,9 +1365,11 @@
 
         if (!person) {
             $('head').innerHTML = '';
-            $('messageList').innerHTML = '<p class="sub" style="margin:auto">' +
-                (friends.length ? 'Pick someone on the left.' : 'Add a friend to start a conversation.') + '</p>';
+            $('messageList').innerHTML = '';
             $('composer').hidden = true;
+            renderThreadList();
+            applyPresence(Object.values(presenceByUsername));
+            if (onSocialPage) history.replaceState(null, '', '#messages');
             return;
         }
 
@@ -1356,7 +1381,8 @@
             const input = $('text');
             input.value = input.value.trim() ? input.value.trimEnd() + ' ' + unsent : unsent;
         }
-        $('head').innerHTML = avatar(person) + '<div>' + profileLink(person) +
+        $('head').innerHTML = '<button type="button" class="chat-back" data-chat-back aria-label="Back to chats" title="Back to chats"><i class="ph ph-arrow-left" aria-hidden="true"></i></button>' +
+            avatar(person) + '<div>' + profileLink(person) +
             '<span class="sub" style="display:block;margin:2px 0 0">@' + escapeHtml(person.username) +
             (person.level ? ', level ' + Number(person.level) : '') + '</span></div>' +
             '<button type="button" class="report-chat-btn" data-report-chat aria-label="Report this chat" title="Report this chat">' +
@@ -1486,7 +1512,7 @@
             const hash = decodeURIComponent(location.hash.slice(1));
             if (hash.startsWith('messages')) show('messages', hash.split('/')[1] || '');
             else if (hash === 'people' && $('viewPeople')) show('people');
-            else show('messages', friends[0]?.username || '');
+            else show('messages');
         }
         await Promise.all([loadRequests(), loadNotifications(), refreshPresence()]);
         loadFriendStreaks();
