@@ -1,7 +1,7 @@
-// The logged-in home: today's tasks (training first, drawn by tasks.js) and
-// your streak, then your friends' feed. Social interactions come from
-// social-feed.js, the rail from rail.js; this file works out today's training
-// and the streak.
+// The logged-in home: the top bar (greeting, date, bell, face), today's tasks
+// (training first, drawn by tasks.js) and your streak, then your friends'
+// feed. Social interactions come from social-feed.js, the rail from rail.js;
+// this file draws the top bar and works out today's training and the streak.
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
@@ -18,11 +18,13 @@
         return monday;
     }
 
+    // The time of day and your first name, drawn as two lines at the top
+    // ("Good morning," small, the name large).
     function greeting(name) {
         const hour = new Date().getHours();
         const part = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
         const first = String(name || '').trim().split(/\s+/)[0];
-        return first ? `${part}, ${first}` : part;
+        return { part, first };
     }
 
     // A session moved in the calendar is a snapshot from the day it was moved,
@@ -60,6 +62,7 @@
     document.addEventListener('languagechange', () => setTimeout(() => {
         if (lastTraining) renderTraining(...lastTraining);
         if (lastStreak !== undefined) window.BroteinStreak.renderChain($('streakCard'), lastStreak, { sheet: true });
+        drawHello();
     }));
 
     // This week, Monday to Sunday, as the plan lays it out after any moves in
@@ -142,12 +145,227 @@
         });
     }
 
+    // ---- the top of Home ---------------------------------------------------
+    // The greeting in two lines (the time of day small, your first name
+    // large), today's date in a pill that opens the Calendar, the bell and
+    // your face. Once the name has gone under the top edge a compact bar
+    // drops in: the name, the date, your streak, the bell and a small face.
+    const bar = $('helloBar');
+    let helloName;   // undefined until the profile has answered
+    // appearance.js sets the page's language before paint; i18n.js keeps it.
+    const locale = () => document.documentElement.lang || undefined;
+
+    function drawGreeting() {
+        const { part, first } = greeting(helloName);
+        // i18n.js translates the small line by itself; a name never is.
+        // Without a name the time of day is the big line.
+        $('helloSmall').textContent = `${part},`;
+        $('helloSmall').hidden = !first && helloName !== undefined;
+        $('helloName').textContent = first || (helloName === undefined ? '' : t(part));
+        $('barName').textContent = $('helloName').textContent;
+        fitName();
+    }
+
+    // A long name steps down a size, then two, so it stays on one line.
+    function fitName() {
+        const big = $('helloName');
+        const over = () => big.scrollWidth > big.clientWidth + 1;
+        big.classList.remove('is-long', 'is-longer');
+        if (over()) big.classList.add('is-long');
+        if (over()) big.classList.add('is-longer');
+    }
+
+    function drawDate() {
+        const now = new Date();
+        const long = now.toLocaleDateString(locale(), { weekday: 'long', month: 'long', day: 'numeric' });
+        $('helloDateText').textContent = long;
+        $('helloDate').setAttribute('aria-label', `${long}. ${t('Open the calendar')}`);
+        $('barDate').textContent = now.toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    // Your streak in the compact bar, the flame and the count, from the same
+    // answer as the streak card. Tapping it opens the card's sheet.
+    function drawStreakChip() {
+        const chip = $('barStreak');
+        const current = Number(lastStreak && lastStreak.current) || 0;
+        chip.hidden = !current;
+        if (!current) return;
+        $('barFlame').innerHTML = window.BroteinStreak.tierIcon(current);
+        $('barCount').textContent = String(current);
+        chip.setAttribute('aria-label', fill('{n}-day streak. What each day means', { n: current }));
+    }
+    $('barStreak').addEventListener('click', (event) => {
+        if (lastStreak) window.BroteinStreak.openSheet(lastStreak, event.currentTarget);
+    });
+
+    function drawHello() {
+        drawDate();
+        drawGreeting();
+        drawStreakChip();
+        // rail.js puts data-avatar on the face, and i18n.js leaves those
+        // alone, so its label is translated here.
+        $('topAvatar').setAttribute('aria-label', t('Your profile'));
+        $('topAvatar').title = t('Your profile');
+    }
+
+    // The small face copies the big one, which rail.js fills in and
+    // avatars.js draws (the initials stay until it has).
+    function copyFace() {
+        const face = $('topAvatar');
+        const small = $('barAvatar');
+        if (!face.dataset.avatar || small.dataset.avatar === face.dataset.avatar) return;
+        if (!face.querySelector('svg')) small.textContent = face.textContent;
+        small.dataset.avatar = face.dataset.avatar;
+    }
+    new MutationObserver(copyFace).observe($('topAvatar'), { attributes: true, attributeFilter: ['data-avatar'] });
+
+    // The compact bar is in once the big name has gone under it. While the
+    // page is still opening it comes in without the slide, so a page that
+    // opens scrolled has it there on the first frame.
+    let barInset = 0;   // the bar's own padding for the notch
+    function measureBar() {
+        barInset = parseFloat(getComputedStyle(bar).paddingTop) || 0;
+    }
+    function compact() {
+        const on = $('helloName').getBoundingClientRect().bottom < barInset + 40;
+        if (on === bar.classList.contains('is-on')) return;
+        bar.classList.toggle('is-on', on);
+        bar.setAttribute('aria-hidden', String(!on));
+    }
+    // Scroll events come once a frame, so the bar is right in the frame that
+    // first shows the new position.
+    window.addEventListener('scroll', () => {
+        compact();
+        if (isBellOpen()) placeBell();
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+        measureBar();
+        fitName();
+        compact();
+        if (isBellOpen()) placeBell();
+    });
+    // A moment after load, once the browser has put back where you were.
+    window.addEventListener('load', () => setTimeout(() => bar.classList.remove('is-instant'), 250));
+    if (document.fonts) document.fonts.ready.then(() => { fitName(); compact(); });
+    $('helloTop').addEventListener('click', () => {
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+    });
+
+    // ---- the bell -----------------------------------------------------------
+    // social-feed.js fills #notificationsList and keeps polling it; the bell
+    // shows it in a panel that drops from whichever top bar is showing. The
+    // dot is on while the newest notification is newer than the newest one
+    // there was when you last opened the panel. That is kept per member in
+    // this browser only; the server knows nothing about it.
+    const pop = $('bellPop');
+    const list = $('notificationsList');
+    const bells = Array.from(document.querySelectorAll('.hello-bell'));
+    let seenKey = '';    // set once the session is known
+    let seenBefore = 0;  // the newest you had seen when the panel last opened
+    let dotShown = false;
+    let opener = null;
+
+    const isBellOpen = () => pop.classList.contains('is-open');
+    function readSeen() {
+        try { return Number(localStorage.getItem(seenKey)) || 0; } catch (error) { return 0; }
+    }
+    function writeSeen(at) {
+        try { localStorage.setItem(seenKey, String(at)); } catch (error) { /* private mode: the dot comes back next visit */ }
+    }
+    function sentAt(row) {
+        const time = row.querySelector('time[datetime]');
+        return time ? Date.parse(time.getAttribute('datetime')) || 0 : 0;
+    }
+
+    function drawDot() {
+        if (!seenKey) return;
+        const rows = Array.from(list.querySelectorAll('.notification-item'));
+        const newest = rows.reduce((max, row) => Math.max(max, sentAt(row)), 0);
+        // Open, you are looking at them: they count as seen as they arrive.
+        if (isBellOpen() && newest > readSeen()) writeSeen(newest);
+        // In the panel, a dot on each one that came since you last looked.
+        rows.forEach((row) => row.classList.toggle('is-new', sentAt(row) > seenBefore));
+        const fresh = !isBellOpen() && newest > readSeen();
+        if (fresh === dotShown) return;
+        dotShown = fresh;
+        bells.forEach((bell) => {
+            bell.querySelector('.bell-dot').hidden = !fresh;
+            bell.setAttribute('aria-label', fresh ? 'New notifications' : 'Notifications');
+        });
+    }
+    new MutationObserver(drawDot).observe(list, { childList: true });
+
+    // The panel hangs from the bottom of the top bar (a little below the date
+    // when the big greeting shows) and stops above the phone's bottom bar,
+    // when there is one.
+    function placeBell() {
+        const compactOn = bar.classList.contains('is-on');
+        // (Under the compact bar it tucks 1 px up, so the two hairlines are one.)
+        const edge = (compactOn ? bar : $('hello')).getBoundingClientRect().bottom + (compactOn ? -1 : 12);
+        const nav = document.querySelector('.shell > nav');
+        const box = nav ? nav.getBoundingClientRect() : null;
+        pop.style.setProperty('--bell-top', `${Math.max(0, Math.round(edge))}px`);
+        pop.style.setProperty('--bell-below', `${box && box.height ? Math.max(0, Math.round(window.innerHeight - box.top)) : 0}px`);
+    }
+
+    function setBell(open) {
+        if (open === isBellOpen()) return;
+        if (open) {
+            placeBell();
+            seenBefore = seenKey ? readSeen() : 0;
+        }
+        pop.classList.toggle('is-open', open);
+        document.documentElement.classList.toggle('bell-open', open);
+        bells.forEach((bell) => bell.setAttribute('aria-expanded', String(open)));
+        drawDot();
+        if (open) $('notificationPanel').focus({ preventScroll: true });
+    }
+
+    bells.forEach((bell) => bell.addEventListener('click', () => {
+        opener = bell;
+        setBell(!isBellOpen());
+    }));
+    // A tap outside the panel closes it, and so does following a link in it.
+    // It listens on the way down: on a computer page-transition.js stops a
+    // click on a link to another page before it gets back up to the document.
+    document.addEventListener('click', (event) => {
+        if (!isBellOpen() || event.target.closest('.hello-bell')) return;
+        if (!event.target.closest('.bell-card') || event.target.closest('a')) setBell(false);
+    }, { capture: true });
+    // An iPhone only sends a tap's click to something that listens for it
+    // itself, so the dimmed page gets its own, as rail.js does for Tools.
+    pop.addEventListener('click', (event) => {
+        if (event.target === pop) setBell(false);
+    });
+    // Coming back with the Back button: the panel is shut.
+    window.addEventListener('pageshow', () => setBell(false));
+    // Mark all read: the dots on the rows go too. (Opening the panel already
+    // counted them as seen, so the bell's own dot is off by now.)
+    $('bellMark').addEventListener('click', () => {
+        seenBefore = readSeen();
+        drawDot();
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !isBellOpen()) return;
+        setBell(false);
+        if (opener) opener.focus({ preventScroll: true });
+    });
+
+    drawHello();
+    copyFace();
+    measureBar();
+    compact();
+    // i18n.js is deferred: once it has run, the bits drawn with t() again.
+    ready.then(drawHello);
+
     async function start() {
-        $('todayLabel').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
         if (!db) return;
         const { data: { session } } = await db.auth.getSession();
         if (!session) return;   // gate.js is already sending them to log in
         const user = session.user;
+        seenKey = `brotein-bell-seen:${user.id}`;
+        drawDot();
         renderStreak();   // needs nothing below; asked for alongside it
 
         const monday = mondayOf(new Date());
@@ -166,12 +384,14 @@
         ]);
 
         const profile = profileRes.data || {};
-        $('greeting').textContent = greeting(profile.name || user.user_metadata?.name);
+        helloName = profile.name || user.user_metadata?.name || '';
 
         const doneDays = new Set((logsRes.data || []).filter((l) => l.workout_done).map((l) => l.log_date));
         const planRow = planRes.data || null;
         const overrides = Array.isArray(profile.training_day_overrides) ? profile.training_day_overrides : null;
         await ready;
+        drawGreeting();
+        compact();
         renderTraining(planRow, overrides, doneDays, movesRes.data || []);
     }
 
@@ -185,6 +405,7 @@
         await ready;
         lastStreak = streak;
         window.BroteinStreak.renderChain($('streakCard'), streak, { sheet: true });
+        drawStreakChip();
         if (!streak) return;
 
         const risk = window.BroteinStreak.riskText(streak);

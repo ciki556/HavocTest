@@ -185,6 +185,8 @@
         $('viewFeed').hidden = view !== 'feed';
         $('viewMessages').hidden = view !== 'messages';
         if ($('viewPeople')) $('viewPeople').hidden = view !== 'people';
+        // The big Chats title goes with the chat list.
+        if ($('chatsHello')) $('chatsHello').hidden = view !== 'messages';
         if (view !== 'messages') {
             $('main').classList.remove('is-chat-open');
             $('viewMessages').classList.remove('has-thread');
@@ -859,6 +861,15 @@
                 ? rows.map((item) => {
                     const [icon, description] = icons[item.notification_type] || ['bell', 'sent you a notification'];
                     const name = escapeHtml(item.actor_name || '@' + item.actor_username);
+                    // The exact time lets Home's bell tell new ones from seen ones.
+                    const when = '<time class="sub" datetime="' + escapeHtml(item.created_at) + '">' + escapeHtml(ago(item.created_at)) + '</time>';
+                    if (item.notification_type === 'friend_request') {
+                        // Accept right here: the Accept handler below answers it by username.
+                        return '<div class="notification-item is-request" role="listitem">' +
+                            '<span class="notification-icon" aria-hidden="true"><i class="ph ph-' + icon + '"></i></span>' +
+                            '<span class="notification-copy"><span><b>' + name + '</b> ' + description + '</span>' + when + '</span>' +
+                            '<button class="btn accent xs" type="button" data-act="accept" data-u="' + escapeHtml(item.actor_username) + '">Accept</button></div>';
+                    }
                     const href = item.notification_type === 'message'
                         ? 'social.html#messages/' + encodeURIComponent(item.actor_username)
                         : item.notification_type === 'friend_request'
@@ -866,32 +877,12 @@
                             : 'home.html#feedList';
                     return '<a class="notification-item" role="listitem" href="' + escapeHtml(href) + '">' +
                         '<span class="notification-icon" aria-hidden="true"><i class="ph ph-' + icon + '"></i></span>' +
-                        '<span class="notification-copy"><span><b>' + name + '</b> ' + description + '</span>' +
-                        '<time class="sub">' + escapeHtml(ago(item.created_at)) + '</time></span></a>';
+                        '<span class="notification-copy"><span><b>' + name + '</b> ' + description + '</span>' + when + '</span></a>';
                 }).join('')
                 : ($('inbox') ? '' : '<p class="sub notification-empty">You are all caught up.</p>');
         } finally {
             notificationPollInFlight = false;
         }
-    }
-
-    function setupNotificationMenu() {
-        const menu = $('notificationMenu');
-        const trigger = $('notificationsToggle');
-        if (!menu || !trigger) return;
-
-        menu.addEventListener('toggle', () => {
-            trigger.setAttribute('aria-expanded', String(menu.open));
-        });
-        document.addEventListener('click', (event) => {
-            if (menu.open && !menu.contains(event.target)) menu.open = false;
-        });
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && menu.open) {
-                menu.open = false;
-                trigger.focus();
-            }
-        });
     }
 
     // ---- search ---------------------------------------------------------
@@ -966,6 +957,7 @@
         if (result?.data === 'stale' || result?.data === 'missing') {
             await loadFriends();
             await loadRequests();
+            loadNotifications();
             return;
         }
 
@@ -978,6 +970,8 @@
 
         const refreshedFriends = await loadFriends();
         await loadRequests();
+        // An accepted request leaves the bell's panel too.
+        loadNotifications();
         if (action === 'accept' && (!refreshedFriends || !refreshedFriends.some((friend) => friend.username.toLowerCase() === u.toLowerCase()))) {
             window.alert('The request was accepted, but Brotein could not confirm the friendship in your friends list. Refresh the page and check again.');
         }
@@ -1586,7 +1580,6 @@
 
     // ---- start ----------------------------------------------------------
     let presenceStarted = false;
-    setupNotificationMenu();
 
     async function start() {
         if (!db) return;
@@ -1636,6 +1629,13 @@
             if (hash.startsWith('messages')) show('messages', hash.split('/')[1] || '');
             else if (hash === 'people' && $('viewPeople')) show('people');
             else show('messages');
+            // A link to another view on this page (Find people, Back to chats)
+            // only changes the hash. show() uses replaceState, so this can't loop.
+            window.addEventListener('hashchange', () => {
+                const next = decodeURIComponent(location.hash.slice(1));
+                if (next === 'people' && $('viewPeople')) show('people');
+                else if (next.startsWith('messages')) show('messages', next.split('/')[1] || '');
+            });
         }
         await Promise.all([loadRequests(), loadNotifications(), refreshPresence()]);
         loadFriendStreaks();

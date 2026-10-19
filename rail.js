@@ -156,10 +156,10 @@
         });
     }
 
-    // The phone bar: Home, Tools, Today in the middle, Chats, Profile. It is in
-    // the page markup (stamped with the rail) so the page transitions can hold
-    // it still; it is only built here on a page that lacks it. Tools opens a
-    // menu of every rail link marked data-tool.
+    // The phone bar, a floating dock: Home and Tools, Today in the middle, then
+    // Chats and Profile. It is in the page markup (stamped with the rail) so the
+    // page transitions can hold it still; it is only built here on a page that
+    // lacks it. Tools opens a menu of every rail link marked data-tool.
     const rail = document.querySelector('.rail');
     // The live site serves pages without .html (/home), the local server with
     // it (home.html); both are compared as home.html.
@@ -180,9 +180,9 @@
         bar = document.createElement('nav');
         bar.className = 'tabbar';
         bar.setAttribute('aria-label', 'Menu');
-        ['home', 'tools', 'today', 'chats', 'profile'].forEach((key) => {
+        const tabFor = (key) => {
             if (key === 'tools') {
-                if (!tools.length) return;
+                if (!tools.length) return null;
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.dataset.tab = 'tools';
@@ -190,26 +190,38 @@
                 button.setAttribute('aria-expanded', 'false');
                 button.setAttribute('aria-controls', 'toolsMenu');
                 button.innerHTML = '<i class="ph ph-toolbox" aria-hidden="true"></i><span>Tools</span>';
-                bar.appendChild(button);
-                return;
+                return button;
             }
             const source = rail.querySelector('a[data-tab="' + key + '"]');
-            if (!source) return;
+            if (!source) return null;
             const tab = document.createElement('a');
             tab.href = source.getAttribute('href');
             tab.dataset.tab = key;
             if (key === 'today') tab.classList.add('is-today');
             const icon = source.querySelector('i');
             tab.innerHTML = (icon ? icon.outerHTML : '') + '<span>' + escapeHtml(labelOf(source)) + '</span>';
-            bar.appendChild(tab);
-        });
-        if (bar.children.length) document.body.appendChild(bar);
+            return tab;
+        };
+        // Two tabs on each side of Today, the same markup the stamp writes.
+        const side = (keys) => {
+            const group = document.createElement('div');
+            group.className = 'tabbar-side';
+            keys.map(tabFor).filter(Boolean).forEach((tab) => group.appendChild(tab));
+            return group;
+        };
+        const today = tabFor('today');
+        bar.appendChild(side(['home', 'tools']));
+        if (today) bar.appendChild(today);
+        bar.appendChild(side(['chats', 'profile']));
+        if (bar.querySelector('a, button')) document.body.appendChild(bar);
         else bar = null;
     }
 
     if (bar) {
-        // The Tools menu: a card above the bar, closed by a tap outside it, by
-        // Escape, by tapping Tools again, or by dragging it down (ui.js).
+        // The Tools menu: a panel that grows up out of the dock, closed by its
+        // close button, a tap outside it, Escape, tapping Tools again, or by
+        // dragging its heading down (ui.js). The heading row is the sheet's top
+        // bar, so ui.js adds no handle of its own.
         const toolsButton = bar.querySelector('button[data-tab="tools"]');
         if (toolsButton && tools.length && !$('toolsMenu')) {
             if (tools.some((link) => pageOf(link.getAttribute('href')) === here)) toolsButton.classList.add('on');
@@ -217,7 +229,8 @@
             pop.className = 'tools-pop';
             pop.id = 'toolsMenu';
             pop.innerHTML = '<div class="tools-card" role="dialog" aria-modal="true" aria-labelledby="toolsTitle">' +
-                '<h2 id="toolsTitle">Tools</h2>' +
+                '<div class="sheet-top"><h2 id="toolsTitle">Tools</h2>' +
+                '<button type="button" class="sheet-x" aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button></div>' +
                 tools.map((link) => {
                     const href = link.getAttribute('href');
                     const icon = link.querySelector('i');
@@ -235,10 +248,16 @@
                 pop.classList.toggle('is-open', open);
                 toolsButton.setAttribute('aria-expanded', String(open));
                 toolsButton.classList.toggle('is-open', open);
+                // While it is open Tools is the only tab picked (brotein.css).
+                bar.classList.toggle('menu-open', open);
                 if (open) pop.querySelector('a')?.focus({ preventScroll: true });
             };
             pop.querySelector('.tools-card')._sheetDismiss = () => setOpen(false);
             toolsButton.addEventListener('click', () => setOpen(!isOpen()));
+            pop.querySelector('.sheet-x').addEventListener('click', () => {
+                setOpen(false);
+                toolsButton.focus({ preventScroll: true });
+            });
             pop.addEventListener('click', (event) => {
                 if (event.target === pop) {
                     setOpen(false);
@@ -268,6 +287,27 @@
             mirror();
         }
 
+        // Both halves of the dock are the same width, so Today stays in the
+        // middle. When the picked tab's name does not fit in its half (a long
+        // translation, a narrow phone), the dock is marked tight and that pill
+        // shows only its icon; the name is still read out (brotein.css). It is
+        // measured again whenever a tab or a half changes size: a translation,
+        // a badge, Tools opening, the fonts arriving, the phone turning.
+        const sides = Array.from(bar.querySelectorAll('.tabbar-side'));
+        if (sides.length && typeof ResizeObserver === 'function') {
+            const fit = () => {
+                bar.classList.remove('is-tight');
+                const tight = sides.some((side) => Array.from(side.children)
+                    .reduce((sum, tab) => sum + tab.getBoundingClientRect().width, 0) > side.getBoundingClientRect().width + 0.5);
+                bar.classList.toggle('is-tight', tight);
+            };
+            const watch = new ResizeObserver(fit);
+            sides.forEach((side) => {
+                watch.observe(side);
+                Array.from(side.children).forEach((tab) => watch.observe(tab));
+            });
+        }
+
         // Arriving from another tab: the new tab's icon fills in with a small
         // pop as the page slides in.
         const popTab = (kind) => {
@@ -291,6 +331,16 @@
             a.setAttribute('aria-current', 'page');
         }
     });
+    // A page a step inside a tab (Settings under Profile, My plans under
+    // Tools) picks that tab too, so the dock still shows where you are. It
+    // is not the tab's own page, so it gets no aria-current. Someone else's
+    // profile has no tab (page-transition.js) and stays unpicked.
+    if (bar && !bar.querySelector('.on')) {
+        const spot = window.BroteinTransition && window.BroteinTransition.place(location.href);
+        const key = spot ? ['home', 'tools', 'today', 'chats', 'profile'][spot.tab] : null;
+        const parent = key ? bar.querySelector('[data-tab="' + key + '"]') : null;
+        if (parent) parent.classList.add('on');
+    }
     if (here.endsWith('dashboard.html')) {
         document.querySelectorAll('.rail').forEach((rail) => rail.classList.add('profile-menu-open'));
     }

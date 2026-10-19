@@ -41,12 +41,12 @@
     --accent: #ea7a3a;
     --accent-strong: #d96a2b;
     --accent-ink: #2d1407;
-    --accent-text: #b04d12;
+    --accent-text: #a2460f;
     --accent-soft: #f8dcc8;
 }
 
 [data-accent="orange"] {
-    --accent: #ea7a3a; --accent-strong: #d96a2b; --accent-ink: #2d1407; --accent-text: #b04d12; --accent-soft: #f8dcc8;
+    --accent: #ea7a3a; --accent-strong: #d96a2b; --accent-ink: #2d1407; --accent-text: #a2460f; --accent-soft: #f8dcc8;
 }
 [data-accent="lime"] {
     --accent: #b7d83a; --accent-strong: #a3c52c; --accent-ink: #1d2a05; --accent-text: #4f6e08; --accent-soft: #e6f2bd;
@@ -76,9 +76,10 @@
     :root:not([data-theme="light"])[data-accent="lime"] { --accent: #b7d83a; --accent-strong: #a3c52c; --accent-ink: #1d2a05; --accent-text: #b7d83a; --accent-soft: rgba(183, 216, 58, 0.14); }
     :root:not([data-theme="light"])[data-accent="cobalt"] { --accent: #3b74f0; --accent-strong: #2c63de; --accent-ink: #0b173a; --accent-text: #7ea6ff; --accent-soft: rgba(59, 116, 240, 0.18); }
     :root:not([data-theme="light"])[data-accent="pink"] { --accent: #fd4e7a; --accent-strong: #e43c68; --accent-ink: #3a0717; --accent-text: #ff8ba8; --accent-soft: rgba(253, 78, 122, 0.16); }
-    /* Cards are outlined, not floating, and the phone bar is black. */
+    /* Cards are outlined, not floating, and so are the phone's dock and its Tools menu. */
     :root:not([data-theme="light"]) .panel, :root:not([data-theme="light"]) .card, :root:not([data-theme="light"]) .card-lg, :root:not([data-theme="light"]) .tier { border: 1px solid var(--line); box-shadow: none; }
-    :root:not([data-theme="light"]) .tabbar { background: var(--bg); border-color: var(--line); }
+    :root:not([data-theme="light"]) .tabbar, :root:not([data-theme="light"]) .tools-card { box-shadow: none; }
+    :root:not([data-theme="light"]) .tools-pop::before { background: rgba(0, 0, 0, 0.66); }
 }
 :root[data-theme="dark"] {
     color-scheme: dark;
@@ -95,7 +96,8 @@
 :root[data-theme="dark"][data-accent="cobalt"] { --accent: #3b74f0; --accent-strong: #2c63de; --accent-ink: #0b173a; --accent-text: #7ea6ff; --accent-soft: rgba(59, 116, 240, 0.18); }
 :root[data-theme="dark"][data-accent="pink"] { --accent: #fd4e7a; --accent-strong: #e43c68; --accent-ink: #3a0717; --accent-text: #ff8ba8; --accent-soft: rgba(253, 78, 122, 0.16); }
 :root[data-theme="dark"] .panel, :root[data-theme="dark"] .card, :root[data-theme="dark"] .card-lg, :root[data-theme="dark"] .tier { border: 1px solid var(--line); box-shadow: none; }
-:root[data-theme="dark"] .tabbar { background: var(--bg); border-color: var(--line); }
+:root[data-theme="dark"] .tabbar, :root[data-theme="dark"] .tools-card { box-shadow: none; }
+:root[data-theme="dark"] .tools-pop::before { background: rgba(0, 0, 0, 0.66); }
 
 /* Older scripts still write these names into inline styles. They resolve to
    the new tokens so nothing they draw falls out of the palette. */
@@ -521,43 +523,82 @@ a.av:hover { filter: brightness(0.95); }
 .topbar .sub, .topbar .today { margin: 6px 0 0; font-size: 0.9rem; color: var(--ink-3); }
 .topbar .right { display: flex; align-items: center; gap: 10px; }
 .avatar.me { width: 44px; height: 44px; font-size: 0.85rem; }
-/* Phones and tablets: the rail goes away and a five-tab bar sits under the thumb, with Today in the middle.
-   rail.js builds the bar from the rail links marked data-tab, so the rail stays the one list of pages. */
-:root { --tabbar-h: 64px; }
+/* Phones and tablets: the rail goes away and a floating dock sits under the thumb: a solid pill
+   12px in from each side and clear of the home indicator, with Today the one solid accent circle
+   in the middle. The page you are on wears a soft accent pill with its name; the other tabs are
+   icons. The tabs are stamped with the rail (tools/stamp-shared.py); rail.js marks the current one.
+   --tabbar-h is the room the dock takes above the safe area, so every page that keeps
+   calc(var(--tabbar-h) + env(safe-area-inset-bottom)) free still clears it. */
+:root {
+    --dock-h: 66px;
+    --dock-gap: max(12px, env(safe-area-inset-bottom));
+    --tabbar-h: calc(var(--dock-h) + var(--dock-gap) - env(safe-area-inset-bottom));
+}
 .tabbar, .tools-pop, .sheet-handle, .sheet-top { display: none; }
 @font-face { font-family: "Phosphor-Fill"; src: url("https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/Phosphor-Fill.woff2") format("woff2"); font-weight: normal; font-style: normal; font-display: swap; }
 @media (max-width: 1080px) {
     .shell { grid-template-columns: minmax(0, 1fr); }
     .rail { display: none; }
     .main { order: 1; padding: 20px 18px calc(var(--tabbar-h) + 46px + env(safe-area-inset-bottom)); }
-    .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: var(--bg); }
-    .tabbar a, .tabbar button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: var(--tabbar-h); color: var(--ink-3); font-size: 0.68rem; font-weight: 600; line-height: 1; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-    .tabbar a i, .tabbar button i { font-size: 1.35rem; }
-    .tabbar button { border: 0; background: none; padding: 0; font-family: inherit; cursor: pointer; }
-    .tabbar a.on, .tabbar button.on, .tabbar button.is-open { color: var(--ink); }
-    .tabbar a.on i.ph, .tabbar button.on i.ph, .tabbar button.is-open i.ph { font-family: "Phosphor-Fill" !important; }
-    .tabbar a.on i, .tabbar button.on i, .tabbar button.is-open i { color: var(--accent-text); }
-    /* The Tools menu: a card that sits on top of the page, just above the bar. */
-    /* Closed it stays laid out but invisible, so it can slide: the card rises from behind
-       the bar while the page behind it dims, and drops back a little quicker on close. */
-    .tools-pop { position: fixed; left: 0; right: 0; top: 0; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); z-index: 39; display: flex; align-items: flex-end; justify-content: center; padding: 12px; visibility: hidden; pointer-events: none; transition: visibility 0s linear 220ms; }
-    .tools-pop::before { content: ""; position: absolute; inset: 0; background: rgba(12, 13, 16, 0.55); opacity: 0; transition: opacity 220ms ease; }
-    .tools-card { position: relative; z-index: 1; width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto; padding: 16px 10px 10px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-lg); transform: translateY(calc(100% + 24px)); transition: transform 220ms cubic-bezier(0.4, 0, 1, 1); }
+    /* The dock: two tabs on each side of Today. Both sides are always equal, so Today sits in
+       the middle and no tab leaves the dock; a picked name too long for its half shows as an
+       icon only (.is-tight below). Light mode lifts the dock a little;
+       dark mode is outlined only (the theme rules at the top take the shadow off). */
+    .tabbar { position: fixed; left: 12px; right: 12px; bottom: var(--dock-gap); z-index: 40; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; max-width: 420px; height: var(--dock-h); margin: 0 auto; padding: 0 4px; border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--surface-2); box-shadow: 0 10px 28px rgba(21, 22, 26, 0.12), 0 1px 3px rgba(21, 22, 26, 0.06); }
+    /* Under the dock the home indicator always sits on the page colour, never on text. */
+    .tabbar::after { content: ""; position: absolute; left: 50%; top: calc(100% + 1px); width: 100vw; height: env(safe-area-inset-bottom); background: var(--bg); transform: translateX(-50%); pointer-events: none; }
+    .tabbar.menu-open::after { background: transparent; }
+    .tabbar-side { display: flex; align-items: center; justify-content: space-evenly; min-width: 0; height: 100%; }
+    .tabbar-side > a, .tabbar-side > button { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 48px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink-2); font-family: var(--font-ui); font-size: 0.82rem; font-weight: 600; line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .tabbar-side i { font-size: 1.55rem; }
+    .tabbar-side .ico { --ico-accent: var(--ink-3); --ico-dark: var(--surface-2); }
+    .tabbar-side [data-tab="home"] .ico { --ico-accent: var(--ink-2); }
+    .tabbar-side > a:active, .tabbar-side > button:active { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+    /* Every tab's name is read out; only the picked tab shows it. */
+    .tabbar-side span:not(.badge), .tabbar a.is-today > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    /* Where you are: a soft accent pill with the page's name. While Tools is open it is
+       the only tab picked, so the page's own tab steps back (dimmed) until it closes. */
+    .tabbar-side > .is-open, .tabbar:not(.menu-open) .tabbar-side > .on { padding: 0 13px 0 10px; background: var(--accent-soft); color: var(--accent-text); }
+    .tabbar-side > .is-open > span, .tabbar:not(.menu-open) .tabbar-side > .on > span:not(.badge) { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+    .tabbar-side > .is-open .ico, .tabbar:not(.menu-open) .tabbar-side > .on .ico { --ico-accent: var(--accent); }
+    .tabbar-side > .is-open i.ph, .tabbar:not(.menu-open) .tabbar-side > .on i.ph { font-family: "Phosphor-Fill" !important; }
+    .tabbar.menu-open .tabbar-side > .on:not(.is-open) { color: var(--ink-3); }
+    .tabbar.menu-open .tabbar-side > .on:not(.is-open) .ico { --ico-accent: var(--ink-3); }
+    /* A picked name too long for its half of the dock (rail.js marks it tight): the pill
+       keeps its colour but shows only the icon, and the name is still read out. */
+    .tabbar.is-tight .tabbar-side > .is-open, .tabbar.is-tight:not(.menu-open) .tabbar-side > .on { padding: 0 11.5px; }
+    .tabbar.is-tight .tabbar-side > .is-open > span, .tabbar.is-tight:not(.menu-open) .tabbar-side > .on > span:not(.badge) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    /* The unread count, on the icon's corner, ringed in the dock's colour (or the pill's). */
+    .tabbar-side .badge { position: absolute; top: 3.5px; left: calc(50% + 4.5px); min-width: 19px; height: 19px; padding: 0 4px; border-radius: var(--r-pill); background: var(--accent); box-shadow: 0 0 0 2.5px var(--surface-2); color: var(--accent-ink); font-size: 0.68rem; font-weight: 700; line-height: 19px; text-align: center; font-variant-numeric: tabular-nums; }
+    .tabbar:not(.menu-open) .tabbar-side > .on .badge { top: 5.5px; left: 26.5px; box-shadow: 0 0 0 2.5px var(--accent-soft), 0 0 0 2.5px var(--surface-2); }
+    .tabbar:not(.menu-open) .tabbar-side > .on:has(.badge) { gap: 13px; }
+    /* Today: the one solid accent circle, in the middle of the dock. */
+    .tabbar a.is-today { position: relative; display: grid; place-items: center; width: 56px; height: 56px; margin: 0 2px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+    .tabbar a.is-today i { font-size: 1.85rem; }
+    .tabbar a.is-today .ico { --ico-dark: var(--accent); }
+    .tabbar a.is-today.on, .tabbar a.is-today:active { background: var(--accent-strong); }
+    /* The Tools menu: a panel that grows up out of the dock over the dimmed page. Closed it
+       stays laid out but invisible, so it can move: it rises and unfolds from the dock's edge,
+       and folds back a little quicker on close. The dock stays above the dim. */
+    .tools-pop { position: fixed; inset: 0; z-index: 39; display: flex; align-items: flex-end; justify-content: center; padding: calc(12px + env(safe-area-inset-top)) 12px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px); visibility: hidden; pointer-events: none; transition: visibility 0s linear 200ms; }
+    .tools-pop::before { content: ""; position: absolute; inset: 0; background: rgba(21, 22, 26, 0.36); opacity: 0; transition: opacity 200ms ease; }
+    .tools-card { position: relative; z-index: 1; width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; padding: 6px 8px 8px; border: 1px solid var(--line-2); border-radius: 28px; background: var(--surface-2); box-shadow: 0 10px 28px rgba(21, 22, 26, 0.12), 0 1px 3px rgba(21, 22, 26, 0.06); transform: translateY(18px) scale(0.96); transform-origin: 50% 100%; clip-path: inset(62% 0 0 0 round 28px); transition: transform 200ms cubic-bezier(0.4, 0, 1, 1), clip-path 200ms cubic-bezier(0.4, 0, 1, 1); }
     .tools-pop.is-open { visibility: visible; pointer-events: auto; transition: visibility 0s; }
-    .tools-pop.is-open::before { opacity: var(--sheet-dim, 1); transition: opacity 320ms ease; }
+    .tools-pop.is-open::before { opacity: var(--sheet-dim, 1); transition: opacity 240ms ease; }
     .tools-pop.is-dragging::before, .tools-pop.is-dragging .tools-card { transition: none; }
-    .tools-pop.is-open .tools-card { transform: none; transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1); }
-    .tools-card h2 { margin: 0 12px 8px; font-family: var(--font-ui); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
-    .tools-card a { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 12px; padding: 9px 10px; border-radius: 14px; color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
-    .tools-card a:hover, .tools-card a:active { background: var(--bg-2); }
-    .tools-card a i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--bg-2); font-size: 1.3rem; }
-    .tools-card a.on i { background: var(--accent); color: var(--accent-ink); }
-    .tools-card b { display: block; font-size: 0.95rem; font-weight: 600; }
-    .tools-card small { display: block; margin-top: 2px; font-size: 0.8rem; line-height: 1.35; color: var(--ink-3); }
-    .tabbar a .badge { position: absolute; top: 7px; left: calc(50% + 4px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 0.66rem; font-weight: 700; display: grid; place-items: center; }
-    .tabbar a.is-today i { display: grid; place-items: center; width: 54px; height: 54px; margin-top: -28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 1.5rem; box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 30%, transparent); }
-    .tabbar a.is-today.on i, .tabbar a.is-today:active i { background: var(--accent-strong); }
-    .tabbar a.is-today.on { color: var(--accent-text); }
+    .tools-pop.is-open .tools-card { transform: none; clip-path: inset(0 0 0 0 round 28px); transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1), clip-path 340ms cubic-bezier(0.16, 1, 0.3, 1); }
+    .tools-card h2 { margin: 0; font-family: var(--font-display); font-stretch: 108%; font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em; line-height: 1; color: var(--ink); }
+    .tools-card a { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 13px; min-height: 60px; padding: 7px 8px; border-radius: 18px; color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+    .tools-card a:hover, .tools-card a:active { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+    /* Inside the row: the card scrolls, so a ring outside it would be cut off at the sides. */
+    .tools-card a:focus-visible { outline-offset: -3px; }
+    .tools-card a i.ph { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 6%, var(--surface-2)); font-size: 1.9rem; }
+    .tools-card a .ico { --ico-dark: color-mix(in srgb, var(--ink) 6%, var(--surface-2)); }
+    /* The tool you are on: its tile is ringed in the accent. */
+    .tools-card a.on i.ph { box-shadow: inset 0 0 0 2px var(--accent); }
+    .tools-card a span { min-width: 0; }
+    .tools-card b { display: block; font-size: 0.96rem; font-weight: 600; line-height: 1.25; }
+    .tools-card small { display: block; margin-top: 2px; font-size: 0.8rem; line-height: 1.3; color: var(--ink-3); }
     /* The profile page carries the rest of the menu under its content. */
     .rail.profile-menu-open { display: flex; flex-direction: column; order: 2; position: static; height: auto; margin: 0 18px; padding: 18px 0 8px; border: 0; border-top: 1px solid var(--line); overflow: visible; }
     .rail.profile-menu-open::before { content: 'More'; margin: 0 12px 6px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
@@ -575,7 +616,8 @@ a.av:hover { filter: brightness(0.95); }
     .sheet-handle { display: block; grid-column: 2; width: 40px; height: 5px; margin: 0 auto; border-radius: 99px; background: var(--line-2); }
     .sheet-x { grid-column: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-2); font-size: 1.3rem; cursor: pointer; }
     .sheet-x:active { background: var(--bg-2); color: var(--ink); }
-    .tools-card > .sheet-top { margin-bottom: 0; }
+    /* The Tools menu's top bar is its heading row: the title, then a close button. */
+    .tools-card > .sheet-top { display: flex; justify-content: space-between; gap: 12px; top: -6px; height: auto; margin: -6px 0 0; padding: 10px 0 4px 12px; }
     dialog > .sheet-top { margin: 0; }
     /* While a sheet is open the page behind stays put: the backdrop takes no
        swipes, the sheet's own scrolling never spills over, the page is held. */
@@ -689,20 +731,27 @@ a.av:hover { filter: brightness(0.95); }
 .col-feed > * + * { margin-top: 14px; }
 .col-side { position: sticky; top: 20px; display: grid; gap: 16px; }
 @media (max-width: 1180px) { .social { grid-template-columns: minmax(0, 1fr); } .col-side { position: static; } .col-feed { width: 100%; } }
-.find-people-heading, .notifications-heading { display: flex; align-items: center; gap: 8px; }
-.find-people-heading i, .notifications-heading i { color: var(--accent-text); font-size: 1.05em; }
+.find-people-heading { display: flex; align-items: center; gap: 8px; }
+.find-people-heading i { color: var(--accent-text); font-size: 1.05em; }
+/* Notifications (social-feed.js fills the list; on Home it sits in the
+   bell's panel): the kind on an accent tile, who and what, how long ago, and
+   a dot on the ones that came since you last opened the bell (home.js). */
 .notification-list { display: grid; }
-.notification-item { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
-.notification-item:last-child { border-bottom: 0; padding-bottom: 0; }
-.notification-item:first-child { padding-top: 0; }
-.notification-item:hover .notification-copy > span { color: var(--accent-text); }
-.notification-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--accent-soft); color: var(--accent-text); }
-.notification-icon i { font-size: 1rem; }
+.notification-item { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+a.notification-item:hover .notification-copy > span, a.notification-item:active .notification-copy > span { color: var(--accent-text); }
+.notification-item.is-new::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+/* A friend request has Accept where the dot goes, 44 px tall to the thumb. */
+.notification-item.is-request::after { content: none; }
+.notification-item .btn { position: relative; height: 36px; padding: 0 14px; }
+.notification-item .btn::after { content: ""; position: absolute; inset: -4px 0; }
+.notification-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-text); }
+.notification-icon i { font-size: 1.15rem; }
+.notification-icon i.has-ico { font-size: 1.5rem; }
 .notification-copy { display: grid; gap: 2px; min-width: 0; }
-.notification-copy > span { font-size: 0.86rem; line-height: 1.35; transition: color 150ms ease; }
-.notification-copy b { font-weight: 600; }
+.notification-copy > span { font-size: 0.88rem; line-height: 1.35; color: var(--ink-2); }
+.notification-copy b { font-weight: 600; color: var(--ink); }
 .notification-copy time { font-size: 0.76rem; }
-.notification-empty { margin: 0; }
+.notification-empty { margin: 0; padding: 14px 0 6px; border-top: 1px solid var(--line); }
 
 .storyrow { padding: 14px 18px; }
 .friends-row, .faces { display: flex; gap: 16px; overflow-x: auto; padding: 4px 2px 4px; scrollbar-width: none; }
@@ -1367,17 +1416,6 @@ a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
 .inbox-row:hover { background: var(--bg-2); }
 .inbox-row .av { width: 36px; height: 36px; border-radius: 11px; font-size: 0.74rem; }
 .inbox-row b { font-size: 0.92rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.notification-menu { position: relative; display: block; border-top: 1px solid var(--line); }
-.notification-trigger { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 2px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 0.92rem; font-weight: 600; text-align: left; cursor: pointer; list-style: none; }
-.notification-trigger::-webkit-details-marker { display: none; }
-.notification-trigger:hover, .notification-menu[open] .notification-trigger { color: var(--ink); }
-.notification-trigger .ph-caret-down { margin-left: auto; transition: transform 150ms ease; }
-.notification-menu[open] .notification-trigger .ph-caret-down { transform: rotate(180deg); }
-.notification-dropdown { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: min(380px, calc(100vw - 32px)); max-height: min(440px, calc(100dvh - 120px)); overflow-y: auto; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-lg); }
-.notification-menu:not([open]) .notification-dropdown { display: none; }
-.notification-dropdown h3 { margin: 0 0 6px; font-size: 1rem; }
-.notification-item:last-child { padding-bottom: 0; }
-.notification-empty { margin: 0; }
 /* The chain before day one: one line instead of ten empty links. */
 .streak-zero { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; color: var(--ink-2); }
 .streak-zero i { color: var(--accent-text); font-size: 1.3rem; }
@@ -1390,10 +1428,108 @@ a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
     .social.hub .storyrow { order: 3; }
     .social.hub .find-card { order: 3; }
     .social.hub .requests { order: 4; }
-    .social.hub .notification-menu { order: 2; }
     .social.hub .compose { order: 6; }
     .social.hub .feed-head { order: 7; }
     .social.hub .feed { order: 8; }
+}
+
+/* ---- Home's top bar (home.js) ----
+   At the top: "Good morning," small and your first name large on its own
+   line, today's date in a pill that opens the Calendar, then the bell and
+   your face on the right. Scroll past the name and a compact solid bar drops
+   in (no blur): the name, the date, your streak, the bell and a small face.
+   The bell's panel drops from whichever of the two is showing. */
+.hello { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto auto auto; column-gap: 6px; margin: 8px 0 22px; }
+.hello-small { grid-column: 1; grid-row: 1; margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.25; color: var(--ink-2); }
+.hello-big { grid-column: 1; grid-row: 2; min-height: 0.95em; margin: 2px 0 0; font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 3.1rem; letter-spacing: -0.04em; line-height: 0.95; white-space: nowrap; color: var(--ink); }
+/* A long name steps down a size, then two (home.js measures it). */
+.hello-big.is-long { font-size: 2.35rem; }
+.hello-big.is-longer { font-size: 1.8rem; white-space: normal; overflow-wrap: anywhere; }
+.hello-pill { grid-column: 1 / -1; grid-row: 3; justify-self: start; position: relative; display: inline-flex; align-items: center; gap: 7px; height: 32px; margin-top: 14px; padding: 0 13px 0 10px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink-2); font-size: 0.84rem; font-weight: 600; line-height: 1; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+/* A 44 px tall tap box around the 32 px pill. */
+.hello-pill::after { content: ""; position: absolute; inset: -6px -4px; }
+.hello-pill i { font-size: 1.05rem; }
+.hello-pill .ico { --ico-dark: var(--surface); }
+.hello-pill:active { background: var(--bg-2); }
+.hello > .hello-bell { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.avatar.hello-face { grid-column: 3; grid-row: 1 / span 2; align-self: center; width: 56px; height: 56px; border-radius: 18px; font-size: 1rem; -webkit-tap-highlight-color: transparent; }
+/* The same top for a page title (Chats): the name and your face on one row,
+   the pill under them. French "Discussions" steps down a size to fit. */
+.hello.is-title { grid-template-rows: auto auto; margin-top: 20px; }
+.hello.is-title .hello-big { grid-row: 1; margin: 0; }
+.hello.is-title .hello-pill { grid-row: 2; }
+.hello.is-title .hello-face { grid-column: 3; grid-row: 1; align-self: center; -webkit-tap-highlight-color: transparent; }
+.hello.is-title .hello-face .avatar { width: 56px; height: 56px; border-radius: 18px; font-size: 1rem; }
+:lang(fr) .hello.is-title .hello-big { font-size: 2.35rem; }
+
+/* The bell: 44 px, with a dot while something new has come in. */
+.hello-bell { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hello-bell i { font-size: 1.55rem; }
+.hello-bell i.has-ico { font-size: 1.7rem; }
+.hello-bell:active, .hello-bell[aria-expanded="true"] { background: var(--accent-soft); }
+.bell-dot { position: absolute; top: 9px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); outline: 2px solid var(--bg); }
+
+/* The compact bar. Its own padding clears the notch, so nothing scrolls under the clock. */
+.hello-bar { position: fixed; z-index: 38; top: 0; left: 0; right: 0; padding-top: env(safe-area-inset-top, 0px); border-bottom: 1px solid var(--line); background: var(--bg); transform: translateY(-100%); visibility: hidden; transition: transform 240ms cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0s linear 240ms; }
+.hello-bar.is-on { transform: none; visibility: visible; transition: transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0s; }
+/* While the page opens: no slide, so a page that opens scrolled has the bar in at once. */
+.hello-bar.is-instant { transition: none; }
+/* A jump to the feed (the bell's like and reply links go to #feedList) or
+   keyboard focus stops below the compact bar, not under it. */
+html:has(#helloBar) { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 68px); }
+.hello-bar-in { display: flex; align-items: center; gap: 6px; height: 56px; padding: 0 max(14px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)); }
+.hello-bar-title { flex: 1; display: flex; align-items: center; min-width: 0; height: 44px; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hello-bar-title > span { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+.hello-bar-title b { overflow: hidden; font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 1.32rem; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; }
+.hello-bar-title small { font-size: 0.82rem; font-weight: 600; line-height: 1; color: var(--ink-3); white-space: nowrap; }
+.hello-streak { position: relative; display: inline-flex; flex: none; align-items: center; gap: 3px; height: 34px; padding: 0 12px 0 5px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hello-streak::after { content: ""; position: absolute; inset: -5px -3px; }
+.hello-streak:active { background: var(--bg-2); }
+.hello-flame { display: grid; width: 26px; height: 26px; }
+.hello-flame .flame { width: 100%; height: 100%; margin: 0; vertical-align: 0; }
+.hello-streak b { font-family: var(--font-display); font-stretch: 108%; font-weight: 800; font-size: 1.02rem; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+.hello-bar-face { display: grid; place-items: center; flex: none; width: 44px; height: 44px; -webkit-tap-highlight-color: transparent; }
+.hello-bar-face .avatar { width: 36px; height: 36px; border-radius: 12px; font-size: 0.72rem; }
+/* The smallest phones keep the name and drop the date from the compact bar. */
+@media (max-width: 359px) { .hello-bar-title small { display: none; } }
+
+/* The bell's panel: it drops from the bottom of the top bar over the dimmed
+   page and stops above the dock (home.js measures both edges). The dock and
+   its Tools menu stay above it. */
+.bell-pop { position: fixed; z-index: 37; top: var(--bell-top, 0px); left: 0; right: 0; bottom: 0; display: flex; align-items: flex-start; justify-content: center; visibility: hidden; pointer-events: none; touch-action: none; transition: visibility 0s linear 200ms; }
+.bell-pop::before { content: ""; position: absolute; inset: 0; background: rgba(21, 22, 26, 0.36); opacity: 0; transition: opacity 200ms ease; }
+.bell-card { position: relative; z-index: 1; width: 100%; max-height: calc(100% - var(--bell-below, 0px) - 12px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 0 18px 8px; border: 1px solid var(--line); border-radius: 0 0 22px 22px; background: var(--surface); box-shadow: var(--shadow); transform: translateY(-16px); opacity: 0; transition: transform 200ms ease, opacity 160ms ease; }
+.bell-card:focus { outline: none; }
+.bell-card h2 { margin: 0; padding: 16px 0 12px; font-family: var(--font-display); font-stretch: 108%; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; line-height: 1; color: var(--ink); }
+/* The title with Mark all read across from it. */
+.bell-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bell-mark { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--accent-text); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bell-pop.is-open { visibility: visible; pointer-events: auto; transition: visibility 0s; }
+.bell-pop.is-open::before { opacity: 1; }
+.bell-pop.is-open .bell-card { transform: none; opacity: 1; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .bell-pop::before { background: rgba(0, 0, 0, 0.66); }
+    :root:not([data-theme="light"]) .bell-card { box-shadow: none; }
+}
+:root[data-theme="dark"] .bell-pop::before { background: rgba(0, 0, 0, 0.66); }
+:root[data-theme="dark"] .bell-card { box-shadow: none; }
+/* On a phone the page behind holds still while the panel is open. */
+@media (max-width: 1080px) {
+    html.bell-open, html.bell-open body { overflow: hidden; }
+    /* The strip under the dock dims with the page, as it does for Tools. */
+    html.bell-open .tabbar::after { background: transparent; }
+}
+/* Beside the rail: the bar spans the page column, the panel is a card under
+   the bell, and the side column sticks below the bar. */
+@media (min-width: 1081px) {
+    .hello-bar, .bell-pop { left: var(--rail-w); }
+    .hello-bar-in { padding: 0 26px 0 32px; }
+    .bell-pop { justify-content: flex-end; padding: 8px 26px 0; }
+    .bell-card { width: min(400px, 100%); border-radius: 18px; }
+    .social.hub .col-side { top: 76px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hello-bar, .hello-bar.is-on, .bell-pop, .bell-pop::before, .bell-card { transition: none; }
 }
 
 /* The number under each face on the hub. Faces with and without one line up. */
@@ -1575,11 +1711,9 @@ i.has-ico:not([style]) { display: inline-grid; place-items: center; width: 1em; 
 .tabbar a.is-today i .ico, .btn.accent .ico { --ico-accent: var(--accent-ink); }
 .task-tag .ico, .task-card .ico { --ico-dark: #121212; }
 /* The set is drawn for bigger tiles than the font glyphs: a touch larger
-   where it carries the navigation. */
-.tabbar a i.has-ico, .tabbar button i.has-ico { font-size: 1.6rem; }
-.tabbar a.is-today i.has-ico { font-size: 1.75rem; }
+   where it carries the navigation (the dock and its Tools menu size theirs
+   with the dock, above). */
 .rail a i.has-ico, .rail .item i.has-ico { font-size: 1.3rem; }
-.tools-pop i.has-ico, .tools-card i.has-ico { font-size: 2rem; }
 
 /* ==========================================================================
    Daily tasks on Home (tasks.js): the streak, small, then one list of

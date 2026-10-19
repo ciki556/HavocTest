@@ -12,7 +12,7 @@
 //   tab-next / tab-prev  another tab in the bottom bar, sliding from its side
 //   push / pop           going deeper (a chat, someone's profile, My plans) and back
 //   morph / morph-back   Start on the hub's Today card grows into the workout page
-//   ripple               the raised Today button floods the screen with the accent
+//   ripple               the Today circle in the dock floods the screen with the accent
 //   swap                 anything else: a short crossfade
 // Browsers without them keep the blur.
 //

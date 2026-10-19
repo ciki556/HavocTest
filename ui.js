@@ -337,9 +337,13 @@
         const shut = event.type !== 'pointercancel' && (d.offset > d.height / 3 || (d.speed > 0.6 && d.offset > 12));
         const dimNow = Math.max(0, 1 - Math.max(0, d.offset) / d.height);
         if (shut && d.card.matches('.tools-card')) {
-            // Its own transition carries it the rest of the way down.
-            settle(d);
+            // It folds away where the finger left it (brotein.css); the drag
+            // offset is dropped once it is out of sight.
+            d.card.style.transition = '';
+            d.host.style.removeProperty('--sheet-dim');
+            d.host.classList.remove('is-dragging');
             dismiss(d.card);
+            setTimeout(() => { d.card.style.transform = ''; }, 220);
             return;
         }
         if (shut) {

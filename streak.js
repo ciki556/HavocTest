@@ -505,5 +505,6 @@
     if (document.body) watch();
     else document.addEventListener('DOMContentLoaded', watch);
 
-    window.BroteinStreak = { mine, render, renderChain, tier, tierIcon, badge, know, gridHtml, noteText, riskText, dayKey };
+    // openSheet() also serves the streak chip in Home's compact bar.
+    window.BroteinStreak = { mine, render, renderChain, openSheet, tier, tierIcon, badge, know, gridHtml, noteText, riskText, dayKey };
 })();
