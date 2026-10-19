@@ -158,6 +158,9 @@
     `;
 
     let toastHolder = null;
+    // A page that shows what was earned itself (the finish card on Today)
+    // turns the toasts off; each one is sent to it as a 'brotein:xp' event.
+    let quiet = false;
 
     function ensureToastHolder() {
         if (toastHolder) return toastHolder;
@@ -173,6 +176,10 @@
 
     // Minecraft's toast: a label, the thing you earned, and what it was worth.
     function toast({ label, name, gain, icon, gold }) {
+        if (quiet) {
+            document.dispatchEvent(new CustomEvent('brotein:xp', { detail: { label, name, gain, icon, gold } }));
+            return;
+        }
         if (!document.body) return;
         const holder = ensureToastHolder();
         const el = document.createElement('div');
@@ -369,12 +376,13 @@
         levelInfo,
         refreshRing,
         toast,
+        quiet: (on) => { quiet = on !== false; },
         claim,
         recordPlanGoal: (goal) => callQuiet('record_plan_goal', { p_goal: goal }),
         grantFirstPlanXp: () => callRpc('grant_first_plan_xp'),
         grantFirstFoodPlanXp: () => callRpc('grant_first_food_plan_xp'),
         grantWorkoutDoneXp: (logDate) => callRpc('grant_workout_done_xp', { p_log_date: logDate }, describeSession),
-        grantWeekCompleteXp: (weekStart) => callRpc('grant_week_complete_xp', { p_week_start: weekStart })
+        grantWeekCompleteXp: (weekStart) => callRpc('grant_week_complete_xp', { p_week_start: weekStart }, () => ({ label: 'Full week' }))
     };
 
     document.addEventListener('DOMContentLoaded', () => { refreshRing(); });

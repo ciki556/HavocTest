@@ -1,9 +1,11 @@
-// The daily tasks on Home: today's training first (home.js says what it is,
-// through BroteinTasks.setTraining), then the habits every member gets. Ticks
-// are saved on the server, which also pays the XP (set_daily_task in
-// supabase/schema.sql). The day's ticks are kept in this browser too, so the
-// list draws at once on the next visit and still works before the database
-// update has been run (then without XP).
+// The daily tasks on Home: one list of to-dos, today's training first (home.js
+// says what it is, through BroteinTasks.setTraining), then the habits every
+// member gets. A finished task moves to the bottom of the list as a slim row
+// with a dotted outline, so the list fills up through the day instead of
+// emptying. Ticks are saved on the server, which also pays the XP
+// (set_daily_task in supabase/schema.sql). The day's ticks are kept in this
+// browser too, so the list draws at once on the next visit and still works
+// before the database update has been run (then without XP).
 (function () {
     const root = document.getElementById('tasks');
     const body = document.getElementById('tasksBody');
@@ -11,13 +13,15 @@
     const db = window.broteinSupabase;
     const t = (text) => (window.BroteinI18n ? window.BroteinI18n.t(text) : text);
     const CACHE = 'brotein_tasks';
+    // Reduced motion: no tick animation and no gliding, tasks simply move.
+    const CALM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
 
     // How each task looks. Which tasks there are, their goals and their XP
     // come from the server's daily_task_list(); this copy is used until it
-    // answers.
+    // answers. Their colour is the accent the member chose.
     const LOOK = {
-        sleep: { title: 'Sleep 8 hours', icon: 'ph-moon-stars', tone: '#4b3f86' },
-        water: { title: 'Drink 2L of water', icon: 'ph-drop', tone: '#2f6f9f', unit: 'L', add: '+250 ml' }
+        sleep: { title: 'Sleep 8 hours', icon: 'ph-moon-stars' },
+        water: { title: 'Drink 2L of water', icon: 'ph-drop', unit: 'L', add: '+250 ml' }
     };
     const LIST = [
         { task: 'sleep', goal: null, step: null, xp: 2 },
@@ -26,30 +30,36 @@
 
     // Free exercise photos (public domain), resized by wsrv.nl like the
     // thumbnails in exercise-library.js.
-    const PHOTO = (folder) => `https://wsrv.nl/?url=${encodeURIComponent(`cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/${folder}/0.jpg`)}&w=720&h=320&fit=cover&q=60`;
+    const PHOTO = (folder, w = 720, h = 320) => `https://wsrv.nl/?url=${encodeURIComponent(`cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/${folder}/0.jpg`)}&w=${w}&h=${h}&fit=cover&q=60`;
     const TRAINING_PHOTO = [
         [/pull|back/i, 'Wide-Grip_Lat_Pulldown'], [/push|chest/i, 'Barbell_Bench_Press_-_Medium_Grip'],
         [/leg|lower|squat|glute/i, 'Barbell_Full_Squat'], [/upper/i, 'Barbell_Bench_Press_-_Medium_Grip'],
         [/arm|bicep|tricep/i, 'Barbell_Curl'], [/shoulder/i, 'Barbell_Shoulder_Press'], [/core|abs/i, 'Plank'],
         [/full|body/i, 'Clean_and_Press'], [/rest/i, 'Childs_Pose']
     ];
+    // The tick, drawn bolder than the icon font's (the same one as on Today).
+    const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
     function dayKey(date) {
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     }
     const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = (n) => (Math.round(n * 100) / 100).toLocaleString(undefined);
+    // Text with numbers in it, translated as a whole (i18n.js matches whole
+    // strings, so "1 of 3 done" is built from "{n} of {total} done").
+    function fill(template, values) {
+        return t(template).replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+    }
 
     const day = dayKey(new Date());
     let tasks = LIST.map((spec) => ({ ...spec, status: 'todo', progress: 0, paid: false }));
     let celebrated = false;    // the "every task done" moment, once a day
     let online = false;        // the server answered, so ticks are saved there and pay XP
     let training = { kind: 'loading' };
-    let tab = 'todo';
-    let bump = null;           // the tab whose count pops on the next render
+    let bump = false;          // the count's newest bar pops on the next render
     // Tasks playing their finish animation: task -> { from, perfect }. They
-    // are already saved as done; until the card has folded away they stay
-    // drawn in the list they came from.
+    // are already saved as done; until the tick has played they stay drawn
+    // as the card they were.
     const finishing = new Map();
 
     const find = (id) => tasks.find((item) => item.task === id);
@@ -158,7 +168,7 @@
                 const mid = finishing.get(id);
                 if (mid) { mid.perfect = false; mid.failed = true; }
                 saveCache();
-                render();
+                render({ move: true, changed: id });
                 toast(t('Could not save that. Check your connection and try again.'));
             });
         queue.set(id, run);
@@ -167,33 +177,72 @@
     // ---- drawing ----
     function goalText(item) {
         const look = LOOK[item.task];
-        return `${fmt(item.progress)} / ${fmt(item.goal)}${look.unit || ''}`;
+        return fill('{n} of {goal} {unit}', { n: fmt(item.progress), goal: fmt(item.goal), unit: look.unit || '' }).trim();
     }
 
+    // An open habit: the theme's own card with a glow and a large faded icon
+    // in the accent, and the tick on the right.
     function cardHtml(item) {
         const look = LOOK[item.task];
-        const done = isDone(item);
-        const pct = item.goal ? Math.min(100, Math.round(item.progress / item.goal * 100)) : (done ? 100 : 0);
+        const pct = item.goal ? Math.min(100, Math.round(item.progress / item.goal * 100)) : 0;
         return `
-            <article class="task-card is-${item.status}" data-task="${item.task}">
-                <div class="task-art" aria-hidden="true"><span class="task-icon" style="--tone:${look.tone}"><i class="ph ${look.icon}"></i></span></div>
-                <button type="button" class="task-check" data-task-act="check" aria-pressed="${done}" aria-label="${escapeHtml(`${t(done ? 'Not done' : 'Done')}: ${t(look.title)}`)}"><i class="ph ph-check" aria-hidden="true"></i></button>
+            <article class="task-card is-habit is-${item.status}" data-task="${item.task}" data-sig="${escapeHtml(`open ${item.progress}`)}">
+                <span class="habit-glyph" aria-hidden="true"><i class="ph ${look.icon}"></i></span>
+                <button type="button" class="task-check" data-task-act="check" aria-pressed="false" aria-label="${escapeHtml(`${t('Done')}: ${t(look.title)}`)}">${TICK}</button>
                 <button type="button" class="task-open" data-task-act="open">
                     <h3 class="task-title">${look.title}</h3>
                     <span class="task-meta">
                         <span><i class="ph ph-repeat" aria-hidden="true"></i>Every day</span>
-                        ${item.goal ? `<span class="task-goal">${goalText(item)}</span>` : ''}
-                        ${done && item.paid ? `<span class="task-xp">+${item.xp} XP</span>` : ''}
+                        ${item.goal ? `<span class="task-goal">${escapeHtml(goalText(item))}</span>` : ''}
                     </span>
                 </button>
-                <span class="task-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
+                ${item.goal ? `<span class="task-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>` : ''}
             </article>`;
+    }
+
+    // A finished habit: a slim row at the bottom of the list with a dotted
+    // outline and the tick filled. Tapping the tick makes it a card again.
+    function rowHtml(item) {
+        const look = LOOK[item.task];
+        return `
+            <article class="task-card is-habit is-done" data-task="${item.task}" data-sig="${escapeHtml(`done ${item.progress}`)}">
+                <span class="task-row-art" aria-hidden="true"><i class="ph ${look.icon}"></i></span>
+                <button type="button" class="task-open" data-task-act="open">
+                    <h3 class="task-title">${look.title}</h3>
+                    <span class="task-meta">
+                        <span>${item.goal ? escapeHtml(goalText(item)) : 'Every day'}</span>
+                        ${item.paid ? `<span class="task-xp">+${item.xp} XP</span>` : ''}
+                    </span>
+                </button>
+                <button type="button" class="task-check" data-task-act="check" aria-pressed="true" aria-label="${escapeHtml(`${t('Not done')}: ${t(look.title)}`)}">${TICK}</button>
+            </article>`;
+    }
+
+    // This week under the training card, from home.js: a circle with the
+    // session's number on each training day (filled, with a tick, once it is
+    // done), a small dot on each rest day, and today ringed. The streak card
+    // above is the last ten days; this row is the plan for this week.
+    function weekHtml(week) {
+        if (!Array.isArray(week) || week.length !== 7) return '';
+        const days = week.map((entry) => {
+            const kind = entry.done ? 'is-done' : entry.session ? 'is-session' : 'is-rest';
+            const classes = [kind, entry.today ? 'is-today' : '', entry.past && !entry.done ? 'is-past' : ''].filter(Boolean).join(' ');
+            const mark = entry.done ? TICK : escapeHtml(entry.label);
+            const name = entry.today ? '<small>Today</small>' : `<small data-no-translate>${escapeHtml(entry.short)}</small>`;
+            return `<span class="${classes}"><b>${mark}</b>${name}</span>`;
+        });
+        // For screen readers: the training days in words.
+        const spoken = week.filter((entry) => entry.session).map((entry) =>
+            `${entry.long}${entry.today ? ` (${t('Today')})` : ''}: ${entry.title}${entry.done ? `, ${t('done')}` : ''}`);
+        return `<span class="task-week" aria-hidden="true">${days.join('')}</span>`
+            + (spoken.length ? `<span class="hide" data-no-translate>${escapeHtml(`${t('This week')}: ${spoken.join('. ')}.`)}</span>` : '');
     }
 
     // Today's training as a task: the workout, a rest day or "build a plan".
     // Always the same element (#trainingTask, in home.html from the start so
     // page-transition.js can morph the workout page out of it and back into
-    // it): render() only changes what it shows.
+    // it): render() only changes what it shows. Once the workout is done it
+    // is a slim row among the finished tasks, still a link to the session.
     function trainingNode() {
         let node = document.getElementById('trainingTask');
         if (!node) { node = document.createElement('a'); node.id = 'trainingTask'; }
@@ -205,72 +254,140 @@
         }
         const found = TRAINING_PHOTO.find(([pattern]) => pattern.test(training.title || ''));
         const photo = training.kind === 'rest' ? 'Childs_Pose' : (found ? found[1] : 'Barbell_Deadlift');
-        const meta = [training.kicker, training.detail].filter(Boolean);
-        node.className = `task-card is-training${training.done ? ' is-done' : ''}`;
+        const title = `<h3 class="task-title"${training.noTranslate ? ' data-no-translate' : ''}>${escapeHtml(training.title)}</h3>`;
         node.setAttribute('href', training.href);
+        if (training.done) {
+            node.className = 'task-card is-training is-done';
+            node.innerHTML = `
+                <span class="task-row-art is-photo" aria-hidden="true"><img src="${PHOTO(photo, 160, 160)}" alt="" decoding="async"></span>
+                <span class="task-open">
+                    ${title}
+                    <span class="task-meta"><span>${escapeHtml(training.detail)}</span></span>
+                </span>
+                <span class="task-check" aria-hidden="true">${TICK}</span>`;
+            return node;
+        }
+        const meta = [training.kicker, training.detail].filter(Boolean);
+        const week = weekHtml(training.week);
+        node.className = `task-card is-training${week ? ' has-week' : ''}`;
         node.innerHTML = `
                 <div class="task-art" aria-hidden="true"><img class="task-photo" src="${PHOTO(photo)}" alt="" loading="lazy" decoding="async"></div>
-                <span class="task-tag"><i class="ph ${training.kind === 'rest' ? 'ph-bed' : 'ph-barbell'}" aria-hidden="true"></i>${escapeHtml(t(training.kind === 'rest' ? 'Rest' : 'Training'))}</span>
-                <span class="task-check task-go" aria-hidden="true"><i class="ph ${training.done ? 'ph-check' : 'ph-arrow-right'}"></i></span>
+                <span class="task-check task-go" aria-hidden="true"><i class="ph ph-arrow-right"></i></span>
                 <span class="task-open">
-                    <h3 class="task-title"${training.noTranslate ? ' data-no-translate' : ''}>${escapeHtml(training.title)}</h3>
+                    ${title}
                     <span class="task-meta">${meta.map((part) => `<span>${escapeHtml(part)}</span>`).join('')}</span>
-                </span>`;
+                </span>
+                ${week}`;
         return node;
     }
 
-    function render() {
+    // The heading over the list: how much of today is done, in words and as
+    // one bar per task.
+    function headHtml(finished, total) {
+        const all = total > 0 && finished === total;
+        const bars = Array.from({ length: total }, (_, i) => {
+            const classes = [i < finished ? 'on' : '', bump && i === finished - 1 ? 'bump' : ''].filter(Boolean).join(' ');
+            return `<i${classes ? ` class="${classes}"` : ''}></i>`;
+        }).join('');
+        return `
+            <div class="todo-head">
+                <h2>To-dos</h2>
+                ${total ? `<span class="todo-count${all ? ' is-all' : ''}"><span class="todo-meter" aria-hidden="true">${bars}</span><span>${escapeHtml(all ? fill('All {n} done', { n: total }) : fill('{n} of {total} done', { n: finished, total }))}</span></span>` : ''}
+            </div>`;
+    }
+
+    const keyOf = (node) => (node.id === 'trainingTask' ? 'training' : node.dataset.task);
+
+    // Where every card in the list is now, for slide().
+    function positions() {
+        const list = body.querySelector('.task-list');
+        const tops = new Map();
+        if (list) [...list.children].forEach((node) => tops.set(keyOf(node), node.getBoundingClientRect().top));
+        return { height: list ? list.offsetHeight : 0, tops };
+    }
+
+    // A short move (FLIP): each card starts where it was and glides to its new
+    // place, the one that changed fades in as it goes, and the list grows or
+    // shrinks to its new height instead of jumping.
+    function slide(before, changed) {
+        const list = body.querySelector('.task-list');
+        if (!list || !list.animate) return;
+        const ease = { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+        [...list.children].forEach((node) => {
+            const from = before.tops.get(keyOf(node));
+            if (from === undefined) return;
+            const dy = from - node.getBoundingClientRect().top;
+            const turned = keyOf(node) === changed;
+            if (Math.abs(dy) < 1 && !turned) return;
+            node.animate(turned
+                ? [{ transform: `translateY(${dy}px)`, opacity: 0.35 }, { transform: 'none', opacity: 1 }]
+                : [{ transform: `translateY(${dy}px)` }, { transform: 'none' }], ease);
+        });
+        const height = list.offsetHeight;
+        if (Math.abs(height - before.height) > 1) list.animate([{ height: before.height + 'px' }, { height: height + 'px' }], ease);
+    }
+
+    // opts.move: cards that change place glide there (opts.changed is the
+    // task that turned from a card into a row or back).
+    function render(opts = {}) {
         const shown = (item) => finishing.has(item.task) ? finishing.get(item.task).from : item.status;
-        // Two lists. (The server still knows 'skipped' from before; it is
-        // shown as something to do.)
-        const lists = { todo: [], done: [] };
-        tasks.forEach((item) => lists[shown(item) === 'done' ? 'done' : 'todo'].push(item));
-        // The training card sits on top of To-dos until it is done. A rest day
-        // is shown there too, but is nothing to do, so it is not counted.
-        const trainTab = training.done ? 'done' : 'todo';
+        // Open tasks on top, finished ones at the bottom. (The server still
+        // knows 'skipped' from before; it is shown as something to do.)
+        const open = tasks.filter((item) => shown(item) !== 'done');
+        const done = tasks.filter((item) => shown(item) === 'done');
+        // The training card leads the open tasks until it is done, then the
+        // finished ones. A rest day is shown too, but is nothing to do, so it
+        // is not counted. Until home.js has said what today's training is,
+        // there is no count, so it never says "all done" too early.
         const counted = training.kind === 'training' || training.kind === 'none';
-        const count = (key) => lists[key].length + (counted && trainTab === key ? 1 : 0);
-        const empty = {
-            todo: lists.done.length ? 'All done for today. Nice.' : 'Nothing to do today.',
-            done: 'Nothing finished yet today.'
-        };
-        const showTraining = trainTab === tab;
-        const emptyLine = lists[tab].length || (showTraining && (counted || training.kind === 'loading')) ? '' : `<p class="task-empty">${empty[tab]}</p>`;
+        const total = training.kind === 'loading' ? 0 : tasks.length + (counted ? 1 : 0);
+        const finished = done.length + (counted && training.done ? 1 : 0);
+        const slot = '<i data-training-slot></i>';
         const fresh = document.createElement('div');
         fresh.innerHTML = `
-            <div class="task-tabs" role="tablist" aria-label="Today's tasks">
-                ${[['todo', 'To-dos'], ['done', 'Done']].map(([key, label]) =>
-                    `<button type="button" role="tab" data-tab="${key}" aria-selected="${tab === key}" class="${tab === key ? 'on' : ''}"><span>${label}</span><small${bump === key ? ' class="bump"' : ''}>${count(key)}</small></button>`).join('')}
-            </div>
-            <div class="task-list" role="tabpanel">
-                ${showTraining ? '<i data-training-slot></i>' : ''}
-                ${lists[tab].map(cardHtml).join('')}
-                ${emptyLine}
+            ${headHtml(finished, total)}
+            <div class="task-list todo-list">
+                ${training.done ? '' : slot}
+                ${open.map(cardHtml).join('')}
+                ${training.done ? slot : ''}
+                ${done.map(rowHtml).join('')}
             </div>`;
-        bump = null;
+        bump = false;
 
-        // Two kinds of card never leave the page: the Training card (see
-        // trainingNode) and cards mid-animation, which would restart.
-        // Everything around them is rebuilt.
+        const before = opts.move && !CALM ? positions() : null;
+        // Cards stay on the page while nothing about them changed, so a move
+        // or a tick that is playing is not cut short: the Training card (see
+        // trainingNode), cards mid-animation, and any card drawn the same.
+        // Everything else is rebuilt.
         const keep = new Map();   // key -> live node
         const oldList = body.querySelector('.task-list');
         if (oldList) {
-            finishing.forEach((info, id) => {
-                const node = oldList.querySelector(`.task-card[data-task="${id}"]`);
-                if (node) keep.set(id, node);
+            [...oldList.children].forEach((node) => {
+                const id = node.dataset && node.dataset.task;
+                if (id && finishing.has(id)) keep.set(id, node);
             });
         }
         const train = trainingNode();
-        const oldTabs = body.querySelector('.task-tabs');
-        const freshTabs = fresh.querySelector('.task-tabs');
+        const oldHead = body.querySelector('.todo-head');
+        const freshHead = fresh.querySelector('.todo-head');
         const freshList = fresh.querySelector('.task-list');
-        if (!oldList) { body.replaceChildren(freshTabs, freshList); } else if (oldTabs) { oldTabs.replaceWith(freshTabs); } else { oldList.before(freshTabs); }
+        if (!oldList) { body.replaceChildren(freshHead, freshList); } else if (oldHead) { oldHead.replaceWith(freshHead); } else { oldList.before(freshHead); }
         const list = body.querySelector('.task-list');
         const wanted = [];
         [...freshList.children].forEach((node) => {
             if (node.hasAttribute('data-training-slot')) { wanted.push(train); return; }
-            const live = node.dataset && keep.get(node.dataset.task);
-            wanted.push(live || node);
+            const id = node.dataset && node.dataset.task;
+            if (keep.has(id)) { wanted.push(keep.get(id)); return; }
+            // Drawn the same (data-sig): keep it and only bring its meta line
+            // up to date (the server paying the XP adds "+2 XP" there).
+            const same = oldList && id ? oldList.querySelector(`.task-card[data-task="${id}"]`) : null;
+            // A card still marked as finishing is left over from a tick whose
+            // save failed: rebuild it.
+            if (!same || same.dataset.sig !== node.dataset.sig || same.classList.contains('is-finishing')) { wanted.push(node); return; }
+            const meta = same.querySelector('.task-meta');
+            const freshMeta = node.querySelector('.task-meta');
+            if (meta && freshMeta && meta.innerHTML !== freshMeta.innerHTML) meta.innerHTML = freshMeta.innerHTML;
+            wanted.push(same);
         });
         const staying = new Set(wanted);
         [...list.children].forEach((node) => { if (!staying.has(node)) node.remove(); });
@@ -281,6 +398,13 @@
             }
             cursor = node;
         });
+        if (before) slide(before, opts.changed);
+    }
+
+    // After a tick the task is drawn anew; keep the keyboard on its tick.
+    function focusCheck(id) {
+        const check = body.querySelector(`.task-card[data-task="${id}"] .task-check`);
+        if (check) check.focus({ preventScroll: true });
     }
 
     let toastEl = null;
@@ -315,10 +439,10 @@
         if (!item || item.status === status) return;
         const before = snapshot(item);
         item.status = status;
-        // Back to To-dos starts a counted task again from nothing.
+        // Not done again starts a counted task from nothing.
         if (status === 'todo' && item.goal) item.progress = 0;
         send(id, before);
-        render();
+        render({ move: true, changed: id });
     }
 
     function addProgress(id) {
@@ -339,11 +463,11 @@
 
     // ---- finishing a task ----
     // The tick pops and draws itself, a ring and sparks burst from it, "+XP"
-    // floats up (when the server will pay it), a light sweeps the card while
-    // its bar fills, then the card folds away and the Done count pops. Every
-    // task done: confetti and the streak card lights up. With reduced motion
-    // the task simply moves to Done.
-    const CALM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
+    // floats up (when the server will pay it) and a light sweeps the card
+    // while its bar fills. Then the card turns into its slim row and glides
+    // down to the finished tasks, and the count goes up. Every task done:
+    // confetti and the streak card lights up. With reduced motion the task
+    // simply moves.
     const SPARKS = 10;
 
     function fxLayer() {
@@ -372,25 +496,18 @@
         spawn('task-burst', x, y, '<b></b>' + sparks, 900);
     }
 
-    // The card has folded away: draw it in Done and say so.
+    // The tick has played: draw the task as a row at the bottom and say so.
     function commit(id) {
         const info = finishing.get(id);
         if (!info) return;
         finishing.delete(id);
         const item = find(id);
-        // The save failed meanwhile: the card is back where it was, and the
+        // The save failed meanwhile: the card stays where it was, and the
         // "could not save" message stays.
         const failed = info.failed || !item || !isDone(item);
-        bump = finishing.size || failed ? null : 'done';
-        // If the list changes height (the last card leaves and "All done"
-        // appears), grow or shrink to it instead of jumping.
-        const before = body.querySelector('.task-list');
-        const from = before ? before.offsetHeight : 0;
-        render();
-        const list = body.querySelector('.task-list');
-        if (!CALM && list && list.animate && Math.abs(list.offsetHeight - from) > 1) {
-            list.animate([{ height: from + 'px', overflow: 'hidden' }, { height: list.offsetHeight + 'px', overflow: 'hidden' }], { duration: 240, easing: 'ease-out' });
-        }
+        bump = !failed;
+        render({ move: true, changed: id });
+        if (info.focused) focusCheck(id);
         if (failed) return;
         if (info.perfect) {
             const workoutLeft = training.kind === 'training' && !training.done;
@@ -406,10 +523,10 @@
         if (!item || finishing.has(id) || isDone(item)) return;
         const card = body.querySelector(`.task-list .task-card[data-task="${id}"]`);
         const pays = online && !item.paid;
-        // Saved straight away; render() keeps drawing the card where it was.
+        // Saved straight away; render() keeps drawing the card as it was.
         const before = snapshot(item);
         const wasCelebrated = celebrated;
-        const info = { from: item.status, perfect: false, failed: false };
+        const info = { from: item.status, perfect: false, failed: false, focused: Boolean(card && card.contains(document.activeElement)) };
         finishing.set(id, info);
         item.status = 'done';
         if (item.goal) item.progress = item.goal;
@@ -430,26 +547,8 @@
         if (pays) spawn('task-xpfly', x, box.top - 6, `+${item.xp} XP`, 1100);
         if (navigator.vibrate) navigator.vibrate(12);
 
-        // Then fold the card away. The end margins leave the cards around it
-        // exactly where they will be once it is gone, so nothing jumps.
-        setTimeout(() => {
-            if (!card.isConnected) { commit(id); return; }
-            const style = getComputedStyle(card);
-            const gap = parseFloat(getComputedStyle(card.parentElement).rowGap) || 0;
-            const prev = card.previousElementSibling;
-            const next = card.nextElementSibling;
-            const nextTop = next ? parseFloat(getComputedStyle(next).marginTop) || 0 : 0;
-            const endBottom = prev ? -gap : (next ? -gap - nextTop : 0);
-            try {
-                card.animate([
-                    { height: card.offsetHeight + 'px', minHeight: style.minHeight, paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, borderTopWidth: style.borderTopWidth, borderBottomWidth: style.borderBottomWidth, marginTop: style.marginTop, marginBottom: '0px', opacity: 1, transform: 'none' },
-                    { height: '0px', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', marginTop: '0px', marginBottom: endBottom + 'px', opacity: 0, transform: 'translateX(32px) scale(0.96)' }
-                ], { duration: 340, easing: 'cubic-bezier(0.5, 0, 0.75, 0)', fill: 'forwards' })
-                    .finished.then(() => commit(id), () => commit(id));
-            } catch (error) { commit(id); }
-        }, 620);
-        // Whatever happens to the animation, the card lands in Done.
-        setTimeout(() => commit(id), 1500);
+        // Then the card becomes its row at the bottom of the list.
+        setTimeout(() => commit(id), 620);
     }
 
     function celebrate() {
@@ -513,15 +612,15 @@
         const look = LOOK[id];
         const pct = item.goal ? Math.min(100, Math.round(item.progress / item.goal * 100)) : 0;
         ensureSheet().querySelector('.task-sheet-body').innerHTML = `
-            <div class="task-sheet-art" aria-hidden="true"><span class="task-icon" style="--tone:${look.tone}"><i class="ph ${look.icon}"></i></span></div>
+            <div class="task-sheet-art" aria-hidden="true"><span class="habit-glyph"><i class="ph ${look.icon}"></i></span></div>
             <h3 id="taskSheetTitle">${look.title}</h3>
             <p class="task-sheet-meta"><span>Every day</span> · <span>+${item.xp} XP</span></p>
-            ${item.goal ? `<div class="task-sheet-goal"><b>${goalText(item)}</b><span class="task-bar"><i style="width:${pct}%"></i></span></div>` : ''}
+            ${item.goal ? `<div class="task-sheet-goal"><b>${escapeHtml(goalText(item))}</b><span class="task-bar"><i style="width:${pct}%"></i></span></div>` : ''}
             <div class="sheet-actions task-sheet-actions">
-                ${item.status === 'todo' ? `
-                    ${item.goal ? `<button type="button" class="btn quiet" data-sheet="add"><i class="ph ph-plus" aria-hidden="true"></i> ${look.add}</button>` : ''}
-                    <button type="button" class="btn accent" data-sheet="done"><i class="ph ph-check" aria-hidden="true"></i> Mark done</button>`
-                : '<button type="button" class="btn accent" data-sheet="back">Move back to To-dos</button>'}
+                ${item.status === 'done'
+                    ? '<button type="button" class="btn accent" data-sheet="back">Mark not done</button>'
+                    : `${item.goal ? `<button type="button" class="btn quiet" data-sheet="add"><i class="ph ph-plus" aria-hidden="true"></i> ${look.add}</button>` : ''}
+                    <button type="button" class="btn accent" data-sheet="done"><i class="ph ph-check" aria-hidden="true"></i> Mark done</button>`}
                 <button type="button" class="btn quiet" data-sheet="close" data-sheet-cancel>Close</button>
             </div>`;
     }
@@ -544,16 +643,19 @@
     // for its own data-act buttons.)
     root.addEventListener('click', (event) => {
         if (stale()) { location.reload(); return; }
-        const tabButton = event.target.closest('[data-tab]');
-        if (tabButton) { tab = tabButton.dataset.tab === 'done' ? 'done' : 'todo'; render(); return; }
         const button = event.target.closest('[data-task-act]');
         if (!button) return;
         const card = button.closest('[data-task]');
-        if (!card || finishing.has(card.dataset.task)) return;   // on its way to Done
+        if (!card || finishing.has(card.dataset.task)) return;   // its tick is playing
         const id = card.dataset.task;
         if (button.dataset.taskAct === 'check') {
-            if (isDone(find(id))) setStatus(id, 'todo');
-            else finish(id);
+            if (isDone(find(id))) {
+                const focused = card.contains(document.activeElement);
+                setStatus(id, 'todo');
+                if (focused) focusCheck(id);
+            } else {
+                finish(id);
+            }
         } else if (button.dataset.taskAct === 'open') {
             openSheet(id, button);
         }
@@ -574,7 +676,9 @@
 
     window.BroteinTasks = {
         // From home.js: { kind: 'training' | 'rest' | 'none', title, kicker,
-        // detail, href, done, noTranslate }.
+        // detail, href, done, noTranslate, week }. week is this week, Monday
+        // first: { short, long, label, title, session, done, today, past }
+        // for each day (see weekOf in home.js).
         setTraining(info) {
             training = { ...info };
             render();

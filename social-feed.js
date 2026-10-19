@@ -1234,7 +1234,7 @@
     // per drawing, not once per bubble: making a formatter is the slow part of
     // toLocaleTimeString, and a thread holds up to 200 messages.
     function threadClock() {
-        const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+        const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
         const dateFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' });
         const today = new Date();
         const yesterday = new Date();
@@ -1492,8 +1492,8 @@
             updateChatGifAttachment();
         }
         $('head').innerHTML = '<button type="button" class="chat-back" data-chat-back aria-label="Back to chats" title="Back to chats"><i class="ph ph-arrow-left" aria-hidden="true"></i></button>' +
-            avatar(person) + '<div>' + profileLink(person) +
-            '<span class="sub" style="display:block;margin:2px 0 0">@' + escapeHtml(person.username) +
+            avatar(person) + '<div class="chat-who"><span class="chat-name">' + profileLink(person) + '</span>' +
+            '<span class="sub">@' + escapeHtml(person.username) +
             (person.level ? ', level ' + Number(person.level) : '') + '</span></div>' +
             '<button type="button" class="report-chat-btn" data-report-chat aria-label="Report this chat" title="Report this chat">' +
             '<i class="ph ph-flag" aria-hidden="true"></i></button>';

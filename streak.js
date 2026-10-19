@@ -2,7 +2,9 @@
 // this only asks for the result and draws it. Load after supabase-client.js.
 //
 //   render()       the number, shields and eight weeks of days (profiles)
-//   renderChain()  the number and the last fourteen days as a chain (the hub)
+//   renderChain()  the number and the last ten days as a chain (Home and the
+//                  finish card of a workout); on Home the card opens a sheet
+//                  with what each mark means and the ten days in words
 //   badge()        the flame beside someone's name: any element carrying
 //                  data-tier="<username>" is filled in with that person's
 //                  flame, the way avatars.js fills in faces
@@ -55,6 +57,18 @@
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    // Text with numbers in it, translated as a whole (i18n.js matches whole
+    // strings, so "2 savers" is built from "{n} savers").
+    function fill(template, values) {
+        const text = window.BroteinI18n ? window.BroteinI18n.t(template) : template;
+        return text.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+    }
+
+    // The language the page is shown in, for the weekday names.
+    function language() {
+        return window.BroteinI18n ? window.BroteinI18n.getLanguage() : undefined;
+    }
+
     // Your own streak, worked out for your local date.
     async function mine() {
         if (!db) return null;
@@ -100,16 +114,16 @@
     }
 
     // Streak savers held: the free ones earned every ten sessions plus the
-    // ones bought in the shop. Nothing at all when there are none; your own
-    // count links to the shop.
+    // ones bought in the shop, as "1 saver" or "2 savers". Nothing at all when
+    // there are none; your own count links to the shop.
     function saversHtml(s, link) {
         const n = (Number(s.shields) || 0) + (Number(s.savers) || 0);
         if (!n) return '';
-        const title = `${n === 1 ? 'One streak saver' : n + ' streak savers'}: a missed day is covered automatically`;
-        const inner = `<i class="ph ph-shield-check" aria-hidden="true"></i>${n}`;
+        const title = 'A saver covers a missed training day by itself.';
+        const inner = `<i class="ph ph-shield-check" aria-hidden="true"></i><span>${escapeHtml(fill(n === 1 ? '{n} saver' : '{n} savers', { n }))}</span>`;
         return link
-            ? `<a class="streak-savers" href="shop.html" title="${title}" aria-label="${title}">${inner}</a>`
-            : `<span class="streak-savers" title="${title}" aria-label="${title}">${inner}</span>`;
+            ? `<a class="streak-savers" href="shop.html" title="${title}">${inner}</a>`
+            : `<span class="streak-savers" title="${title}">${inner}</span>`;
     }
 
     function holidayEnd(s) {
@@ -122,10 +136,12 @@
         const current = Number(s.current) || 0;
         const best = Number(s.best) || 0;
         const parts = [];
-        if (best > current) parts.push(`Best ${best}`);
+        if (best > current) parts.push(fill('Best {n}', { n: best }));
         if (s.next_milestone) {
             const left = s.next_milestone - current;
-            parts.push(current ? `${left} day${left === 1 ? '' : 's'} to ${s.next_milestone}` : `First stop: ${s.next_milestone} days`);
+            parts.push(current
+                ? fill(left === 1 ? '1 day to {m}' : '{n} days to {m}', { n: left, m: s.next_milestone })
+                : fill('First stop: {m} days', { m: s.next_milestone }));
         }
         return parts.join(' · ');
     }
@@ -177,31 +193,111 @@
             </div>`;
     }
 
-    // ---- the chain: the hub's version -------------------------------------
-    // The last ten days as links: filled for a session, hollow for a rest
-    // day, red and struck through for a miss, an open link for today. The
-    // date of each is in its tooltip, so there are no letters underneath.
+    // ---- the chain: Home's version and the finish card's --------------------
+    // The last ten days as links on one thread: a full circle with a small
+    // flame for a session, a small dot for a rest day (the colour of the rest
+    // squares on the profile grid), a shield where a saver covered a miss, an
+    // island for a holiday, and a dashed ring for today while it is open. The
+    // thread runs through every day that kept the streak going, so an
+    // unbroken streak looks unbroken; a missed day is a red struck-through
+    // link that cuts it. A weekday letter sits under each link.
     const CHAIN_DAYS = 10;
+    // The days that keep a streak going: the thread runs through these.
+    const KEPT = ['done', 'rest', 'shield', 'holiday', 'pending'];
 
-    function chainHtml(history) {
-        const byDay = Object.create(null);
-        (history || []).forEach((entry) => { byDay[entry.d] = entry.s; });
-        const last = history && history.length ? parseDay(history[history.length - 1].d) : new Date();
-        const links = [];
-        for (let back = CHAIN_DAYS - 1; back >= 0; back--) {
-            const date = new Date(last);
-            date.setDate(last.getDate() - back);
-            const state = byDay[dayKey(date)] || 'none';
-            const label = STATE_LABEL[state];
-            const title = label ? `${date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}: ${label}` : '';
-            links.push(`<i class="${state}"${title ? ` title="${escapeHtml(title)}"` : ''}>${state === 'done' ? '<span class="chain-flame ph ph-flame" aria-hidden="true"></span>' : ''}</i>`);
-        }
-        return `<div class="chain" role="img" aria-label="The last ${CHAIN_DAYS} days">${links.join('')}</div>`;
+    // Each kind of day in words, for the sheet and for screen readers. A rest
+    // day only shows while a streak is running, so it always counts; 'none'
+    // is a day with no streak running (before it started, or after a miss).
+    const DAY_WORDS = {
+        done: 'Trained',
+        rest: 'Rest day, counts',
+        missed: 'Missed, no saver, the streak ended',
+        shield: 'Missed, a saver covered it',
+        holiday: 'On holiday, the streak waits',
+        pending: 'Still to do',
+        none: 'No streak running'
+    };
+
+    // What the marks mean, in the sheet. Holidays and days with no streak
+    // only join it when one of them is in the ten days.
+    const LEGEND = [['done', 'Trained'], ['rest', 'Rest day'], ['shield', 'Saver used'], ['missed', 'Missed'], ['pending', 'Today']];
+    const LEGEND_SOMETIMES = [['holiday', 'Holiday'], ['none', 'No streak']];
+
+    // One link. The same marks are used in the chain, the legend and the list.
+    function linkHtml(state) {
+        const inner = state === 'done' ? '<span class="chain-flame ph ph-flame" aria-hidden="true"></span>'
+            : state === 'shield' ? '<span class="ph ph-shield-check" aria-hidden="true"></span>'
+            : state === 'holiday' ? '<span class="ph ph-island" aria-hidden="true"></span>'
+            : '';
+        return `<i class="chain-mark ${state}">${inner}</i>`;
     }
 
-    // Just the flame, the number and the chain. The today card above it
-    // already says what today asks for.
-    function renderChain(el, s) {
+    // The last ten days, oldest first (the last one is today), and the state
+    // of the day before them, which says whether the thread runs in from
+    // further back.
+    function lastDays(history) {
+        const byDay = Object.create(null);
+        // The server marks every holiday day 'holiday', streak or not. A
+        // holiday only keeps a streak that was running when it began, so one
+        // taken after a miss (or before the first session) is a day with no
+        // streak running and gets no thread. A holiday the history starts in
+        // is given the benefit of the doubt.
+        let running = true;
+        (history || []).forEach((entry) => {
+            if (entry.s !== 'holiday') running = KEPT.includes(entry.s);
+            byDay[entry.d] = entry.s === 'holiday' && !running ? 'none' : entry.s;
+        });
+        const last = history && history.length ? parseDay(history[history.length - 1].d) : new Date();
+        const days = [];
+        for (let back = CHAIN_DAYS; back >= 0; back--) {
+            const date = new Date(last);
+            date.setDate(last.getDate() - back);
+            const state = byDay[dayKey(date)];
+            days.push({ date, state: Object.prototype.hasOwnProperty.call(DAY_WORDS, state) ? state : 'none' });
+        }
+        const before = days.shift();
+        return { before: before.state, days };
+    }
+
+    function chainHtml(history) {
+        const { before, days } = lastDays(history);
+        const lang = language();
+        const links = days.map((day, i) => {
+            const today = i === days.length - 1;
+            const kept = KEPT.includes(day.state);
+            const classes = ['chain-day', `is-${day.state}`];
+            // tie-l and tie-r draw the thread to the neighbours; tie-in runs it
+            // in from the edge when the streak goes back further than ten days.
+            if (kept && KEPT.includes(i ? days[i - 1].state : before)) classes.push(i ? 'tie-l' : 'tie-l tie-in');
+            if (kept && !today && KEPT.includes(days[i + 1].state)) classes.push('tie-r');
+            if (today) classes.push('is-today');
+            const letter = today
+                ? '<span class="chain-dl" aria-hidden="true">Today</span>'
+                : `<span class="chain-dl" aria-hidden="true" data-no-translate>${escapeHtml(day.date.toLocaleDateString(lang, { weekday: 'narrow' }))}</span>`;
+            const when = today
+                ? '<span>Today</span>'
+                : `<span data-no-translate>${escapeHtml(day.date.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }))}</span>`;
+            return `<li class="${classes.join(' ')}"><span class="chain-slot" aria-hidden="true">${linkHtml(day.state)}</span>${letter}<span class="hide">${when}: <span>${DAY_WORDS[day.state]}</span></span></li>`;
+        });
+        // A long word for "Today" (French) takes the place of the letter before it.
+        const today = window.BroteinI18n ? window.BroteinI18n.t('Today') : 'Today';
+        return `<ol class="chain-days${today.length > 6 ? ' is-long-today' : ''}" aria-label="The last 10 days">${links.join('')}</ol>`;
+    }
+
+    // On Home: a saver that covered a miss this past week, said once so it
+    // is not a surprise. Within a week the weekday name says which day.
+    function savedHtml(history) {
+        const saved = lastDays(history).days.slice(-7).reverse().find((day) => day.state === 'shield');
+        if (!saved) return '';
+        const day = saved.date.toLocaleDateString(language(), { weekday: 'long' });
+        return `<p class="tasks-risk streak-saved"><span class="ph ph-shield-check" aria-hidden="true"></span>${escapeHtml(fill('A saver covered {day}’s miss.', { day }))}</p>`;
+    }
+
+    // The flame, the number, the savers and the chain. opts.sheet (Home)
+    // makes the whole card a button that opens the sheet, with a chevron and
+    // the line about a saver; the today card below already says what today
+    // asks for.
+    function renderChain(el, s, opts = {}) {
         if (!el) return;
         if (!s) {
             el.innerHTML = '<p class="sub">Your streak is not available right now.</p>';
@@ -216,16 +312,101 @@
         }
         const stage = tier(current);
         el.innerHTML = `
-            <div class="streak streak-chain${current > 0 ? ' is-lit' : ''}${s.at_risk ? ' is-risk' : ''}">
+            <div class="streak streak-chain is-lit">
                 <div class="streak-top">
+                    <span class="streak-flame" aria-hidden="true">${pic(stage)}</span>
                     <div class="streak-count">
-                        <b><span class="streak-flame" aria-hidden="true" title="${escapeHtml(stage.name)}">${pic(stage)}</span>${current}</b>
+                        <b>${current}</b>
                         <span>day streak</span>
                     </div>
-                    ${s.at_risk ? saversHtml(s, true) : ''}
+                    ${saversHtml(s, false)}
+                    ${opts.sheet ? '<i class="ph ph-caret-right streak-go" aria-hidden="true"></i>' : ''}
                 </div>
                 ${chainHtml(s.history)}
+            </div>
+            ${opts.sheet ? savedHtml(s.history) : ''}
+            ${opts.sheet ? '<button type="button" class="streak-open" aria-haspopup="dialog" aria-label="Your streak: what each day means"></button>' : ''}`;
+        if (opts.sheet) el.querySelector('.streak-open').addEventListener('click', (event) => openSheet(s, event.currentTarget));
+    }
+
+    // ---- the sheet: what the marks mean, and the ten days in words ----------
+    // The site's .sheet, so a phone gets a bottom sheet that drags down
+    // (ui.js); on a wider screen it is a box in the middle.
+    let sheet = null;
+    let sheetOpener = null;
+
+    function ensureSheet() {
+        if (sheet) return sheet;
+        sheet = document.createElement('div');
+        sheet.className = 'sheet streak-sheet';
+        sheet.id = 'streakSheet';
+        sheet.setAttribute('role', 'dialog');
+        sheet.setAttribute('aria-modal', 'true');
+        sheet.setAttribute('aria-label', 'Your streak');
+        sheet.innerHTML = '<div class="sheet-card" tabindex="-1"><div class="streak-sheet-body"></div></div>';
+        document.body.appendChild(sheet);
+        // ui.js's close button and the drag down close it the same way.
+        sheet.querySelector('.sheet-card')._sheetDismiss = closeSheet;
+        sheet.addEventListener('click', (event) => {
+            if (event.target === sheet || event.target.closest('[data-sheet="close"]')) closeSheet();
+        });
+        document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && sheet.classList.contains('is-open')) closeSheet(); });
+        return sheet;
+    }
+
+    function sheetHtml(s) {
+        const current = Number(s.current) || 0;
+        const stage = tier(current);
+        const note = noteText(s);
+        const { days } = lastDays(s.history);
+        const seen = new Set(days.map((day) => day.state));
+        const legend = LEGEND.concat(LEGEND_SOMETIMES.filter(([state]) => seen.has(state)))
+            .map(([state, label]) => `<li><span class="chain-slot" aria-hidden="true">${linkHtml(state)}</span><span>${label}</span></li>`)
+            .join('');
+        const lang = language();
+        // Today first.
+        const rows = days.slice().reverse().map((day, i) => {
+            const classes = [i === 0 ? 'is-today' : '', day.state === 'missed' ? 'is-missed' : ''].filter(Boolean);
+            const when = i === 0
+                ? '<b>Today</b>'
+                : `<b data-no-translate>${escapeHtml(`${day.date.toLocaleDateString(lang, { weekday: 'short' })} ${day.date.getDate()}`)}</b>`;
+            return `<li${classes.length ? ` class="${classes.join(' ')}"` : ''}><span class="chain-slot" aria-hidden="true">${linkHtml(day.state)}</span>${when}<span>${DAY_WORDS[day.state]}</span></li>`;
+        }).join('');
+        return `
+            <div class="streak streak-chain is-lit streak-sheet-head">
+                <div class="streak-top">
+                    <span class="streak-flame" aria-hidden="true">${pic(stage)}</span>
+                    <div class="streak-count">
+                        <b>${current}</b>
+                        <span>day streak</span>
+                    </div>
+                    ${saversHtml(s, false)}
+                </div>
+                <p class="streak-tier"><span>${escapeHtml(stage.name)}</span>${note ? ` · ${escapeHtml(note)}` : ''}</p>
+            </div>
+            <ul class="streak-legend" aria-label="What the marks mean">${legend}</ul>
+            <p class="streak-sheet-note">Rest days in your plan count. A saver covers a missed training day by itself.</p>
+            <h4 class="streak-sheet-h">Last 10 days</h4>
+            <ol class="streak-log">${rows}</ol>
+            <div class="streak-sheet-acts">
+                <a class="btn quiet streak-shop" href="shop.html"><i class="ph ph-storefront" aria-hidden="true"></i> Get savers in the XP shop</a>
+                <button type="button" class="btn quiet streak-sheet-close" data-sheet="close">Close</button>
             </div>`;
+    }
+
+    function openSheet(s, opener) {
+        ensureSheet().querySelector('.streak-sheet-body').innerHTML = sheetHtml(s);
+        sheetOpener = opener || null;
+        sheet.classList.add('is-open');
+        sheet.querySelector('.sheet-card').scrollTop = 0;
+        sheet.querySelector('.sheet-card').focus({ preventScroll: true });
+    }
+
+    function closeSheet() {
+        if (!sheet || !sheet.classList.contains('is-open')) return;
+        sheet.classList.remove('is-open');
+        if (sheetOpener && sheetOpener.isConnected) sheetOpener.focus();
+        sheetOpener = null;
     }
 
     // ---- the flame beside a name --------------------------------------------

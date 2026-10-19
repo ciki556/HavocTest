@@ -10,6 +10,14 @@
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     }
 
+    // Monday of this week, at midnight.
+    function mondayOf(date) {
+        const monday = new Date(date);
+        monday.setHours(0, 0, 0, 0);
+        monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+        return monday;
+    }
+
     function greeting(name) {
         const hour = new Date().getHours();
         const part = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -26,11 +34,12 @@
         return applyExerciseSwaps(session, (planRow && planRow.exercise_swaps) || null);
     }
 
+    const t = (text) => (window.BroteinI18n ? window.BroteinI18n.t(text) : text);
+
     // Text with numbers in it, translated as a whole (i18n.js matches whole
     // strings, so "Day 2 of 4" is built from "Day {n} of {total}").
     function fill(template, values) {
-        const text = window.BroteinI18n ? window.BroteinI18n.t(template) : template;
-        return text.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+        return t(template).replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
     }
 
     function setTraining(info) {
@@ -45,40 +54,91 @@
         else document.addEventListener('DOMContentLoaded', resolve, { once: true });
     });
     let lastTraining = null;
-    document.addEventListener('languagechange', () => { if (lastTraining) renderTraining(...lastTraining); });
+    let lastStreak;
+    // i18n.js is deferred, so its own languagechange listener (the one that
+    // switches the translations) runs after this one: redraw once it has.
+    document.addEventListener('languagechange', () => setTimeout(() => {
+        if (lastTraining) renderTraining(...lastTraining);
+        if (lastStreak !== undefined) window.BroteinStreak.renderChain($('streakCard'), lastStreak, { sheet: true });
+    }));
+
+    // This week, Monday to Sunday, as the plan lays it out after any moves in
+    // the calendar: each day's session (none on a rest day), its number in
+    // the plan, and whether a workout was logged that day.
+    function weekOf(planRow, overrides, doneDays, moves) {
+        const schedule = weeklyScheduleFromRow(planRow, overrides);
+        const monday = mondayOf(new Date());
+        const todayKey = dayKey(new Date());
+        return schedule.map((slot, i) => {
+            const date = new Date(monday);
+            date.setDate(monday.getDate() + i);
+            const key = dayKey(date);
+            const day = { date, today: key === todayKey, past: key < todayKey, done: doneDays.has(key), session: null, number: null, moved: false };
+            // A session moved in the calendar lands on a rest day, and the day
+            // it came from is free. It keeps its number from the plan.
+            const movedIn = moves.find((m) => m.rescheduled_date === key && m.session_data);
+            if (movedIn) {
+                const same = schedule.find((s) => s.type === 'training' && s.session.title === movedIn.session_data.title);
+                return { ...day, session: withPlanSwaps(movedIn.session_data, planRow), number: same ? same.dayNumber : null, moved: true };
+            }
+            if (slot.type !== 'training' || moves.some((m) => m.original_date === key)) return day;
+            return { ...day, session: slot.session, number: slot.dayNumber };
+        });
+    }
 
     // What today asks of you, as the first task: the session, a rest day or
-    // "build a plan".
-    function renderTraining(planRow, overrides, doneToday, moves) {
-        lastTraining = [planRow, overrides, doneToday, moves];
+    // "build a plan", with this week's days under it.
+    function renderTraining(planRow, overrides, doneDays, moves) {
+        lastTraining = [planRow, overrides, doneDays, moves];
         if (!planRow) {
             setTraining({ kind: 'none', title: 'No plan yet', detail: 'Answer nine questions and your week is built for you.', href: 'plan.html', done: false });
             return;
         }
-        let slot = weeklyScheduleFromRow(planRow, overrides)[(new Date().getDay() + 6) % 7];
-        // A session moved in the calendar lands on a rest day, and the day it
-        // came from is free: today follows the move, not just the weekly plan.
-        const todayKey = dayKey(new Date());
-        const movedIn = (moves || []).find((m) => m.rescheduled_date === todayKey && m.session_data);
-        if (movedIn) slot = { type: 'training', session: withPlanSwaps(movedIn.session_data, planRow), moved: true };
-        else if ((moves || []).some((m) => m.original_date === todayKey)) slot = { type: 'rest' };
-        if (!slot || slot.type !== 'training') {
-            setTraining({ kind: 'rest', title: 'Rest day', detail: 'Recovery is part of the plan.', href: 'calendar.html', done: false });
+        // Hand-picked plans name their days after body parts ("Back"), which
+        // the translator would otherwise read as the navigation word.
+        const custom = planRow.answers?.kind === 'custom';
+        const named = (session) => String((custom ? session.title : t(session.title)) || '');
+        const lang = window.BroteinI18n ? window.BroteinI18n.getLanguage() : undefined;
+        const weekday = (date) => date.toLocaleDateString(lang, { weekday: 'long' });
+        const days = weekOf(planRow, overrides, doneDays, moves);
+        const index = days.findIndex((day) => day.today);
+        const today = days[index];
+        // The row of days on the card (drawn by tasks.js). A session without
+        // a number (moved from an older plan) shows its first letter.
+        const week = days.map((day) => ({
+            short: day.date.toLocaleDateString(lang, { weekday: 'short' }),
+            long: weekday(day.date),
+            label: day.session ? String(day.number || named(day.session).charAt(0).toUpperCase()) : '',
+            title: day.session ? named(day.session) : '',
+            session: Boolean(day.session),
+            done: day.done,
+            today: day.today,
+            past: day.past
+        }));
+        if (!today.session) {
+            const next = days.slice(index + 1).find((day) => day.session);
+            setTraining({
+                kind: 'rest',
+                title: 'Rest day',
+                detail: next ? fill('Next: {session}, {day}', { session: named(next.session), day: weekday(next.date) }) : 'Recovery is part of the plan.',
+                href: 'calendar.html',
+                done: false,
+                week
+            });
             return;
         }
-        const session = slot.session;
+        const session = today.session;
         setTraining({
             kind: 'training',
             title: session.title,
-            // Hand-picked plans name their days after body parts ("Back"),
-            // which the translator would otherwise read as the navigation word.
-            noTranslate: planRow.answers?.kind === 'custom',
-            kicker: slot.moved ? 'Moved here' : fill('Day {n} of {total}', { n: slot.dayNumber, total: planRow.days }),
-            detail: doneToday ? 'Workout done'
+            noTranslate: custom,
+            kicker: today.moved ? 'Moved here' : fill('Day {n} of {total}', { n: today.number, total: planRow.days }),
+            detail: today.done ? 'Workout done'
                 : session.minutes ? fill('{n} exercises, {m} min', { n: session.exercises.length, m: session.minutes })
                 : fill('{n} exercises', { n: session.exercises.length }),
             href: 'workout.html',
-            done: Boolean(doneToday)
+            done: today.done,
+            week
         });
     }
 
@@ -90,32 +150,41 @@
         const user = session.user;
         renderStreak();   // needs nothing below; asked for alongside it
 
+        const monday = mondayOf(new Date());
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
         const [profileRes, planRes, logsRes, movesRes] = await Promise.all([
             db.from('profiles').select('name, training_day_overrides').eq('id', user.id).maybeSingle(),
             db.from('workout_plans').select('*').eq('user_id', user.id).maybeSingle(),
-            db.from('calendar_logs').select('log_date, workout_done').eq('user_id', user.id).eq('log_date', dayKey(new Date())),
-            // Moves that land today or later; one that left today is among them.
+            // This week's workouts, for the row of days on the training card.
+            db.from('calendar_logs').select('log_date, workout_done').eq('user_id', user.id)
+                .gte('log_date', dayKey(monday)).lte('log_date', dayKey(sunday)),
+            // Moves that land this week or later; one that left a day of this
+            // week is among them.
             db.from('calendar_reschedules').select('original_date, rescheduled_date, session_data')
-                .eq('user_id', user.id).gte('rescheduled_date', dayKey(new Date()))
+                .eq('user_id', user.id).gte('rescheduled_date', dayKey(monday))
         ]);
 
         const profile = profileRes.data || {};
         $('greeting').textContent = greeting(profile.name || user.user_metadata?.name);
 
-        const logs = logsRes.data || [];
+        const doneDays = new Set((logsRes.data || []).filter((l) => l.workout_done).map((l) => l.log_date));
         const planRow = planRes.data || null;
         const overrides = Array.isArray(profile.training_day_overrides) ? profile.training_day_overrides : null;
         await ready;
-        renderTraining(planRow, overrides, logs.some((l) => l.log_date === dayKey(new Date()) && l.workout_done), movesRes.data || []);
+        renderTraining(planRow, overrides, doneDays, movesRes.data || []);
     }
 
     // The streak as a chain of the last ten days, above today's tasks, with
     // what to do about it today. Worked out on the server, so this only draws
-    // the answer.
+    // the answer. The card opens a sheet that says what each day was.
     async function renderStreak() {
         if (!window.BroteinStreak) return;
         const streak = await window.BroteinStreak.mine();
-        window.BroteinStreak.renderChain($('streakCard'), streak);
+        // The weekday letters and the numbers in the text need i18n.js.
+        await ready;
+        lastStreak = streak;
+        window.BroteinStreak.renderChain($('streakCard'), streak, { sheet: true });
         if (!streak) return;
 
         const risk = window.BroteinStreak.riskText(streak);

@@ -58,6 +58,9 @@
     --accent: #fd4e7a; --accent-strong: #e43c68; --accent-ink: #3a0717; --accent-text: #be123c; --accent-soft: #fbd0dc;
 }
 
+/* Dark mode sets the orange accent with a stronger selector than
+   [data-accent=...], so every accent restates --accent, --accent-strong and
+   --accent-ink for dark below, not only its text and soft colours. */
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
         color-scheme: dark;
@@ -71,11 +74,11 @@
         --accent: #ff7a1a; --accent-strong: #ec6a0c; --accent-ink: #160800; --accent-text: #ff9a52; --accent-soft: rgba(255, 122, 26, 0.16);
     }
     :root:not([data-theme="light"])[data-accent="lime"] { --accent: #b7d83a; --accent-strong: #a3c52c; --accent-ink: #1d2a05; --accent-text: #b7d83a; --accent-soft: rgba(183, 216, 58, 0.14); }
-    :root:not([data-theme="light"])[data-accent="cobalt"] { --accent-text: #7ea6ff; --accent-soft: rgba(59, 116, 240, 0.18); }
-    :root:not([data-theme="light"])[data-accent="pink"] { --accent-text: #ff8ba8; --accent-soft: rgba(253, 78, 122, 0.16); }
+    :root:not([data-theme="light"])[data-accent="cobalt"] { --accent: #3b74f0; --accent-strong: #2c63de; --accent-ink: #0b173a; --accent-text: #7ea6ff; --accent-soft: rgba(59, 116, 240, 0.18); }
+    :root:not([data-theme="light"])[data-accent="pink"] { --accent: #fd4e7a; --accent-strong: #e43c68; --accent-ink: #3a0717; --accent-text: #ff8ba8; --accent-soft: rgba(253, 78, 122, 0.16); }
     /* Cards are outlined, not floating, and the phone bar is black. */
     :root:not([data-theme="light"]) .panel, :root:not([data-theme="light"]) .card, :root:not([data-theme="light"]) .card-lg, :root:not([data-theme="light"]) .tier { border: 1px solid var(--line); box-shadow: none; }
-    :root:not([data-theme="light"]) .tabbar { background: rgba(0, 0, 0, 0.92); border-color: var(--line); }
+    :root:not([data-theme="light"]) .tabbar { background: var(--bg); border-color: var(--line); }
 }
 :root[data-theme="dark"] {
     color-scheme: dark;
@@ -89,10 +92,10 @@
     --accent: #ff7a1a; --accent-strong: #ec6a0c; --accent-ink: #160800; --accent-text: #ff9a52; --accent-soft: rgba(255, 122, 26, 0.16);
 }
 :root[data-theme="dark"][data-accent="lime"] { --accent: #b7d83a; --accent-strong: #a3c52c; --accent-ink: #1d2a05; --accent-text: #b7d83a; --accent-soft: rgba(183, 216, 58, 0.14); }
-:root[data-theme="dark"][data-accent="cobalt"] { --accent-text: #7ea6ff; --accent-soft: rgba(59, 116, 240, 0.18); }
-:root[data-theme="dark"][data-accent="pink"] { --accent-text: #ff8ba8; --accent-soft: rgba(253, 78, 122, 0.16); }
+:root[data-theme="dark"][data-accent="cobalt"] { --accent: #3b74f0; --accent-strong: #2c63de; --accent-ink: #0b173a; --accent-text: #7ea6ff; --accent-soft: rgba(59, 116, 240, 0.18); }
+:root[data-theme="dark"][data-accent="pink"] { --accent: #fd4e7a; --accent-strong: #e43c68; --accent-ink: #3a0717; --accent-text: #ff8ba8; --accent-soft: rgba(253, 78, 122, 0.16); }
 :root[data-theme="dark"] .panel, :root[data-theme="dark"] .card, :root[data-theme="dark"] .card-lg, :root[data-theme="dark"] .tier { border: 1px solid var(--line); box-shadow: none; }
-:root[data-theme="dark"] .tabbar { background: rgba(0, 0, 0, 0.92); border-color: var(--line); }
+:root[data-theme="dark"] .tabbar { background: var(--bg); border-color: var(--line); }
 
 /* Older scripts still write these names into inline styles. They resolve to
    the new tokens so nothing they draw falls out of the palette. */
@@ -517,7 +520,7 @@ a.av:hover { filter: brightness(0.95); }
 .topbar h1 { font-family: var(--font-display); font-stretch: 108%; font-weight: 800; letter-spacing: -0.03em; font-size: clamp(1.7rem, 3vw, 2.2rem); margin: 0; line-height: 1; }
 .topbar .sub, .topbar .today { margin: 6px 0 0; font-size: 0.9rem; color: var(--ink-3); }
 .topbar .right { display: flex; align-items: center; gap: 10px; }
-.avatar.me { width: 42px; height: 42px; font-size: 0.85rem; }
+.avatar.me { width: 44px; height: 44px; font-size: 0.85rem; }
 /* Phones and tablets: the rail goes away and a five-tab bar sits under the thumb, with Today in the middle.
    rail.js builds the bar from the rail links marked data-tab, so the rail stays the one list of pages. */
 :root { --tabbar-h: 64px; }
@@ -749,14 +752,14 @@ a.av:hover { filter: brightness(0.95); }
 .post .meta, .post-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; font-size: 0.82rem; color: var(--ink-3); }
 .post-foot { justify-content: flex-start; }
 .post-actions { display: flex; align-items: center; justify-content: flex-start; flex: 0 1 auto; flex-wrap: nowrap; gap: 6px; }
-.post-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--bg-2); color: var(--ink-3); font: inherit; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: background 150ms ease, border-color 150ms ease, color 150ms ease; }
+.post-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 11px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--bg-2); color: var(--ink-3); font: inherit; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: background 150ms ease, border-color 150ms ease, color 150ms ease; }
 .post-action:hover:not(:disabled) { border-color: var(--line-2); background: var(--surface); color: var(--ink); }
 .post-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .post-action:disabled { cursor: default; opacity: 0.65; }
 .post-action.is-liked { border-color: var(--bad); color: var(--bad); }
 .post-action.is-reported { color: var(--ink-3); }
 .post-action i { font-size: 1rem; }
-.post-action.report-action { width: 34px; flex: none; padding: 0; }
+.post-action.report-action { width: 44px; flex: none; padding: 0; }
 .post-action.like-action, .post-action.reply-action { gap: 5px; padding: 0 12px 0 10px; font-variant-numeric: tabular-nums; }
 .post-action.like-action i, .post-action.reply-action i { font-size: 1.1rem; }
 .post-delete { position: absolute; top: 10px; right: 10px; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--bg-2); color: var(--ink-3); cursor: pointer; opacity: 1; transition: background 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease; }
@@ -913,7 +916,7 @@ h3 .unread { margin-left: 8px; }
 
 .wk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
 .wk-head h1 { font-family: var(--font-display); font-stretch: 112%; font-weight: 800; letter-spacing: -0.035em; font-size: clamp(2.2rem, 4vw, 3.2rem); margin: 4px 0 0; line-height: 1; }
-.wk-back { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 0.92rem; font-weight: 500; }
+.wk-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -10px 0; padding-right: 12px; color: var(--ink-2); font-size: 0.92rem; font-weight: 500; }
 .wk-back:hover { color: var(--ink); }
 .wk-progress { display: flex; align-items: center; gap: 14px; margin: 0 0 22px; }
 .progress, .wk-bar { flex: 1; height: 10px; border-radius: var(--r-pill); background: var(--bg-2); overflow: hidden; }
@@ -921,14 +924,24 @@ h3 .unread { margin-left: 8px; }
 .wk-count { font-size: 0.88rem; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ex { padding: 22px 24px; }
 .ex + .ex, .ex + .wk-card, #wkBody > * + * { margin-top: 12px; }
-.ex .ex-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 2px; }
-.ex .ex-top h2, .ex .ex-top h3 { margin: 0; font-family: var(--font-display); font-stretch: 105%; font-weight: 700; letter-spacing: -0.02em; font-size: 1.3rem; }
-.ex.is-complete .ex-top h2::after { content: " \2713"; color: var(--ok); }
-.ex .target { color: var(--ink-3); font-size: 0.88rem; white-space: nowrap; }
+/* The name with "2 sets, 6 to 8 reps" under it, and beside it two round
+   icon buttons: how to do the exercise (its form sheet) and Swap. */
+.ex-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px; margin-bottom: 8px; }
+.ex-head h2 { margin: 0; padding-top: 3px; font-family: var(--font-display); font-stretch: 105%; font-weight: 700; letter-spacing: -0.02em; font-size: 1.28rem; line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
+.ex-target { margin: 5px 0 0; font-size: 0.88rem; color: var(--ink-2); }
+.ex-swapping { margin: 4px 0 0; font-size: 0.84rem; font-weight: 600; color: var(--accent-text); }
+.ex-head .ex-saved { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 0.8rem; color: var(--ink-3); }
+.ex-icons { display: flex; gap: 6px; }
+.ex-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--line-2); border-radius: 50%; background: transparent; color: var(--ink-2); font: inherit; font-size: 1.2rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ex-icon:active { background: var(--bg-2); color: var(--ink); }
+.ex-icon i.has-ico { font-size: 1.45rem; }
+.ex-icon:disabled { opacity: 0.45; cursor: default; }
 .ex-alt { margin: 2px 0 0; font-size: 0.8rem; color: var(--ink-3); }
 .ex-last, .ex .last { font-size: 0.88rem; color: var(--ink-2); margin: 8px 0 8px; }
 .ex-last b, .ex .last b { font-weight: 600; color: var(--ink); }
-.set { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 52px; gap: 10px; align-items: center; padding: 6px 0; }
+/* Every row has the same box, so ticking one only changes its fill. */
+.set { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 52px; gap: 10px; align-items: center; margin: 0 -6px; padding: 4px 4px 4px 8px; border-radius: 16px; }
+.set + .set { margin-top: 4px; }
 .set.timed { grid-template-columns: 28px minmax(0, 1fr) 52px; }
 .set .no { font-size: 0.82rem; font-weight: 600; color: var(--ink-3); text-align: center; }
 .set label { position: relative; display: block; }
@@ -940,13 +953,25 @@ h3 .unread { margin-left: 8px; }
 .tick { width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--surface-2); color: var(--ink-3); cursor: pointer; display: grid; place-items: center; font-size: 1.2rem; padding: 0; transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
 .tick svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .tick:active { transform: scale(0.92); }
-.set.done input { background: var(--accent-soft); border-color: transparent; }
-.set.done .tick { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+/* A done set looks one way only: the whole row fills with the accent and a
+   white tick sits on a deeper accent disc, so it reads on every accent. */
+.set.done { background: var(--accent); }
+.set.done .no, .set.done label span { color: var(--accent-ink); }
+.set.done input { background: transparent; border-color: transparent; box-shadow: none; color: var(--accent-ink); }
+.set.done input::placeholder { color: var(--accent-ink); opacity: 0.6; }
+.set.done input:focus { border-color: var(--accent-ink); box-shadow: none; }
+.set.done .tick { border-color: transparent; background: color-mix(in srgb, var(--accent) 55%, #000); color: #fff; }
+.set.done .tick svg { width: 22px; height: 22px; stroke-width: 3; }
+/* The set the workout bar will log next: its number and tick ring take the accent. */
+.set.is-next .no { color: var(--accent-text); }
+.set.is-next .tick { border: 2px solid var(--accent); color: var(--accent-text); }
 .set.saving .tick { opacity: 0.55; }
 .set.failed .tick { border-color: var(--bad); color: var(--bad); }
-.set-err { grid-column: 2 / -1; margin: -4px 0 4px; font-size: 0.8rem; color: var(--bad); }
+.set-err { grid-column: 2 / -1; margin: 4px 0 4px; font-size: 0.8rem; color: var(--bad); }
+/* A ticked set that beat last time's: by how much, at the end of its row. */
+.set-gain { display: flex; justify-content: flex-end; margin: 3px 0 2px; font-family: var(--font-display); font-stretch: 105%; font-weight: 800; font-size: 0.88rem; line-height: 18px; letter-spacing: -0.01em; color: var(--accent-text); font-variant-numeric: tabular-nums; }
 .set-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; }
-.add-set, .remove-set { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 0; border: 0; background: none; color: var(--accent-text); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+.add-set, .remove-set { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 2px; padding: 0 2px; border: 0; background: none; color: var(--accent-text); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
 .remove-set { color: var(--ink-2); }
 .add-set i, .remove-set i { font-size: 1rem; }
 .add-set:hover:not(:disabled), .remove-set:hover:not(:disabled) { text-decoration: underline; }
@@ -958,26 +983,87 @@ h3 .unread { margin-left: 8px; }
 .wk-foot .btn { min-width: 220px; height: 52px; }
 .wk-foot .note { font-size: 0.8rem; color: var(--ink-3); max-width: 220px; }
 @media (max-width: 1080px) { .wk-foot { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); margin: 20px -18px -110px; padding: 14px 18px 24px; } .wk-foot .note { display: none; } .wk-foot .btn { flex: 1; } }
+/* "First time": said once, above the first exercise. */
+.wk-hint { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: center; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 0.9rem; line-height: 1.45; }
+.wk-hint i { font-size: 1.55rem; color: var(--accent-text); }
+/* Under the list while the workout is on: the saving note, and a way to
+   finish before every set is ticked. */
+.wk-end { display: grid; justify-items: center; gap: 12px; margin: 18px 0 0; text-align: center; }
+.wk-end[hidden] { display: none; }
+.wk-end p { margin: 0; font-size: 0.84rem; color: var(--ink-2); }
+.wk-end p.is-bad { color: var(--bad); }
+.wk-end .btn { min-height: 44px; }
+
+/* The workout bar (workout.js): while a workout is on it takes the tab bar's
+   place, with the next set in big numbers and one Tick, then the rest after
+   each tick (the top edge drains as the timer), then Finish. On a desktop it
+   sits under the page's column. It steps aside while a number is typed. */
+html.in-workout .tabbar { display: none; }
+.wbar { position: fixed; left: var(--rail-w); right: 0; bottom: 0; z-index: 40; max-width: 860px; padding: 12px 32px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+.wbar[hidden] { display: none; }
+@media (max-width: 1080px) {
+    .wbar { left: 0; max-width: none; padding: 12px max(16px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+    html.is-typing .wbar { display: none; }
+}
+.wbar-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; max-width: 796px; min-height: 56px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; -webkit-tap-highlight-color: transparent; }
+button.wbar-in { cursor: pointer; }
+.wbar-text { display: block; min-width: 0; }
+.wbar-big { display: block; overflow: hidden; font-family: var(--font-display); font-stretch: 108%; font-weight: 800; font-size: 1.55rem; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; text-overflow: ellipsis; }
+.wbar-big .dim { color: var(--ink-2); }
+/* Up to two lines, so a long exercise name doesn't cut off the numbers. */
+.wbar-sub { display: -webkit-box; margin-top: 5px; overflow: hidden; font-size: 0.86rem; line-height: 1.3; color: var(--ink-2); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.wbar-sub.is-bad { color: var(--bad); }
+.wbar-tick { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 56px; padding: 0 24px 0 20px; border: 0; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.wbar-tick svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.wbar-tick:active { background: var(--accent-strong); transform: scale(0.98); }
+.wbar.is-rest::before { content: ""; position: absolute; left: 0; top: -1px; width: var(--left, 0%); height: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+.wbar-skip { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 16px; border: 1.5px solid var(--line-2); border-radius: var(--r-pill); color: var(--ink); font-size: 0.95rem; font-weight: 600; }
+.wbar-skip i { font-size: 1.1rem; }
+button.wbar-in:active .wbar-skip { background: var(--bg-2); }
+.wbar-finish { height: 56px; padding: 0 24px; font-size: 1.02rem; font-weight: 700; }
+.wbar-finish i { font-size: 1.25rem; }
 .wk-card { padding: 30px 26px; text-align: center; }
 .wk-card p { max-width: 420px; margin: 10px auto 0; color: var(--ink-2); line-height: 1.6; }
 .wk-card .btn { margin-top: 20px; }
 .wk-notice { margin: 0 0 14px; padding: 14px 16px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 0.88rem; line-height: 1.55; }
 .wk-notice:empty { display: none; }
-.done-card { padding: 34px 26px; text-align: center; }
-.done-card .glow-bg { display: none; }
-.done-card .h1 { font-size: clamp(2rem, 6vw, 2.8rem) !important; margin: 0; }
-.done-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
-.done-stats div { padding: 14px 8px; border-radius: 12px; background: var(--bg-2); }
-.done-stats b { display: block; font-family: var(--font-display); font-stretch: 108%; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em; }
-.done-stats span { font-size: 0.76rem; color: var(--ink-3); }
-.done-stats .calorie-stat b { font-size: clamp(1.1rem, 3.6vw, 1.6rem); }
-.done-stats .calorie-stat span { display: block; }
-.calorie-estimate-note { margin: 10px 0 0; font-size: 0.76rem; }
-.wins { margin: 10px auto 0; padding: 0; list-style: none; max-width: 420px; text-align: left; }
-.wins li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
-.wins li:last-child { border-bottom: 0; }
-.wins li b { color: var(--ok); font-weight: 600; white-space: nowrap; }
-.done-acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+/* The finish card opens with what went up, in Archivo; then the streak with
+   today's link and the XP, counted once, inside the card; then sets,
+   exercises and calories as one quiet line. No toast on this page. */
+.done-card { padding: 24px 20px 20px; text-align: left; }
+.pf-title { margin: 0; font-family: var(--font-display); font-stretch: 112%; font-weight: 800; letter-spacing: -0.035em; line-height: 0.98; font-size: 2rem; text-wrap: balance; overflow-wrap: anywhere; }
+.pf-gains { margin: 12px 0 0; padding: 0; list-style: none; }
+.pf-gains li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; padding: 12px 0; }
+.pf-gains li + li { border-top: 1px solid var(--line); }
+.pf-gains .nm { font-family: var(--font-display); font-stretch: 105%; font-weight: 700; font-size: 1.25rem; letter-spacing: -0.02em; line-height: 1.2; overflow-wrap: anywhere; }
+.pf-gains .up { font-family: var(--font-display); font-stretch: 108%; font-weight: 800; font-size: 1.5rem; letter-spacing: -0.03em; line-height: 1.1; color: var(--accent-text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pf-gains .was { grid-column: 1 / -1; margin-top: 3px; font-size: 0.86rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.pf-lead { margin: 12px 0 0; font-size: 1rem; line-height: 1.45; color: var(--ink-2); }
+/* The goal for next time, dashed like today's open link on the chain: still to do. */
+.pf-target { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; margin: 10px 0 0; padding: 14px; border: 1.5px dashed color-mix(in srgb, var(--accent) 80%, transparent); border-radius: 14px; }
+.pf-target > i { font-size: 1.5rem; color: var(--accent-text); }
+.pf-target .nm { font-family: var(--font-display); font-stretch: 105%; font-weight: 700; font-size: 1.2rem; letter-spacing: -0.02em; line-height: 1.2; overflow-wrap: anywhere; }
+.pf-target b { font-family: var(--font-display); font-stretch: 108%; font-weight: 800; font-size: 1.4rem; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pf-target b small { font-size: 0.62em; font-weight: 700; letter-spacing: 0; color: var(--ink-2); }
+.pf-note { margin: 10px 0 0; font-size: 0.86rem; line-height: 1.5; color: var(--ink-3); }
+.panel.done-card .done-streak { width: 100%; margin: 18px 0 0; }
+.done-card .streak-savers { display: none; }
+.pf-xp { display: flex; flex: none; align-items: baseline; gap: 4px; margin: 0 0 0 auto; font-size: 0.86rem; font-weight: 600; color: var(--ink-2); }
+.pf-xp b { font-family: var(--font-display); font-stretch: 108%; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.pf-next { margin: 0; font-size: 0.84rem; color: var(--ink-2); }
+/* What else finishing earned: the full week, an achievement, a new level. */
+.pf-earned { margin: 12px 0 0; padding: 0; list-style: none; }
+.pf-earned:empty { display: none; }
+.pf-earned li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pf-earned li:last-child { border-bottom: 0; }
+.pf-earned b { display: block; font-weight: 600; }
+.pf-earned small { display: block; margin-top: 2px; font-size: 0.8rem; color: var(--ink-3); }
+.pf-earned em { font-family: var(--font-display); font-stretch: 108%; font-size: 1.1rem; font-style: normal; font-weight: 800; color: var(--accent-text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pf-stats { margin: 16px 0 0; font-size: 0.88rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+/* Side by side, Back home the wider; a long translation wraps onto two rows. */
+.pf-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.pf-acts .btn { flex: 1 0 auto; height: auto; min-height: 48px; }
+.pf-acts .btn.accent { flex-grow: 2; }
 
 /* the plate stack: CSS only */
 .plates { position: relative; width: 120px; height: 120px; perspective: 700px; flex: none; }
@@ -1047,9 +1133,9 @@ h3 .unread { margin-left: 8px; }
 .compose textarea.inp { min-height: 48px; height: 48px; padding: 11px 14px; resize: none; line-height: 1.45; overflow: hidden; }
 .compose-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
 .compose-foot .sub { font-variant-numeric: tabular-nums; }
-.compose-actions { display: grid; grid-template-columns: 38px 96px 38px; align-items: center; gap: 8px; width: min(100%, 188px); max-width: 100%; margin-left: auto; }
-.compose-actions > button { min-width: 0; width: 100%; }
-.compose-actions #emojiBtn, .compose-actions #postBtn { width: 38px; padding: 0; }
+.compose-actions { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; width: min(100%, 188px); max-width: 100%; margin-left: auto; }
+.compose-actions > button { min-width: 0; width: 100%; min-height: 44px; }
+.compose-actions #emojiBtn, .compose-actions #postBtn { width: 44px; padding: 0; }
 .compose-actions #gifBtn { min-width: 0; padding: 0 8px; white-space: nowrap; }
 .compose-actions #postBtn i { font-size: 1rem; }
 .compose-gif-preview { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; }
@@ -1119,14 +1205,14 @@ h3 .unread { margin-left: 8px; }
 .streak.is-risk .streak-flame { background: var(--bad-soft); color: var(--bad); }
 .streak-count b { display: block; font-family: var(--font-display); font-stretch: 108%; font-size: 2.1rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
 .streak-count span { display: block; margin-top: 3px; font-size: 0.8rem; color: var(--ink-3); white-space: nowrap; }
-.streak-savers { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 5px 10px 5px 8px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-text); font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.streak-savers { display: inline-flex; flex: none; align-items: center; gap: 4px; margin-left: auto; white-space: nowrap; padding: 5px 10px 5px 8px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-text); font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .streak-savers i { font-size: 1.05rem; }
 a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
 .streak-tier { margin: 0; font-size: 0.84rem; font-weight: 500; color: var(--ink-2); }
 .streak-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 4px; max-width: 264px; }
 .streak-grid i { aspect-ratio: 1; min-width: 0; border-radius: 4px; background: var(--line); }
 .streak-grid i.none { opacity: 0.6; }
-.streak-grid i.rest { background: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
+.streak-grid i.rest { background: var(--chain-rest); }
 .streak-grid i.done { background: var(--accent); }
 .streak-grid i.shield { background: var(--accent-soft); outline: 1.5px solid var(--accent-strong); outline-offset: -1.5px; }
 .streak-grid i.missed, .streak-key i.missed, .chain i.missed { position: relative; background: var(--bad); }
@@ -1137,7 +1223,7 @@ a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
 .streak-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 0.72rem; color: var(--ink-3); }
 .streak-key li { display: inline-flex; align-items: center; gap: 5px; }
 .streak-key i { width: 10px; height: 10px; border-radius: 3px; background: var(--accent); }
-.streak-key i.rest { background: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
+.streak-key i.rest { background: var(--chain-rest); }
 .streak-key i.shield { background: var(--accent-soft); outline: 1.5px solid var(--accent-strong); outline-offset: -1.5px; }
 .streak-risk { margin: 0; font-size: 0.84rem; color: var(--ink-2); }
 .streak.is-risk .streak-risk { font-weight: 600; color: var(--bad); }
@@ -1145,8 +1231,8 @@ a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
 .streak.is-compact .streak-flame { width: 40px; height: 40px; border-radius: 12px; font-size: 1.25rem; }
 .streak.is-compact .streak-count b { font-size: 1.7rem; }
 
-/* The chain (the hub): fourteen days as links. A session is a filled link, a
-   rest day a hollow one, a missed day leaves a gap, today's link is open. */
+/* The older chain, still drawn by the landing page's picture of Home
+   (index.html): ten links, no thread. */
 .chain { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); align-items: center; gap: 6px; padding: 2px 0; }
 .chain i { aspect-ratio: 1; min-width: 0; border-radius: 50%; border: 3px solid var(--line-2); background: transparent; }
 .chain i.none { border-color: var(--line); }
@@ -1157,10 +1243,86 @@ a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
 .chain i.missed::after { height: 2.5px; margin-top: -1.25px; }
 .chain i.holiday { border-color: var(--ink-3); border-style: dotted; background: transparent; }
 .chain i.pending { border-color: var(--ink); border-style: dashed; }
-.chain-flame { position: absolute; inset: 0; display: grid; place-items: center; color: #4c4c4c; font-size: 0.95rem; line-height: 1; opacity: 0.9; pointer-events: none; }
-.streak-chain { gap: 14px; }
-.streak-chain .streak-count b .streak-flame { display: inline-grid; width: 1em; height: 1em; margin: 0 0.1em 0 0; border-radius: 0; vertical-align: -0.15em; }
-.streak-chain .streak-count b .streak-flame img { width: 100%; height: 100%; transform: none; }
+
+/* The chain (streak.js, on Home and the finish card): ten days as links on
+   one thread. A session is a full circle with a small flame, a rest day a
+   small dot in the colour of the profile grid's rest squares, a saver a
+   shield, a holiday an island in a dotted ring, a miss a red struck-through
+   link that cuts the thread, and today, while it is open, a dashed ring.
+   Rest dots and the thread are the accent mixed into what they sit on
+   (--chain-bg), a little stronger on the pale light cards. */
+:root { --chain-rest-mix: 58%; --chain-thread-mix: 34%; --chain-done-edge: color-mix(in srgb, var(--accent-text) 40%, transparent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --chain-rest-mix: 50%; --chain-thread-mix: 28%; --chain-done-edge: transparent; } }
+:root[data-theme="dark"] { --chain-rest-mix: 50%; --chain-thread-mix: 28%; --chain-done-edge: transparent; }
+.chain-slot, .chain-mark, .streak-grid i, .streak-key i {
+    --chain-rest: color-mix(in srgb, var(--accent-text) var(--chain-rest-mix), var(--chain-bg, var(--surface)));
+    --chain-thread: color-mix(in srgb, var(--accent-text) var(--chain-thread-mix), var(--chain-bg, var(--surface)));
+}
+.streak-chain { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.chain-days { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.chain-day { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 7px; min-width: 0; }
+.chain-slot { position: relative; display: grid; place-items: center; width: 100%; height: 28px; }
+/* The thread: half a column either side of a link, drawn toward each
+   neighbour that kept the streak too. The first link's runs in from the
+   edge of the card when the streak goes back further than ten days. */
+.chain-slot::before, .chain-slot::after { content: ""; position: absolute; top: 50%; display: none; height: 3px; margin-top: -1.5px; background: var(--chain-thread); }
+.chain-slot::before { left: 0; right: 50%; }
+.chain-slot::after { left: 50%; right: 0; }
+.chain-day.tie-l .chain-slot::before, .chain-day.tie-r .chain-slot::after { display: block; }
+.chain-day.tie-in .chain-slot::before { left: calc(-1 * var(--chain-lead, 12px)); }
+/* Into today, while it is still open, the thread is dashed. */
+.chain-day.is-pending.tie-l .chain-slot::before { background: repeating-linear-gradient(90deg, var(--chain-thread) 0 4px, transparent 4px 7px); }
+.chain-dl { font-size: 0.7rem; font-weight: 600; line-height: 1; color: var(--ink-2); white-space: nowrap; }
+.chain-day.is-today .chain-dl { color: var(--accent-text); font-weight: 700; }
+/* A long word for Today (French) takes the room of the letter before it. */
+.chain-days.is-long-today .chain-day:nth-last-child(2) .chain-dl { visibility: hidden; }
+.chain-days.is-long-today .chain-day.is-today .chain-dl { justify-self: end; }
+/* One mark per kind of day, the same in the chain, the legend and the list. */
+.chain-mark { position: relative; z-index: 1; display: grid; place-items: center; flex: none; width: var(--chain-mark, 26px); height: var(--chain-mark, 26px); border-radius: 50%; font-size: 13px; font-style: normal; line-height: 1; }
+.chain-mark .ph { font-family: "Phosphor-Fill" !important; }
+.chain-mark.done { background: var(--accent); box-shadow: inset 0 0 0 1.5px var(--chain-done-edge); }
+.chain-mark.rest { width: 10px; height: 10px; background: var(--chain-rest); }
+.chain-mark.shield { border: 2px solid var(--accent-strong); background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--chain-bg, var(--surface)); color: var(--accent-text); }
+.chain-mark.missed { background: var(--bad); }
+.chain-mark.missed::after { content: ""; position: absolute; left: 22%; right: 22%; top: 50%; height: 2.5px; margin-top: -1.25px; border-radius: 2px; background: var(--chain-bg, var(--surface)); transform: rotate(-45deg); }
+.chain-mark.holiday { border: 2px dotted var(--ink-3); background: var(--chain-bg, var(--surface)); color: var(--ink-2); }
+.chain-mark.pending { border: 2px dashed var(--accent-text); background: var(--chain-bg, var(--surface)); }
+.chain-mark.none { width: 8px; height: 8px; border: 1.5px solid var(--ink-3); }
+/* The small flame inside each session, dark on the accent. */
+.chain-flame { color: var(--accent-ink); opacity: 0.6; font-size: 0.8rem; pointer-events: none; }
+
+/* The number and its flame a size down, in the sheet and on the finish card. */
+.streak-sheet-head .streak-top, .done-streak .streak-top { gap: 10px; }
+.streak-sheet-head .streak-flame, .done-streak .streak-flame,
+.streak-sheet-head .streak-flame img, .done-streak .streak-flame img { width: 36px; height: 36px; }
+/* The tier's name, when the finish card shows a new one, wraps under. */
+.streak-sheet-head .streak-count, .done-streak .streak-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; min-width: 0; }
+.streak-sheet-head .streak-count b, .done-streak .streak-count b { font-size: 1.7rem; }
+.streak-sheet-head .streak-count span, .done-streak .streak-count span { margin: 0; font-size: 0.86rem; }
+
+/* The sheet the Home card opens: the number, what each mark means, and the
+   ten days in words with today first. */
+.streak-sheet .sheet-card:focus { outline: none; }
+.streak-sheet-head { gap: 6px; }
+.streak-sheet-head .streak-tier { padding-left: 46px; }
+.streak-legend { --chain-bg: var(--bg-2); display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 14px 0 0; padding: 10px 12px; border-radius: 14px; background: var(--bg-2); list-style: none; font-size: 0.86rem; font-weight: 600; color: var(--ink); }
+.streak-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.streak-legend .chain-slot, .streak-log .chain-slot { width: 26px; height: 28px; flex: none; }
+.streak-sheet-note { margin: 12px 0 0; font-size: 0.86rem; line-height: 1.45; color: var(--ink-2); }
+.streak-sheet-h { margin: 16px 0 2px; font-family: var(--font-display); font-stretch: 105%; font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; }
+/* One grid for the whole list, so the dates line up whatever their length. */
+.streak-log { display: grid; grid-template-columns: 26px max-content minmax(0, 1fr); column-gap: 12px; margin: 0; padding: 0; list-style: none; }
+.streak-log li { display: grid; grid-column: 1 / -1; grid-template-columns: 26px 54px minmax(0, 1fr); grid-template-columns: subgrid; column-gap: 12px; align-items: center; min-height: 34px; border-bottom: 1px solid var(--line); font-size: 0.88rem; line-height: 1.3; }
+.streak-log li:last-child { border-bottom: 0; }
+.streak-log b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.streak-log li > span:last-child { color: var(--ink-2); }
+.streak-log li.is-today b { color: var(--accent-text); }
+.streak-log li.is-missed > span:last-child { color: var(--bad); }
+.streak-sheet-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+/* Long translations wrap instead of pushing the sheet wider. */
+.streak-shop { flex: 1; height: auto; min-height: 46px; padding-top: 10px; padding-bottom: 10px; white-space: normal; text-align: center; }
+/* Phones close it with the sheet's own cross or a drag down. */
+@media (max-width: 1080px) { .streak-sheet-close { display: none; } }
 
 /* The flame beside a name. Five stages, each with its own mark and a louder
    look than the one before: grey, accent, tinted chip, solid chip, inverted. */
@@ -1247,14 +1409,14 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
 /* The streak on the finish card of a workout. */
 .done-streak { width: fit-content; max-width: 100%; margin: 18px auto 0; padding: 14px 18px; border-radius: 14px; background: var(--bg-2); text-align: left; }
 .done-streak:empty { display: none; }
-.done-streak:has(.chain) { width: min(100%, 380px); }
+.done-streak:has(.chain-days) { width: min(100%, 380px); padding: 14px 12px 12px; --chain-bg: var(--bg-2); --chain-mark: 24px; --chain-lead: 12px; }
+/* Today's link, just filled, wears a ring. */
+.done-streak .chain-day.is-today .chain-mark.done::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--accent); }
 .done-card.is-fresh { animation: done-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes done-rise { from { opacity: 0; transform: translateY(24px); } }
 .chain i { position: relative; }
 .chain-pulse { position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--accent); pointer-events: none; }
-.streak-tierup { display: block; margin-top: 4px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-text); }
-.done-xp { margin: 14px 0 0; font-weight: 600; color: var(--ink-2); }
-.done-xp b { font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.streak-tierup { display: block; margin-top: 4px; font-size: 0.84rem; font-weight: 700; color: var(--accent-text); }
 @media (prefers-reduced-motion: reduce) { .done-card.is-fresh { animation: none; } }
 
 /* ---- Opened from the home screen ----
@@ -1297,7 +1459,7 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
 
 /* ==========================================================================
    Exercise forms, picker and builder (exercise-library.js, exercises.html,
-   the Form and Swap row on Today). Both sheets are ordinary .sheet/.sheet-card
+   the book and Swap buttons on Today). Both sheets are ordinary .sheet/.sheet-card
    popups, so ui.js turns them into bottom sheets on phones.
    ========================================================================== */
 
@@ -1384,9 +1546,6 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
 .ex-item-name:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .ex-item .btn.xs { flex: none; }
 
-/* Form and Swap on a Today card, between the name and "Last time". */
-.ex-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
-
 /* The Exercise forms page: rows with the start photo, two columns when there is room. */
 .ex-library .ex-search-wrap { max-width: 560px; }
 .ex-results.is-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 4px 16px; margin-top: 14px; }
@@ -1423,39 +1582,66 @@ i.has-ico:not([style]) { display: inline-grid; place-items: center; width: 1em; 
 .tools-pop i.has-ico, .tools-card i.has-ico { font-size: 2rem; }
 
 /* ==========================================================================
-   Daily tasks on Home (tasks.js): the streak, small, then tabs over a deck of
-   photo cards with today's training first. The cards keep their own dark
-   photo look in both themes; everything around them follows the theme and
-   the accent. Finishing a task plays a short animation (below).
+   Daily tasks on Home (tasks.js): the streak, small, then one list of
+   to-dos with today's training first. The training card keeps its dark
+   photo look in both themes; the habit cards and everything around them
+   follow the theme and the accent. A finished task moves to the bottom as a
+   slim row with a dotted outline. Finishing plays a short animation (below).
+   (The landing page's picture of Home, in index.html, still draws the
+   older deck from the base .task-card rules.)
    ========================================================================== */
-.tasks { --task-lift: 0 -6px 16px rgba(21, 22, 26, 0.22); display: grid; gap: 14px; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tasks { --task-lift: 0 -10px 24px rgba(0, 0, 0, 0.75); } }
-:root[data-theme="dark"] .tasks { --task-lift: 0 -10px 24px rgba(0, 0, 0, 0.75); }
+.tasks { --task-lift: 0 1px 2px rgba(21, 22, 26, 0.05), 0 6px 16px rgba(21, 22, 26, 0.05); display: grid; gap: 14px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tasks { --task-lift: none; } }
+:root[data-theme="dark"] .tasks { --task-lift: none; }
 @media (max-width: 1180px) { .social.hub .tasks { order: 1; } }
 /* On short desktop screens the task deck is taller than the window, so the
    side column scrolls with the page instead of sticking. */
 @media (min-width: 1181px) and (max-height: 760px) { .social.hub .col-side { position: static; } }
 
-.tasks-streak { padding: 14px 16px; }
-.tasks-streak .streak-chain { gap: 10px; }
+.tasks-streak { position: relative; padding: 14px 16px; --chain-lead: 16px; }
+.tasks-streak .streak-chain { gap: 14px; }
 .tasks-streak .streak-top { gap: 10px; }
 .tasks-streak .streak-flame { width: 34px; height: 34px; border-radius: 10px; font-size: 1.45rem; }
-.tasks-streak .streak-count { display: flex; align-items: baseline; gap: 7px; }
+/* "day streak" goes under the number when a long word ("jours consécutifs")
+   would push the chevron off the card, as in the sheet. */
+.tasks-streak .streak-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; min-width: 0; }
 .tasks-streak .streak-count b { font-size: 1.6rem; }
 .tasks-streak .streak-count span { margin: 0; }
 .tasks-streak .chain { gap: 5px; }
 .tasks-risk { margin: 10px 0 0; font-size: 0.86rem; font-weight: 600; color: var(--ink-2); }
+/* The whole streak card is one button (streak.js lays it over the card)
+   that opens the streak sheet; the chevron says so. */
+.tasks-streak .streak-savers { gap: 5px; padding: 6px 11px 6px 9px; font-size: 0.84rem; }
+.streak-go { margin: 0 -4px 0 auto; color: var(--ink-3); font-size: 1.15rem; }
+.streak-savers + .streak-go { margin-left: 2px; }
+.streak-open { position: absolute; inset: 0; z-index: 2; width: 100%; padding: 0; border: 0; border-radius: var(--r-card); background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.streak-open:focus-visible { border-radius: var(--r-card); outline-offset: 2px; }
+.tasks-streak:has(.streak-open) { transition: transform 0.15s ease; }
+.tasks-streak:has(.streak-open:active) { transform: scale(0.985); }
+/* A saver that covered a miss this past week, said once on the card. */
+.streak-saved { display: flex; align-items: center; gap: 7px; margin-top: 14px; color: var(--accent-text); }
+.streak-saved .ph { font-family: "Phosphor-Fill" !important; font-size: 1.05rem; }
+.tasks-streak:has(.streak-saved) > .tasks-risk { margin-top: 3px; }
 
+/* The landing page's picture of Home still has the two tabs. */
 .task-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-.task-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: 0.88rem; font-weight: 600; line-height: 1; cursor: pointer; }
-.task-tabs button.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .task-tabs small { font-size: 0.76em; line-height: 1; opacity: 0.7; font-variant-numeric: tabular-nums; }
 
-/* A flex column (not a grid): a folding card's negative margin can then close
-   the gap it leaves, so the cards below slide up without a jump at the end. */
+/* The heading over Home's list: what is done, in words and one bar per task
+   (rest days are not counted). */
+.todo-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin: 0 0 8px; }
+.todo-head h2 { margin: 0; font-family: var(--font-display); font-stretch: 108%; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1; color: var(--ink); }
+.todo-count { display: inline-flex; align-items: center; gap: 9px; font-size: 0.86rem; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.todo-count.is-all { color: var(--accent-text); }
+.todo-meter { display: inline-flex; gap: 3px; }
+.todo-meter i { width: 14px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.todo-meter i.on { background: var(--accent); }
+
 .task-list { display: flex; flex-direction: column; }
-.task-empty { margin: 0; padding: 26px 16px; border: 1px dashed var(--line-2); border-radius: 12px; text-align: center; font-size: 0.92rem; color: var(--ink-3); }
-.task-list .task-card + .task-empty { margin-top: 12px; }
+/* Home's list: a plain gap instead of the overlapping deck, kept tight so the
+   friends row rises into view as the tasks finish. */
+.todo-list { gap: 6px; }
+.todo-list > .task-card + .task-card { margin-top: 0; }
 
 /* Each card is its own layer, so what is drawn inside it (the finish light,
    the tick) stays under the next card where the deck overlaps. */
@@ -1469,9 +1655,10 @@ i.has-ico:not([style]) { display: inline-grid; place-items: center; width: 1em; 
 .task-icon i { opacity: 0.35; transform: rotate(-12deg); }
 .task-check { position: absolute; z-index: 2; top: calc(50% - 17px); right: 14px; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1.5px solid rgba(255, 255, 255, 0.75); border-radius: 7px; background: rgba(255, 255, 255, 0.12); color: #0a0a0a; font-size: 1.05rem; cursor: pointer; }
 .task-check i { opacity: 0; }
-.task-card.is-done .task-check, .task-card.is-finishing .task-check { background: #fff; border-color: #fff; }
-.task-card.is-done .task-check i, .task-card.is-finishing .task-check i { opacity: 1; }
-.task-card.is-done, .task-card.is-skipped { opacity: 0.7; }
+/* Home's tick: drawn as a path, filled with the accent once ticked. */
+.task-check svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.task-card.is-done .task-check, .task-card.is-finishing .task-check { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.task-card.is-done .task-check svg, .task-card.is-finishing .task-check svg { opacity: 1; }
 .task-open { position: relative; display: block; width: 100%; padding: 0 54px 0 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .task-title { margin: 0; font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 1.5rem; letter-spacing: -0.02em; line-height: 1.05; color: #fff; }
 .task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; font-size: 0.76rem; font-weight: 600; color: #d8d8d8; }
@@ -1483,23 +1670,89 @@ i.has-ico:not([style]) { display: inline-grid; place-items: center; width: 1em; 
 .task-bar { position: absolute; left: 0; right: 0; bottom: 0; display: block; height: 3px; overflow: hidden; background: rgba(255, 255, 255, 0.12); }
 .task-bar i { display: block; height: 100%; background: #fff; }
 
-/* Today's training: the same card with a Training tag and a thin white
-   outline, bright at the top-left and bottom-right corners and fading out
-   toward the middle of each edge. Tapping it opens the workout. */
+/* Today's training: the same card with a thin white outline, bright at the
+   top-left and bottom-right corners and fading out toward the middle of each
+   edge. Tapping it opens the workout. (.task-tag is only on the landing
+   page's picture of Home now.) */
 .task-card.is-training { border: 1.5px solid transparent; background: linear-gradient(#121212, #121212) padding-box, linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.45) 28%, rgba(255, 255, 255, 0) 48%, rgba(255, 255, 255, 0) 56%, rgba(255, 255, 255, 0.45) 76%, rgba(255, 255, 255, 0.9) 100%) border-box; }
 .task-tag { position: absolute; z-index: 1; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .task-go { pointer-events: none; color: #fff; }
 .task-go i { opacity: 1; }
-.task-card.is-training.is-done .task-go { color: #0a0a0a; }
 .task-card.is-training .task-meta > span:first-child { color: #fff; }
 .task-card.is-loading { min-height: 96px; pointer-events: none; }
 .task-card.is-loading .task-meta { color: #8a8a8a; }
+
+/* ---- Home's list ---- */
+/* Every tick and the training arrow: 44 px, in the same spot on the right. */
+.todo-list .task-check { top: calc(50% - 22px); right: 12px; width: 44px; height: 44px; border-radius: 12px; }
+.todo-list .task-open { padding-right: 64px; }
+.todo-list .task-card.is-training .task-title { font-size: 1.6rem; }
+/* If the photo does not load: a dark glow in the accent. */
+.todo-list .task-card.is-training .task-art { background: radial-gradient(110% 130% at 88% 0%, color-mix(in srgb, var(--accent) 30%, #161616) 0%, #111111 52%, #050505 100%); }
+
+/* This week under the training card (and the rest day card): a circle with
+   the session's number on each training day, filled with a tick once done,
+   a dot on each rest day, today ringed. It sits on the photo, so it is drawn
+   in white in both themes. The arrow moves up to the corner to make room. */
+.task-card.has-week { min-height: 214px; }
+.task-card.has-week .task-go { top: 14px; right: 14px; }
+.task-card.has-week .task-open { padding-right: 0; }
+.task-week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+/* A flex column, so a word wider than its day ("Aujourd'hui") stays centred
+   and spills evenly into the days beside it. */
+.task-week > span { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.task-week b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 0.78rem; font-weight: 700; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+.task-week b svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.task-week .is-session b { border: 2px solid rgba(255, 255, 255, 0.5); }
+.task-week .is-rest b::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.34); }
+.task-week .is-done b { background: var(--accent); color: var(--accent-ink); }
+/* A training day gone by without a workout is faded; the streak card says
+   what it cost. */
+.task-week .is-past.is-session b { opacity: 0.45; }
+.task-week .is-today.is-session b { border: 2.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.task-week .is-today.is-rest b { border: 2px dashed rgba(255, 255, 255, 0.75); }
+.task-week .is-today.is-done b { outline: 2px solid var(--accent); outline-offset: 2px; }
+.task-week small { font-size: 0.68rem; font-weight: 600; line-height: 1; white-space: nowrap; color: rgba(255, 255, 255, 0.6); }
+.task-week .is-today small { color: #fff; }
+
+/* Habit cards: the theme's own card with a glow and a large faded icon in
+   the accent, so Sleep and Water follow the chosen accent and light mode. */
+.task-card.is-habit { min-height: 116px; border: 1px solid var(--line); background: radial-gradient(130% 150% at 92% 0%, color-mix(in srgb, var(--accent) 20%, var(--surface)) 0%, var(--surface) 58%); color: var(--ink); }
+.task-card.is-habit .task-title { font-size: 1.4rem; color: var(--ink); }
+.task-card.is-habit .task-meta { color: var(--ink-2); }
+.task-card.is-habit .task-meta > span + span::before { background: var(--line-2); }
+.task-card.is-habit .task-goal { color: var(--ink); font-weight: 700; }
+.task-card.is-habit .task-xp { color: var(--accent-text); }
+.task-card.is-habit:not(.is-done):not(.is-finishing) .task-check { border: 2px solid color-mix(in srgb, var(--ink) 38%, transparent); background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.task-card.is-habit .task-bar { height: 4px; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.task-card.is-habit .task-bar i { background: var(--accent); }
+.habit-glyph { position: absolute; right: 58px; top: -14px; font-size: 6rem; line-height: 1; color: var(--accent); opacity: 0.3; transform: rotate(-12deg); pointer-events: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .habit-glyph { opacity: 0.22; } }
+:root[data-theme="dark"] .habit-glyph { opacity: 0.22; }
+
+/* A finished task: one slim row at the bottom of the list with a dotted
+   outline, a small picture and the tick filled with the accent. The
+   workout's row shows the session's photo and still opens the session.
+   It has the page's own colour, so it looks open but covers the cards it
+   glides past on its way down. */
+.todo-list .task-card.is-done { display: grid; grid-template-columns: 40px minmax(0, 1fr) 44px; align-items: center; gap: 12px; min-height: 58px; padding: 5px 10px 5px 8px; border: 2px dotted color-mix(in srgb, var(--ink) 32%, transparent); border-radius: 12px; background: var(--bg); color: var(--ink); box-shadow: none; }
+.todo-list .task-card.is-done .task-check { position: static; border: 0; }
+.todo-list .task-card.is-done .task-open { min-width: 0; padding: 0; }
+.todo-list .task-card.is-done .task-title { overflow: hidden; font-size: 1.02rem; font-stretch: 108%; letter-spacing: -0.01em; line-height: 1.15; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); }
+.todo-list .task-card.is-done .task-meta { margin-top: 3px; font-size: 0.8rem; }
+.todo-list .task-card.is-done .task-meta, .todo-list .task-card.is-done .task-meta > span:first-child { color: var(--ink-2); }
+.todo-list .task-card.is-done .task-meta > span + span::before { background: var(--line-2); }
+.todo-list .task-card.is-done .task-xp { color: var(--accent-text); }
+.task-row-art { display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); font-size: 1.35rem; }
+.task-row-art.is-photo { background: radial-gradient(110% 130% at 88% 0%, color-mix(in srgb, var(--accent) 30%, #161616) 0%, #111111 52%, #050505 100%); }
+.task-row-art img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.8); }
 
 .task-toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 60; margin: 0; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 0.86rem; font-weight: 600; white-space: nowrap; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
 .task-toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 .task-sheet-body { display: grid; gap: 12px; }
-.task-sheet-art { position: relative; height: 140px; border-radius: 12px; overflow: hidden; }
+.task-sheet-art { position: relative; height: 140px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: radial-gradient(130% 150% at 92% 0%, color-mix(in srgb, var(--accent) 22%, var(--surface)) 0%, var(--surface) 62%); }
+.task-sheet-art .habit-glyph { top: 10px; right: 28px; font-size: 7rem; }
 .task-sheet h3 { margin: 4px 0 0; }
 .task-sheet-meta { margin: 0; font-size: 0.86rem; color: var(--ink-2); }
 .task-sheet-goal { display: grid; gap: 8px; }
@@ -1509,13 +1762,15 @@ i.has-ico:not([style]) { display: inline-grid; place-items: center; width: 1em; 
 /* ---- finishing a task ----
    tasks.js adds .is-finishing to the card and draws the burst and "+XP" in a
    fixed layer over the page (.task-fx, so the card does not clip them), then
-   folds the card away. */
+   draws it as its slim row at the bottom of the list, gliding there. */
 .task-card.is-finishing { pointer-events: none; }
 .task-card.is-finishing .task-check { animation: task-pop 0.42s cubic-bezier(0.3, 1.6, 0.5, 1); }
-.task-card.is-finishing .task-check i { animation: task-draw 0.3s 0.08s ease-out both; }
+.task-card.is-finishing .task-check i, .task-card.is-finishing .task-check svg { animation: task-draw 0.3s 0.08s ease-out both; }
 .task-card.is-finishing .task-bar i { width: 100% !important; transition: width 0.45s cubic-bezier(0.3, 0.8, 0.3, 1); }
-/* A light passing over the card. */
+/* A light passing over the card (in the accent on the habit cards, which
+   are pale in light mode). */
 .task-card.is-finishing::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.3) 50%, transparent 70%); transform: translateX(-100%); animation: task-sheen 0.65s 0.05s ease-out forwards; }
+.task-card.is-habit.is-finishing::after { background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--accent) 26%, transparent) 50%, transparent 70%); }
 
 .task-fx { position: fixed; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; }
 .task-burst { position: absolute; width: 0; height: 0; }
@@ -1528,9 +1783,9 @@ i.has-ico:not([style]) { display: inline-grid; place-items: center; width: 1em; 
 .task-confetti.c2 { background: var(--ink); }
 .task-confetti.c3 { width: 5px; height: 14px; background: color-mix(in srgb, var(--accent) 50%, #fff); }
 
-/* The Done count pops when a card lands there; every task done lights up the
-   streak card. */
-.task-tabs small.bump { display: inline-block; animation: task-bump 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+/* The count's new bar pops when a task lands at the bottom; every task done
+   lights up the streak card. */
+.todo-meter i.bump { animation: task-bump 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .tasks-streak.is-cheer { animation: task-cheer 1.4s ease-out; }
 .tasks-streak.is-cheer .streak-flame { animation: task-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 2; }
 
@@ -1555,6 +1810,6 @@ i.has-ico:not([style]) { display: inline-grid; place-items: center; width: 1em; 
     100% { box-shadow: 0 0 0 20px color-mix(in srgb, var(--accent) 0%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .task-tabs small.bump, .tasks-streak.is-cheer, .tasks-streak.is-cheer .streak-flame { animation: none; }
-    .task-toast { transition: none; }
+    .todo-meter i.bump, .tasks-streak.is-cheer, .tasks-streak.is-cheer .streak-flame { animation: none; }
+    .task-toast, .tasks-streak:has(.streak-open) { transition: none; }
 }

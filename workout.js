@@ -1,13 +1,16 @@
 // Today's workout: weight × reps for every set, nothing else. Each set is filled
 // in from the last time that exercise was done, so most sets take one tap. A set
 // is saved the moment it's ticked; "Finish workout" marks the day done in the
-// calendar and pays the same XP as "Mark done" there.
+// calendar and pays the same XP as "Mark done" there. While a workout is on, a
+// bar along the bottom takes the tab bar's place: the next set and one Tick,
+// the rest after each tick, then Finish.
 (function () {
     const $ = (id) => document.getElementById(id);
     const db = window.broteinSupabase;
     const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const MIN_SETS = 2;
     const MAX_SETS = 5;
+    const REST_SECONDS = 90;    // the rest the bar counts down after every tick
     const RECENT_LIMIT = 1000;  // also PostgREST's default row cap
     const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     const ARROW = '<svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -26,8 +29,50 @@
     let bodyWeightKg = null;
     let plannedMinutes = null;
     let workoutStartedAt = null;
+    let lastSetAt = null;       // when the newest of today's sets was saved: the bar's "sets in {m} min" ends here
     let workoutFinishedAt = null;
     let swapSaves = Promise.resolve();   // plan saves run one after another, see saveSwap()
+    let dayTitle = '';
+    let nextUp = null;          // { title, date } of the plan's next session this week, for the first finish card
+    let inWorkout = false;      // the sets are on screen and today isn't finished: the bar is up
+    let rest = null;            // { endsAt } while the bar counts a rest down
+    let restTimer = 0;
+    let finishing = false;
+    let finishError = '';
+    let lastBarHtml = '';
+    let sessionXp = 0;          // what finishing paid, counted up in the streak box
+    let streakDrawn = false;
+
+    // The finish card shows what was earned itself, so this page has no XP toasts.
+    if (window.BroteinXP && window.BroteinXP.quiet) window.BroteinXP.quiet(true);
+
+    // i18n.js is deferred, so it may not have run yet when the plan comes back
+    // (at once, from a cache): text with numbers in it waits for it.
+    const ready = new Promise((resolve) => {
+        if (document.readyState !== 'loading') resolve();
+        else document.addEventListener('DOMContentLoaded', resolve, { once: true });
+    });
+
+    // Text with numbers in it, translated as a whole (i18n.js matches whole
+    // strings, so "2 sets" is built from "{n} sets").
+    function fill(template, values = {}) {
+        const text = window.BroteinI18n ? window.BroteinI18n.t(template) : template;
+        return text.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+    }
+
+    // The tab bar is hidden during a workout, so the link at the top says
+    // where it goes back to: the calendar when that's where the person came
+    // from, otherwise Home.
+    (function backLink() {
+        const link = document.querySelector('.wk-back');
+        let from = null;
+        try {
+            from = document.referrer ? new URL(document.referrer) : null;
+        } catch (error) { /* no usable referrer: Home */ }
+        if (!link || !from || from.origin !== location.origin || !/calendar\.html$/.test(from.pathname)) return;
+        link.href = from.pathname + from.search;
+        link.innerHTML = '<i class="ph ph-arrow-left"></i> Calendar';
+    })();
 
     function dayKey(date) {
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -173,10 +218,23 @@
             return;
         }
 
+        // The next session after today, for "Next up" on the first finish card:
+        // a session moved onto a later day counts, a day it was moved from doesn't.
+        for (let i = weekdayIndex(now) + 1; i < 7 && !nextUp; i++) {
+            const date = new Date(monday);
+            date.setDate(monday.getDate() + i);
+            const key = dayKey(date);
+            const movedHere = moves.find((m) => m.rescheduled_date === key && m.session_data);
+            const planned = schedule[i]?.type === 'training' && !moves.some((m) => m.original_date === key) ? schedule[i].session : null;
+            const session = movedHere ? movedHere.session_data : planned;
+            if (session) nextUp = { title: session.title, date };
+        }
+
         // A moved session is a frozen copy, so swaps saved since still need applying.
         const day = slot.moved ? withSwaps(slot.session) : slot.session;
         const lines = day.exercises;
         const baseLines = planLinesFor(slot, day, lines.length);
+        dayTitle = day.title;
         $('wkTitle').textContent = day.title;
         // A plan you built names its days after body parts ("Back"), which the
         // translator would read as the navigation word.
@@ -205,9 +263,12 @@
             .filter(Number.isFinite);
         if (setStartTimes.length) {
             workoutStartedAt = Math.min(...setStartTimes);
-            if (doneToday) workoutFinishedAt = Math.max(...setStartTimes);
+            lastSetAt = Math.max(...setStartTimes);
+            if (doneToday) workoutFinishedAt = lastSetAt;
         }
         buildExercises(history);
+        // The targets and the bar have numbers in their text.
+        await ready;
         render();
     }
 
@@ -290,12 +351,58 @@
 
     // ---- drawing ----------------------------------------------------------
     function lastLine(ex) {
-        if (!ex.last.length) {
-            return ex.timed ? 'First time. Enter the seconds and tick each set.'
-                            : 'First time. Enter a weight once, the other sets follow.';
-        }
         const sets = ex.last.map((s) => ex.timed ? `${s.r} s` : `${s.w == null ? 'BW' : kg(s.w)} &times; ${s.r}`).join(' &middot; ');
         return `Last time, ${shortDate(ex.lastDate)}: <b>${sets}</b>`;
+    }
+
+    // "2 sets, 6 to 8 reps": the card's sets and the plan's target in words.
+    // A target that isn't a plain number or range is shown as it is.
+    function targetText(ex) {
+        const n = ex.rows.length;
+        const sets = fill(n === 1 ? '1 set' : '{n} sets', { n });
+        const target = String(ex.target || '').trim();
+        const m = target.match(/^(\d+)(?:\s*[–-]\s*(\d+))?\s*(s|sec|secs|seconds|reps?)?$/i);
+        if (!m) return target ? `${sets}, ${target.replace(/\s*–\s*/g, ' to ')}` : sets;
+        const timed = /^s/i.test(m[3] || '');
+        const amount = m[2]
+            ? fill(timed ? '{a} to {b} seconds' : '{a} to {b} reps', { a: m[1], b: m[2] })
+            : fill(timed ? '{a} seconds' : (m[1] === '1' ? '1 rep' : '{a} reps'), { a: m[1] });
+        return `${sets}, ${amount}`;
+    }
+
+    // The numbers one set logs, as the bar and the finish card write them:
+    // "60 kg × 6", or just the reps or seconds when there is no weight. Held
+    // together, so a line that wraps never splits them.
+    function setText(ex, w, r) {
+        const reps = String(r ?? '').trim();
+        const weight = toNumber(w);
+        let text = '';
+        if (ex.timed) text = reps ? `${reps} s` : '';
+        else if (weight) text = reps ? `${kg(weight)} kg × ${reps}` : `${kg(weight)} kg`;
+        else if (reps) text = fill(reps === '1' ? '1 rep' : '{n} reps', { n: reps });
+        return text.replace(/ /g, '\u00a0');
+    }
+
+    function gainReps(n) {
+        return fill(n === 1 ? '+1 rep' : '+{n} reps', { n });
+    }
+
+    // What a ticked set beat last time's set of the same number by: more
+    // weight ("+2.5 kg"), or more reps (seconds) at the same weight.
+    function setGain(ex, row, si) {
+        const before = ex.last[si];
+        const reps = toNumber(row.r);
+        if (!row.done || !before || reps == null) return '';
+        if (ex.timed) return reps > before.r ? `+${reps - before.r} s` : '';
+        const weight = toNumber(row.w) || 0;
+        const was = before.w || 0;
+        if (weight > was) return `+${kg(weight - was)} kg`;
+        return weight === was && reps > before.r ? gainReps(reps - before.r) : '';
+    }
+
+    function gainHtml(ex, row, si) {
+        const gain = setGain(ex, row, si);
+        return gain ? `<p class="set-gain"><span class="hide">Beat last time by </span><span data-no-translate>${escapeHtml(gain)}</span></p>` : '';
     }
 
     function rowHtml(ex, ei, row, si) {
@@ -305,39 +412,68 @@
             ${weight}
             <label><input type="text" inputmode="numeric" autocomplete="off" data-f="r" value="${escapeHtml(row.r)}" placeholder="${ex.timed ? 'sec' : 'reps'}" aria-label="Set ${si + 1} ${ex.timed ? 'seconds' : 'reps'}"><span>${ex.timed ? 'sec' : 'reps'}</span></label>
             <button type="button" class="tick" aria-pressed="${row.done}" aria-label="Set ${si + 1} done">${TICK}</button>
-        </div>`;
+        </div>${gainHtml(ex, row, si)}`;
     }
 
-    // Form and Swap. Left out if exercise-library.js didn't load.
+    // How to do it (the exercise's form sheet) and Swap, as two round icon
+    // buttons beside the name. Left out if exercise-library.js didn't load.
     function toolsHtml(ex, ei) {
         if (!window.BroteinExercises) return '';
-        return `<div class="ex-tools">
-                <button type="button" class="btn quiet xs" data-form="${ei}" aria-describedby="exName${ei}"><i class="ph ph-info" aria-hidden="true"></i> Form</button>
-                <button type="button" class="btn quiet xs" data-swap="${ei}" aria-describedby="exName${ei}"${ex.swapping ? ' disabled' : ''}><i class="ph ph-arrows-left-right" aria-hidden="true"></i> ${ex.swapping ? 'Swapping…' : 'Swap'}</button>
-                ${ex.savedToPlan ? SAVED_NOTE : ''}
+        return `<div class="ex-icons">
+                <button type="button" class="ex-icon" data-form="${ei}" aria-label="How to do it" aria-describedby="exName${ei}"><i class="ph ph-book-open-text" aria-hidden="true"></i></button>
+                <button type="button" class="ex-icon" data-swap="${ei}" aria-label="${ex.swapping ? 'Swapping…' : 'Swap exercise'}" aria-describedby="exName${ei}"${ex.swapping ? ' disabled' : ''}><i class="ph ph-arrows-left-right" aria-hidden="true"></i></button>
             </div>`;
     }
 
     function cardHtml(ex, ei) {
-        const complete = ex.rows.length && ex.rows.every((r) => r.done);
-        return `<section class="panel card ex${complete ? ' is-complete' : ''}" data-card="${ei}"${ex.swapping ? ' aria-busy="true"' : ''}>
-            <div class="ex-top"><h2 id="exName${ei}" data-no-translate>${escapeHtml(ex.name)}</h2><span class="target">${ex.rows.length} &times; ${escapeHtml(ex.target)}</span></div>
-            ${ex.alternates.length ? `<p class="ex-alt">or <span data-no-translate>${ex.alternates.map(escapeHtml).join(' / ')}</span></p>` : ''}
-            ${toolsHtml(ex, ei)}
-            <p class="ex-last">${lastLine(ex)}</p>
+        return `<section class="panel card ex" data-card="${ei}"${ex.swapping ? ' aria-busy="true"' : ''}>
+            <div class="ex-head">
+                <div class="ex-name">
+                    <h2 id="exName${ei}" data-no-translate>${escapeHtml(ex.name)}</h2>
+                    <p class="ex-target" data-no-translate>${escapeHtml(targetText(ex))}</p>
+                    ${ex.alternates.length ? `<p class="ex-alt">or <span data-no-translate>${ex.alternates.map(escapeHtml).join(' / ')}</span></p>` : ''}
+                    ${ex.swapping ? '<p class="ex-swapping" role="status">Swapping…</p>' : ''}
+                    ${ex.savedToPlan ? SAVED_NOTE : ''}
+                </div>
+                ${toolsHtml(ex, ei)}
+            </div>
+            ${ex.last.length ? `<p class="ex-last">${lastLine(ex)}</p>` : ''}
             ${ex.rows.map((row, si) => rowHtml(ex, ei, row, si)).join('')}
             <div class="set-actions">
                 <button type="button" class="add-set" data-add="${ei}"><i class="ph ph-plus" aria-hidden="true"></i> Add a set</button>
-                <button type="button" class="remove-set" data-remove="${ei}"${ex.rows.length <= MIN_SETS ? ' disabled' : ''}><i class="ph ph-minus" aria-hidden="true"></i> Remove a set</button>
+                ${ex.rows.length > MIN_SETS ? `<button type="button" class="remove-set" data-remove="${ei}"><i class="ph ph-minus" aria-hidden="true"></i> Remove a set</button>` : ''}
             </div>
             <p class="set-limit-notice" role="status" hidden>Woah, slow down buddy, more than 5 sets isn't optimal.</p>
         </section>`;
     }
 
+    // "First time", said once above the first exercise while any exercise
+    // has no history (a swap can change that); the cards with history keep
+    // their "Last time" line.
+    function paintHint() {
+        // A save that comes back after the finish card is up leaves it alone.
+        if (document.querySelector('#wkBody .done-card')) return;
+        const fresh = exercises.filter((ex) => !ex.last.length);
+        const kind = !fresh.length ? '' : fresh.every((ex) => ex.timed) ? 'timed' : 'weight';
+        const old = $('wkHint');
+        if ((old ? old.dataset.kind : '') === kind) return;
+        if (old) old.remove();
+        if (!kind) return;
+        const text = kind === 'timed'
+            ? 'First time. Enter the seconds and tick each set.'
+            : 'First time. Enter a weight once, the other sets follow.';
+        $('wkBody').insertAdjacentHTML('afterbegin', `<p class="wk-hint" id="wkHint" data-kind="${kind}"><i class="ph ph-hand-tap" aria-hidden="true"></i><span>${text}</span></p>`);
+    }
+
+    // While today isn't finished the workout is on: the bar replaces the tab
+    // bar and the foot below the list offers to finish early. Once it is
+    // finished (Edit sets, or a visit later in the day) the old foot says so.
     function render() {
+        inWorkout = !doneToday && exercises.length > 0;
         $('wkBody').innerHTML = exercises.map(cardHtml).join('');
         $('wkProgress').style.display = '';
-        $('wkFoot').style.display = '';
+        $('wkFoot').style.display = inWorkout ? 'none' : '';
+        $('wkEnd').hidden = !inWorkout;
         progress();
     }
 
@@ -346,30 +482,28 @@
         if (old) old.outerHTML = cardHtml(exercises[ei], ei);
     }
 
-    function progress() {
+    function counts() {
         const total = exercises.reduce((n, ex) => n + ex.rows.length, 0);
         const done = exercises.reduce((n, ex) => n + ex.rows.filter((r) => r.done).length, 0);
+        return { done, total };
+    }
+
+    function progress() {
+        const { done, total } = counts();
         const pct = total ? Math.round(done / total * 100) : 0;
         $('wkBar').firstElementChild.style.width = pct + '%';
         $('wkBar').setAttribute('aria-valuenow', String(pct));
-        $('wkCount').textContent = `${done} of ${total} sets`;
+        $('wkCount').textContent = fill('{done} of {total} sets', { done, total });
         $('wkHead').classList.toggle('is-done', doneToday);
-
-        exercises.forEach((ex, ei) => {
-            const card = document.querySelector(`[data-card="${ei}"]`);
-            if (card) card.classList.toggle('is-complete', ex.rows.every((r) => r.done));
-        });
+        paintHint();
 
         const btn = $('finishBtn');
         if (doneToday) {
             btn.disabled = false;
             btn.textContent = 'Done today ✓';
             $('wkFootNote').textContent = 'Changes still save as you go.';
-        } else {
-            btn.disabled = done === 0;
-            btn.textContent = 'Finish workout';
-            $('wkFootNote').textContent = done ? `${done} set${done === 1 ? '' : 's'} saved.` : 'Every ticked set is saved straight away.';
         }
+        paintBar();
     }
 
     function rowEl(ei, si) {
@@ -379,13 +513,120 @@
     function paintRow(ei, si, state, message) {
         const el = rowEl(ei, si);
         if (!el) return;
-        const row = exercises[ei].rows[si];
+        const ex = exercises[ei];
+        const row = ex.rows[si];
         el.classList.toggle('done', row.done);
         el.classList.toggle('saving', state === 'saving');
         el.classList.toggle('failed', state === 'failed');
         el.querySelector('.tick').setAttribute('aria-pressed', String(row.done));
-        if (el.nextElementSibling?.classList.contains('set-err')) el.nextElementSibling.remove();
+        // Under the row: what it beat last time by, then any error.
+        while (el.nextElementSibling?.matches('.set-gain, .set-err')) el.nextElementSibling.remove();
         if (message) el.insertAdjacentHTML('afterend', `<p class="set-err">${message}</p>`);
+        if (state !== 'saving') el.insertAdjacentHTML('afterend', gainHtml(ex, row, si));
+    }
+
+    // ---- the workout bar --------------------------------------------------
+    // Along the bottom while the workout is on, in the tab bar's place: the
+    // set it will log next in big numbers with one Tick (the same as that
+    // row's own tick), the rest after each tick counting down, then Finish
+    // once every set is ticked. It steps aside while a number is typed, since
+    // the phone's keyboard is up, and for the finish card.
+    function nextSet() {
+        for (let ei = 0; ei < exercises.length; ei++) {
+            const si = exercises[ei].rows.findIndex((row) => !row.done);
+            if (si >= 0) return { ei, si };
+        }
+        return null;
+    }
+
+    function barHtml() {
+        const next = nextSet();
+        if (!next) {
+            const { done, total } = counts();
+            // Only time measured here: from the first set saved today to the last.
+            const minutes = workoutStartedAt === null || lastSetAt === null ? null : Math.round((lastSetAt - workoutStartedAt) / 60000);
+            const sub = finishError || (minutes >= 1 && minutes <= 240 ? fill('sets in {m} min', { m: minutes }) : 'sets');
+            return `<div class="wbar-in">
+                <div class="wbar-text"><b class="wbar-big" data-no-translate>${escapeHtml(fill('{done} of {total}', { done, total }))}</b><span class="wbar-sub${finishError ? ' is-bad' : ''}">${escapeHtml(sub)}</span></div>
+                <button type="button" class="btn accent wbar-finish" data-finish${finishing ? ' disabled' : ''}><i class="ph ph-flag-checkered" aria-hidden="true"></i> ${finishing ? 'Saving…' : 'Finish workout'}</button>
+            </div>`;
+        }
+        const ex = exercises[next.ei];
+        const row = ex.rows[next.si];
+        const numbers = setText(ex, row.w, row.r) || fill('Set {n}', { n: next.si + 1 });
+        if (rest) {
+            return `<button type="button" class="wbar-in" data-skip>
+                <span class="wbar-text"><b class="wbar-big"><span class="dim">Rest</span> <span class="wbar-time" data-no-translate></span></b><span class="wbar-sub" data-no-translate>${escapeHtml(fill('Next: {name} set {n}, {set}', { name: ex.name, n: next.si + 1, set: numbers }))}</span></span>
+                <span class="wbar-skip">Skip <i class="ph ph-skip-forward" aria-hidden="true"></i></span>
+            </button>`;
+        }
+        return `<div class="wbar-in">
+            <div class="wbar-text"><b class="wbar-big" data-no-translate>${escapeHtml(numbers)}</b><span class="wbar-sub" data-no-translate>${escapeHtml(fill('{name}, set {n} of {total}', { name: ex.name, n: next.si + 1, total: ex.rows.length }))}</span></div>
+            <button type="button" class="wbar-tick" data-tick aria-label="${escapeHtml(fill('Tick set {n} of {name}', { n: next.si + 1, name: ex.name }))}">${TICK}<span>Tick</span></button>
+        </div>`;
+    }
+
+    // Drawn again only when what it says has changed, so a tap that starts
+    // as a field loses focus still lands on the same button.
+    function paintBar() {
+        const bar = $('wbar');
+        const next = inWorkout ? nextSet() : null;
+        document.documentElement.classList.toggle('in-workout', inWorkout);
+        document.querySelectorAll('.set.is-next').forEach((el) => el.classList.remove('is-next'));
+        if (next) rowEl(next.ei, next.si)?.classList.add('is-next');
+        if (!inWorkout) {
+            stopRest();
+            bar.hidden = true;
+            return;
+        }
+        if (!next) stopRest();
+        const { done } = counts();
+        $('finishEarly').hidden = !done || !next;
+        $('finishEarly').disabled = finishing;
+        $('wkEndNote').textContent = finishError || 'Every ticked set is saved straight away.';
+        $('wkEndNote').classList.toggle('is-bad', Boolean(finishError));
+
+        bar.hidden = false;
+        bar.classList.toggle('is-rest', Boolean(next && rest));
+        bar.setAttribute('aria-label', !next ? 'Workout done' : rest ? 'Rest' : 'Next set');
+        const html = barHtml();
+        if (html !== lastBarHtml) {
+            lastBarHtml = html;
+            bar.innerHTML = html;
+        }
+        restTick();
+    }
+
+    function startRest() {
+        rest = { endsAt: Date.now() + REST_SECONDS * 1000 };
+        clearInterval(restTimer);
+        restTimer = setInterval(restTick, 250);
+    }
+
+    function stopRest() {
+        rest = null;
+        clearInterval(restTimer);
+        restTimer = 0;
+    }
+
+    // Counted from the clock, not from the timer's ticks, so a rest still
+    // ends on time when the phone was locked or the app was in the background.
+    function restTick() {
+        if (!rest) return;
+        const bar = $('wbar');
+        const left = rest.endsAt - Date.now();
+        if (left <= 0) {
+            stopRest();
+            // A short buzz where the phone allows it, unless the rest ran out
+            // long ago while the app was away.
+            if (left > -2000 && navigator.vibrate) navigator.vibrate(200);
+            paintBar();
+            return;
+        }
+        const seconds = Math.ceil(left / 1000);
+        const time = bar.querySelector('.wbar-time');
+        if (time) time.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+        bar.style.setProperty('--left', (left / (REST_SECONDS * 1000) * 100).toFixed(2) + '%');
     }
 
     // ---- saving -----------------------------------------------------------
@@ -449,6 +690,11 @@
         const failure = wasDone ? await removeSet(ei, si) : await saveSet(ei, si);
         if (failure) row.done = wasDone;
         if (!failure && row.done && workoutStartedAt === null) workoutStartedAt = Date.now();
+        if (!failure && row.done) lastSetAt = Date.now();
+        // A tick starts the rest before the next set; an untick puts the bar
+        // back on the set to do.
+        if (!failure && row.done) startRest();
+        if (!failure && !row.done) stopRest();
         paintRow(ei, si, failure ? 'failed' : '', failure || '');
         progress();
     }
@@ -514,6 +760,14 @@
     function cardBusy(ei) {
         const ex = exercises[ei];
         return !ex || ex.swapping || ex.removingSet || Boolean(document.querySelector(`[data-card="${ei}"] .set.saving`));
+    }
+
+    // Resolves once no card is busy, checked every tenth of a second.
+    function settled() {
+        return new Promise((resolve) => {
+            const check = () => (exercises.some((ex, ei) => cardBusy(ei)) ? setTimeout(check, 100) : resolve());
+            check();
+        });
     }
 
     function openSwap(ei) {
@@ -626,8 +880,8 @@
             if ($('wkNotice').querySelector('[data-swap-notice]')) notice('');
             if (ex.name !== newName) return;   // swapped again meanwhile
             ex.savedToPlan = true;
-            const tools = document.querySelector(`[data-card="${exercises.indexOf(ex)}"] .ex-tools`);
-            if (tools && !tools.querySelector('.ex-saved')) tools.insertAdjacentHTML('beforeend', SAVED_NOTE);
+            const name = document.querySelector(`[data-card="${exercises.indexOf(ex)}"] .ex-name`);
+            if (name && !name.querySelector('.ex-saved')) name.insertAdjacentHTML('beforeend', SAVED_NOTE);
         }).catch((error) => console.warn('Swap not saved to the plan:', error));
     }
 
@@ -718,7 +972,37 @@
             }
         }
         if (el.classList.contains('failed') && !ex.rows[si].done) paintRow(ei, si, '');
+        paintBar();
     });
+
+    // While a number is typed the bar steps aside (on a phone the keyboard
+    // covers it anyway); moving on to the next field keeps it away.
+    $('wkBody').addEventListener('focusin', (event) => {
+        if (event.target.matches('input[data-f]')) document.documentElement.classList.add('is-typing');
+    });
+    $('wkBody').addEventListener('focusout', (event) => {
+        if (event.relatedTarget && event.relatedTarget.matches('#wkBody input[data-f]')) return;
+        document.documentElement.classList.remove('is-typing');
+        paintBar();
+    });
+
+    // The bar's Tick is the next row's own tick: the same checks, save and
+    // message. One at a time, so a quick second tap can't tick the set after.
+    $('wbar').addEventListener('click', (event) => {
+        if (event.target.closest('[data-skip]')) {
+            stopRest();
+            paintBar();
+            return;
+        }
+        if (event.target.closest('[data-tick]')) {
+            const next = nextSet();
+            if (next && !document.querySelector('#wkBody .set.saving')) toggle(next.ei, next.si);
+            return;
+        }
+        if (event.target.closest('[data-finish]')) finish();
+    });
+    $('finishEarly').addEventListener('click', () => finish());
+    document.addEventListener('visibilitychange', restTick);
 
     // Fixing a number on a set that's already ticked saves it again.
     $('wkBody').addEventListener('change', async (event) => {
@@ -759,64 +1043,138 @@
         }
     }
 
-    // What went up since last time: a heavier top set, or more reps at the same weight.
-    function wins() {
-        const list = [];
-        exercises.forEach((ex) => {
-            const done = ex.rows.filter((r) => r.done).map((r) => ({ w: toNumber(r.w), r: toNumber(r.r) }));
-            if (!done.length || !ex.last.length) return;
-            if (ex.timed) {
-                const best = Math.max(...done.map((s) => s.r));
-                const before = Math.max(...ex.last.map((s) => s.r));
-                if (best > before) list.push([ex.name, `+${best - before} s`]);
-                return;
-            }
-            const top = Math.max(...done.map((s) => s.w || 0));
-            const lastTop = Math.max(...ex.last.map((s) => s.w || 0));
-            if (top > lastTop) {
-                list.push([ex.name, `+${kg(top - lastTop)} kg`]);
-                return;
-            }
-            if (top === lastTop) {
-                const reps = done.filter((s) => (s.w || 0) === top).reduce((n, s) => n + s.r, 0);
-                const before = ex.last.filter((s) => (s.w || 0) === top).reduce((n, s) => n + s.r, 0);
-                if (reps > before) list.push([ex.name, `+${reps - before} rep${reps - before === 1 ? '' : 's'}`]);
-            }
-        });
-        return list;
+    // How an exercise done today compares with last time, for the finish
+    // card: 'up' (a heavier top set, or more reps or seconds at the same
+    // weight), 'same' or 'down', with today's top set and last time's.
+    function compare(ex) {
+        const done = ex.rows.filter((r) => r.done).map((r) => ({ w: toNumber(r.w) || 0, r: toNumber(r.r) || 0 }));
+        if (!done.length || !ex.last.length) return null;
+        const last = ex.last.map((s) => ({ w: s.w || 0, r: s.r || 0 }));
+        const state = (a, b) => (a > b ? 'up' : a === b ? 'same' : 'down');
+        if (ex.timed) {
+            const best = Math.max(...done.map((s) => s.r));
+            const before = Math.max(...last.map((s) => s.r));
+            return { ex, state: state(best, before), gain: `+${best - before} s`,
+                was: fill('{now}, was {then}', { now: setText(ex, 0, best), then: setText(ex, 0, before) }),
+                now: { w: 0, r: best }, then: { w: 0, r: before } };
+        }
+        // The top set: the heaviest weight, with the most reps done at it.
+        const top = (sets) => {
+            const w = Math.max(...sets.map((s) => s.w));
+            return { w, r: Math.max(...sets.filter((s) => s.w === w).map((s) => s.r)) };
+        };
+        const now = top(done);
+        const then = top(last);
+        if (now.w !== then.w) {
+            return { ex, state: state(now.w, then.w), gain: `+${kg(now.w - then.w)} kg`,
+                was: fill('{now}, was {then}', { now: setText(ex, now.w, now.r), then: setText(ex, then.w, then.r) }),
+                now, then };
+        }
+        // The same weight: every rep done at it counts, so a better second set shows too.
+        const reps = done.filter((s) => s.w === now.w).map((s) => s.r);
+        const before = last.filter((s) => s.w === now.w).map((s) => s.r);
+        const sum = (list) => list.reduce((n, r) => n + r, 0);
+        const was = reps.length === 1 && before.length === 1
+            ? fill('{now}, was {then}', { now: setText(ex, now.w, reps[0]), then: setText(ex, then.w, before[0]) })
+            : now.w ? fill('{n} reps at {w} kg, was {m}', { n: sum(reps), w: kg(now.w), m: sum(before) })
+            : fill('{n} reps, was {m}', { n: sum(reps), m: sum(before) });
+        return { ex, state: state(sum(reps), sum(before)), gain: gainReps(sum(reps) - sum(before)), was, now, then };
     }
 
-    // fresh: the session was just finished (not a revisit), so the card celebrates.
-    function summary(fresh = false) {
-        const sets = exercises.reduce((n, ex) => n + ex.rows.filter((r) => r.done).length, 0);
-        const calories = estimateCalories();
-        const moves = exercises.filter((ex) => ex.rows.some((r) => r.done)).length;
-        const firstEver = exercises.every((ex) => !ex.last.length);
-        const up = wins();
+    // Today's best set of an exercise: the heaviest, with the most reps at
+    // that weight (the longest hold for a timed one).
+    function bestSet(ex) {
+        const done = ex.rows.filter((r) => r.done).map((r) => ({ w: ex.timed ? 0 : toNumber(r.w) || 0, r: toNumber(r.r) || 0 }));
+        if (!done.length) return null;
+        return done.reduce((best, s) => (s.w > best.w || (s.w === best.w && s.r > best.r) ? s : best));
+    }
 
-        let winsHtml;
+    // One set to aim at next time, in a dashed box like today's open link.
+    function goalHtml(ex, set) {
+        const numbers = ex.timed ? `${set.r}<small> s</small>`
+            : set.w ? `${kg(set.w)}<small> kg</small> &times; ${set.r}`
+            : `${set.r}<small> ${escapeHtml(fill(set.r === 1 ? 'rep' : 'reps'))}</small>`;
+        return `<div class="pf-target"><i class="ph ph-target" aria-hidden="true"></i><span class="nm" data-no-translate>${escapeHtml(ex.name)}</span><b data-no-translate>${numbers}</b></div>`;
+    }
+
+    // The top of the finish card, in Archivo: what went up since last time.
+    // A first session gets one set to beat next time, the same numbers get
+    // that set plus one rep, and a session that came in under gets last
+    // time's set back as the goal.
+    function progressHtml() {
+        const results = exercises.map(compare).filter(Boolean);
+        const up = results.filter((c) => c.state === 'up');
         if (up.length) {
-            winsHtml = `<p class="sub" style="margin:22px 0 0">Better than last time</p><ul class="wins">${up.map(([name, gain]) => `<li><span data-no-translate>${escapeHtml(name)}</span><b>${gain}</b></li>`).join('')}</ul>`;
-        } else if (firstEver) {
-            winsHtml = '<p>First workout logged. Next time every number is filled in for you. Just beat it.</p>';
-        } else {
-            winsHtml = '<p>Same numbers as last time. Next session, try one more rep or a little more weight.</p>';
+            return `<h2 class="pf-title" id="doneTitle">Better than last time.</h2>
+                <ul class="pf-gains">${up.map((c) => `<li><span class="nm" data-no-translate>${escapeHtml(c.ex.name)}</span><b class="up" data-no-translate>${escapeHtml(c.gain)}</b><span class="was" data-no-translate>${escapeHtml(c.was)}</span></li>`).join('')}</ul>`;
         }
+        const first = exercises.find((ex) => bestSet(ex));
+        if (firstSession()) {
+            // A plan you built names its days after body parts, which aren't translated.
+            const name = planRow?.answers?.kind === 'custom' || !window.BroteinI18n ? dayTitle : window.BroteinI18n.t(dayTitle);
+            const moved = exercises.filter((ex) => ex.rows.some((r) => r.done)).length;
+            const saved = fill(moved === 1 ? '1 exercise is saved.' : moved === exercises.length ? 'All {n} exercises are saved.' : '{n} exercises are saved.', { n: moved });
+            return `<h2 class="pf-title" id="doneTitle" data-no-translate>${escapeHtml(fill('First {name} logged.', { name }))}</h2>
+                ${first ? `<p class="pf-lead">Next time, beat:</p>${goalHtml(first, bestSet(first))}` : ''}
+                ${canSave && moved ? `<p class="pf-note" data-no-translate>${escapeHtml(saved + ' ' + fill('Next time every number is filled in for you.'))}</p>` : ''}`;
+        }
+        const down = results.find((c) => c.state === 'down');
+        if (down || !results.length) {
+            const goal = down ? goalHtml(down.ex, down.then) : first ? goalHtml(first, bestSet(first)) : '';
+            return `<h2 class="pf-title" id="doneTitle">Session logged.</h2>
+                ${goal ? `<p class="pf-lead">Next time, beat:</p>${goal}` : ''}`;
+        }
+        const same = results.find((c) => !c.ex.timed) || results[0];
+        const goal = same.ex.timed ? { w: 0, r: same.now.r + 5 } : { w: same.now.w, r: same.now.r + 1 };
+        const note = sameNote(same);
+        return `<h2 class="pf-title" id="doneTitle">Same as last time.</h2>
+            <p class="pf-lead">${same.ex.timed ? 'Next time, hold it a little longer.' : 'Next time, one more rep.'}</p>
+            ${goalHtml(same.ex, goal)}
+            ${note ? `<p class="pf-note" data-no-translate>${escapeHtml(note)}</p>` : ''}`;
+    }
 
+    // Every exercise is new today: the finish card says so and names the next session.
+    function firstSession() {
+        return exercises.every((ex) => !ex.last.length);
+    }
+
+    // "Today and 12 Oct: 60 kg × 6 on all 3 sets." under the same-as-last-time
+    // goal, when the top set matched; "on all" (or "on both") only when every set did.
+    function sameNote(c) {
+        if (c.now.w !== c.then.w || c.now.r !== c.then.r) return '';
+        const sets = (list) => list.map((s) => ({ w: c.ex.timed ? 0 : s.w || 0, r: s.r || 0 }));
+        const todays = sets(c.ex.rows.filter((r) => r.done).map((r) => ({ w: toNumber(r.w), r: toNumber(r.r) })));
+        const before = sets(c.ex.last);
+        const matches = (s) => s.w === c.now.w && s.r === c.now.r;
+        const all = todays.length > 1 && todays.length === before.length && todays.every(matches) && before.every(matches);
+        const values = { date: shortDate(c.ex.lastDate), set: setText(c.ex, c.now.w, c.now.r), n: todays.length };
+        const text = !all ? 'Today and {date}: {set}.' : todays.length === 2 ? 'Today and {date}: {set} on both sets.' : 'Today and {date}: {set} on all {n} sets.';
+        return fill(text, values);
+    }
+
+    // fresh: the session was just finished (not a revisit), so the card
+    // celebrates: today's link lights up and the XP counts up once, inside
+    // the card. Sets, exercises and calories are one quiet line at the end.
+    function summary(fresh = false) {
+        const sets = counts().done;
+        const moves = exercises.filter((ex) => ex.rows.some((r) => r.done)).length;
+        const calories = estimateCalories();
+        const stats = [fill(sets === 1 ? '1 set' : '{n} sets', { n: sets }), fill(moves === 1 ? '1 exercise' : '{n} exercises', { n: moves })];
+        if (calories != null) stats.push(fill('about {n} kcal', { n: calories.toLocaleString() }));
+
+        inWorkout = false;
+        sessionXp = 0;
+        streakDrawn = false;
+        paintBar();
         $('wkProgress').style.display = 'none';
         $('wkFoot').style.display = 'none';
-        $('wkBody').innerHTML = `<section class="panel raised done-card${fresh ? ' is-fresh' : ''}">
-            <div class="glow-bg"></div>
-            <h2 class="h1">Nice work.</h2>
-            <div class="done-stats">
-                <div><b>${sets}</b><span>sets</span></div>
-                <div class="calorie-stat"><b>${calories == null ? 'n/a' : '~' + calories.toLocaleString()}</b><span>${calories == null ? 'Add body weight for a calorie estimate' : 'Calories burnt · kcal'}</span></div>
-                <div><b>${moves}</b><span>exercises</span></div>
-            </div>
-            <p class="sub calorie-estimate-note">Estimate based on your body weight and workout duration; actual burn varies.</p>
+        $('wkEnd').hidden = true;
+        $('wkBody').innerHTML = `<section class="panel raised done-card${fresh ? ' is-fresh' : ''}" aria-labelledby="doneTitle">
+            ${progressHtml()}
             <div class="done-streak" id="doneStreak"></div>
-            ${winsHtml}
-            <div class="done-acts">
+            <ul class="pf-earned" id="doneEarned"></ul>
+            <p class="pf-stats" data-no-translate>${escapeHtml(stats.join(', '))}</p>
+            <div class="pf-acts">
                 <a class="btn accent" href="home.html">Back home <i class="ph ph-arrow-right"></i></a>
                 <button type="button" class="btn quiet" id="editAgain">Edit sets</button>
             </div>
@@ -826,18 +1184,43 @@
         paintStreak(fresh);
     }
 
-    // The streak on the finish card: the number this session just moved, the
-    // last ten days, and how far the next milestone is. Asked from the server
+    // "6 days to the next flame.", from the five flame stages.
+    function nextFlameText(current) {
+        const stage = window.BroteinStreak.tier(current);
+        for (let n = current + 1; n <= 365; n++) {
+            if (window.BroteinStreak.tier(n).level <= stage.level) continue;
+            const left = n - current;
+            return fill(left === 1 ? '1 day to the next flame.' : '{n} days to the next flame.', { n: left });
+        }
+        return '';
+    }
+
+    // "Next up: Pull on Tuesday.", for the first finish card.
+    function nextUpText() {
+        const i18n = window.BroteinI18n;
+        // A plan you built names its days after body parts, which aren't translated.
+        const session = planRow?.answers?.kind === 'custom' || !i18n ? nextUp.title : i18n.t(nextUp.title);
+        const day = nextUp.date.toLocaleDateString(i18n ? i18n.getLanguage() : undefined, { weekday: 'long' });
+        return fill('Next up: {session} on {day}.', { session, day });
+    }
+
+    // The streak on the finish card: the chain with today's link, the XP
+    // this session paid and how far the next flame is (on a first session,
+    // the next session in the plan instead). Asked from the server
     // after the save, so it only celebrates what the server has counted.
     async function paintStreak(fresh = false) {
-        if (!window.BroteinStreak || !$('doneStreak')) return;
-        const streak = await window.BroteinStreak.mine();
         const slot = $('doneStreak');
-        if (!streak || !slot) return;
-        window.BroteinStreak.renderChain(slot, streak);
-        const note = window.BroteinStreak.noteText(streak);
-        if (note) slot.insertAdjacentHTML('beforeend', `<p class="sub" style="margin:8px 0 0">${escapeHtml(note)}</p>`);
-        if (fresh) lightUp(slot, streak);
+        const streak = slot && window.BroteinStreak ? await window.BroteinStreak.mine() : null;
+        if (!slot || !slot.isConnected) return;   // the card was left meanwhile
+        if (streak) {
+            window.BroteinStreak.renderChain(slot, streak);
+            const next = firstSession() && nextUp ? nextUpText() : nextFlameText(Number(streak.current) || 0);
+            const chain = slot.querySelector('.streak-chain');
+            if (next && chain) chain.insertAdjacentHTML('beforeend', `<p class="pf-next" data-no-translate>${escapeHtml(next)}</p>`);
+            if (fresh) lightUp(slot, streak);
+        }
+        streakDrawn = true;
+        placeXp();
     }
 
     // Just finished: today's link fills with a pop and a ring, the number ticks
@@ -845,7 +1228,7 @@
     function lightUp(slot, streak) {
         const motion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches && Boolean(slot.animate);
         const current = Number(streak.current) || 0;
-        const link = slot.querySelector('.chain i:last-child');
+        const link = slot.querySelector('.chain-day.is-today .chain-mark');
         if (!motion || !link || !link.classList.contains('done') || current < 1) return;
         const arrive = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 
@@ -876,10 +1259,13 @@
         const before = window.BroteinStreak.tier(current - 1);
         const now = window.BroteinStreak.tier(current);
         const flame = slot.querySelector('.streak-flame');
-        if (flame && now.level > before.level) {
-            flame.classList.replace(now.icon, before.icon);
+        const picture = flame && flame.querySelector('img');
+        if (picture && now.level > before.level) {
+            // The stage before shows first, then the new one grows in.
+            const src = picture.getAttribute('src');
+            picture.setAttribute('src', src.replace(now.img, before.img));
             setTimeout(() => {
-                flame.classList.replace(before.icon, now.icon);
+                picture.setAttribute('src', src);
                 flame.animate([
                     { transform: 'scale(0.4) rotate(-12deg)', filter: 'drop-shadow(0 0 0 var(--accent))' },
                     { transform: 'scale(1.25) rotate(4deg)', filter: 'drop-shadow(0 0 14px var(--accent))', offset: 0.6 },
@@ -898,46 +1284,92 @@
         }
     }
 
-    // What the session paid, counted up on the finish card.
+    // What the session paid, counted up once in the streak box (on its own in
+    // the box when there is no streak to sit beside).
     function showXp(paid) {
-        const xp = Number(paid && paid.xp) || 0;
-        const card = document.querySelector('.done-card');
+        sessionXp = Number(paid && paid.xp) || 0;
+        placeXp();
+    }
+
+    function placeXp() {
         const slot = $('doneStreak');
-        if (!xp || !card || !slot) return;
+        if (!sessionXp || !streakDrawn || !slot || slot.querySelector('.pf-xp')) return;
+        const xp = sessionXp;
         const line = document.createElement('p');
-        line.className = 'done-xp';
-        line.innerHTML = '+<b>0</b> XP';
-        slot.after(line);
-        const value = line.querySelector('b');
+        line.className = 'pf-xp';
+        line.innerHTML = '<b>+<span>0</span></b> XP';
+        (slot.querySelector('.streak-top') || slot).appendChild(line);
+        const value = line.querySelector('span');
+        // A timer lands the final number whatever happens to the frames on
+        // the way (a locked phone, a hidden tab).
+        const land = () => { value.textContent = String(xp); };
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            value.textContent = String(xp);
+            land();
             return;
         }
-        const started = performance.now();
+        setTimeout(land, 1600);
+        const started = performance.now() + 650;   // once today's link has lit up
         const step = (time) => {
-            const t = Math.min(1, (time - started) / 700);
+            const t = Math.max(0, Math.min(1, (time - started) / 700));
             value.textContent = String(Math.round(xp * (1 - Math.pow(1 - t, 3))));
             if (t < 1) requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
     }
 
-    $('finishBtn').addEventListener('click', async () => {
+    // With the toasts off, whatever else finishing earned (the full week, an
+    // achievement, a new level) arrives here and is listed in the card. The
+    // session's own XP is already counting up in the streak box.
+    document.addEventListener('brotein:xp', (event) => {
+        const item = event.detail || {};
+        const list = $('doneEarned');
+        if (!list || item.label === 'Session done') return;
+        let title = item.label;
+        let note = '';
+        let value = item.name;
+        if (item.label === 'Achievement unlocked') {
+            title = item.name;
+            note = item.label;
+            value = item.gain;
+        } else if (item.label === 'Level up') {
+            const level = String(item.name || '').match(/\d+/);
+            title = level ? fill('Level {n}', { n: level[0] }) : item.name;
+            note = item.label;
+            value = '';
+        }
+        list.insertAdjacentHTML('beforeend', `<li><span><b>${escapeHtml(title)}</b>${note ? `<small>${escapeHtml(note)}</small>` : ''}</span>${value ? `<em data-no-translate>${escapeHtml(value)}</em>` : ''}</li>`);
+    });
+
+    // Marks today done in the calendar, then shows the finish card. Reached
+    // from the bar once every set is ticked, from "Finish early" under the
+    // list, and from "Done today" later on (which shows the card again).
+    async function finish() {
         if (doneToday) {
             summary();
             return;
         }
-        const btn = $('finishBtn');
-        btn.disabled = true;
-        btn.textContent = 'Saving…';
+        if (finishing) return;
+        finishing = true;
+        finishError = '';
+        paintBar();
+        // A set still saving (or a swap, or a set being removed) lands first,
+        // so the card counts only what was kept. A save that fails stops the
+        // finish, so its message stays on the set to tap again.
+        const failed = document.querySelectorAll('#wkBody .set.failed').length;
+        await settled();
+        if (document.querySelectorAll('#wkBody .set.failed').length > failed) {
+            finishing = false;
+            paintBar();
+            return;
+        }
         const { error } = await db.from('calendar_logs').upsert(
             { user_id: user.id, log_date: today, workout_done: true },
             { onConflict: 'user_id,log_date' }
         );
+        finishing = false;
         if (error) {
-            btn.disabled = false;
-            btn.textContent = 'Finish workout';
-            $('wkFootNote').textContent = 'Could not save. Try again.';
+            finishError = 'Could not save. Try again.';
+            paintBar();
             return;
         }
         weekLogs[today] = { ...(weekLogs[today] || {}), workout_done: true };
@@ -954,7 +1386,9 @@
         } catch (err) {
             console.error('Workout XP failed:', err.message);
         }
-    });
+    }
+
+    $('finishBtn').addEventListener('click', () => finish());
 
     load().catch((error) => {
         console.error('Workout page failed to load:', error);

@@ -17,11 +17,11 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=84">
+    <link rel="stylesheet" href="brotein.css?v=92">
     <link rel="stylesheet" href="page-transition.css?v=14">
     <script src="appearance.js?v=11"></script>
     <script src="page-transition.js?v=18"></script>
-    <script src="i18n.js?v=18" defer></script>
+    <script src="i18n.js?v=20" defer></script>
     <script src="gate.js?v=5"></script>
     <script type="module" src="avatars.js?v=2"></script>
     <script src="icons.js?v=2" defer></script>
@@ -66,33 +66,58 @@
         .social-mess .ci { padding: 11px 12px; border-radius: 12px; gap: 12px; }
         .social-mess .ci .av { width: 40px; height: 40px; border-radius: 12px; font-size: 0.8rem; }
         .social-mess .ci b { font-size: 0.94rem; }
-        .social-mess .chat-back { display: grid; flex: 0 0 40px; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font: inherit; font-size: 1.3rem; cursor: pointer; }
-        .social-mess .chat-back:hover { background: var(--bg-2); }
-        .social-mess .th-head { min-height: 72px; padding: 14px 22px; }
+        /* The open chat. --chat-bg is whatever the thread sits on: the panel here,
+           the page itself once it fills a phone screen (below). */
+        .social-mess .thread { --chat-bg: var(--surface); }
+        .social-mess .chat-back { display: grid; flex: 0 0 44px; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font: inherit; font-size: 1.35rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .social-mess .chat-back:hover, .social-mess .chat-back:active { background: var(--bg-2); }
+        /* Header: back arrow, face with the online dot, name and flame over
+           "@username, level N", the report flag on the right, a hairline under it. */
+        .social-mess .th-head { gap: 10px; min-height: 72px; padding: 12px 22px 12px 12px; }
+        .social-mess .th-head .av { width: 40px; height: 40px; border-radius: 12px; font-size: 0.8rem; }
+        .social-mess .th-head .presence-avatar.online::after { border-color: var(--chat-bg); }
+        .social-mess .chat-who { flex: 1; min-width: 0; }
+        .social-mess .chat-name { display: flex; align-items: center; min-width: 0; font-size: 1rem; font-weight: 600; line-height: 1.2; }
+        .social-mess .chat-name .who-link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .social-mess .chat-who .sub { display: block; margin-top: 2px; overflow: hidden; font-size: 0.84rem; text-overflow: ellipsis; white-space: nowrap; }
+        .social-mess .th-head .report-chat-btn { flex: 0 0 44px; width: 44px; height: 44px; margin-left: 0; }
+        /* Bubbles: rounded, with a small corner on the sender's side. Wide on a
+           phone, held to a readable line on a big screen. */
         .social-mess .msgs { gap: 8px; padding: 20px 22px; }
-        .social-mess .b { max-width: 64%; padding: 11px 15px; border-radius: 18px; font-size: 0.94rem; }
-        .social-mess .composer { padding: 14px 22px; }
-        .social-mess .composer .inp { height: 46px; }
-        .social-mess .composer .send-btn { flex: 0 0 46px; width: 46px; padding: 0; }
-        .social-mess .composer .send-btn i { font-size: 1.15rem; }
+        .social-mess .b { max-width: min(78%, 34rem); padding: 10px 14px; border-radius: 18px; font-size: 0.95rem; line-height: 1.4; }
+        .social-mess .b.me { border-bottom-right-radius: 6px; }
+        /* Their bubbles are a tint of the text colour over whatever the thread sits
+           on, so they stand out on the black phone screen and on the desktop panel. */
+        .social-mess .b.them { border-bottom-left-radius: 6px; background: var(--bg-2); background: color-mix(in srgb, var(--ink) 10%, var(--chat-bg)); }
+        .social-mess .day-line { margin: 4px 0; }
+        /* Composer: GIF, a pill-shaped message box and a round Send, all 48 px tall. */
+        .social-mess .composer { padding: 12px 22px; background: var(--chat-bg); }
+        .social-mess .composer .inp { height: 48px; padding: 0 18px; border-radius: var(--r-pill); font-size: 16px; }
+        .social-mess .composer .send-btn { flex: 0 0 48px; width: 48px; height: 48px; padding: 0; }
+        .social-mess .composer .send-btn i { font-size: 1.2rem; }
         .social-mess .chat-composer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
         .social-mess .chat-composer-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
         .social-mess .chat-composer-row .inp { flex: 1; min-width: 0; }
-        .social-mess .chat-gif-btn { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; height: 46px; padding: 0 10px; }
+        .social-mess .chat-gif-btn { flex: 0 0 48px; width: 48px; height: 48px; padding: 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; }
         .chat-gif-preview { display: flex; flex-wrap: wrap; gap: 8px; max-height: 100px; overflow-y: auto; }
         .chat-gif-preview[hidden] { display: none; }
-        .chat-gif-preview__item { position: relative; flex: 0 0 auto; width: 88px; height: 58px; overflow: hidden; border-radius: 8px; background: var(--bg-2); }
+        .chat-gif-preview__item { position: relative; flex: 0 0 auto; width: 88px; height: 58px; overflow: hidden; border-radius: 12px; background: var(--bg-2); }
         .chat-gif-preview__item img { display: block; width: 100%; height: 100%; object-fit: cover; }
-        .chat-gif-preview__item button { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 0.9rem; cursor: pointer; }
-        .social-mess .b .chat-gif { display: block; width: min(240px, 100%); max-height: 220px; margin-top: 7px; border-radius: 10px; object-fit: contain; background: var(--bg-2); }
+        /* The remove cross is small to look at, but the whole corner takes the tap. */
+        .chat-gif-preview__item button { position: absolute; top: 0; right: 0; display: grid; place-items: start end; width: 44px; height: 44px; padding: 5px; border: 0; background: transparent; color: var(--ink); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .chat-gif-preview__item button i.ph { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); font-size: 0.9rem; }
+        /* A GIF keeps one shape before and after it loads, so a chat opened at
+           its newest message stays there when the pictures arrive. */
+        .social-mess .b .chat-gif { display: block; width: 240px; max-width: 100%; aspect-ratio: 4 / 3; height: auto; margin-top: 7px; border-radius: 12px; object-fit: contain; background: var(--bg-2); }
         .social-mess .b .chat-gif:first-child { margin-top: 0; }
         .social-mess .receipt { display: inline-flex; margin: 0; font-size: 0.68rem; }
         .people-back { display: inline-flex; margin-bottom: 12px; }
-        .typing-indicator { display: flex; align-items: center; gap: 4px; width: fit-content; padding: 12px 14px; border-radius: 18px; background: var(--bg-2); }
+        .typing-indicator { display: flex; align-items: center; gap: 4px; width: fit-content; padding: 12px 14px; border-radius: 18px 18px 18px 6px; background: var(--bg-2); }
         .typing-indicator i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); animation: typing-bounce 1s infinite ease-in-out; }
         .typing-indicator i:nth-child(2) { animation-delay: 0.15s; }
         .typing-indicator i:nth-child(3) { animation-delay: 0.3s; }
         @keyframes typing-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.55; } 30% { transform: translateY(-4px); opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) { .typing-indicator i { animation: none; opacity: 0.8; } }
 
         @media (max-width: 1100px) { .feedview { grid-template-columns: 1fr; } }
         @media (max-width: 1080px) {
@@ -111,7 +136,7 @@
             .social-mess .ci b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
             .social-mess .ci div > span { display: none; }
             .social-mess .thread { min-height: 0; overflow: hidden; }
-            .social-mess .msgs { min-height: 0; padding: 14px 12px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+            .social-mess .msgs { min-height: 0; padding: 16px 14px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
             .social-mess .composer { flex: 0 0 auto; padding: 10px 12px; }
             .social-mess:not(.has-thread) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
             .social-mess:not(.has-thread) .lst { display: flex; flex: 1; flex-direction: column; align-items: stretch; gap: 4px; height: auto; min-height: 0; max-height: none; overflow-x: hidden; overflow-y: auto; border-bottom: 0; }
@@ -119,12 +144,17 @@
             .social-mess:not(.has-thread) .ci div > .ci-preview { display: flex; }
         }
         @media (max-width: 1080px) {
-            .messages-page.is-chat-open { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100vh; height: 100dvh; min-height: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); overflow: hidden; background: var(--bg); }
+            /* The composer keeps the home-indicator gap itself, so its background runs to the bottom edge. */
+            .messages-page.is-chat-open { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100vh; height: 100dvh; min-height: 0; padding: env(safe-area-inset-top) 0 0; overflow: hidden; background: var(--bg); }
             .shell:has(.messages-page.is-chat-open) .tabbar { display: none; }
             .messages-page.is-chat-open #socialBody { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-            .messages-page.is-chat-open #viewMessages { flex: 1; grid-template-rows: minmax(0, 1fr); width: 100%; min-height: 0; height: 100%; margin: 0; border: 0; border-radius: 0; }
+            .messages-page.is-chat-open #viewMessages { flex: 1; grid-template-rows: minmax(0, 1fr); width: 100%; min-height: 0; height: 100%; margin: 0; border: 0; border-radius: 0; background: var(--bg); box-shadow: none; }
             .messages-page.is-chat-open .social-mess { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-            .messages-page.is-chat-open .social-mess .thread { min-height: 0; }
+            /* Full screen, the chat sits on the page itself, as in the approved design. */
+            .messages-page.is-chat-open .social-mess .thread { --chat-bg: var(--bg); min-height: 0; }
+            .messages-page.is-chat-open .social-mess .th-head { min-height: 68px; padding: 10px 12px 10px 6px; }
+            .messages-page.is-chat-open .social-mess .msgs { padding: 16px 14px; }
+            .messages-page.is-chat-open .social-mess .composer { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
         }
     </style>
 </head>
@@ -240,7 +270,7 @@
                         <form class="composer chat-composer" id="composer" autocomplete="off" hidden>
                             <div class="chat-gif-preview" id="chatGifPreview" hidden></div>
                             <div class="chat-composer-row">
-                                <button class="btn quiet sm chat-gif-btn" type="button" id="chatGifBtn" aria-label="Add a GIF" aria-haspopup="dialog" aria-controls="gifPickerDialog" title="Add a GIF"><i class="ph ph-image" aria-hidden="true"></i> GIF</button>
+                                <button class="btn quiet chat-gif-btn" type="button" id="chatGifBtn" aria-label="Add a GIF" aria-haspopup="dialog" aria-controls="gifPickerDialog" title="Add a GIF">GIF</button>
                                 <label class="hide" for="text">Message</label>
                                 <input class="inp" id="text" type="text" placeholder="Write a message" maxlength="2000" />
                                 <button class="btn accent send-btn" type="submit" aria-label="Send message" title="Send message"><i class="ph ph-paper-plane-right" aria-hidden="true"></i></button>
@@ -254,9 +284,9 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="supabase-client.js?v=11"></script>
-    <script src="xp-system.js?v=5"></script>
-    <script src="streak.js?v=12"></script>
-    <script src="social-feed.js?v=69"></script>
+    <script src="xp-system.js?v=6"></script>
+    <script src="streak.js?v=17"></script>
+    <script src="social-feed.js?v=70"></script>
     <script src="rail.js?v=22"></script>
     <script src="ui.js?v=8"></script>
 </body>
