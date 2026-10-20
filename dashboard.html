@@ -17,13 +17,13 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=93">
+    <link rel="stylesheet" href="brotein.css?v=95">
     <link rel="stylesheet" href="page-transition.css?v=14">
     <script src="appearance.js?v=11"></script>
     <script src="page-transition.js?v=19"></script>
-    <script src="i18n.js?v=21" defer></script>
-    <script src="gate.js?v=5"></script>
-    <script type="module" src="avatars.js?v=2"></script>
+    <script src="i18n.js?v=23" defer></script>
+    <script src="gate.js?v=6"></script>
+    <script type="module" src="avatars.js?v=3"></script>
     <script src="icons.js?v=2" defer></script>
     <!-- /head -->
 </head>
@@ -66,15 +66,7 @@
         </nav>
         <!-- /rail -->
 
-        <main class="main" id="main">
-            <div class="topbar">
-                <div>
-                    <h1>Profile</h1>
-                    <p class="sub" id="todayLabel"></p>
-                </div>
-                <a class="avatar me" href="settings.html" id="topAvatar" title="Settings"></a>
-            </div>
-
+        <main class="main op-main" id="main">
             <!-- Not logged in -->
             <section class="card center" id="guestCard" style="display:none; padding:44px 26px;">
                 <h3>Your profile</h3>
@@ -82,123 +74,111 @@
                 <a href="login.html" class="btn accent">Log in <i class="ph ph-arrow-right"></i></a>
             </section>
 
-            <div class="grid" id="board" style="display:none;">
-                <div>
-                    <section class="card identity">
-                        <div class="avatar-wrap">
-                            <div class="avatar" id="avatar"></div>
-                            <button class="avatar-edit" id="avatarEdit" type="button" title="Change picture" aria-label="Change picture" hidden>
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Zm7-8.2h-2.6l-1.2-1.8a1 1 0 0 0-.8-.4H9.6a1 1 0 0 0-.8.4L7.6 7H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Zm-7 10.2A5.2 5.2 0 1 1 17.2 12 5.2 5.2 0 0 1 12 17.2Z"/></svg>
-                            </button>
-                            <input type="file" id="avatarFile" accept="image/*" hidden />
-                        </div>
-                        <div>
-                            <h2 id="displayName"></h2>
-                            <p class="handle" id="handle"></p>
-                            <div class="chips" id="chips"></div>
-                            <div class="xp">
-                                <div class="xp-track" role="progressbar" aria-label="Progress to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="xpTrack">
-                                    <div class="xp-fill" id="xpFill"></div>
-                                </div>
-                                <p id="xpMeta"></p>
-                                <a class="xp-shop" href="shop.html"><i class="ph ph-storefront"></i> XP shop</a>
+            <!-- Your profile (dashboard.js). A phone shows one column in the
+                 order set in brotein.css; a computer puts .op-side on the left. -->
+            <div class="op-page" id="board" hidden>
+                <div class="op-side">
+                    <div class="op-top">
+                        <a class="op-icon-btn" href="settings.html" aria-label="Settings"><i class="ph ph-gear" aria-hidden="true"></i></a>
+                    </div>
+                    <header class="op-head">
+                        <div class="op-face-wrap" id="faceWrap"></div>
+                        <h1 class="op-name" id="opName" data-no-translate></h1>
+                        <p class="op-handle" id="opHandle"></p>
+                        <div class="op-xp">
+                            <div class="xp-track" id="xpTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                                <div class="xp-fill" id="xpFill"></div>
                             </div>
+                            <small id="xpMeta"></small>
                         </div>
-                        <div class="top-actions">
-                            <button class="btn sm" type="button" id="editBtn">Edit profile</button>
-                            <a class="btn quiet sm" href="profile.html" id="viewPublic">View profile</a>
-                        </div>
+                    </header>
+                    <section class="card tasks-streak op-streak" aria-label="Your streak">
+                        <div id="streakCard"><p class="sub">Loading your streak</p></div>
                     </section>
-                    <div style="margin-top:12px;">
-                        <a class="btn quiet sm" href="referrals.html"><i class="ph ph-users-three" aria-hidden="true"></i> Referrals</a>
-                    </div>
-
-                    <div class="tiles">
-                        <div class="card stat"><b id="statWorkouts">0</b><span>workouts</span></div>
-                        <div class="card stat"><b id="statStreak">0</b><span>day streak</span></div>
-                        <div class="card stat"><b id="statWeek">0</b><span>this week</span></div>
-                        <div class="card stat"><b id="statRatings">0</b><span>gyms rated</span></div>
-                        <div class="card stat"><b id="statDays">0</b><span>days a member</span></div>
-                    </div>
-
-                    <div class="stack" style="margin-top:16px;">
-
-                        <section class="card">
-                            <h3>Your streak</h3>
-                            <p class="sub">Every day you stick to the plan counts. Rest days too.</p>
-                            <div id="streakCard" style="margin-top:14px"><p class="sub">Loading</p></div>
-                        </section>
-                    </div>
+                    <nav class="op-rows" id="opRows" aria-label="More"></nav>
                 </div>
 
-                <div class="stack">
-
-                    <section class="card">
-                        <h3>Language</h3>
-                        <p class="sub">Choose the language used across Brotein.</p>
-                        <label for="languagePreference">Display language</label>
-                        <select class="inp" id="languagePreference">
-                            <option value="auto">Automatic (detected)</option>
-                            <option value="en" data-no-translate>English</option>
-                            <option value="es" data-no-translate>Español</option>
-                            <option value="fr" data-no-translate>Français</option>
-                            <option value="de" data-no-translate>Deutsch</option>
-                        </select>
-                        <p class="sub" id="languageNote">Automatic uses your browser's language and country settings; English is the fallback.</p>
-                        <p class="status" id="languageStatus" role="status" aria-live="polite"></p>
+                <div class="op-mainc">
+                    <section class="op-cal" aria-labelledby="calTitle">
+                        <div class="op-sec">
+                            <h2 id="calTitle">Calendar</h2>
+                            <div class="op-seg" role="group" aria-label="Calendar view">
+                                <button type="button" data-cal-view="month" aria-pressed="true">Month</button>
+                                <button type="button" data-cal-view="year" aria-pressed="false">Year</button>
+                            </div>
+                        </div>
+                        <div class="card op-cal-card" id="calCard" role="group"><p class="sub">Loading</p></div>
                     </section>
 
-                    <section class="card">
-                        <h3>Last six weeks</h3>
-                        <p class="sub">Sessions a week</p>
-                        <div class="bar-cols" id="weekBars"></div>
-                    </section>
+                    <div class="op-pair">
+                        <section class="card op-trends" aria-labelledby="trendsTitle">
+                            <div class="op-card-head"><h2 id="trendsTitle">Trends</h2><span>Against your own plan</span></div>
+                            <div class="op-trend-list" id="trendsBody"><p class="sub">Loading</p></div>
+                        </section>
 
-                    <section class="card">
-                        <h3>Achievements</h3>
-                        <p class="sub" id="achCount">0 of 0 earned</p>
-                        <div id="achBody"></div>
-                    </section>
+                        <section class="card op-ach" aria-labelledby="achTitle">
+                            <div class="op-card-head"><h2 id="achTitle">Achievements</h2><span id="achCount"></span></div>
+                            <div id="achBody"><p class="sub">Loading</p></div>
+                        </section>
+                    </div>
                 </div>
             </div>
         </main>
     </div>
 
-    <div class="sheet" id="editSheet" role="dialog" aria-modal="true">
+    <!-- Edit profile: name, about line and favourite gym, each saved as you go. -->
+    <div class="sheet op-sheet" id="editSheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
         <div class="sheet-card">
-            <h3>Edit profile</h3>
+            <h3 id="editTitle">Edit profile</h3>
+            <p class="op-sheet-lead">Changes save as you type.</p>
 
-            <div class="field">
-                <label for="fieldName">Display name</label>
-                <input id="fieldName" type="text" maxlength="60" />
+            <div class="op-field">
+                <label for="fieldName"><span>Name</span><span class="op-saved" id="savedName" hidden><i class="ph ph-check" aria-hidden="true"></i>Saved</span></label>
+                <input class="inp" id="fieldName" type="text" maxlength="60" autocomplete="name" />
+                <p class="op-field-err" id="errName" role="alert" hidden></p>
             </div>
 
-            <div class="field">
-                <label for="fieldBio">About</label>
-                <textarea id="fieldBio" maxlength="300" placeholder="Say something about your training."></textarea>
+            <div class="op-field">
+                <label for="fieldBio"><span>About</span><span class="op-field-meta"><span class="op-saved" id="savedBio" hidden><i class="ph ph-check" aria-hidden="true"></i>Saved</span><span class="op-count" id="bioCount" data-no-translate>0 / 300</span></span></label>
+                <textarea class="inp" id="fieldBio" maxlength="300" placeholder="Say something about your training."></textarea>
+                <p class="op-field-err" id="errBio" role="alert" hidden></p>
+                <p class="op-note">Anyone on Brotein can read it, so leave out where and when you train.</p>
             </div>
 
-            <div class="field" style="margin-bottom:8px">
-                <label>Favourite gym</label>
+            <div class="op-field">
+                <p class="op-label" id="gymLabel"><span>Favourite gym</span><span class="op-saved" id="savedGym" hidden><i class="ph ph-check" aria-hidden="true"></i>Saved</span></p>
+                <div class="op-gyms" id="gymPickList" role="group" aria-labelledby="gymLabel"></div>
+                <p class="op-field-err" id="errGym" role="alert" hidden></p>
+                <p class="op-note"><i class="ph ph-lock-key" aria-hidden="true"></i>Only friends see your gym, and only its name.</p>
             </div>
-            <div class="pick-list" id="gymPickList"></div>
 
-            <p class="status" id="editStatus"></p>
-            <div class="sheet-actions">
-                <button class="btn quiet sm" type="button" id="editCancel" data-sheet-cancel>Cancel</button>
-                <button class="btn accent sm" type="button" id="editSave">Save</button>
+            <button class="btn quiet wide op-done" type="button" data-sheet-cancel>Close</button>
+        </div>
+    </div>
+
+    <!-- A day you trained: every set you logged (dashboard.js fills it in). -->
+    <div class="sheet op-sheet" id="daySheet" role="dialog" aria-modal="true" aria-labelledby="dayTitle">
+        <div class="sheet-card">
+            <h3 id="dayTitle" data-no-translate></h3>
+            <div id="dayBody"></div>
+            <div class="op-day-acts">
+                <a class="btn quiet" href="calendar.html"><i class="ph ph-calendar-blank" aria-hidden="true"></i> Open in Calendar</a>
+                <button class="btn quiet" type="button" data-sheet-cancel>Close</button>
             </div>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
-    <script src="supabase-client.js?v=11"></script>
+    <script src="supabase-client.js?v=12"></script>
     <script src="plan-builder.js?v=5"></script>
     <script src="plan-engine.js?v=14"></script>
-    <script src="xp-system.js?v=6"></script>
-    <script src="streak.js?v=18"></script>
-    <script src="dashboard.js?v=15"></script>
-    <script src="rail.js?v=23"></script>
-    <script src="ui.js?v=9"></script>
+    <script src="xp-system.js?v=7"></script>
+    <script src="streak.js?v=19"></script>
+    <script src="account.js?v=1"></script>
+    <script src="toast.js?v=1"></script>
+    <script src="avatar-picker.js?v=1"></script>
+    <script src="dashboard.js?v=16"></script>
+    <script src="rail.js?v=25"></script>
+    <script src="ui.js?v=10"></script>
 </body>
 </html>

@@ -27,8 +27,9 @@
     function renderCode(code, level) {
         referralCode = code || null;
         if (referralCode) {
-            const registrationUrl = new URL('login.html', location.href);
-            registrationUrl.searchParams.set('tab', 'register');
+            // New people start on the intro, which keeps the code until their
+            // account is made at the end of it.
+            const registrationUrl = new URL('index.html', location.href);
             registrationUrl.searchParams.set('ref', referralCode);
             codeContent.innerHTML = `<div class="referral-code">
                 <input class="inp" id="myReferralCode" type="text" value="${referralCode}" aria-label="Your referral code" readonly>

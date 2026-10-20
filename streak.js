@@ -304,9 +304,14 @@
             return;
         }
         const current = Number(s.current) || 0;
-        // Nothing to chain yet: one line, no row of empty links.
+        // Nothing to chain yet: one line, no row of empty links. It names no
+        // day number, since the training card under it numbers the plan's
+        // days. Someone who has never trained gets their first session.
         if (!current) {
-            const line = s.today === 'pending' ? "Day 1 is today's session." : 'Day 1 starts with your next session.';
+            const first = !(Number(s.best) > 0);
+            const line = s.today === 'pending'
+                ? (first ? 'Your first session is today.' : 'Today’s session starts a new streak.')
+                : (first ? 'Your first session starts your streak.' : 'Your next session starts a new streak.');
             el.innerHTML = `<p class="streak-zero">${pic(TIERS[TIERS.length - 1])}${line}</p>`;
             return;
         }

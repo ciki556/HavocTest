@@ -13,7 +13,6 @@
     noticeDialog.setAttribute('aria-labelledby', 'appNoticeTitle');
     noticeDialog.setAttribute('aria-describedby', 'appNoticeMessage');
     noticeDialog.innerHTML = '<section class="app-notice__panel">' +
-        '<span class="app-notice__brand">Brotein</span>' +
         '<h2 id="appNoticeTitle"></h2><p id="appNoticeMessage"></p>' +
         '<div class="app-notice__actions">' +
         '<button type="button" class="btn quiet" data-notice-cancel>Cancel</button>' +

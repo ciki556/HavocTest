@@ -64,6 +64,56 @@
             });
     }
 
+    // The ones a page can count towards from what it knows, and which fact
+    // each one counts: { key: [fact, how many it takes] }.
+    const COUNTABLE = {
+        workouts_10: ['workouts', 10],
+        workouts_100: ['workouts', 100],
+        streak_7: ['streak', 7],
+        streak_30: ['streak', 30],
+        streak_100: ['streak', 100],
+        streak_365: ['streak', 365],
+        rated_5_gyms: ['ratings', 5]
+    };
+
+    // The achievement someone is closest to, from what the page knows:
+    // facts { workouts, streak, ratings } (any may be missing). Returns
+    // { key, title, note, have, need } (have/need null when it cannot be counted),
+    // or null when everything is earned.
+    function nextUp(achievements, facts) {
+        const map = achievements || {};
+        const known = facts || {};
+        const open = ACHIEVEMENTS.filter((item) => !map[item.key]);
+        if (!open.length) return null;
+
+        // The countable one furthest along; on a tie, a training one before
+        // rating gyms (so a new member's first goal is about training), then
+        // the one that takes fewer.
+        let best = null;
+        open.forEach((item) => {
+            const rule = COUNTABLE[item.key];
+            if (!rule) return;
+            const fact = known[rule[0]];
+            if (typeof fact !== 'number' || !Number.isFinite(fact)) return;
+            const need = rule[1];
+            // Already there: the server pays it out on the next claim(), so
+            // it is not "next" any more.
+            if (fact >= need) return;
+            const have = Math.max(0, fact);
+            const share = have / need;
+            const side = rule[0] === 'ratings' ? 1 : 0;
+            if (!best || share > best.share || (share === best.share
+                && (side < best.side || (side === best.side && need < best.need)))) {
+                best = { item, have, need, share, side };
+            }
+        });
+        if (best) return { key: best.item.key, title: best.item.title, note: best.item.note, have: best.have, need: best.need };
+
+        // Nothing to count: the first one not earned yet, in catalogue order.
+        const first = open[0];
+        return { key: first.key, title: first.title, note: first.note, have: null, need: null };
+    }
+
     // Mirrors public.xp_level_cost / public.xp_level_for in supabase/schema.sql.
     function levelCost(level) {
         return level <= 3 ? 50 : 100;
@@ -339,6 +389,8 @@
 
             const after = await readProgress(ctx);
             paintRing(after.xp);
+            // Pages that show your level or achievements themselves redraw from this.
+            document.dispatchEvent(new CustomEvent('brotein:claimed', { detail: { won, xp: after.xp, achievements: after.achievements } }));
 
             won.forEach((item, i) => {
                 const known = ACHIEVEMENTS.find((a) => a.key === item.key);
@@ -373,6 +425,7 @@
         ACHIEVEMENTS,
         REPEATABLE,
         earnedList,
+        nextUp,
         levelInfo,
         refreshRing,
         toast,

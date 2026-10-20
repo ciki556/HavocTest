@@ -103,10 +103,11 @@
     }
 
     function avatar(person) {
-        // data-avatar: avatars.js draws this person's face in; the initials
-        // show until it has, or if it never loads.
+        // data-avatar: avatars.js draws this person's face in (or their
+        // photo, data-avatar-url); the initials show until it has, or if it
+        // never loads.
         return '<span class="presence-avatar" data-presence="' + escapeHtml(person.username) + '">' +
-            '<a class="av" data-avatar="' + escapeHtml(person.username) + '" href="profile.html?u=' + encodeURIComponent(person.username) + '">' +
+            '<a class="av" data-avatar="' + escapeHtml(person.username) + '" data-avatar-url="' + escapeHtml(person.avatar_url || '') + '" href="profile.html?u=' + encodeURIComponent(person.username) + '">' +
             escapeHtml(initials(person.name, person.username)) + '</a></span>';
     }
 
@@ -264,7 +265,7 @@
 
     function replyHtml(reply) {
         // The same face as on a post, just smaller, and without the online dot.
-        const face = '<a class="av" data-avatar="' + escapeHtml(reply.username) + '" href="profile.html?u=' + encodeURIComponent(reply.username) + '" tabindex="-1">' +
+        const face = '<a class="av" data-avatar="' + escapeHtml(reply.username) + '" data-avatar-url="' + escapeHtml(reply.avatar_url || '') + '" href="profile.html?u=' + encodeURIComponent(reply.username) + '" tabindex="-1">' +
             escapeHtml(initials(reply.name, reply.username)) + '</a>';
         return '<div class="post-reply">' + face + '<div><div class="post-reply-head">' + profileLink(reply) +
             '<span>' + escapeHtml(ago(reply.created_at)) + '</span></div><p>' + escapeHtml(reply.body) + '</p></div></div>';
@@ -1033,7 +1034,7 @@
             const u = escapeHtml(friend.username);
             const n = Number(friend.unread);
             return '<a class="inbox-row" href="social.html#messages/' + encodeURIComponent(friend.username) + '">' +
-                '<span class="av" data-avatar="' + u + '">' + escapeHtml(initials(friend.name, friend.username)) + '</span>' +
+                '<span class="av" data-avatar="' + u + '" data-avatar-url="' + escapeHtml(friend.avatar_url || '') + '">' + escapeHtml(initials(friend.name, friend.username)) + '</span>' +
                 '<b>' + escapeHtml(friend.name || friend.username) + '</b>' +
                 '<span class="unread" aria-label="' + n + ' new message' + (n === 1 ? '' : 's') + '">' + n + '</span></a>';
         }).join('');
@@ -1135,7 +1136,7 @@
                 const unread = Number(f.unread) > 0;
                 const messagePreview = chatMessagePreview(f.last_message);
                 return '<button type="button" class="ci' + (f.username === openWith ? ' on' : '') + (unread ? ' has-unread' : '') + '" data-open="' + u + '">' +
-                    '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
+                    '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '" data-avatar-url="' + escapeHtml(f.avatar_url || '') + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
                     '<div><b>' + escapeHtml(f.name || f.username) + '</b><span class="ci-preview"><span class="ci-preview-text">' +
                     (messagePreview ? escapeHtml(messagePreview) : '@' + u) + '</span>' + receipt + '</span></div>' +
                     (Number(f.unread) > 0 ? '<i class="ci-unread">' + Number(f.unread) + '</i>' : '') + '</button>';
@@ -1162,7 +1163,7 @@
             $('friendsRow').innerHTML = friends.map((f) => {
                 const u = escapeHtml(f.username);
                 return '<button type="button" class="fr' + (Number(f.unread) > 0 ? ' has-new' : '') + '" data-open="' + u + '" title="Message ' + u + '">' +
-                    '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
+                    '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '" data-avatar-url="' + escapeHtml(f.avatar_url || '') + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
                     '<b>' + escapeHtml((f.name || f.username).split(' ')[0]) + '</b>' + friendStreakHtml(f.username) + '</button>';
             }).join('') + '<a class="fr add" href="social.html#people" title="Find people"><span class="av">+</span><b>Add</b></a>';
         }
@@ -1602,13 +1603,14 @@
         // Your own row and your friends together; everything that needs the
         // friends list then starts at once instead of one after another.
         const [mine] = await Promise.all([
-            db.from('profiles').select('name, username').eq('id', session.user.id).maybeSingle(),
+            db.from('profiles').select('name, username, avatar_url').eq('id', session.user.id).maybeSingle(),
             friendsSoon
         ]);
         me = mine.data || {};
         if ($('composeAvatar')) {
             $('composeAvatar').textContent = initials(me.name, me.username);
             $('composeAvatar').dataset.avatar = me.username || session.user.id;
+            $('composeAvatar').dataset.avatarUrl = me.avatar_url || '';
         }
 
         // Your friends' posts when you have friends, everyone's when you don't,

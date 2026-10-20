@@ -1,6 +1,7 @@
-// Settings: account details, body stats, the subscription and deleting the
-// account. Theme and accent are handled by ui.js and appearance.js; this
-// file only fills in and saves the rest.
+// Settings: saving an account the intro made, account details, body stats,
+// the subscription (with the free trial) and deleting the account. Theme and
+// accent are handled by ui.js and appearance.js; this file only fills in and
+// saves the rest.
 (function () {
     const db = window.broteinSupabase;
 
@@ -28,6 +29,26 @@
 
     function hasPremium() {
         return Boolean(profile && window.BroteinPremium.isActive(profile));
+    }
+
+    // Text this script composes is translated through i18n.js; text it
+    // inserts as markup is escaped first.
+    function t(text) {
+        return window.BroteinI18n ? window.BroteinI18n.t(text) : text;
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    }
+
+    function shortDate(value) {
+        return new Date(value).toLocaleDateString(window.BroteinI18n?.getLanguage() || 'en', { month: 'short', day: 'numeric' });
+    }
+
+    // A sentence with the date in it. Some languages end a short date with a
+    // full stop (26. Okt.), so a sentence that ends on it would get two.
+    function withDate(text, value) {
+        return t(text).replace('{date}', shortDate(value)).replace('..', '.');
     }
 
     function reflectCustomAccent() {
@@ -85,6 +106,22 @@
         status('customAccentStatus', '');
     });
     document.addEventListener('themechange', reflectCustomAccent);
+
+    // ---- language (moved here from the profile page) -----------------------
+    const languagePreference = $('languagePreference');
+    if (languagePreference && window.BroteinAppearance) {
+        const reflectLanguage = () => {
+            languagePreference.value = window.BroteinAppearance.get().language;
+        };
+        languagePreference.addEventListener('change', async () => {
+            const saved = await window.BroteinAppearance.set({ language: languagePreference.value });
+            const status = $('languageStatus');
+            status.textContent = saved ? 'Language saved.' : 'Language saved on this device only.';
+            status.className = 'status ' + (saved ? 'ok' : 'bad');
+        });
+        document.addEventListener('languagechange', reflectLanguage);
+        reflectLanguage();
+    }
 
     function status(id, message, kind) {
         const el = $(id);
@@ -151,7 +188,7 @@
         event.preventDefault();
         const wanted = $('usernameInput').value.trim();
         if (containsProfanity(wanted)) {
-            setStatus('Choose a different username: inappropriate words are not allowed.', 'error');
+            status('usernameStatus', 'Choose a different username: inappropriate words are not allowed.', 'bad');
             return;
         }
         if (!/^[A-Za-z0-9_]{3,30}$/.test(wanted)) {
@@ -183,7 +220,11 @@
     });
 
     function renderAccount() {
-        $('accountEmail').textContent = profile.email || user.email || 'No email';
+        if (user.is_anonymous) {
+            $('accountEmail').innerHTML = 'Not saved yet <a class="save-it" href="#save-account">Save it</a>';
+        } else {
+            $('accountEmail').textContent = profile.email || user.email || 'No email';
+        }
         renderUsername();
         $('accountSince').textContent = profile.created_at
             ? new Date(profile.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
@@ -217,24 +258,44 @@
     });
 
     // ---- subscription -----------------------------------------------------
+    // BroteinPremium.state says which of four it is: 'trial' (the free week
+    // the intro starts), 'premium', 'trial-over' (the free week has ended)
+    // or 'free'. The price shown is the plan they picked, monthly or yearly.
     function renderPlan() {
-        const premium = window.BroteinPremium.isActive(profile);
+        const state = window.BroteinPremium.state(profile);
+        const premium = state === 'trial' || state === 'premium';
+        const yearly = profile.premium_plan === 'yearly';
         const expiry = profile.premium_expires_at ? new Date(profile.premium_expires_at) : null;
-        $('planChip').textContent = premium ? 'Premium' : 'Free';
+        $('planChip').textContent = state === 'trial' ? 'Free trial' : premium ? 'Premium' : 'Free';
         $('planChip').className = 'chip' + (premium ? ' premium' : '');
-        $('planPrice').innerHTML = premium
-            ? '<span data-local-price data-usd-price="7.99">$7.99</span><small>a month</small>'
-            : '$0';
+        $('planPrice').innerHTML = !premium
+            ? '$0'
+            : yearly
+                ? '<span data-local-price data-usd-price="59.99">$59.99</span><small>a year</small>'
+                : '<span data-local-price data-usd-price="7.99">$7.99</span><small>a month</small>';
         window.BroteinPrice?.refresh();
-        $('planNote').textContent = premium
-            ? referralRewardPending
-                ? 'Your current Premium is active. Your claimed 30-day referral reward will start when you end this Premium access.'
-                : expiry
-                    ? `Workout plans, food plans and PDFs are on. Premium access ends ${expiry.toLocaleDateString()}.`
-                    : 'Workout plans, food plans and PDFs are on. Local price is an estimate; all transactions are processed in USD. Cancel any time.'
-            : 'Everything you need to start. Premium adds a workout plan and a food plan built for you. All transactions are processed in USD.';
+        if (state === 'trial') {
+            const chose = yearly ? 'Free trial, ends {date}. You chose yearly.' : 'Free trial, ends {date}. You chose monthly.';
+            $('planNote').innerHTML = escapeHtml(withDate(chose, window.BroteinPremium.trialEndsAt(profile))) +
+                '<span class="plan-note-line">' + escapeHtml(t('Nothing is charged in this test build.')) + '</span>';
+        } else if (state === 'trial-over') {
+            // Ended early from here, the trial has no end date left to show.
+            const ended = window.BroteinPremium.trialEndsAt(profile);
+            $('planNote').textContent = ended
+                ? withDate('Your free trial ended on {date}. Go Premium to build plans again.', ended)
+                : 'Your free trial has ended. Go Premium to build plans again.';
+        } else {
+            $('planNote').textContent = premium
+                ? referralRewardPending
+                    ? 'Your current Premium is active. Your claimed 30-day referral reward will start when you end this Premium access.'
+                    : expiry
+                        ? `Workout plans, food plans and PDFs are on. Premium access ends ${expiry.toLocaleDateString()}.`
+                        : 'Workout plans, food plans and PDFs are on. Local price is an estimate; all transactions are processed in USD. Cancel any time.'
+                : 'Everything you need to start. Premium adds a workout plan and a food plan built for you. All transactions are processed in USD.';
+        }
         $('goPremium').hidden = premium;
         $('cancelPremium').hidden = !premium;
+        $('cancelPremium').textContent = state === 'trial' ? 'Cancel trial' : 'Cancel Premium';
         window.BroteinNav?.setPremium(premium);
         mirror({
             package: premium ? 'PREMIUM' : 'FREE',
@@ -243,12 +304,15 @@
     }
 
     $('cancelPremium').addEventListener('click', async function () {
-        const confirmMessage = referralRewardPending
-            ? 'End your current Premium access? Your claimed 30 free days will start immediately. Saved plans stay.'
-            : 'Cancel Premium? Your saved plans stay, but you will not be able to build new ones.';
-        if (!await window.BroteinUI.confirm(confirmMessage, {
-            title: 'Cancel Premium', confirmLabel: 'Cancel Premium', danger: true
-        })) return;
+        const trial = window.BroteinPremium.state(profile) === 'trial';
+        const confirmMessage = trial
+            ? 'End your free trial now? Premium switches off and the trial cannot be started again. Your plan stays.'
+            : referralRewardPending
+                ? 'End your current Premium access? Your claimed 30 free days will start immediately. Saved plans stay.'
+                : 'Cancel Premium? Your saved plans stay, but you will not be able to build new ones.';
+        if (!await window.BroteinUI.confirm(confirmMessage, trial
+            ? { title: 'Cancel trial', confirmLabel: 'End trial', danger: true }
+            : { title: 'Cancel Premium', confirmLabel: 'Cancel Premium', danger: true })) return;
         this.disabled = true;
         const { error } = await db.rpc('cancel_premium');
         this.disabled = false;
@@ -268,11 +332,15 @@
         profile.premium_expires_at = refreshedProfile.premium_expires_at;
         const startedReferralReward = referralRewardPending && window.BroteinPremium.isActive(profile);
         referralRewardPending = false;
+        // They ended the trial themselves, so Home need not tell them it is over (rail.js).
+        if (trial) {
+            try { localStorage.setItem('brotein_trial_over_seen:' + user.id, '1'); } catch (error) { /* no storage */ }
+        }
         reflectCustomAccent();
         renderPlan();
         status('planStatus', startedReferralReward
             ? 'Your current Premium ended. Your free 30-day Premium reward is now active.'
-            : 'Premium is off. Thanks for trying it.', 'ok');
+            : trial ? 'Your trial has ended. Your plan stays.' : 'Premium is off. Thanks for trying it.', 'ok');
     });
 
     // ---- deleting the account ---------------------------------------------
@@ -295,6 +363,14 @@
         if ($('deleteWord').value.trim() !== 'DELETE') return;
         this.disabled = true;
         status('deleteStatus', 'Deleting your account');
+        // Your photos are public files: remove them before the account goes.
+        // Best effort: the account is deleted even if this fails.
+        try {
+            const { data: files } = await db.storage.from('avatars').list(user.id);
+            if (files && files.length) await db.storage.from('avatars').remove(files.map((f) => `${user.id}/${f.name}`));
+        } catch (error) {
+            // Nothing to tidy, or no storage: carry on.
+        }
         const { error } = await db.rpc('delete_my_account');
         if (error) {
             this.disabled = false;
@@ -310,23 +386,69 @@
     });
 
     // ---- log out, for anyone who came here looking for it -----------------
-    $('logoutBtn2').addEventListener('click', () => {
-        localStorage.removeItem(CURRENT_USER_KEY);
-        // The access code is asked again at the next login (gate.js).
-        localStorage.removeItem('brotein_access_ok');
-        (db ? db.auth.signOut() : Promise.resolve()).finally(() => { window.location.href = 'index.html'; });
-    });
+    // The menu's Log out (rail.js, loaded after this file): it asks first, and
+    // warns an account that is not saved yet.
+    $('logoutBtn2').addEventListener('click', (event) => window.BroteinNav.logOut(event));
+
+    // ---- saving an account the intro made ---------------------------------
+    // Until Google or an email is added, the account lives on this phone only,
+    // so the card offering it comes first (the form is account.js's). Back from
+    // Google or the email link, how it went shows at the top of that card, or,
+    // once the account is saved and the card is gone, under the page heading,
+    // where it is seen without scrolling (readReturn() also takes the result
+    // out of the address).
+    function renderSaveAccount() {
+        const account = window.BroteinAccount;
+        if (!account) return;
+        const unsaved = account.state(user) !== 'saved';
+        $('save-account').hidden = !unsaved;
+        if (unsaved) account.mountSaveForm($('saveAccountForm'), { context: 'settings', onDone: accountSaved });
+        const back = account.readReturn();
+        if (!back) return;
+        const line = $('saveReturn');
+        line.className = 'status save-return ' + (back.ok ? 'ok' : 'bad');
+        line.hidden = false;
+        if (unsaved) {
+            line.textContent = t(back.message);
+            $('saveAccountTitle').after(line);
+        } else {
+            line.innerHTML = '<i class="ph ' + (back.ok ? 'ph-check' : 'ph-warning-circle') + '" aria-hidden="true"></i><span>' + escapeHtml(t(back.message)) + '</span>';
+        }
+    }
+
+    // Saved: the email row shows the address now. The card keeps its done
+    // line until the next visit, when it is not drawn at all.
+    async function accountSaved() {
+        const { data } = await db.auth.getUser();
+        if (data && data.user) user = data.user;
+        if (profile) renderAccount();
+    }
 
     // ---- load -------------------------------------------------------------
+    const domReady = new Promise((resolve) => {
+        if (document.readyState !== 'loading') resolve();
+        else document.addEventListener('DOMContentLoaded', resolve, { once: true });
+    });
+    // The subscription line has a date in it: drawn again in a new language,
+    // after i18n.js's own languagechange listener has switched the words.
+    document.addEventListener('languagechange', () => setTimeout(() => { if (profile) renderPlan(); }));
+
     async function start() {
         if (!db) return;
         const { data: { session } } = await db.auth.getSession();
         if (!session) return;   // gate.js is already sending them to log in
         user = session.user;
+        // i18n.js is deferred and some lines here have a date or a message
+        // filled in, so nothing is drawn before it has run (it runs before
+        // DOMContentLoaded).
+        await domReady;
+        renderSaveAccount();
         // Doesn't need the profile, so ask now instead of after it.
         const rewardRequest = db.rpc('my_referral_reward_status').then((r) => r);
         const { data } = await db.from('profiles').select('*').eq('id', user.id).maybeSingle();
         profile = data || {};
+        // The way into the admin panel, now that the profile page's menu is gone.
+        $('adminCard').hidden = !profile.is_admin;
         customAccentReady = true;
         reflectCustomAccent();
         renderAccount();

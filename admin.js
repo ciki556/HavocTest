@@ -236,7 +236,12 @@
 
     // ---- row actions ------------------------------------------------------
     async function showDetail(user) {
-        openSheet(user.name || 'User', '<p>Loading…</p>', [{ label: 'Close' }]);
+        // A photo in the shape set_my_avatar() makes can be taken down from here.
+        const actions = [{ label: 'Close' }];
+        if (photoShown(user.avatar_url)) {
+            actions.unshift({ label: 'Remove photo', danger: true, keepOpen: true, run: () => confirmRemovePhoto(user) });
+        }
+        openSheet(user.name || 'User', '<p>Loading…</p>', actions);
         const { data, error } = await db.rpc('admin_user_detail', { target_id: user.id });
         if (error) {
             $('sheetBody').innerHTML = `<p>${escapeHtml(error.message)}</p>`;
@@ -305,6 +310,7 @@
                 `This permanently deletes ${user.email || user.name} and everything saved with it. It cannot be undone.`,
                 'Delete for good',
                 async () => {
+                    await removePhotoFiles(user.id);
                     if (await callRpc('admin_delete_user', { target_id: user.id })) await loadUsers();
                 }
             );
@@ -362,6 +368,137 @@
         }).join('');
     }
 
+    // ---- reported photos -------------------------------------------------
+    // Members report a photo from its owner's profile (photo-report.js).
+    // Three reports from saved members hide it until it is kept or removed
+    // here. Removing it also deletes the file: SQL cannot delete storage
+    // files, so admin_remove_picture() hands back its path for the Storage API.
+    let photoRows = [];
+
+    function photoShown(url) {
+        if (!url) return false;
+        return window.BroteinAvatar ? window.BroteinAvatar.photoOk(url)
+            : /^https:\/\/hpemrvjavsvvfxrnifgn\.supabase\.co\/storage\/v1\/object\/public\/avatars\//.test(url);
+    }
+
+    // Only pictures from the bucket (or the test pages' own) go in an <img>.
+    function photoSrc(url) {
+        return /^https:\/\//.test(url || '') || /^data:image\//.test(url || '') ? url : '';
+    }
+
+    async function loadPhotos() {
+        const list = $('photoReports');
+        const { data, error } = await db.rpc('admin_picture_reports');
+        if (error) {
+            photoRows = [];
+            $('railPhotos').textContent = '';
+            $('photosEmpty').style.display = 'none';
+            const missing = /admin_picture_reports|schema cache|PGRST202|does not exist/i.test(error.message + ' ' + (error.code || ''));
+            list.innerHTML = `<li class="pic-admin-note">${escapeHtml(missing
+                ? 'Photo reports need the database update (supabase/profile-migration.sql).'
+                : error.message)}</li>`;
+            return;
+        }
+        photoRows = data || [];
+        $('railPhotos').textContent = photoRows.length ? String(photoRows.length) : '';
+        $('photosEmpty').style.display = photoRows.length ? 'none' : '';
+        list.innerHTML = photoRows.map((row, i) => {
+            const count = Number(row.reports) || 0;
+            const src = photoSrc(row.picture_url);
+            return `<li class="pic-admin-row">
+                ${src ? `<img class="pic-admin-photo" src="${escapeHtml(src)}" alt="" width="72" height="72" loading="lazy" referrerpolicy="no-referrer">` : '<span class="pic-admin-photo"></span>'}
+                <div class="pic-admin-who">
+                    <b>${row.username ? '@' + escapeHtml(row.username) : 'No username'}</b>
+                    ${row.name ? `<span>${escapeHtml(row.name)}</span>` : ''}
+                    <span class="pic-admin-why">${count} ${count === 1 ? 'report' : 'reports'} &middot; ${escapeHtml((row.reasons || []).join(', '))}</span>
+                    ${row.hidden ? '<span class="tag-pill pic-admin-hidden">Hidden by reports</span>' : ''}
+                </div>
+                <div class="pic-admin-acts">
+                    <label class="pic-admin-block"><input type="checkbox" data-photo-block="${i}"> Also stop them adding photos</label>
+                    <div class="row-actions">
+                        <button type="button" class="mini-btn" data-photo-keep="${i}">Keep</button>
+                        <button type="button" class="mini-btn danger" data-photo-remove="${i}">Remove</button>
+                    </div>
+                </div>
+            </li>`;
+        }).join('');
+    }
+
+    // Takes the photo down, then deletes its file. Returns false when the
+    // database said no (the sheet already says why).
+    async function removePhoto(userId, url, block) {
+        const { data: path, error } = await db.rpc('admin_remove_picture', { target_id: userId, p_url: url, p_block: Boolean(block) });
+        if (error) {
+            say('That did not work', error.message);
+            return false;
+        }
+        if (path) {
+            const gone = await db.storage.from('avatars').remove([path]);
+            if (gone && gone.error) {
+                say('Photo removed', 'It is off their profile, but its file could not be deleted: ' + gone.error.message);
+                return true;
+            }
+        }
+        say('Done', 'Photo removed.');
+        return true;
+    }
+
+    // Everything in someone's photo folder (deleting the account would leave
+    // public files behind). Best effort.
+    async function removePhotoFiles(userId) {
+        try {
+            const { data } = await db.storage.from('avatars').list(userId);
+            const names = (data || []).map((file) => file.name).filter(Boolean);
+            if (names.length) await db.storage.from('avatars').remove(names.map((name) => userId + '/' + name));
+        } catch (error) {
+            // The files stay; they can go on the Storage page.
+        }
+    }
+
+    // Like confirmThen, but the sheet stays for the answer that follows.
+    function confirmPhoto(title, message, label, run, danger = true) {
+        openSheet(title, `<p>${escapeHtml(message)}</p>`, [
+            { label: 'Cancel' },
+            { label, danger, keepOpen: true, run }
+        ]);
+    }
+
+    function confirmRemovePhoto(user) {
+        confirmPhoto('Remove photo', `This takes down ${user.username ? '@' + user.username : user.name || 'this member'}’s photo and deletes the file. They can add a new one.`, 'Remove photo', async () => {
+            if (await removePhoto(user.id, user.avatar_url, false)) {
+                await loadUsers();
+                await loadPhotos();
+                await loadAudit();
+            }
+        });
+    }
+
+    document.addEventListener('click', async function (event) {
+        const keep = event.target.closest('[data-photo-keep]');
+        const drop = event.target.closest('[data-photo-remove]');
+        if (!keep && !drop) return;
+        const row = photoRows[Number((keep || drop).dataset.photoKeep ?? (keep || drop).dataset.photoRemove)];
+        if (!row) return;
+        const who = row.username ? '@' + row.username : row.name || 'this member';
+        if (keep) {
+            return confirmPhoto('Keep photo', `Close the reports on ${who}’s photo${row.hidden ? ' and show it again' : ''}?`, 'Keep it', async () => {
+                const { error } = await db.rpc('admin_keep_picture', { target_id: row.user_id, p_url: row.picture_url });
+                if (error) return say('That did not work', error.message);
+                say('Done', 'Photo kept.');
+                await loadPhotos();
+                await loadAudit();
+            }, false);
+        }
+        const box = document.querySelector(`[data-photo-block="${photoRows.indexOf(row)}"]`);
+        const block = Boolean(box && box.checked);
+        confirmPhoto('Remove photo', `Take down ${who}’s photo and delete the file${block ? ', and stop them adding photos' : ''}?`, 'Remove photo', async () => {
+            if (await removePhoto(row.user_id, row.picture_url, block)) {
+                await loadPhotos();
+                await loadAudit();
+            }
+        });
+    });
+
     // ---- csv --------------------------------------------------------------
     function exportCsv() {
         const rows = visibleUsers();
@@ -416,11 +553,12 @@
     $('exportCsv').addEventListener('click', exportCsv);
     $('reloadRatings').addEventListener('click', loadRatings);
     $('reloadLog').addEventListener('click', loadAudit);
+    $('reloadPhotos').addEventListener('click', loadPhotos);
 
     async function loadUsers() {
         const { data, error } = await db
             .from('profiles')
-            .select('id, name, username, email, package, premium_expires_at, is_admin, created_at')
+            .select('id, name, username, email, package, premium_expires_at, is_admin, created_at, avatar_url')
             .order('created_at', { ascending: false });
 
         if (error) {
@@ -450,6 +588,7 @@
 
         await loadUsers();
         await loadRatings();
+        await loadPhotos();
         await loadAudit();
     }
 

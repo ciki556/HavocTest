@@ -17,13 +17,13 @@ HEAD = """<!-- head -->
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=93">
+    <link rel="stylesheet" href="brotein.css?v=95">
     <link rel="stylesheet" href="page-transition.css?v=14">
     <script src="appearance.js?v=11"></script>
     <script src="page-transition.js?v=19"></script>
-    <script src="i18n.js?v=21" defer></script>
-    <script src="gate.js?v=5"></script>
-    <script type="module" src="avatars.js?v=2"></script>
+    <script src="i18n.js?v=23" defer></script>
+    <script src="gate.js?v=6"></script>
+    <script type="module" src="avatars.js?v=3"></script>
     <script src="icons.js?v=2" defer></script>
     <!-- /head -->"""
 
@@ -68,14 +68,13 @@ HEADER = """<!-- header -->
         <nav class="nav" aria-label="Main">
             <a class="logo" href="index.html"><img src="broteinlogo.png" alt="Brotein"></a>
             <div class="links">
-                <a href="index.html#tools">Tools</a>
                 <a href="pricing.html">Pricing</a>
                 <a href="collaborations.html">Collaborations</a>
                 <a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Contact</a>
             </div>
             <div class="acts">
                 <a class="btn quiet sm guest-only" href="login.html">Log in</a>
-                <a class="btn accent sm guest-only" href="login.html?tab=register">Create a free account</a>
+                <a class="btn accent sm guest-only" href="index.html">Build my plan</a>
                 <a class="btn accent sm member-only" href="home.html">Open Brotein <i class="ph ph-arrow-right"></i></a>
             </div>
         </nav>

@@ -67,16 +67,21 @@
 
     // This week, Monday to Sunday, as the plan lays it out after any moves in
     // the calendar: each day's session (none on a rest day), its number in
-    // the plan, and whether a workout was logged that day.
+    // the plan, and whether a workout was logged that day. A plan made this
+    // week asked nothing of the days before it was made, so one of those
+    // without a workout has no session (a dot, not a missed day).
     function weekOf(planRow, overrides, doneDays, moves) {
         const schedule = weeklyScheduleFromRow(planRow, overrides);
         const monday = mondayOf(new Date());
         const todayKey = dayKey(new Date());
+        const made = new Date(planRow.created_at);
+        const madeKey = Number.isNaN(made.getTime()) ? '' : dayKey(made);
         return schedule.map((slot, i) => {
             const date = new Date(monday);
             date.setDate(monday.getDate() + i);
             const key = dayKey(date);
             const day = { date, today: key === todayKey, past: key < todayKey, done: doneDays.has(key), session: null, number: null, moved: false };
+            if (key < madeKey && !day.done) return day;
             // A session moved in the calendar lands on a rest day, and the day
             // it came from is free. It keeps its number from the plan.
             const movedIn = moves.find((m) => m.rescheduled_date === key && m.session_data);
@@ -97,10 +102,9 @@
             setTraining({ kind: 'none', title: 'No plan yet', detail: 'Answer nine questions and your week is built for you.', href: 'plan.html', done: false });
             return;
         }
-        // Hand-picked plans name their days after body parts ("Back"), which
-        // the translator would otherwise read as the navigation word.
-        const custom = planRow.answers?.kind === 'custom';
-        const named = (session) => String((custom ? session.title : t(session.title)) || '');
+        // Day titles stay English: some ('Legs', 'Arms', 'Back') match words
+        // i18n.js translates elsewhere, and a half-translated week reads worse.
+        const named = (session) => String(session.title || '');
         const lang = window.BroteinI18n ? window.BroteinI18n.getLanguage() : undefined;
         const weekday = (date) => date.toLocaleDateString(lang, { weekday: 'long' });
         const days = weekOf(planRow, overrides, doneDays, moves);
@@ -134,7 +138,7 @@
         setTraining({
             kind: 'training',
             title: session.title,
-            noTranslate: custom,
+            noTranslate: true,
             kicker: today.moved ? 'Moved here' : fill('Day {n} of {total}', { n: today.number, total: planRow.days }),
             detail: today.done ? 'Workout done'
                 : session.minutes ? fill('{n} exercises, {m} min', { n: session.exercises.length, m: session.minutes })

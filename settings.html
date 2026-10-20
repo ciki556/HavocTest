@@ -17,13 +17,13 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=93">
+    <link rel="stylesheet" href="brotein.css?v=95">
     <link rel="stylesheet" href="page-transition.css?v=14">
     <script src="appearance.js?v=11"></script>
     <script src="page-transition.js?v=19"></script>
-    <script src="i18n.js?v=21" defer></script>
-    <script src="gate.js?v=5"></script>
-    <script type="module" src="avatars.js?v=2"></script>
+    <script src="i18n.js?v=23" defer></script>
+    <script src="gate.js?v=6"></script>
+    <script type="module" src="avatars.js?v=3"></script>
     <script src="icons.js?v=2" defer></script>
     <!-- /head -->
     <style>
@@ -48,6 +48,18 @@
         .confirm[hidden] { display: none; }
         .confirm label { font-size: 0.9rem; color: var(--ink-2); }
         .confirm code { font-family: var(--font-ui); font-weight: 700; color: var(--ink); }
+        /* Every button here is a 44 px target. */
+        .settings .btn.sm { height: 44px; }
+        /* An empty status line at the end of a card takes no room until it
+           has something to say; it stays on the page so screen readers still
+           hear it then. */
+        .settings .card > .status:empty { position: absolute; min-height: 0; margin: 0; }
+        /* Back from saving, with the account saved: how it went, under the
+           page heading where it is seen first. */
+        .settings > .save-return { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--ok-soft); color: var(--ink); font-size: 0.95rem; line-height: 1.45; overflow-wrap: anywhere; }
+        .settings > .save-return i { flex: none; margin-top: 1px; font-size: 1.2rem; color: var(--ok); }
+        .settings > .save-return.bad { background: var(--bad-soft); }
+        .settings > .save-return.bad i { color: var(--bad); }
     </style>
 </head>
 <body>
@@ -99,6 +111,15 @@
                 <a class="avatar me" href="dashboard.html" id="topAvatar" title="Your profile"></a>
             </div>
 
+            <!-- Only for an account the intro made, until Google or an email is added (account.js). -->
+            <section class="card" id="save-account" aria-labelledby="saveAccountTitle" hidden>
+                <h3 id="saveAccountTitle">Save your account</h3>
+                <p class="sub">Until you add Google or an email, this account lives on this phone only. Logging out or losing the phone would lose your plan and progress.</p>
+                <div id="saveAccountForm"></div>
+            </section>
+            <!-- Back from saving with Google or an email link: how it went. Moved to the top of the card above while the account is not saved; once it is, it stays here, under the heading. -->
+            <p class="status save-return" id="saveReturn" aria-live="polite" hidden></p>
+
             <section class="card" id="appearance" aria-labelledby="appearanceTitle">
                 <h3 id="appearanceTitle">Appearance</h3>
                 <p class="sub">Your choice is kept on this account, so it follows you between devices.</p>
@@ -131,6 +152,21 @@
                 </div>
                 <p class="sub custom-accent-note" id="customAccentNote" hidden>Custom accent colours are a Premium feature. <a href="upgrade.html">Go Premium</a> to unlock.</p>
                 <p class="status" id="customAccentStatus" aria-live="polite"></p>
+                <!-- Moved here from the profile page. -->
+                <div class="settings-row op-lang">
+                    <div><b>Language</b><span>Choose the language used across Brotein.</span><span id="languageNote">Automatic uses your browser's language and country settings; English is the fallback.</span></div>
+                    <div class="op-lang-pick">
+                        <label class="hide" for="languagePreference">Display language</label>
+                        <select class="inp" id="languagePreference">
+                            <option value="auto">Automatic (detected)</option>
+                            <option value="en" data-no-translate>English</option>
+                            <option value="es" data-no-translate>Español</option>
+                            <option value="fr" data-no-translate>Français</option>
+                            <option value="de" data-no-translate>Deutsch</option>
+                        </select>
+                        <p class="status" id="languageStatus" role="status" aria-live="polite"></p>
+                    </div>
+                </div>
             </section>
 
             <section class="card" id="account" aria-labelledby="accountTitle">
@@ -140,7 +176,7 @@
                     <div><b>Email</b><span id="accountEmail">Loading</span></div>
                 </div>
                 <div class="settings-row" style="flex-wrap:wrap">
-                    <div style="flex:1 1 260px"><b>Username</b><span id="accountUsername">Loading</span><span class="handle-note" id="usernameNote"></span></div>
+                    <div style="flex:1 1 auto;min-width:0"><b>Username</b><span id="accountUsername">Loading</span><span class="handle-note" id="usernameNote"></span></div>
                     <button type="button" class="btn quiet sm" id="usernameEdit">Change</button>
                     <form class="handle-form" id="usernameForm" hidden style="flex-basis:100%">
                         <label class="lbl" for="usernameInput">New username</label>
@@ -218,6 +254,13 @@
                 </div>
             </section>
 
+            <!-- Only for admins (settings.js shows it). -->
+            <section class="card" id="adminCard" aria-labelledby="adminTitle" hidden>
+                <h3 id="adminTitle">Admin</h3>
+                <p class="sub">Members, reports and photos.</p>
+                <a class="btn quiet sm" href="admin.html"><i class="ph ph-shield-check" aria-hidden="true"></i> Open the admin panel</a>
+            </section>
+
             <section class="card danger-card" id="delete" aria-labelledby="deleteTitle">
                 <h3 id="deleteTitle">Delete account</h3>
                 <p class="sub" style="margin-bottom:0">Removes your profile, plans, logs, friends and messages for good. There is no undo.</p>
@@ -243,12 +286,13 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
-    <script src="supabase-client.js?v=11"></script>
-    <script src="xp-system.js?v=6"></script>
+    <script src="supabase-client.js?v=12"></script>
+    <script src="xp-system.js?v=7"></script>
     <script src="local-price.js?v=1"></script>
     <script src="profanity.js?v=1"></script>
-    <script src="settings.js?v=13"></script>
-    <script src="rail.js?v=23"></script>
-    <script src="ui.js?v=9"></script>
+    <script src="account.js?v=1"></script>
+    <script src="settings.js?v=15"></script>
+    <script src="rail.js?v=25"></script>
+    <script src="ui.js?v=10"></script>
 </body>
 </html>

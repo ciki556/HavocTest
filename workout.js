@@ -136,6 +136,8 @@
     // ---- screens that aren't the workout ---------------------------------
     // links: [[href, label], ...]; the first is the main action.
     function showCard(title, text, links = []) {
+        // These titles are ours, so they translate (a day title above does not).
+        $('wkTitle').removeAttribute('data-no-translate');
         $('wkTitle').textContent = title;
         const buttons = links.map(([href, label], i) => i === 0
             ? `<a class="btn accent" href="${href}">${label} <i class="ph ph-arrow-right"></i></a>`
@@ -236,9 +238,9 @@
         const baseLines = planLinesFor(slot, day, lines.length);
         dayTitle = day.title;
         $('wkTitle').textContent = day.title;
-        // A plan you built names its days after body parts ("Back"), which the
-        // translator would read as the navigation word.
-        if (planRow.answers?.kind === 'custom') $('wkTitle').setAttribute('data-no-translate', '');
+        // Day titles stay English: some ('Legs', 'Arms', 'Back') match words
+        // i18n.js translates elsewhere, and a half-translated week reads worse.
+        $('wkTitle').setAttribute('data-no-translate', '');
         $('wkDate').textContent += slot.moved ? ', moved session' : `, day ${slot.dayNumber}`;
         exercises = lines.map((line, i) => {
             const exercise = parseExerciseLine(line);

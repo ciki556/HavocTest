@@ -1,9 +1,10 @@
 // The rail on every member page: log out, the admin link, Go Premium for
-// FREE accounts, friend-request and unread-message badges, and your face in
-// the top bar where the page has one. On phones the rail is hidden and the
-// five links marked data-tab become a bar along the bottom, built here from
-// the rail itself so there is one list of pages. One script, so every page's
-// navigation does exactly the same thing.
+// FREE accounts, Save your account for an account made by the intro that has
+// no Google or email yet, friend-request and unread-message badges, and your
+// face in the top bar where the page has one. On phones the rail is hidden
+// and the five links marked data-tab become a bar along the bottom, built
+// here from the rail itself so there is one list of pages. One script, so
+// every page's navigation does exactly the same thing.
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
@@ -88,11 +89,164 @@
         if (nav.isAdmin && $('adminLink')) $('adminLink').hidden = false;
         if (typeof nav.premium === 'boolean' && $('upgradeLink')) $('upgradeLink').hidden = nav.premium;
         if (Number.isFinite(nav.badge)) setBadge($('messagesLink'), nav.badge);
-        const face = $('topAvatar');
-        if (face && nav.face) {
-            face.textContent = nav.face.initials;
-            face.dataset.avatar = nav.face.avatar;
+        if (nav.photos) photosLive();
+        paintFace(nav.face);
+        trialOverOnce(nav);
+    }
+
+    // Only photos in the shape the database allows count (avatars.js checks
+    // the same; it loads after this script, so the pattern is here too).
+    const PHOTO = window.BroteinPhotoPattern || /^https:\/\/hpemrvjavsvvfxrnifgn\.supabase\.co\/storage\/v1\/object\/public\/avatars\/[0-9a-f-]{36}\/[0-9]{13}\.(webp|jpg)$/;
+    const photoOk = (url) => Boolean(window.BroteinPhotosLive) && Boolean(url) && PHOTO.test(String(url));
+
+    // Photos are shown only once the database has the photo rules
+    // (profile-migration.sql, which adds profiles.avatar_blocked); before that
+    // anyone could point their avatar_url at any file. avatars.js waits too.
+    function photosLive() {
+        window.BroteinPhotosLive = true;
+        if (window.BroteinAvatar && typeof window.BroteinAvatar.enable === 'function') window.BroteinAvatar.enable();
+    }
+
+    // Your face in the top bar, and your photo as the dock's Profile tab
+    // when you have one (the icon otherwise; the computer's rail keeps it).
+    function paintFace(face) {
+        if (!face) return;
+        const top = $('topAvatar');
+        if (top) {
+            if (face.initials) top.textContent = face.initials;
+            top.dataset.avatar = face.avatar;
+            top.dataset.avatarUrl = face.url || '';
         }
+        const tab = document.querySelector('.tabbar a[data-tab="profile"]');
+        if (!tab) return;
+        const icon = tab.querySelector(':scope > i');
+        if (photoOk(face.url)) {
+            if (icon && icon.classList.contains('dock-face') && icon.dataset.avatar === face.avatar && icon.dataset.avatarUrl === face.url) return;
+            const photo = document.createElement('i');
+            photo.className = 'dock-face av';
+            photo.dataset.avatar = face.avatar;
+            photo.dataset.avatarUrl = face.url;
+            photo.setAttribute('aria-hidden', 'true');
+            if (icon) icon.replaceWith(photo); else tab.prepend(photo);
+        } else if (icon && icon.classList.contains('dock-face')) {
+            const plain = document.createElement('i');
+            plain.className = 'ph ph-user';
+            icon.replaceWith(plain);
+        }
+    }
+
+    // A new photo (or none) from the picker: the cache and both faces follow.
+    document.addEventListener('brotein:photo-changed', (event) => {
+        const url = (event.detail && event.detail.url) || null;
+        const nav = readNav();
+        const face = Object.assign({}, (nav && nav.face) || {}, { url });
+        if (!face.avatar && event.detail && event.detail.key) face.avatar = event.detail.key;
+        if (nav && nav.face) writeNav({ face });
+        paintFace(face.avatar ? face : null);
+    });
+
+    // The free week has ended (BroteinPremium.state): Home sends the member
+    // to the page that says so, once per account. They keep a free account,
+    // and that page has a Not now.
+    function trialOverOnce(nav) {
+        // The live site serves /home, the local server home.html.
+        const onHome = location.pathname.split('/').pop().replace(/\.html$/, '') === 'home';
+        if (!nav || nav.state !== 'trial-over' || !nav.userId || !onHome) return;
+        const seen = 'brotein_trial_over_seen:' + nav.userId;
+        try {
+            if (localStorage.getItem(seen)) return;
+            localStorage.setItem(seen, '1');
+        } catch (error) {
+            return;   // without storage it would send them every time
+        }
+        window.location.href = 'upgrade.html?trial=over';
+    }
+
+    // An account the intro made is anonymous until Google or an email is
+    // added to it (gate.js reads that from the saved session).
+    const isAnonymous = () => Boolean(window.BroteinAccess && window.BroteinAccess.isAnonymous && window.BroteinAccess.isAnonymous());
+    // Not saved yet: anonymous, or an email added without a password or
+    // Google yet. Both get the warning at Log out and the Save link.
+    const isUnsaved = () => Boolean(window.BroteinAccess && window.BroteinAccess.isUnsaved && window.BroteinAccess.isUnsaved());
+
+    function signOut() {
+        localStorage.removeItem('brotein_current_user');
+        // The access code is asked again at the next login (gate.js).
+        localStorage.removeItem('brotein_access_ok');
+        // A questionnaire left half done on this phone goes with the account.
+        localStorage.removeItem('brotein_intro');
+        forgetNav();
+        // An account with an email or Google logs in again (no password yet:
+        // Email me a code); an anonymous one is gone, so the next person on
+        // this phone starts at the intro.
+        const next = isAnonymous() ? 'index.html' : 'login.html';
+        const done = db ? db.auth.signOut() : Promise.resolve();
+        done.finally(() => { window.location.href = next; });
+    }
+
+    // One sheet per question, made the first time it is asked and kept.
+    // Tapping outside it, Cancel or Escape closes it and puts the focus back
+    // on the button that opened it.
+    function confirmSheet(id, markup, actions, opener) {
+        let sheet = $(id);
+        if (!sheet) {
+            sheet = document.createElement('div');
+            sheet.id = id;
+            sheet.className = 'sheet';
+            sheet.setAttribute('role', 'dialog');
+            sheet.setAttribute('aria-modal', 'true');
+            sheet.setAttribute('aria-labelledby', id + 'Title');
+            sheet.innerHTML = markup;
+            document.body.appendChild(sheet);
+            const close = () => {
+                sheet.classList.remove('is-open');
+                if (sheet._opener && sheet._opener.focus) sheet._opener.focus();
+            };
+            sheet.addEventListener('click', (event) => {
+                const action = event.target.closest('[data-action]');
+                if (event.target === sheet || (action && action.dataset.action === 'cancel')) close();
+                else if (action && actions[action.dataset.action]) actions[action.dataset.action]();
+            });
+            sheet._escapeHandler = (event) => {
+                if (event.key === 'Escape' && sheet.classList.contains('is-open')) close();
+            };
+            document.addEventListener('keydown', sheet._escapeHandler);
+        }
+        sheet._opener = opener;
+        sheet.classList.add('is-open');
+        sheet.querySelector('[data-action="cancel"]').focus();
+    }
+
+    // What both Log out buttons (the menu's and Settings') do, given their
+    // click. A saved account is asked once; an unsaved one is warned that it
+    // is lost for good and offered the way to save it first.
+    function logOut(event) {
+        const opener = (event && event.currentTarget) || $('logoutBtn');
+        if (!isUnsaved()) {
+            confirmSheet('logoutConfirm', `<div class="sheet-card">
+                <h3 id="logoutConfirmTitle">Are you sure you want to log-out?</h3>
+                <div class="sheet-actions">
+                    <button type="button" class="btn quiet" data-action="cancel">Cancel</button>
+                    <button type="button" class="btn danger" data-action="logout">Log out</button>
+                </div>
+            </div>`, { logout: signOut }, opener);
+            return;
+        }
+        confirmSheet('logoutUnsaved', `<div class="sheet-card">
+            <h3 id="logoutUnsavedTitle">Your account is not saved</h3>
+            <p class="sheet-lead">Nothing links it to you yet. If you log out now, your plan, your streak and your trial are gone for good.</p>
+            <div class="sheet-actions is-stacked">
+                <button type="button" class="btn accent" data-action="save">Save my account</button>
+                <button type="button" class="btn danger" data-action="logout">Log out anyway</button>
+                <button type="button" class="btn quiet" data-action="cancel">Cancel</button>
+            </div>
+        </div>`, {
+            save: () => {
+                $('logoutUnsaved').classList.remove('is-open');
+                window.location.href = 'settings.html#save-account';
+            },
+            logout: signOut
+        }, opener);
     }
 
     // The feed script keeps the Chats count on the hub and the Chats page.
@@ -103,58 +257,26 @@
             writeNav({ premium: Boolean(premium) });
             if ($('upgradeLink')) $('upgradeLink').hidden = Boolean(premium);
         },
-        forget: forgetNav
+        forget: forgetNav,
+        logOut
     };
     paintNav(readNav());
 
     const logout = $('logoutBtn');
-    if (logout) {
-        function signOut() {
-            localStorage.removeItem('brotein_current_user');
-            // The access code is asked again at the next login (gate.js).
-            localStorage.removeItem('brotein_access_ok');
-            forgetNav();
-            const done = db ? db.auth.signOut() : Promise.resolve();
-            done.finally(() => { window.location.href = 'index.html'; });
-        }
+    if (logout) logout.addEventListener('click', logOut);
 
-        logout.addEventListener('click', function () {
-            let sheet = $('logoutConfirm');
-            if (!sheet) {
-                sheet = document.createElement('div');
-                sheet.id = 'logoutConfirm';
-                sheet.className = 'sheet';
-                sheet.setAttribute('role', 'dialog');
-                sheet.setAttribute('aria-modal', 'true');
-                sheet.setAttribute('aria-labelledby', 'logoutConfirmTitle');
-                sheet.innerHTML = `<div class="sheet-card">
-                    <h3 id="logoutConfirmTitle">Are you sure you want to log-out?</h3>
-                    <div class="sheet-actions">
-                        <button type="button" class="btn quiet sm" data-action="cancel">Cancel</button>
-                        <button type="button" class="btn danger sm" data-action="logout">Log out</button>
-                    </div>
-                </div>`;
-                document.body.appendChild(sheet);
-                sheet.addEventListener('click', (event) => {
-                    if (event.target === sheet || event.target.closest('[data-action="cancel"]')) {
-                        sheet.classList.remove('is-open');
-                        logout.focus();
-                    } else if (event.target.closest('[data-action="logout"]')) {
-                        signOut();
-                    }
-                });
-                sheet._escapeHandler = (event) => {
-                    if (event.key === 'Escape' && sheet.classList.contains('is-open')) {
-                        sheet.classList.remove('is-open');
-                        logout.focus();
-                    }
-                };
-                document.addEventListener('keydown', sheet._escapeHandler);
-            }
-            sheet.classList.add('is-open');
-            sheet.querySelector('[data-action="cancel"]').focus();
-        });
+    // Until the account is saved, the rail offers it above Settings (on a
+    // phone the Profile page has a row for it). It goes as soon as the
+    // account is saved (account.js says so).
+    const settingsLink = document.querySelector('.rail a[href$="settings.html"]');
+    if (settingsLink && isUnsaved() && !$('saveAccountLink')) {
+        const save = document.createElement('a');
+        save.href = 'settings.html#save-account';
+        save.id = 'saveAccountLink';
+        save.innerHTML = '<i class="ph ph-lock-key"></i> Save your account<span class="save-dot" aria-hidden="true"></span>';
+        settingsLink.before(save);
     }
+    document.addEventListener('brotein:account-saved', () => { if ($('saveAccountLink')) $('saveAccountLink').remove(); });
 
     // The phone bar, a floating dock: Home and Tools, Today in the middle, then
     // Chats and Profile. It is in the page markup (stamped with the rail) so the
@@ -341,10 +463,6 @@
         const parent = key ? bar.querySelector('[data-tab="' + key + '"]') : null;
         if (parent) parent.classList.add('on');
     }
-    if (here.endsWith('dashboard.html')) {
-        document.querySelectorAll('.rail').forEach((rail) => rail.classList.add('profile-menu-open'));
-    }
-
     const main = document.querySelector('main');
     if (main) {
         const copyright = document.createElement('small');
@@ -352,14 +470,6 @@
         copyright.textContent = '© 2026 Brotein. All rights reserved.';
         copyright.style.cssText = 'display:block;margin-top:28px;padding-top:14px;border-top:1px solid var(--line)';
         main.appendChild(copyright);
-        // On a phone the profile page ends with the More menu, so the line goes under it there.
-        const menu = document.querySelector('.rail.profile-menu-open');
-        if (menu) {
-            const below = copyright.cloneNode(true);
-            below.className = 'sub rail-copyright';
-            below.style.cssText = '';
-            menu.appendChild(below);
-        }
     }
 
     async function decorate() {
@@ -375,8 +485,10 @@
         // requests itself, so only the profile is needed there.
         const hasRequestPanel = Boolean($('requestsCard'));
         const none = Promise.resolve({ data: null, error: null });
+        // Every column, so the trial's columns are read once the database has
+        // them and nothing breaks before it does.
         const [me, requests, messageThreads] = await Promise.all([
-            db.from('profiles').select('name, username, is_admin, package, premium_expires_at').eq('id', session.user.id).maybeSingle(),
+            db.from('profiles').select('*').eq('id', session.user.id).maybeSingle(),
             hasRequestPanel ? none : db.rpc('my_friend_requests'),
             hasRequestPanel ? none : db.rpc('my_friends')
         ]);
@@ -384,6 +496,8 @@
         if (requests.error) console.warn('Could not load friend-request notifications:', requests.error.message);
         if (messageThreads.error) console.warn('Could not load message notifications:', messageThreads.error.message);
         const profile = me.data || {};
+        const photos = !me.error && 'avatar_blocked' in profile;
+        if (photos) photosLive();
         if (profile.is_admin && $('adminLink')) $('adminLink').hidden = false;
         if (!me.error && $('upgradeLink')) $('upgradeLink').hidden = window.BroteinPremium.isActive(profile);
 
@@ -409,19 +523,30 @@
             if (!requests.error && !messageThreads.error) writeNav({ badge: unreadMessages + incoming });
         }
 
-        // avatars.js draws the face in; the initials are the fallback.
-        const face = { initials: initials(profile.name || session.user.user_metadata?.name), avatar: profile.username || session.user.id };
-        if ($('topAvatar')) {
-            $('topAvatar').textContent = face.initials;
-            $('topAvatar').dataset.avatar = face.avatar;
+        // avatars.js draws the face in (or your photo); the initials are the fallback.
+        const face = {
+            initials: initials(profile.name || session.user.user_metadata?.name),
+            avatar: profile.username || session.user.id,
+            url: profile.avatar_url || null
+        };
+        // A profile that could not be read says nothing about your photo.
+        if (me.error) {
+            const known = readNav();
+            face.url = (known && known.face && known.face.url) || null;
         }
+        paintFace(face);
         if (!me.error) {
-            writeNav({
+            const nav = {
                 at: Date.now(),
                 isAdmin: Boolean(profile.is_admin),
                 premium: window.BroteinPremium.isActive(profile),
+                state: window.BroteinPremium.state(profile),
+                userId: session.user.id,
+                photos,
                 face
-            });
+            };
+            writeNav(nav);
+            trialOverOnce(nav);
         }
     }
 
