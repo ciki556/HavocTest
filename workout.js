@@ -709,6 +709,7 @@
     // the swapped names, and its baseExercises bring the plan's own back.
     function withSwaps(session) {
         if (typeof applyExerciseSwaps !== 'function') return session;
+        if (typeof liveMovedSession === 'function') return liveMovedSession(session, planRow);
         return applyExerciseSwaps(session, planRow?.exercise_swaps || null);
     }
 

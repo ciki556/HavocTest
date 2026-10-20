@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=95">
+    <link rel="stylesheet" href="brotein.css?v=103">
     <link rel="stylesheet" href="page-transition.css?v=14">
     <script src="appearance.js?v=11"></script>
     <script src="page-transition.js?v=19"></script>
@@ -74,7 +74,12 @@
                  has scrolled away. -->
             <div class="hello" id="hello">
                 <p class="hello-small" id="helloSmall"></p>
-                <h1 class="hello-big" id="helloName" data-no-translate></h1>
+                <div class="hello-name-row">
+                    <h1 class="hello-big" id="helloName" data-no-translate></h1>
+                    <button type="button" class="hello-story-add" id="progressStoryTopAdd" aria-label="Post a Progress Pic" title="Post a Progress Pic" aria-haspopup="dialog" aria-controls="progressStoryCompose">
+                        <i class="ph ph-plus" aria-hidden="true"></i>
+                    </button>
+                </div>
                 <a class="hello-pill" href="calendar.html" id="helloDate" data-no-translate><i class="ph ph-calendar-blank" aria-hidden="true"></i><span id="helloDateText"></span></a>
                 <button type="button" class="hello-bell" aria-haspopup="dialog" aria-expanded="false" aria-controls="notificationPanel" aria-label="Notifications"><i class="ph ph-bell" aria-hidden="true"></i><span class="bell-dot" aria-hidden="true" hidden></span></button>
                 <a class="avatar me hello-face" href="dashboard.html" id="topAvatar" title="Your profile" aria-label="Your profile"></a>
@@ -144,6 +149,67 @@
         </main>
     </div>
 
+    <dialog class="progress-story-compose" id="progressStoryCompose" aria-labelledby="progressStoryComposeTitle">
+        <form id="progressStoryForm">
+            <div class="progress-story-compose__head">
+                <div>
+                    <h2 id="progressStoryComposeTitle"><i class="ph ph-plus" aria-hidden="true"></i> Post a Progress Pic</h2>
+                    <p class="sub">Share a vertical progress photo with your friends. Stories are deleted after 24 hours.</p>
+                </div>
+                <button type="button" class="btn quiet xs" data-story-compose-cancel aria-label="Close" title="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+            </div>
+            <input class="hide" id="progressStoryFile" type="file" accept="image/jpeg,image/png,image/webp">
+            <label class="progress-story-preview" for="progressStoryFile">
+                <img id="progressStoryPreview" alt="Preview of your 9 by 16 progress photo" hidden>
+                <span id="progressStoryChoose"><i class="ph ph-image" aria-hidden="true"></i> Choose a photo</span>
+            </label>
+            <p class="progress-story-status" id="progressStoryStatus" role="status" aria-live="polite"></p>
+            <div class="progress-story-compose__actions">
+                <button type="button" class="btn quiet" data-story-compose-cancel>Cancel</button>
+                <button type="submit" class="btn accent" id="progressStoryUpload" disabled>Upload</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="progress-story-viewer" id="progressStoryViewer" aria-label="Progress story">
+        <div class="progress-story-viewer__frame" id="progressStoryFrame">
+            <span class="progress-story-viewer__brand">Brotein</span>
+            <button type="button" class="progress-story-viewer__close" data-story-close aria-label="Close story" title="Close story"><i class="ph ph-x" aria-hidden="true"></i></button>
+            <div class="progress-story-neighbors" id="progressStoryNeighbors" aria-label="More stories">
+                <button type="button" class="progress-story-neighbor" id="progressStoryNeighborOne" hidden>
+                    <img id="progressStoryNeighborImageOne" alt="">
+                    <span id="progressStoryNeighborNameOne"></span>
+                </button>
+                <button type="button" class="progress-story-neighbor" id="progressStoryNeighborTwo" hidden>
+                    <img id="progressStoryNeighborImageTwo" alt="">
+                    <span id="progressStoryNeighborNameTwo"></span>
+                </button>
+            </div>
+            <div class="progress-story-viewer__stage" id="progressStoryStage">
+                <img class="progress-story-viewer__image" id="progressStoryImage" alt="">
+                <div class="progress-story-viewer__progress" aria-hidden="true"><span id="progressStoryProgress"></span></div>
+                <header class="progress-story-viewer__head">
+                    <span class="av" id="progressStoryAvatar"></span>
+                    <div class="progress-story-viewer__author">
+                        <b id="progressStoryAuthor"></b>
+                        <span id="progressStoryAge"></span>
+                    </div>
+                </header>
+                <button type="button" class="progress-story-viewer__nav is-previous" id="progressStoryPrevious" aria-label="Previous story" title="Previous story"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+                <button type="button" class="progress-story-viewer__like" id="progressStoryLike" aria-pressed="false" aria-label="Like progress story">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s-8.5-5.2-8.5-11.2C3.5 6.7 5.7 4.8 8.2 4.8c1.6 0 3 .9 3.8 2.3.8-1.4 2.2-2.3 3.8-2.3 2.5 0 4.7 1.9 4.7 5C20.5 15.8 12 21 12 21z"/></svg>
+                </button>
+                <form class="progress-story-reply" id="progressStoryReply" autocomplete="off">
+                    <input type="text" id="progressStoryReplyInput" maxlength="500" placeholder="Send message" aria-label="Reply to this story">
+                    <button type="submit" id="progressStoryReplySend" aria-label="Send reply" title="Send reply" hidden>Send</button>
+                </form>
+                <span class="progress-story-like-burst" id="progressStoryLikeBurst" style="opacity:0" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 21s-8.5-5.2-8.5-11.2C3.5 6.7 5.7 4.8 8.2 4.8c1.6 0 3 .9 3.8 2.3.8-1.4 2.2-2.3 3.8-2.3 2.5 0 4.7 1.9 4.7 5C20.5 15.8 12 21 12 21z"/></svg></span>
+                <button type="button" class="progress-story-viewer__nav is-next" id="progressStoryNext" aria-label="Next story" title="Next story"><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+            </div>
+            <p class="progress-story-viewer__status" id="progressStoryViewerStatus" role="status" aria-live="polite"></p>
+        </div>
+    </dialog>
+
     <!-- Home's compact bar: drops in once your name has scrolled away (home.js). -->
     <div class="hello-bar is-instant" id="helloBar" aria-hidden="true">
         <div class="hello-bar-in">
@@ -166,13 +232,14 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="supabase-client.js?v=12"></script>
+    <script src="exercise-library.js?v=8"></script>
     <script src="plan-builder.js?v=5"></script>
-    <script src="plan-engine.js?v=14"></script>
+    <script src="plan-engine.js?v=16"></script>
     <script src="xp-system.js?v=7"></script>
     <script src="streak.js?v=19"></script>
-    <script src="tasks.js?v=5"></script>
-    <script src="home.js?v=18"></script>
-    <script src="social-feed.js?v=72"></script>
+    <script src="tasks.js?v=9"></script>
+    <script src="home.js?v=22"></script>
+    <script src="social-feed.js?v=87"></script>
     <script src="rail.js?v=25"></script>
     <script src="ui.js?v=10"></script>
 </body>

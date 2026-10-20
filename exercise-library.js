@@ -245,6 +245,31 @@
         return [`${folder}/0.jpg`, `${folder}/1.jpg`];
     }
 
+    function muscleGroup(item) {
+        const part = normalize(item.part);
+        const muscles = normalize([item.target, ...(item.also || [])].join(' '));
+        if (part === 'waist' || /\b(abs|abdominals?|core)\b/.test(muscles)) return 'abs';
+        if (part === 'chest' || /\b(chest|pectorals?)\b/.test(muscles)) return 'chest';
+        if (part.includes('arms') || /\b(biceps|triceps|forearms?)\b/.test(muscles)) return 'arms';
+        if (part.includes('legs') || /\b(hamstrings?|quadriceps?|quads|glutes|calves|adductors?|abductors?)\b/.test(muscles)) return 'legs';
+        if (part === 'back' || /\b(back|lats|rhomboids?|traps|trapezius)\b/.test(muscles)) return 'back';
+        return '';
+    }
+
+    function photoForDay(names) {
+        if (!loaded || !Array.isArray(names)) return null;
+        const dayExercises = names.map(find).filter(Boolean);
+        for (const item of dayExercises) {
+            const urls = photos(item);
+            if (urls) return urls[0];
+        }
+        const group = dayExercises.length ? muscleGroup(dayExercises[0]) : '';
+        if (!group) return null;
+        const similar = items.find((item) => muscleGroup(item) === group && photos(item));
+        const urls = similar ? photos(similar) : null;
+        return urls ? urls[0] : null;
+    }
+
     // A small copy of the start photo for lists.
     function thumb(item) {
         const urls = photos(item);
@@ -736,5 +761,5 @@
         }
     });
 
-    window.BroteinExercises = { ready, all, byId, find, search, steps, photos, thumb, title, openForm, openPicker };
+    window.BroteinExercises = { ready, all, byId, find, search, steps, photos, photoForDay, thumb, title, openForm, openPicker };
 })();
