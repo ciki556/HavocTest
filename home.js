@@ -33,6 +33,7 @@
         // Even with no swaps left, a snapshot taken while one was on goes back
         // to the plan's own lines.
         if (!session || typeof applyExerciseSwaps !== 'function') return session;
+        if (typeof liveMovedSession === 'function') return liveMovedSession(session, planRow);
         return applyExerciseSwaps(session, (planRow && planRow.exercise_swaps) || null);
     }
 
@@ -81,7 +82,8 @@
             // it came from is free. It keeps its number from the plan.
             const movedIn = moves.find((m) => m.rescheduled_date === key && m.session_data);
             if (movedIn) {
-                const same = schedule.find((s) => s.type === 'training' && s.session.title === movedIn.session_data.title);
+                const movedTitle = movedIn.session_data.baseTitle || movedIn.session_data.title;
+                const same = schedule.find((s) => s.type === 'training' && (s.session.baseTitle || s.session.title) === movedTitle);
                 return { ...day, session: withPlanSwaps(movedIn.session_data, planRow), number: same ? same.dayNumber : null, moved: true };
             }
             if (slot.type !== 'training' || moves.some((m) => m.original_date === key)) return day;
@@ -100,7 +102,7 @@
         // Hand-picked plans name their days after body parts ("Back"), which
         // the translator would otherwise read as the navigation word.
         const custom = planRow.answers?.kind === 'custom';
-        const named = (session) => String((custom ? session.title : t(session.title)) || '');
+        const named = (session) => String((custom || (session.baseTitle && session.title !== session.baseTitle) ? session.title : t(session.title)) || '');
         const lang = window.BroteinI18n ? window.BroteinI18n.getLanguage() : undefined;
         const weekday = (date) => date.toLocaleDateString(lang, { weekday: 'long' });
         const days = weekOf(planRow, overrides, doneDays, moves);
@@ -134,7 +136,8 @@
         setTraining({
             kind: 'training',
             title: session.title,
-            noTranslate: custom,
+            exercises: (session.exercises || []).map((line) => parseExerciseLine(line).name),
+            noTranslate: custom || Boolean(session.baseTitle && session.title !== session.baseTitle),
             kicker: today.moved ? 'Moved here' : fill('Day {n} of {total}', { n: today.number, total: planRow.days }),
             detail: today.done ? 'Workout done'
                 : session.minutes ? fill('{n} exercises, {m} min', { n: session.exercises.length, m: session.minutes })

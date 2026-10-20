@@ -216,8 +216,8 @@
         .summary-chip.is-streak strong { color: var(--accent-text); }
 
         /* ---- the deck ---- */
-        /* Photos: free-exercise-db (public domain) resized by wsrv.nl, picked by the
-           session family; rest days rest in child's pose. */
+        /* Rest days rest in child's pose. Training days use their exercise photo
+           when available, with these family photos as a final visual fallback. */
         .day-card.type-push { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Bench_Press_-_Medium_Grip/0.jpg&w=720&h=320&fit=cover&q=60"); }
         .day-card.type-pull { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Wide-Grip_Lat_Pulldown/0.jpg&w=720&h=320&fit=cover&q=60"); }
         .day-card.type-legs { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Full_Squat/0.jpg&w=720&h=320&fit=cover&q=60"); }
@@ -515,12 +515,12 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="supabase-client.js?v=11"></script>
-    <script src="exercise-library.js?v=7"></script>
+    <script src="exercise-library.js?v=8"></script>
     <script src="xp-system.js?v=6"></script>
     <script src="streak.js?v=18"></script>
     <script src="questionnaire.js?v=3"></script>
     <script src="plan-builder.js?v=5"></script>
-    <script src="plan-engine.js?v=15"></script>
+    <script src="plan-engine.js?v=16"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -535,6 +535,7 @@
         let currentWorkoutPlan = null;
         let currentWorkoutRow = null;
         let currentUserId = null;
+        let currentWeightKg = null;
         let userRegistrationDate = null;
         let trainingOverrides = null;
         let calendarReschedules = [];
@@ -599,13 +600,12 @@
             return entry?.type === 'training' ? entry.session : null;
         }
 
-        // A moved session is a snapshot taken when it was moved, so exercise
-        // swaps saved since then are laid over it here. Plan days already have them.
+        // A moved session is a snapshot taken when it was moved; the plan's
+        // current version of that day (renames, swaps, added and removed
+        // exercises) replaces it when it can be found.
         function swappedSnapshot(session) {
-            // Even with no swaps left, a snapshot taken while one was on goes
-            // back to the plan's own lines.
-            if (!session || typeof applyExerciseSwaps !== 'function') return session;
-            return applyExerciseSwaps(session, (currentWorkoutRow && currentWorkoutRow.exercise_swaps) || null);
+            if (!session || typeof liveMovedSession !== 'function') return session;
+            return liveMovedSession(session, currentWorkoutRow);
         }
 
         function getWorkoutForDate(date) {
@@ -656,68 +656,17 @@
             return currentWorkoutRow?.answers?.kind === 'custom' ? ' data-no-translate' : '';
         }
 
-        // Names people give their training days, saved on their account
-        // (profiles.workout_day_names). Keyed by weekday and the plan's own title, so a changed
-        // plan goes back to its default names.
+        // The name someone gives a training day is saved on the plan itself
+        // (workout_plans.exercise_edits, "name"), so every page shows it. The
+        // session keeps the plan's own title as baseTitle.
         const DAY_NAME_MAX = 30;
 
-        function dayNamesKey() {
-            return `brotein_day_names:${currentUserId || 'guest'}`;
-        }
-
-        let dayNamesCache = null;
-
-        function sanitizeDayNames(value) {
-            const out = {};
-            if (value && typeof value === 'object' && !Array.isArray(value)) {
-                Object.entries(value).forEach(([key, name]) => {
-                    if (typeof name === 'string' && name.trim()) out[key] = name.trim().slice(0, DAY_NAME_MAX);
-                });
-            }
-            return out;
-        }
-
-        function readDayNames() {
-            if (dayNamesCache) return dayNamesCache;
-            try {
-                return sanitizeDayNames(JSON.parse(localStorage.getItem(dayNamesKey()) || '{}'));
-            } catch (error) {
-                return {};
-            }
-        }
-
-        // The account is the source of truth; localStorage is only an offline cache.
-        async function loadDayNames(userId) {
-            const { data, error } = await window.broteinSupabase
-                .from('profiles').select('workout_day_names').eq('id', userId).maybeSingle();
-            if (error) {
-                console.error('Could not load day names:', error.message);
-                return;
-            }
-            dayNamesCache = sanitizeDayNames(data?.workout_day_names);
-            try { localStorage.setItem(dayNamesKey(), JSON.stringify(dayNamesCache)); } catch (e) { /* ignore */ }
-        }
-
         function customDayName(index, workout) {
-            if (!workout) return '';
-            const name = readDayNames()[`${index}|${workout.title}`];
-            return typeof name === 'string' ? name.trim().slice(0, DAY_NAME_MAX) : '';
+            return workout && workout.baseTitle && workout.title !== workout.baseTitle ? workout.title : '';
         }
 
-        function saveCustomDayName(index, workout, name) {
-            const names = readDayNames();
-            const key = `${index}|${workout.title}`;
-            if (name) names[key] = name;
-            else delete names[key];
-            dayNamesCache = names;
-            try { localStorage.setItem(dayNamesKey(), JSON.stringify(names)); } catch (error) { /* storage full or blocked */ }
-            if (currentUserId) {
-                window.broteinSupabase.from('profiles')
-                    .update({ workout_day_names: names }).eq('id', currentUserId)
-                    .then(({ error }) => {
-                        if (error) console.error('Could not save day name:', error.message);
-                    });
-            }
+        function planTitleOf(workout) {
+            return (workout && workout.baseTitle) || (workout && workout.title) || '';
         }
 
         function dayHeading(index, workout) {
@@ -761,16 +710,23 @@
 
         // Adds and removals are saved on the plan (workout_plans.exercise_edits)
         // for this training day, and show on every page that shows the plan.
-        async function saveDayEdit(dayIndex, change) {
+        // Saves one change to this day's edits; true once it is on the plan.
+        async function saveDayEdit(dayIndex, change, options = {}) {
             const workout = lastRenderContext.workoutByDay[dayIndex];
-            if (!workout || !currentWorkoutRow || !currentUserId || daySwapBusy) return;
-            const key = exerciseEditKey(workout.planIndex, workout.title);
+            if (!workout || !currentWorkoutRow || !currentUserId || daySwapBusy) return false;
+            const baseTitle = planTitleOf(workout);
+            const key = exerciseEditKey(workout.planIndex, baseTitle);
             const all = {};
             const saved = currentWorkoutRow.exercise_edits;
             if (saved && typeof saved === 'object' && !Array.isArray(saved)) Object.assign(all, saved);
-            const edit = readExerciseEdit(all, workout.planIndex, workout.title) || { removed: [], added: [] };
+            const edit = readExerciseEdit(all, workout.planIndex, baseTitle) || { removed: [], added: [], name: '' };
             change(edit);
-            if (edit.removed.length || edit.added.length) all[key] = edit; else delete all[key];
+            if (edit.removed.length || edit.added.length || edit.name) {
+                if (!edit.name) delete edit.name;
+                all[key] = edit;
+            } else {
+                delete all[key];
+            }
             const value = Object.keys(all).length ? all : null;
 
             daySwapBusy = true;
@@ -780,11 +736,12 @@
                     .update({ exercise_edits: value }).eq('user_id', currentUserId).select('id');
                 if (error || !data || !data.length) {
                     notify("Couldn't save the change. Check your connection and try again.");
-                    return;
+                    return false;
                 }
                 currentWorkoutRow.exercise_edits = value;
                 renderWeekFromState();
-                openDayModal(dayIndex);
+                if (options.redraw !== false) openDayModal(dayIndex);
+                return true;
             } finally {
                 daySwapBusy = false;
                 document.querySelectorAll('#dayModalBody button:disabled').forEach((button) => { button.disabled = false; });
@@ -817,7 +774,7 @@
                 notify(`A workout can have up to ${DAY_EXERCISE_MAX} exercises.`);
                 return;
             }
-            const edit = readExerciseEdit(currentWorkoutRow && currentWorkoutRow.exercise_edits, workout.planIndex, workout.title);
+            const edit = readExerciseEdit(currentWorkoutRow && currentWorkoutRow.exercise_edits, workout.planIndex, planTitleOf(workout));
             const removedNames = edit ? edit.removed : [];
             const baseNames = (Array.isArray(workout.baseExercises) ? workout.baseExercises : []).map(exerciseLineName)
                 .filter((name) => !removedNames.some((gone) => sameExerciseName(gone, name)));
@@ -946,7 +903,7 @@
                 const workout = workoutByDay[index];
                 const dateKey = formatDateKey(date);
                 const log = calendarLogsByDate[dateKey];
-                const typeClass = workout ? workoutTypeClass(workout.title) : 'type-rest';
+                const typeClass = workout ? workoutTypeClass(planTitleOf(workout)) : 'type-rest';
                 const movedWorkout = reschedulesByTarget[dateKey];
                 const movedFromDay = reschedulesBySource[dateKey];
 
@@ -994,6 +951,20 @@
                     </div>
                 `;
             }).join('');
+
+            if (window.BroteinExercises) {
+                grid.querySelectorAll('.day-card[data-index]').forEach((card) => {
+                    const workout = workoutByDay[Number(card.getAttribute('data-index'))];
+                    if (!workout) return;
+                    const photo = window.BroteinExercises.photoForDay(
+                        workout.exercises.map((line) => parseExerciseLine(line).name)
+                    );
+                    if (photo) {
+                        const resized = `https://wsrv.nl/?url=${encodeURIComponent(photo.replace(/^https?:\/\//, ''))}&w=720&h=320&fit=cover&q=60`;
+                        card.style.setProperty('--deck-photo', `url("${resized}")`);
+                    }
+                });
+            }
 
             grid.querySelectorAll('.day-card').forEach((card) => {
                 card.addEventListener('click', () => {
@@ -1354,13 +1325,13 @@
 
             if (workout) {
                 dayEditable = Boolean(currentUserId && currentWorkoutRow && window.BroteinExercises
-                    && typeof workout.planIndex === 'number' && !targetMove);
+                    && typeof workout.planIndex === 'number');
                 dayExerciseCount = workout.exercises.length;
                 html += `
                     <div class="day-modal-section">
                         <h4 class="day-title-row" data-day-index="${index}">
                             <span class="day-title-text"${customDayName(index, workout) ? ' data-no-translate' : ''}>${escapeHtml(dayHeading(index, workout))}</span>
-                            <button type="button" class="day-title-edit" data-rename-day aria-label="Rename this workout day" title="Rename this workout day"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>
+                            ${dayEditable ? `<button type="button" class="day-title-edit" data-rename-day aria-label="Rename this workout day" title="Rename this workout day"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>` : ''}
                         </h4>
                         ${targetMove ? `<p class="moved-note">Moved from ${escapeHtml(formatRescheduleDate(new Date(targetMove.original_date + 'T00:00:00')))}</p>` : ''}
                         <ul class="modal-exercise-list">${workout.exercises.map(dayExerciseItem).join('')}</ul>
@@ -1421,7 +1392,7 @@
                     <div class="day-modal-section modal-weight-section">
                         <h4>Bodyweight check-in</h4>
                         <div class="modal-weight-field">
-                            <input type="number" min="20" max="400" step="0.1" id="modalWeightInput" value="${log.weight_kg ?? ''}" placeholder="82.5" aria-label="Bodyweight in kilograms" />
+                            <input type="number" min="20" max="400" step="0.1" id="modalWeightInput" value="${log.weight_kg ?? ''}" placeholder="${currentWeightKg == null ? 'Weight' : escapeHtml(String(Math.round(currentWeightKg * 10) / 10))}" aria-label="Bodyweight in kilograms" />
                             <p class="reschedule-status" id="modalWeightStatus" role="status"></p>
                             <span class="modal-weight-unit">kg</span>
                         </div>
@@ -1677,7 +1648,7 @@
             input.className = 'day-title-input';
             input.maxLength = DAY_NAME_MAX;
             input.value = customDayName(index, workout);
-            input.placeholder = `${workout.title} day`;
+            input.placeholder = `${planTitleOf(workout)} day`;
             input.setAttribute('aria-label', 'Workout day name');
             text.hidden = true;
             edit.hidden = true;
@@ -1686,20 +1657,23 @@
             input.select();
 
             let finished = false;
-            const finish = (save) => {
+            const finish = async (save) => {
                 if (finished) return;
                 finished = true;
-                if (save) {
-                    saveCustomDayName(index, workout, input.value.trim().replace(/\s+/g, ' ').slice(0, DAY_NAME_MAX));
-                    const name = customDayName(index, workout);
-                    text.textContent = dayHeading(index, workout);
-                    if (name) text.setAttribute('data-no-translate', ''); else text.removeAttribute('data-no-translate');
-                    const cardLabel = document.querySelector(`#weekGrid .day-card[data-index="${index}"] .day-section-body span`);
-                    if (cardLabel) cardLabel.textContent = name || workout.title;
-                }
+                const name = input.value.trim().replace(/\s+/g, ' ').slice(0, DAY_NAME_MAX);
+                const changed = save && name !== customDayName(index, workout)
+                    && !(name === workout.title && !customDayName(index, workout));
                 input.remove();
                 text.hidden = false;
                 edit.hidden = false;
+                if (!changed) { edit.focus(); return; }
+                // The plan's own title means "no custom name".
+                const saved = await saveDayEdit(index, (entry) => { entry.name = name === planTitleOf(workout) ? '' : name; }, { redraw: false });
+                if (!saved) { edit.focus(); return; }
+                const fresh = lastRenderContext.workoutByDay[index] || workout;
+                const custom = customDayName(index, fresh);
+                text.textContent = dayHeading(index, fresh);
+                if (custom) text.setAttribute('data-no-translate', ''); else text.removeAttribute('data-no-translate');
                 edit.focus();
             };
             input.addEventListener('keydown', (event) => {
@@ -1887,14 +1861,17 @@
 
             const [workoutRes, profileRes, logsMap, rescheduleResult] = await Promise.all([
                 db.from('workout_plans').select('*').eq('user_id', session.user.id).maybeSingle(),
-                db.from('profiles').select('notifications_enabled, training_day_overrides, created_at').eq('id', session.user.id).maybeSingle(),
+                db.from('profiles').select('notifications_enabled, training_day_overrides, created_at, weight, weight_unit').eq('id', session.user.id).maybeSingle(),
                 fetchCalendarLogs(session.user.id),
-                fetchCalendarReschedules(session.user.id),
-                loadDayNames(session.user.id)
+                fetchCalendarReschedules(session.user.id)
             ]);
 
             currentWorkoutRow = workoutRes.data || null;
             currentWorkoutPlan = workoutRes.data ? rowToPlan(workoutRes.data) : null;
+            const profileWeight = Number(profileRes.data?.weight);
+            currentWeightKg = Number.isFinite(profileWeight) && profileWeight > 0
+                ? (profileRes.data.weight_unit === 'lbs' ? profileWeight * 0.45359237 : profileWeight)
+                : null;
             trainingOverrides = Array.isArray(profileRes.data?.training_day_overrides) ? profileRes.data.training_day_overrides : null;
             userRegistrationDate = profileRes.data?.created_at ? new Date(profileRes.data.created_at) : null;
             loadTrainingChanges();
@@ -1903,7 +1880,7 @@
             indexCalendarReschedules(rescheduleResult.rows);
 
             if (profileRes.error) {
-                console.error('Could not load notification preference:', profileRes.error.message);
+                console.error('Could not load profile details:', profileRes.error.message);
             } else {
                 localStorage.setItem(NOTIFY_ENABLED_KEY, profileRes.data?.notifications_enabled ? 'true' : 'false');
             }
@@ -2087,6 +2064,11 @@
             void maybeSendDailyReminder();
         }, 30000);
 
+        if (window.BroteinExercises) {
+            window.BroteinExercises.ready()
+                .then(renderWeekFromState)
+                .catch((error) => console.error('Could not load exercise photos for the calendar:', error));
+        }
         loadPlans();
     </script>
     <script src="rail.js?v=23"></script>

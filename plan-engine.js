@@ -862,16 +862,19 @@ function readExerciseEdit(edits, index, title) {
     const entry = edits[exerciseEditKey(index, title)];
     if (!entry || typeof entry !== 'object') return null;
     const lines = (list) => (Array.isArray(list) ? list.filter((line) => typeof line === 'string' && line.trim()) : []);
-    return { removed: lines(entry.removed), added: lines(entry.added) };
+    return { removed: lines(entry.removed), added: lines(entry.added), name: typeof entry.name === 'string' ? entry.name.trim().slice(0, 30) : '' };
 }
 
 // A new session with the day's edits applied; it also carries planIndex, the
-// day's place in the plan, which the edits are keyed by.
+// day's place in the plan, which the edits are keyed by, and baseTitle, the
+// plan's own title (title becomes the name the member gave the day).
 function applyExerciseEdits(session, edits, index) {
     if (!session || !Array.isArray(session.exercises)) return session;
-    const withIndex = { ...session, planIndex: index };
+    const withIndex = { ...session, planIndex: index, baseTitle: session.title };
     const edit = readExerciseEdit(edits, index, session.title);
-    if (!edit || (!edit.removed.length && !edit.added.length)) return withIndex;
+    if (!edit) return withIndex;
+    if (edit.name) withIndex.title = edit.name;
+    if (!edit.removed.length && !edit.added.length) return withIndex;
     const lines = session.exercises.map(String)
         .filter((line) => !edit.removed.some((name) => sameExerciseName(name, exerciseLineName(line))));
     edit.added.forEach((line) => {
@@ -1044,6 +1047,21 @@ function sessionsFromRow(row) {
     const swaps = row ? row.exercise_swaps : null;
     const edits = row ? row.exercise_edits : null;
     return sessions.map((session, index) => applyExerciseSwaps(applyExerciseEdits(session, edits, index), swaps));
+}
+
+// A session moved in the calendar is a frozen copy from the day it was moved.
+// This gives the plan's current version of that day (name, swaps, added and
+// removed exercises), found by its plan index and own title; a copy that
+// can't be found keeps its own lines with the swaps laid over it.
+function liveMovedSession(snapshot, row) {
+    if (!snapshot || !row) return snapshot;
+    const title = snapshot.baseTitle || snapshot.title;
+    const live = sessionsFromRow(row);
+    const same = (session) => session && (session.baseTitle || session.title) === title;
+    const found = typeof snapshot.planIndex === 'number' && same(live[snapshot.planIndex])
+        ? live[snapshot.planIndex]
+        : live.find(same);
+    return found ? { ...found } : applyExerciseSwaps(snapshot, row.exercise_swaps || null);
 }
 
 // One exercise line from a session ("Barbell Bench Press — 4 × 6–8", or from

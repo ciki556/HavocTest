@@ -238,7 +238,7 @@
         $('wkTitle').textContent = day.title;
         // A plan you built names its days after body parts ("Back"), which the
         // translator would read as the navigation word.
-        if (planRow.answers?.kind === 'custom') $('wkTitle').setAttribute('data-no-translate', '');
+        if (planRow.answers?.kind === 'custom' || (day.baseTitle && day.title !== day.baseTitle)) $('wkTitle').setAttribute('data-no-translate', '');
         $('wkDate').textContent += slot.moved ? ', moved session' : `, day ${slot.dayNumber}`;
         exercises = lines.map((line, i) => {
             const exercise = parseExerciseLine(line);
@@ -707,6 +707,7 @@
     // the swapped names, and its baseExercises bring the plan's own back.
     function withSwaps(session) {
         if (typeof applyExerciseSwaps !== 'function') return session;
+        if (typeof liveMovedSession === 'function') return liveMovedSession(session, planRow);
         return applyExerciseSwaps(session, planRow?.exercise_swaps || null);
     }
 

@@ -317,10 +317,6 @@ alter table public.profiles add column if not exists training_day_overrides json
 alter table public.profiles add column if not exists meal_reminder_times jsonb;
 grant update (training_day_overrides, meal_reminder_times) on public.profiles to authenticated;
 
--- Custom names for workout days (calendar.html), keyed "<weekday>|<plan title>".
-alter table public.profiles add column if not exists workout_day_names jsonb;
-grant update (workout_day_names) on public.profiles to authenticated;
-
 -- Daily check-ins for the calendar: workout completion, which meals were eaten, and
 -- an optional bodyweight check-in. One row per user per day.
 create table if not exists public.calendar_logs (
@@ -1413,15 +1409,18 @@ create table if not exists public.messages (
     body text not null check (char_length(btrim(body)) between 1 and 2000),
     created_at timestamptz not null default now(),
     delivered_at timestamptz not null default now(),
-    read_at timestamptz
+    read_at timestamptz,
+    reply_to_id bigint references public.messages (id) on delete set null
 );
 
 alter table public.messages
     add column if not exists delivered_at timestamptz not null default now(),
-    add column if not exists read_at timestamptz;
+    add column if not exists read_at timestamptz,
+    add column if not exists reply_to_id bigint references public.messages (id) on delete set null;
 
 create index if not exists messages_pair_idx on public.messages (sender_id, recipient_id, created_at desc);
 create index if not exists messages_inbox_idx on public.messages (recipient_id, created_at desc);
+create index if not exists messages_reply_to_idx on public.messages (reply_to_id);
 
 alter table public.messages enable row level security;
 
@@ -1429,6 +1428,15 @@ drop policy if exists "Read own messages" on public.messages;
 create policy "Read own messages"
     on public.messages for select
     using (auth.uid() = sender_id or auth.uid() = recipient_id);
+
+create table if not exists public.message_reactions (
+    message_id bigint not null references public.messages (id) on delete cascade,
+    user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+    created_at timestamptz not null default now(),
+    primary key (message_id, user_id)
+);
+
+alter table public.message_reactions enable row level security;
 
 
 create or replace function public.are_friends(p_a uuid, p_b uuid)
@@ -1447,6 +1455,230 @@ $$;
 
 revoke execute on function public.are_friends(uuid, uuid) from public, anon;
 grant execute on function public.are_friends(uuid, uuid) to authenticated;
+
+-- Progress stories: private friend-only photos that expire after 24 hours.
+create table if not exists public.progress_stories (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+    image_path text not null unique,
+    created_at timestamptz not null default now(),
+    expires_at timestamptz not null default (now() + interval '24 hours'),
+    constraint progress_stories_expiry_check check (expires_at = created_at + interval '24 hours')
+);
+
+create index if not exists progress_stories_expiry_idx
+    on public.progress_stories (expires_at);
+create index if not exists progress_stories_user_idx
+    on public.progress_stories (user_id, created_at desc);
+
+alter table public.progress_stories enable row level security;
+drop policy if exists "Friends read active progress stories" on public.progress_stories;
+create policy "Friends read active progress stories"
+    on public.progress_stories for select
+    to authenticated
+    using (
+        expires_at > now()
+        and (user_id = auth.uid() or public.are_friends(auth.uid(), user_id))
+    );
+
+revoke all on public.progress_stories from anon, authenticated;
+grant select on public.progress_stories to authenticated;
+grant select, delete on public.progress_stories to service_role;
+
+create table if not exists public.progress_story_likes (
+    story_id uuid not null references public.progress_stories (id) on delete cascade,
+    user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+    created_at timestamptz not null default now(),
+    primary key (story_id, user_id)
+);
+
+alter table public.progress_story_likes enable row level security;
+revoke all on public.progress_story_likes from anon, authenticated;
+
+create table if not exists public.progress_story_views (
+    story_id uuid not null references public.progress_stories (id) on delete cascade,
+    viewer_id uuid not null references auth.users (id) on delete cascade,
+    viewed_at timestamptz not null default now(),
+    primary key (story_id, viewer_id)
+);
+
+alter table public.progress_story_views enable row level security;
+revoke all on public.progress_story_views from anon, authenticated;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('progress-stories', 'progress-stories', false, 8388608, array['image/jpeg'])
+on conflict (id) do update
+    set public = false, file_size_limit = 8388608, allowed_mime_types = array['image/jpeg'];
+
+drop policy if exists "Friends read active progress story images" on storage.objects;
+create policy "Friends read active progress story images"
+    on storage.objects for select
+    to authenticated
+    using (
+        bucket_id = 'progress-stories'
+        and exists (
+            select 1
+            from public.progress_stories s
+            where s.image_path = storage.objects.name
+              and s.expires_at > now()
+              and (s.user_id = auth.uid() or public.are_friends(auth.uid(), s.user_id))
+        )
+    );
+
+drop policy if exists "Users upload own progress story images" on storage.objects;
+create policy "Users upload own progress story images"
+    on storage.objects for insert
+    to authenticated
+    with check (
+        bucket_id = 'progress-stories'
+        and (storage.foldername(name))[1] = auth.uid()::text
+        and name ~ ('^' || auth.uid()::text || '/[0-9a-f-]{36}\.jpg$')
+    );
+
+drop policy if exists "Users delete own progress story images" on storage.objects;
+create policy "Users delete own progress story images"
+    on storage.objects for delete
+    to authenticated
+    using (
+        bucket_id = 'progress-stories'
+        and (storage.foldername(name))[1] = auth.uid()::text
+    );
+
+create or replace function public.create_progress_story(p_image_path text)
+returns uuid
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    story_id uuid;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    if p_image_path !~ ('^' || me::text || '/[0-9a-f-]{36}\.jpg$') then
+        raise exception 'Invalid progress photo';
+    end if;
+    if not exists (
+        select 1 from storage.objects o
+        where o.bucket_id = 'progress-stories' and o.name = p_image_path
+    ) then
+        raise exception 'Progress photo upload was not found';
+    end if;
+
+    insert into public.progress_stories (user_id, image_path)
+    values (me, p_image_path)
+    returning id into story_id;
+    return story_id;
+end;
+$$;
+
+revoke execute on function public.create_progress_story(text) from public, anon;
+grant execute on function public.create_progress_story(text) to authenticated;
+
+drop function if exists public.list_progress_stories();
+create function public.list_progress_stories()
+returns table (
+    id uuid,
+    user_id uuid,
+    username text,
+    name text,
+    image_path text,
+    created_at timestamptz,
+    expires_at timestamptz,
+    like_count integer,
+    liked_by_me boolean,
+    viewed_by_me boolean
+)
+language plpgsql
+stable
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+
+    return query
+    select s.id, s.user_id, p.username, p.name, s.image_path, s.created_at, s.expires_at,
+        (select count(*)::integer from public.progress_story_likes l where l.story_id = s.id),
+        exists (
+            select 1 from public.progress_story_likes l
+            where l.story_id = s.id and l.user_id = me
+        ),
+        exists (
+            select 1 from public.progress_story_views v
+            where v.story_id = s.id and v.viewer_id = me
+        )
+    from public.progress_stories s
+    join public.profiles p on p.id = s.user_id
+    where s.expires_at > now()
+      and (s.user_id = me or public.are_friends(me, s.user_id))
+    order by s.created_at, s.id;
+end;
+$$;
+
+revoke execute on function public.list_progress_stories() from public, anon;
+grant execute on function public.list_progress_stories() to authenticated;
+
+create or replace function public.mark_progress_story_viewed(p_story_id uuid)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    if not exists (
+        select 1 from public.progress_stories s
+        where s.id = p_story_id
+          and s.expires_at > now()
+          and (s.user_id = me or public.are_friends(me, s.user_id))
+    ) then
+        raise exception 'Progress story not found';
+    end if;
+
+    insert into public.progress_story_views (story_id, viewer_id)
+    values (p_story_id, me)
+    on conflict (story_id, viewer_id) do nothing;
+end;
+$$;
+
+revoke execute on function public.mark_progress_story_viewed(uuid) from public, anon;
+grant execute on function public.mark_progress_story_viewed(uuid) to authenticated;
+
+create or replace function public.toggle_progress_story_like(p_story_id uuid)
+returns boolean
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    story_owner uuid;
+    removed boolean;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+
+    select s.user_id into story_owner
+    from public.progress_stories s
+    where s.id = p_story_id and s.expires_at > now();
+    if not found or (story_owner <> me and not public.are_friends(me, story_owner)) then
+        raise exception 'Progress story not found';
+    end if;
+
+    delete from public.progress_story_likes
+    where story_id = p_story_id and user_id = me
+    returning true into removed;
+    if coalesce(removed, false) then return false; end if;
+
+    insert into public.progress_story_likes (story_id, user_id)
+    values (p_story_id, me)
+    on conflict (story_id, user_id) do nothing;
+    return true;
+end;
+$$;
+
+revoke execute on function public.toggle_progress_story_like(uuid) from public, anon;
+grant execute on function public.toggle_progress_story_like(uuid) to authenticated;
 
 
 -- Look someone up by the start of their username. Returns only what a person
@@ -1735,8 +1967,21 @@ revoke execute on function public.respond_friend_request_by_id(uuid, boolean) fr
 grant execute on function public.respond_friend_request_by_id(uuid, boolean) to authenticated;
 
 
+alter table public.messages
+    add column if not exists story_id uuid references public.progress_stories (id) on delete set null,
+    add column if not exists is_story_reply boolean not null default false;
+create index if not exists messages_story_idx on public.messages (story_id);
+
 -- You can only message someone you are actually friends with.
-create or replace function public.send_message(p_username text, p_body text)
+drop function if exists public.send_message(text, text);
+drop function if exists public.send_message(text, text, bigint);
+drop function if exists public.send_message(text, text, bigint, uuid);
+create function public.send_message(
+    p_username text,
+    p_body text,
+    p_reply_to_id bigint default null,
+    p_story_id uuid default null
+)
 returns void
 language plpgsql
 security definer set search_path = ''
@@ -1744,6 +1989,8 @@ as $$
 declare
     me uuid := auth.uid();
     them uuid;
+    reply_sender uuid;
+    reply_recipient uuid;
 begin
     if me is null then raise exception 'You must be logged in'; end if;
     if nullif(btrim(coalesce(p_body, '')), '') is null then return; end if;
@@ -1752,21 +1999,92 @@ begin
     if them is null then raise exception 'No one goes by that name'; end if;
     if not public.are_friends(me, them) then raise exception 'You can only message friends'; end if;
 
+    if p_reply_to_id is not null then
+        select m.sender_id, m.recipient_id into reply_sender, reply_recipient
+        from public.messages m
+        where m.id = p_reply_to_id;
+        if not found then raise exception 'Message to reply to was not found'; end if;
+        if not ((reply_sender = me and reply_recipient = them)
+            or (reply_sender = them and reply_recipient = me)) then
+            raise exception 'You can only reply to messages in this conversation';
+        end if;
+    end if;
+
+    if p_story_id is not null then
+        if not exists (
+            select 1 from public.progress_stories s
+            where s.id = p_story_id and s.user_id = them and s.expires_at > now()
+        ) then
+            raise exception 'Progress story not found';
+        end if;
+    end if;
+
     update public.messages as m set read_at = coalesce(m.read_at, now())
         where m.sender_id = them and m.recipient_id = me and m.read_at is null;
 
-    insert into public.messages (sender_id, recipient_id, body)
-    values (me, them, btrim(p_body));
+    insert into public.messages (sender_id, recipient_id, body, reply_to_id, story_id, is_story_reply)
+    values (me, them, btrim(p_body), p_reply_to_id, p_story_id, p_story_id is not null);
 end;
 $$;
 
-revoke execute on function public.send_message(text, text) from public, anon;
-grant execute on function public.send_message(text, text) to authenticated;
+revoke execute on function public.send_message(text, text, bigint, uuid) from public, anon;
+grant execute on function public.send_message(text, text, bigint, uuid) to authenticated;
+
+
+create or replace function public.toggle_message_reaction(p_message_id bigint)
+returns boolean
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    sender uuid;
+    recipient uuid;
+    removed boolean;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+
+    select m.sender_id, m.recipient_id into sender, recipient
+    from public.messages m
+    where m.id = p_message_id;
+    if not found then raise exception 'Message not found'; end if;
+    if me not in (sender, recipient) or not public.are_friends(sender, recipient) then
+        raise exception 'You can only react to messages in your conversations';
+    end if;
+
+    delete from public.message_reactions
+    where message_id = p_message_id and user_id = me
+    returning true into removed;
+    if coalesce(removed, false) then return false; end if;
+
+    insert into public.message_reactions (message_id, user_id)
+    values (p_message_id, me)
+    on conflict (message_id, user_id) do nothing;
+    return true;
+end;
+$$;
+
+revoke execute on function public.toggle_message_reaction(bigint) from public, anon;
+grant execute on function public.toggle_message_reaction(bigint) to authenticated;
 
 
 drop function if exists public.conversation(text, integer);
 create function public.conversation(p_username text, p_limit integer default 100)
-returns table (id bigint, mine boolean, body text, created_at timestamptz, delivered_at timestamptz, read_at timestamptz)
+returns table (
+    id bigint,
+    mine boolean,
+    body text,
+    created_at timestamptz,
+    delivered_at timestamptz,
+    read_at timestamptz,
+    reply_to_id bigint,
+    reply_to_body text,
+    reply_to_mine boolean,
+    reaction_count integer,
+    reacted_by_me boolean,
+    is_story_reply boolean,
+    story_image_path text
+)
 language plpgsql
 security definer set search_path = ''
 as $$
@@ -1785,15 +2103,23 @@ begin
 
     -- Newest N, handed back oldest-first so the chat reads top to bottom.
     return query
-    select t.id, t.mine, t.body, t.created_at, t.delivered_at, t.read_at
+    select t.id, t.mine, t.body, t.created_at, t.delivered_at, t.read_at,
+        t.reply_to_id, quoted.body, quoted.sender_id = me,
+        (select count(*)::integer from public.message_reactions r where r.message_id = t.id),
+        exists (select 1 from public.message_reactions r where r.message_id = t.id and r.user_id = me),
+        t.is_story_reply,
+        case when st.expires_at > now() then st.image_path end
     from (
-        select m.id, m.sender_id = me as mine, m.body, m.created_at, m.delivered_at, m.read_at
+        select m.id, m.sender_id = me as mine, m.body, m.created_at, m.delivered_at,
+            m.read_at, m.reply_to_id, m.is_story_reply, m.story_id
         from public.messages m
         where (m.sender_id = me and m.recipient_id = them)
            or (m.sender_id = them and m.recipient_id = me)
         order by m.created_at desc, m.id desc
         limit greatest(1, least(p_limit, 300))
     ) t
+    left join public.messages quoted on quoted.id = t.reply_to_id
+    left join public.progress_stories st on st.id = t.story_id
     order by t.created_at, t.id;
 end;
 $$;

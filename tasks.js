@@ -31,13 +31,6 @@
     // Free exercise photos (public domain), resized by wsrv.nl like the
     // thumbnails in exercise-library.js.
     const PHOTO = (folder, w = 720, h = 320) => `https://wsrv.nl/?url=${encodeURIComponent(`cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/${folder}/0.jpg`)}&w=${w}&h=${h}&fit=cover&q=60`;
-    const TRAINING_PHOTO = [
-        [/pull|back/i, 'Wide-Grip_Lat_Pulldown'], [/push|chest/i, 'Barbell_Bench_Press_-_Medium_Grip'],
-        [/leg|lower|squat|glute/i, 'Barbell_Full_Squat'], [/upper/i, 'Barbell_Bench_Press_-_Medium_Grip'],
-        [/arm|bicep|tricep/i, 'Barbell_Curl'], [/shoulder/i, 'Barbell_Shoulder_Press'], [/core|abs/i, 'Plank'],
-        [/full|body/i, 'Clean_and_Press'], [/rest/i, 'Childs_Pose']
-    ];
-    // The tick, drawn bolder than the icon font's (the same one as on Today).
     const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
     function dayKey(date) {
@@ -238,6 +231,14 @@
             + (spoken.length ? `<span class="hide" data-no-translate>${escapeHtml(`${t('This week')}: ${spoken.join('. ')}.`)}</span>` : '');
     }
 
+    // Prefer the first pictured exercise of the day, then a related muscle-group photo.
+    let libraryReady = false;
+    function trainingPhoto(exercises) {
+        const lib = window.BroteinExercises;
+        if (!libraryReady || !lib) return '';
+        return lib.photoForDay(exercises || (training.firstExercise ? [training.firstExercise] : [])) || '';
+    }
+
     // Today's training as a task: the workout, a rest day or "build a plan".
     // Always the same element (#trainingTask, in home.html from the start so
     // page-transition.js can morph the workout page out of it and back into
@@ -252,14 +253,23 @@
             node.innerHTML = '<div class="task-art" aria-hidden="true"></div><span class="task-open"><span class="task-meta">Loading your training</span></span>';
             return node;
         }
-        const found = TRAINING_PHOTO.find(([pattern]) => pattern.test(training.title || ''));
-        const photo = training.kind === 'rest' ? 'Childs_Pose' : (found ? found[1] : 'Barbell_Deadlift');
+        // A training day shows its first exercise; rest and empty cards keep a fixed photo.
+        const fixed = training.kind === 'rest' ? 'Childs_Pose' : 'Barbell_Deadlift';
+        const firstUrl = training.kind === 'training' ? trainingPhoto(training.exercises) : '';
+        const photoUrl = (w, h) => {
+            if (training.kind !== 'training') return PHOTO(fixed, w, h);
+            return firstUrl ? `https://wsrv.nl/?url=${encodeURIComponent(firstUrl.replace(/^https?:\/\//, ''))}&w=${w}&h=${h}&fit=cover&q=60` : '';
+        };
+        const image = (cls, w, h, extra) => {
+            const url = photoUrl(w, h);
+            return url ? `<img${cls ? ` class="${cls}"` : ''} src="${url}" alt="" ${extra}decoding="async">` : '';
+        };
         const title = `<h3 class="task-title"${training.noTranslate ? ' data-no-translate' : ''}>${escapeHtml(training.title)}</h3>`;
         node.setAttribute('href', training.href);
         if (training.done) {
             node.className = 'task-card is-training is-done';
             node.innerHTML = `
-                <span class="task-row-art is-photo" aria-hidden="true"><img src="${PHOTO(photo, 160, 160)}" alt="" decoding="async"></span>
+                <span class="task-row-art is-photo" aria-hidden="true">${image('', 160, 160, '')}</span>
                 <span class="task-open">
                     ${title}
                     <span class="task-meta"><span>${escapeHtml(training.detail)}</span></span>
@@ -271,7 +281,7 @@
         const week = weekHtml(training.week);
         node.className = `task-card is-training${week ? ' has-week' : ''}`;
         node.innerHTML = `
-                <div class="task-art" aria-hidden="true"><img class="task-photo" src="${PHOTO(photo)}" alt="" loading="lazy" decoding="async"></div>
+                <div class="task-art" aria-hidden="true">${image('task-photo', 720, 320, 'loading="lazy" ')}</div>
                 <span class="task-check task-go" aria-hidden="true"><i class="ph ph-arrow-right"></i></span>
                 <span class="task-open">
                     ${title}
@@ -687,5 +697,9 @@
 
     loadCache();
     render();
+    // Drawn once more when the exercise list arrives; one time only.
+    if (window.BroteinExercises) {
+        window.BroteinExercises.ready().then(() => { libraryReady = true; render(); }).catch(() => {});
+    }
     fetchDay().catch(() => { /* stays on this browser's copy */ });
 })();

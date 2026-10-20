@@ -24,12 +24,29 @@
     let friends = [];
     let warnedMissingFriendReceipts = false;
     let me = null;          // your own profile row: name, username, avatar
+    let progressStories = [];
+    let progressStoriesByUsername = Object.create(null);
+    let progressStoriesLoading = false;
+    let progressStoriesRefreshQueued = false;
+    let storyUploadFile = null;
+    let storyUploadBusy = false;
+    let storyPreviewUrl = '';
+    let storyViewerIndex = -1;
+    let storyViewerSwipe = null;
+    let storyViewerTap = null;
+    let storyReplyStoryId = null;
+    let storyExpiryTimer = null;
+    let storyRefreshTimer = null;
+    const progressStoryViewsPending = new Set();
     let scope = 'friends';  // whose posts the feed shows: 'friends' or 'all'
     const SCOPE_KEY = 'brotein-feed-scope';
     const DEFAULT_SCOPE_KEY = 'brotein-feed-default';  // the scope worked out last visit
     let feedSeq = 0;
     let openWith = '';
+    let replyTarget = null;
+    let activeReplySwipe = null;
     let lastMessageId = 0;
+    let lastReactionState = null;
     let lastReceiptAt = null;
     let lastTypingRendered = null;
     let presenceByUsername = Object.create(null);
@@ -86,9 +103,55 @@
         ).join('');
     }
 
+    function chatReactionHtml(count, reacted) {
+        if (!count) return '';
+        return '<span class="chat-reaction' + (reacted ? ' is-reacted' : '') +
+            '" role="img" aria-label="' + count + ' bicep reaction' + (count === 1 ? '' : 's') +
+            '" title="Double-click a message to react with 💪">💪' +
+            (count > 1 ? '<span>' + count + '</span>' : '') + '</span>';
+    }
+
     function chatMessagePreview(body) {
         const parsed = parseChatBody(body);
         return parsed.text ? parsed.text.slice(0, 60) : parsed.gifIds.length ? 'GIF' : '';
+    }
+
+    function messageReplyHtml(reply) {
+        if (!reply) return '';
+        const author = reply.mine ? 'You' : openWith;
+        const preview = chatMessagePreview(reply.body) || 'Message';
+        return '<div class="message-reply"><span class="message-reply__author">' + escapeHtml(author) +
+            '</span><span class="message-reply__text">' + escapeHtml(preview) + '</span></div>';
+    }
+
+    const storyReplyUrls = new Map();
+
+    async function signStoryReplyImages(rows) {
+        await Promise.all(rows.map(async (row) => {
+            const path = row.story_image_path;
+            if (!row.is_story_reply || !path || storyReplyUrls.has(path)) return;
+            const { data, error } = await db.storage.from('progress-stories').createSignedUrl(path, 60 * 60);
+            if (!error && data?.signedUrl) storyReplyUrls.set(path, data.signedUrl);
+        }));
+    }
+
+    function storyReplyHtml(row) {
+        if (!row.is_story_reply) return '';
+        const label = row.mine ? 'You replied to their story' : 'Replied to your story';
+        const url = row.story_image_path ? storyReplyUrls.get(row.story_image_path) : '';
+        const thumb = url
+            ? '<img class="story-reply__thumb" src="' + escapeHtml(url) + '" alt="Story you replied to" loading="lazy">'
+            : '<span class="story-reply__thumb is-expired">Story expired</span>';
+        return '<div class="story-reply"><span class="story-reply__label">' + label + '</span>' + thumb + '</div>';
+    }
+
+    function renderReplyComposer() {
+        const preview = $('replyPreview');
+        if (!preview) return;
+        preview.hidden = !replyTarget;
+        preview.innerHTML = replyTarget
+            ? messageReplyHtml(replyTarget) + '<button type="button" data-cancel-reply aria-label="Cancel reply" title="Cancel reply"><i class="ph ph-x" aria-hidden="true"></i></button>'
+            : '';
     }
 
     function normalizedUsername(value) {
@@ -1089,6 +1152,516 @@
             '<i class="ph ' + icon + '" aria-hidden="true"></i>' + Number(s.current) + '</span>';
     }
 
+    function renderFriendsRow() {
+        const row = $('friendsRow');
+        if (!row) return;
+        const selfKey = String(me?.username || '').toLowerCase();
+        const ownStories = progressStoriesByUsername[selfKey] || [];
+        const selfName = escapeHtml(String(me?.name || me?.username || 'You').split(' ')[0]);
+        const selfAvatar = escapeHtml(me?.username || me?.id || 'you');
+        const selfHasStory = ownStories.length > 0;
+        const selfHasUnseenStory = ownStories.some((story) => !story.viewed_by_me);
+        const selfHasSeenStory = selfHasStory && !selfHasUnseenStory;
+        const ownStory = '<div class="fr story-self">' +
+            '<button type="button" class="story-self__avatar' + (selfHasStory ? ' has-story' : '') +
+            (selfHasSeenStory ? ' is-seen' : '') +
+            '" data-own-story data-has-story="' + selfHasStory + '" aria-label="' +
+            (selfHasStory ? 'View your progress story' : 'Post a Progress Pic') + '">' +
+            '<span class="av" data-avatar="' + selfAvatar + '">' +
+            escapeHtml(initials(me?.name, me?.username || 'You')) + '</span></button>' +
+            '<div class="story-self__label"><b>' + selfName + '</b></div></div>';
+        row.innerHTML = ownStory + friends.map((friend) => {
+            const username = escapeHtml(friend.username);
+            const friendStories = progressStoriesByUsername[String(friend.username).toLowerCase()] || [];
+            const hasStory = friendStories.length > 0;
+            const hasUnseenStory = friendStories.some((story) => !story.viewed_by_me);
+            const hasSeenStory = hasStory && !hasUnseenStory;
+            return '<button type="button" class="fr' + (Number(friend.unread) > 0 ? ' has-new' : '') +
+                (hasStory ? ' has-story' : '') + (hasSeenStory ? ' is-seen' : '') +
+                '" data-open="' + username + '"' +
+                (hasStory ? ' data-story-open="true"' : '') +
+                ' title="' + (hasStory ? 'View ' + username + "'s progress story" : 'Message ' + username) + '">' +
+                '<span class="presence-avatar" data-presence="' + username + '"><span class="av" data-avatar="' +
+                username + '">' + escapeHtml(initials(friend.name, friend.username)) + '</span></span>' +
+                '<b>' + escapeHtml((friend.name || friend.username).split(' ')[0]) + '</b>' +
+                friendStreakHtml(friend.username) + '</button>';
+        }).join('') + '<a class="fr add" href="social.html#people" title="Find people"><span class="av">+</span><b>Add</b></a>';
+    }
+
+    async function loadProgressStories() {
+        if (!$('friendsRow') || !me?.id) return;
+        if (progressStoriesLoading) {
+            progressStoriesRefreshQueued = true;
+            return;
+        }
+        progressStoriesLoading = true;
+        progressStoriesRefreshQueued = false;
+        const currentStoryId = $('progressStoryViewer')?.open
+            ? progressStories[storyViewerIndex]?.id
+            : null;
+        try {
+            const { data, error } = await db.rpc('list_progress_stories');
+            if (error) {
+                console.warn('Could not load progress stories:', error.message);
+                return;
+            }
+
+            const existingUrls = new Map(progressStories.map((story) => [story.id, story.image_url]));
+            const signedRows = await Promise.all((data || []).map(async (story) => {
+                const existingUrl = existingUrls.get(story.id);
+                if (existingUrl) return { ...story, image_url: existingUrl };
+                const { data: signed, error: signedError } = await db.storage
+                    .from('progress-stories')
+                    .createSignedUrl(story.image_path, 24 * 60 * 60);
+                if (signedError) {
+                    console.warn('Could not load a progress story image:', signedError.message);
+                    return null;
+                }
+                return { ...story, image_url: signed.signedUrl };
+            }));
+            progressStories = signedRows.filter(Boolean);
+            progressStoriesByUsername = Object.create(null);
+            progressStories.forEach((story) => {
+                const key = String(story.username || '').toLowerCase();
+                (progressStoriesByUsername[key] ||= []).push(story);
+            });
+            renderFriendsRow();
+            applyPresence(Object.values(presenceByUsername));
+
+            if (currentStoryId) {
+                const refreshedIndex = progressStories.findIndex((story) => story.id === currentStoryId);
+                if (refreshedIndex < 0) {
+                    $('progressStoryViewer').close();
+                } else {
+                    storyViewerIndex = refreshedIndex;
+                    renderProgressStory();
+                }
+            }
+        } catch (error) {
+            console.warn('Could not refresh progress stories:', error);
+        } finally {
+            progressStoriesLoading = false;
+            if (progressStoriesRefreshQueued) void loadProgressStories();
+        }
+    }
+
+    function showProgressStoryComposer() {
+        const dialog = $('progressStoryCompose');
+        if (!dialog || dialog.open) return;
+        $('progressStoryStatus').textContent = '';
+        dialog.showModal();
+    }
+
+    $('progressStoryTopAdd')?.addEventListener('click', showProgressStoryComposer);
+
+    function resetProgressStoryComposer() {
+        if (storyPreviewUrl) URL.revokeObjectURL(storyPreviewUrl);
+        storyPreviewUrl = '';
+        storyUploadFile = null;
+        $('progressStoryForm')?.reset();
+        $('progressStoryPreview').removeAttribute('src');
+        $('progressStoryPreview').hidden = true;
+        $('progressStoryChoose').hidden = false;
+        $('progressStoryUpload').disabled = true;
+        $('progressStoryStatus').textContent = '';
+    }
+
+    $('friendsRow')?.addEventListener('click', (event) => {
+        const ownStory = event.target.closest('[data-own-story]');
+        if (ownStory) {
+            if (ownStory.dataset.hasStory === 'true') openProgressStory(me?.username);
+            else showProgressStoryComposer();
+            return;
+        }
+        const storyButton = event.target.closest('[data-story-open]');
+        if (storyButton) {
+            openProgressStory(storyButton.dataset.open);
+            return;
+        }
+        const chatButton = event.target.closest('[data-open]');
+        if (chatButton) openThread(chatButton.dataset.open);
+    });
+
+    $('progressStoryFile')?.addEventListener('change', (event) => {
+        const file = event.target.files?.[0];
+        const supported = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!file) return;
+        if (!supported.includes(file.type)) {
+            storyUploadFile = null;
+            clearProgressPhotoPreview();
+            $('progressStoryStatus').textContent = 'Choose a JPEG, PNG or WebP photo.';
+            event.target.value = '';
+            $('progressStoryUpload').disabled = true;
+            return;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+            storyUploadFile = null;
+            clearProgressPhotoPreview();
+            $('progressStoryStatus').textContent = 'Choose a photo smaller than 15 MB.';
+            event.target.value = '';
+            $('progressStoryUpload').disabled = true;
+            return;
+        }
+        if (storyPreviewUrl) URL.revokeObjectURL(storyPreviewUrl);
+        storyUploadFile = file;
+        storyPreviewUrl = URL.createObjectURL(file);
+        $('progressStoryPreview').src = storyPreviewUrl;
+        $('progressStoryPreview').hidden = false;
+        $('progressStoryChoose').hidden = true;
+        $('progressStoryStatus').textContent = 'Your photo will be cropped to 9:16.';
+        $('progressStoryUpload').disabled = false;
+    });
+
+    function clearProgressPhotoPreview() {
+        if (storyPreviewUrl) URL.revokeObjectURL(storyPreviewUrl);
+        storyPreviewUrl = '';
+        $('progressStoryPreview').removeAttribute('src');
+        $('progressStoryPreview').hidden = true;
+        $('progressStoryChoose').hidden = false;
+    }
+
+    function loadStoryImage(file) {
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const image = new Image();
+            image.onload = () => {
+                URL.revokeObjectURL(url);
+                resolve(image);
+            };
+            image.onerror = () => {
+                URL.revokeObjectURL(url);
+                reject(new Error('The selected photo could not be opened.'));
+            };
+            image.src = url;
+        });
+    }
+
+    async function cropProgressPhoto(file) {
+        const image = await loadStoryImage(file);
+        const targetRatio = 9 / 16;
+        const sourceRatio = image.naturalWidth / image.naturalHeight;
+        let sx = 0;
+        let sy = 0;
+        let sw = image.naturalWidth;
+        let sh = image.naturalHeight;
+        if (sourceRatio > targetRatio) {
+            sw = sh * targetRatio;
+            sx = (image.naturalWidth - sw) / 2;
+        } else {
+            sh = sw / targetRatio;
+            sy = (image.naturalHeight - sh) / 2;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 1080;
+        canvas.height = 1920;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Your browser could not prepare the photo.');
+        context.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+        const encode = (quality) => new Promise((resolve, reject) => {
+            canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Your browser could not encode the photo.')), 'image/jpeg', quality);
+        });
+        let blob = await encode(0.86);
+        if (blob.size > 8 * 1024 * 1024) blob = await encode(0.7);
+        if (blob.size > 8 * 1024 * 1024) throw new Error('The cropped photo is too large to upload.');
+        return blob;
+    }
+
+    $('progressStoryForm')?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!storyUploadFile || !me?.id || storyUploadBusy) return;
+        storyUploadBusy = true;
+        $('progressStoryUpload').disabled = true;
+        $('progressStoryFile').disabled = true;
+        $('progressStoryStatus').textContent = 'Preparing your 9:16 photo…';
+        let imagePath = '';
+        try {
+            const photo = await cropProgressPhoto(storyUploadFile);
+            imagePath = me.id + '/' + crypto.randomUUID() + '.jpg';
+            $('progressStoryStatus').textContent = 'Uploading your photo…';
+            const { error: uploadError } = await db.storage.from('progress-stories').upload(imagePath, photo, {
+                contentType: 'image/jpeg',
+                cacheControl: '3600',
+                upsert: false
+            });
+            if (uploadError) throw uploadError;
+
+            const { error: createError } = await db.rpc('create_progress_story', { p_image_path: imagePath });
+            if (createError) {
+                const { error: cleanupError } = await db.storage.from('progress-stories').remove([imagePath]);
+                if (cleanupError) console.error('Could not remove an unregistered story image:', cleanupError.message);
+                throw createError;
+            }
+            resetProgressStoryComposer();
+            $('progressStoryCompose').close();
+            await loadProgressStories();
+        } catch (error) {
+            $('progressStoryStatus').textContent = 'Could not upload your progress photo: ' + String(error?.message || error);
+        } finally {
+            storyUploadBusy = false;
+            $('progressStoryFile').disabled = false;
+            $('progressStoryUpload').disabled = !storyUploadFile;
+        }
+    });
+
+    document.querySelectorAll('[data-story-compose-cancel]').forEach((button) => {
+        button.addEventListener('click', () => {
+            if (storyUploadBusy) return;
+            resetProgressStoryComposer();
+            $('progressStoryCompose').close();
+        });
+    });
+    $('progressStoryCompose')?.addEventListener('cancel', () => {
+        if (!storyUploadBusy) resetProgressStoryComposer();
+    });
+
+    function renderProgressStory() {
+        const story = progressStories[storyViewerIndex];
+        if (!story) return;
+        clearTimeout(storyExpiryTimer);
+        const remaining = new Date(story.expires_at).getTime() - Date.now();
+        if (remaining <= 0) {
+            nextProgressStory();
+            return;
+        }
+        void markProgressStoryViewed(story);
+        const storyId = story.id;
+        storyExpiryTimer = setTimeout(() => {
+            if (progressStories[storyViewerIndex]?.id === storyId) nextProgressStory();
+        }, remaining);
+        const image = $('progressStoryImage');
+        if (image.src !== story.image_url) image.src = story.image_url;
+        image.alt = 'Progress photo shared by ' + (story.name || story.username);
+        $('progressStoryAuthor').textContent = story.name || '@' + story.username;
+        $('progressStoryAge').textContent = ago(story.created_at);
+        $('progressStoryAvatar').dataset.avatar = story.username;
+        $('progressStoryAvatar').textContent = initials(story.name, story.username);
+        const likeButton = $('progressStoryLike');
+        const ownStory = String(story.username).toLowerCase() === String(me?.username || '').toLowerCase();
+        $('progressStoryReply').hidden = ownStory;
+        if (storyReplyStoryId !== story.id) {
+            storyReplyStoryId = story.id;
+            $('progressStoryReplyInput').value = '';
+            $('progressStoryReplySend').hidden = true;
+        }
+        likeButton.setAttribute('aria-pressed', String(Boolean(story.liked_by_me)));
+        likeButton.setAttribute('aria-label', story.liked_by_me ? 'Unlike progress story' : 'Like progress story');
+        $('progressStoryPrevious').disabled = findProgressStoryIndex(-1) < 0;
+        const nextIsClose = findProgressStoryIndex(1) < 0;
+        $('progressStoryNext').setAttribute('aria-label', nextIsClose ? 'Close story' : 'Next story');
+        $('progressStoryNext').title = nextIsClose ? 'Close story' : 'Next story';
+        $('progressStoryNext').innerHTML = nextIsClose
+            ? '<i class="ph ph-x" aria-hidden="true"></i>'
+            : '<i class="ph ph-caret-right" aria-hidden="true"></i>';
+        const upcomingStories = progressStories.slice(storyViewerIndex + 1)
+            .filter((nextStory) => new Date(nextStory.expires_at).getTime() > Date.now())
+            .slice(0, 2);
+        upcomingStories.forEach((nextStory, offset) => {
+            const number = offset + 1;
+            const preview = $('progressStoryNeighbor' + (number === 1 ? 'One' : 'Two'));
+            const previewImage = $('progressStoryNeighborImage' + (number === 1 ? 'One' : 'Two'));
+            preview.hidden = false;
+            preview.dataset.storyId = nextStory.id;
+            preview.setAttribute('aria-label', 'View ' + (nextStory.name || '@' + nextStory.username) + '\'s story');
+            previewImage.src = nextStory.image_url;
+            previewImage.alt = '';
+            $('progressStoryNeighborName' + (number === 1 ? 'One' : 'Two')).textContent =
+                nextStory.name || '@' + nextStory.username;
+        });
+        for (let number = upcomingStories.length + 1; number <= 2; number += 1) {
+            $('progressStoryNeighbor' + (number === 1 ? 'One' : 'Two')).hidden = true;
+        }
+        $('progressStoryViewerStatus').textContent = '';
+    }
+
+    async function markProgressStoryViewed(story) {
+        if (story.viewed_by_me || progressStoryViewsPending.has(story.id)) return;
+        progressStoryViewsPending.add(story.id);
+        try {
+            const { error } = await db.rpc('mark_progress_story_viewed', { p_story_id: story.id });
+            if (error) {
+                console.warn('Could not mark progress story as viewed:', error.message);
+                return;
+            }
+            story.viewed_by_me = true;
+            renderFriendsRow();
+            applyPresence(Object.values(presenceByUsername));
+        } catch (error) {
+            console.warn('Could not mark progress story as viewed:', error);
+        } finally {
+            progressStoryViewsPending.delete(story.id);
+        }
+    }
+
+    function openProgressStory(username) {
+        const key = String(username || '').toLowerCase();
+        const index = progressStories.findIndex((story) => String(story.username).toLowerCase() === key);
+        if (index < 0) {
+            if (key === String(me?.username || '').toLowerCase()) showProgressStoryComposer();
+            return;
+        }
+        storyViewerIndex = index;
+        $('progressStoryViewer').showModal();
+        renderProgressStory();
+    }
+
+    function findProgressStoryIndex(direction) {
+        let index = storyViewerIndex + direction;
+        while (index >= 0 && index < progressStories.length &&
+            new Date(progressStories[index].expires_at).getTime() <= Date.now()) {
+            index += direction;
+        }
+        return index >= 0 && index < progressStories.length ? index : -1;
+    }
+
+    function nextProgressStory() {
+        const nextIndex = findProgressStoryIndex(1);
+        if (nextIndex >= 0) {
+            storyViewerIndex = nextIndex;
+            renderProgressStory();
+        } else {
+            $('progressStoryViewer').close();
+        }
+    }
+
+    $('progressStoryNext')?.addEventListener('click', nextProgressStory);
+    ['One', 'Two'].forEach((suffix) => {
+        $('progressStoryNeighbor' + suffix)?.addEventListener('click', (event) => {
+            const storyId = event.currentTarget.dataset.storyId;
+            const nextIndex = progressStories.findIndex((story) => story.id === storyId);
+            if (nextIndex < 0) return;
+            storyViewerIndex = nextIndex;
+            renderProgressStory();
+        });
+    });
+    $('progressStoryPrevious')?.addEventListener('click', () => {
+        const previousIndex = findProgressStoryIndex(-1);
+        if (previousIndex >= 0) {
+            storyViewerIndex = previousIndex;
+            renderProgressStory();
+        }
+    });
+    $('progressStoryViewer')?.querySelector('[data-story-close]')?.addEventListener('click', () => $('progressStoryViewer').close());
+    $('progressStoryViewer')?.addEventListener('click', (event) => {
+        if (event.target === $('progressStoryViewer')) $('progressStoryViewer').close();
+    });
+    $('progressStoryViewer')?.addEventListener('close', () => {
+        clearTimeout(storyExpiryTimer);
+        storyViewerIndex = -1;
+    });
+    $('progressStoryFrame')?.addEventListener('pointerdown', (event) => {
+        if (event.target.closest('button, form') || event.button !== 0) {
+            storyViewerTap = null;
+            return;
+        }
+        storyViewerSwipe = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+    });
+    $('progressStoryFrame')?.addEventListener('pointerup', (event) => {
+        const swipe = storyViewerSwipe;
+        storyViewerSwipe = null;
+        if (!swipe || swipe.pointerId !== event.pointerId) return;
+        const dx = event.clientX - swipe.x;
+        const dy = event.clientY - swipe.y;
+        if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
+            const now = Date.now();
+            if (storyViewerTap && now - storyViewerTap.time <= 320 &&
+                Math.hypot(event.clientX - storyViewerTap.x, event.clientY - storyViewerTap.y) <= 48) {
+                storyViewerTap = null;
+                void likeProgressStory(true, true);
+            } else {
+                storyViewerTap = { time: now, x: event.clientX, y: event.clientY };
+            }
+            return;
+        }
+        storyViewerTap = null;
+        if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy)) return;
+        if (dx > 0) nextProgressStory();
+        else {
+            const previousIndex = findProgressStoryIndex(-1);
+            if (previousIndex < 0) return;
+            storyViewerIndex = previousIndex;
+            renderProgressStory();
+        }
+    });
+    $('progressStoryFrame')?.addEventListener('pointercancel', () => {
+        storyViewerSwipe = null;
+        storyViewerTap = null;
+    });
+
+    function animateProgressStoryLike() {
+        const burst = $('progressStoryLikeBurst');
+        burst.classList.remove('is-animating');
+        void burst.offsetWidth;
+        burst.classList.add('is-animating');
+    }
+
+    async function likeProgressStory(forceLike, animate) {
+        const story = progressStories[storyViewerIndex];
+        if (!story) return;
+        const button = $('progressStoryLike');
+        if (button.disabled) return;
+        if (forceLike && story.liked_by_me) {
+            if (animate) animateProgressStoryLike();
+            return;
+        }
+        button.disabled = true;
+        try {
+            const { data, error } = await db.rpc('toggle_progress_story_like', { p_story_id: story.id });
+            if (error) throw error;
+            const liked = Boolean(data);
+            story.like_count = Math.max(0, (Number(story.like_count) || 0) + (liked ? 1 : -1));
+            story.liked_by_me = liked;
+            renderProgressStory();
+            if (animate && liked) animateProgressStoryLike();
+        } catch (error) {
+            $('progressStoryViewerStatus').textContent = 'Could not update your like: ' + String(error?.message || error);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    $('progressStoryReplyInput')?.addEventListener('input', (event) => {
+        $('progressStoryReplySend').hidden = !event.target.value.trim();
+    });
+    $('progressStoryReply')?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const story = progressStories[storyViewerIndex];
+        const input = $('progressStoryReplyInput');
+        const send = $('progressStoryReplySend');
+        const text = input.value.trim();
+        if (!story || !text || send.disabled) return;
+        send.disabled = true;
+        input.disabled = true;
+        try {
+            const { error } = await db.rpc('send_message', {
+                p_username: story.username,
+                p_body: text,
+                p_reply_to_id: null,
+                p_story_id: story.id
+            });
+            if (error) throw error;
+            input.value = '';
+            send.hidden = true;
+            $('progressStoryViewerStatus').textContent = 'Reply sent';
+            setTimeout(() => {
+                if ($('progressStoryViewerStatus').textContent === 'Reply sent') {
+                    $('progressStoryViewerStatus').textContent = '';
+                }
+            }, 1800);
+            void loadFriends();
+        } catch (error) {
+            $('progressStoryViewerStatus').textContent = 'Could not send your reply: ' + String(error?.message || error);
+        } finally {
+            send.disabled = false;
+            input.disabled = false;
+        }
+    });
+
+    $('progressStoryLike')?.addEventListener('click', () => {
+        void likeProgressStory(false, false);
+    });
+
     // The People tab on the Chats page: everyone you have added, with a way to write.
     function renderPeople() {
         const list = $('peopleList');
@@ -1158,19 +1731,10 @@
         updateUnreadUi(friends);
 
         // The home page's row of faces: tap one to open the chat.
-        if ($('friendsRow')) {
-            $('friendsRow').innerHTML = friends.map((f) => {
-                const u = escapeHtml(f.username);
-                return '<button type="button" class="fr' + (Number(f.unread) > 0 ? ' has-new' : '') + '" data-open="' + u + '" title="Message ' + u + '">' +
-                    '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
-                    '<b>' + escapeHtml((f.name || f.username).split(' ')[0]) + '</b>' + friendStreakHtml(f.username) + '</button>';
-            }).join('') + '<a class="fr add" href="social.html#people" title="Find people"><span class="av">+</span><b>Add</b></a>';
-        }
+        renderFriendsRow();
         // The hub: with nobody added yet the row of faces becomes a search box.
         if ($('findCard')) {
             $('findCard').hidden = friends.length > 0;
-            const row = $('friendsRow')?.closest('.storyrow');
-            if (row) row.hidden = friends.length === 0;
         }
         renderPeople();
 
@@ -1215,10 +1779,10 @@
         if (error) console.warn('Could not update typing presence:', error.message);
     }
 
-    [$('threadList'), $('friendsRow')].forEach((list) => list?.addEventListener('click', (event) => {
+    $('threadList')?.addEventListener('click', (event) => {
         const b = event.target.closest('[data-open]');
         if (b) openThread(b.dataset.open);
-    }));
+    });
     $('head')?.addEventListener('click', (event) => {
         if (event.target.closest('[data-chat-back]')) openThread('');
     });
@@ -1265,7 +1829,8 @@
 
     // A message on its way: your usual bubble, faded, with no tick yet.
     function pendingHtml(pending, clock) {
-        return '<div class="b me is-pending" data-pending="' + pending.key + '">' + chatBodyHtml(pending.body) +
+        return '<div class="b me is-pending" data-pending="' + pending.key + '">' +
+            messageReplyHtml(pending.replyTarget) + chatBodyHtml(pending.body) +
             '<span class="t"><time>' + clock.time(pending.at) + '</time></span></div>';
     }
 
@@ -1334,6 +1899,8 @@
         }
         $('chatStatus').textContent = '';
         const rows = data || [];
+        await signStoryReplyImages(rows);
+        if (username !== openWith) return;
         const pending = pendingFor(username, rows, loadNumber);
         const latestMine = [...rows].reverse().find((row) => row.mine);
         const receiptAt = latestMine ? latestMine.read_at : null;
@@ -1345,7 +1912,13 @@
         // A bubble drawn by a send, or one to take away, is a change too.
         const pendingKeys = pending.map((p) => p.key).join(',');
         const pendingShown = Array.from(box.querySelectorAll('[data-pending]'), (el) => el.dataset.pending).join(',');
-        if (rows.length && String(rows[rows.length - 1].id) === String(lastMessageId) && receiptAt === lastReceiptAt && typingNow === lastTypingRendered && pendingKeys === pendingShown) return;
+        const reactionState = rows.map((row) =>
+            String(row.id) + ':' + (Number(row.reaction_count) || 0) + ':' + Boolean(row.reacted_by_me) +
+            ':' + String(row.reply_to_id || '') + ':' + (row.is_story_reply ? (row.story_image_path ? 'live' : 'gone') : '')
+        ).join(',');
+        if (rows.length && String(rows[rows.length - 1].id) === String(lastMessageId) &&
+            reactionState === lastReactionState && receiptAt === lastReceiptAt &&
+            typingNow === lastTypingRendered && pendingKeys === pendingShown) return;
 
         const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
         const clock = threadClock();
@@ -1360,13 +1933,25 @@
             const at = new Date(row.created_at);
             const receipt = row.mine && latestMine && row.id === latestMine.id
                 ? '<span class="receipt' + (latestWasSeen ? ' is-seen' : '') + '" role="img" aria-label="' + (latestWasSeen ? 'Seen' : 'Delivered') + '" title="' + (latestWasSeen ? 'Seen' : 'Delivered') + '"><i class="ph ph-' + (latestWasSeen ? 'checks' : 'check') + '" aria-hidden="true"></i></span>' : '';
-            return dayLine(at) + '<div class="b ' + (row.mine ? 'me' : 'them') + '">' + chatBodyHtml(row.body) +
-                '<span class="t"><time>' + clock.time(at) + '</time>' + receipt + '</span></div>';
+            const reactionCount = Math.max(0, Number(row.reaction_count) || 0);
+            const reacted = Boolean(row.reacted_by_me);
+            return dayLine(at) + '<div class="b ' + (row.mine ? 'me' : 'them') +
+                '" data-message-id="' + Number(row.id) + '" data-reaction-count="' + reactionCount +
+                '" data-message-body="' + escapeHtml(row.body) + '" data-message-mine="' + Boolean(row.mine) +
+                '" data-reacted="' + reacted + '" title="' +
+                (reacted ? 'Double-click to remove your 💪 reaction' : 'Double-click to react with 💪') + '">' +
+                '<span class="reply-swipe-hint" aria-hidden="true"><i class="ph ph-arrow-bend-up-left"></i></span>' +
+                messageReplyHtml(row.reply_to_id ? { body: row.reply_to_body, mine: row.reply_to_mine } : null) +
+                storyReplyHtml(row) +
+                chatBodyHtml(row.body) +
+                '<span class="t"><time>' + clock.time(at) + '</time>' + receipt + '</span>' +
+                chatReactionHtml(reactionCount, reacted) + '</div>';
         }).join('') + pending.map((p) => dayLine(p.at) + pendingHtml(p, clock)).join('') +
             (typingNow ? '<div class="typing-indicator" aria-label="' + escapeHtml(openWith) + ' is typing"><i></i><i></i><i></i></div>' : '');
         box.innerHTML = rows.length || pending.length || typingNow ? html : NO_MESSAGES;
 
         lastMessageId = rows.length ? rows[rows.length - 1].id : 0;
+        lastReactionState = reactionState;
         lastReceiptAt = receiptAt;
         lastTypingRendered = typingNow;
         if (atBottom || rows.length <= 1) box.scrollTop = box.scrollHeight;
@@ -1413,16 +1998,23 @@
         };
         if (pending.username !== openWith) {
             // You're in another chat now: its box is no place for these words.
-            const previous = unsentText[pending.username] || '';
-            unsentText[pending.username] = previous.trim()
-                ? previous.trimEnd() + '\n\n' + pending.body
-                : pending.body;
+            const previous = unsentText[pending.username] || { body: '', replyTarget: null };
+            unsentText[pending.username] = {
+                body: previous.body.trim()
+                    ? previous.body.trimEnd() + '\n\n' + pending.body
+                    : pending.body,
+                replyTarget: previous.replyTarget || pending.replyTarget
+            };
             $('chatStatus').textContent = 'Your message to @' + pending.username + " didn't send. It's back in your chat with them.";
             return;
         }
         const input = $('text');
         input.value = restore(input.value);
         failedContent.gifIds.forEach((id) => selectedChatGifs.push({ id, preview: giphyPreviewUrl(id) }));
+        if (pending.replyTarget && !replyTarget) {
+            replyTarget = pending.replyTarget;
+            renderReplyComposer();
+        }
         updateChatGifAttachment();
     }
 
@@ -1450,11 +2042,14 @@
         if (nextUsername !== openWith) {
             selectedChatGifs = [];
             updateChatGifAttachment();
+            replyTarget = null;
+            renderReplyComposer();
         }
         openWith = nextUsername;
         $('viewMessages').classList.toggle('has-thread', Boolean(person));
         $('main').classList.toggle('is-chat-open', Boolean(person));
         lastMessageId = 0;
+        lastReactionState = null;
         lastReceiptAt = null;
         lastTypingRendered = null;
         typingUntil = 0;
@@ -1477,11 +2072,15 @@
         if (unsent) {
             delete unsentText[person.username];
             const input = $('text');
-            const restored = parseChatBody(unsent);
+            const restored = parseChatBody(unsent.body);
             const current = input.value.trim();
             input.value = current && restored.text
                 ? current.trimEnd() + ' ' + restored.text
                 : current || restored.text;
+            if (unsent.replyTarget && !replyTarget) {
+                replyTarget = unsent.replyTarget;
+                renderReplyComposer();
+            }
             restored.gifIds.forEach((id) => selectedChatGifs.push({ id, preview: giphyPreviewUrl(id) }));
             updateChatGifAttachment();
         }
@@ -1502,6 +2101,102 @@
         // online dots from the presence already loaded.
         loadFriends();
     }
+
+    function finishReplySwipe(event, cancelled) {
+        const swipe = activeReplySwipe;
+        if (!swipe || swipe.pointerId !== event.pointerId) return;
+        activeReplySwipe = null;
+        swipe.bubble.classList.remove('is-swiping');
+        swipe.bubble.style.transform = '';
+        if (!cancelled && swipe.distance >= 68) {
+            replyTarget = {
+                id: Number(swipe.bubble.dataset.messageId),
+                body: swipe.bubble.dataset.messageBody,
+                mine: swipe.bubble.dataset.messageMine === 'true'
+            };
+            renderReplyComposer();
+        }
+    }
+
+    $('messageList')?.addEventListener('pointerdown', (event) => {
+        const bubble = event.target.closest('.b[data-message-id]');
+        if (!bubble || event.button !== 0 || activeReplySwipe) return;
+        activeReplySwipe = {
+            bubble,
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            distance: 0
+        };
+        bubble.setPointerCapture(event.pointerId);
+    });
+    $('messageList')?.addEventListener('pointermove', (event) => {
+        const swipe = activeReplySwipe;
+        if (!swipe || swipe.pointerId !== event.pointerId) return;
+        const dx = event.clientX - swipe.startX;
+        const dy = event.clientY - swipe.startY;
+        const direction = swipe.bubble.dataset.messageMine === 'true' ? -1 : 1;
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+            finishReplySwipe(event, true);
+            return;
+        }
+        const directedDx = dx * direction;
+        if (directedDx <= 0) {
+            swipe.distance = 0;
+            swipe.bubble.style.transform = 'translateX(0)';
+            swipe.bubble.classList.remove('is-swiping');
+            return;
+        }
+        swipe.distance = Math.min(directedDx, 96);
+        if (directedDx > 8) swipe.bubble.classList.add('is-swiping');
+        swipe.bubble.style.transform = 'translateX(' + swipe.distance * direction + 'px)';
+    });
+    $('messageList')?.addEventListener('pointerup', (event) => finishReplySwipe(event, false));
+    $('messageList')?.addEventListener('pointercancel', (event) => finishReplySwipe(event, true));
+    $('composer')?.addEventListener('click', (event) => {
+        if (!event.target.closest('[data-cancel-reply]')) return;
+        replyTarget = null;
+        renderReplyComposer();
+    });
+
+    $('messageList')?.addEventListener('dblclick', async (event) => {
+        const bubble = event.target.closest('.b[data-message-id]');
+        if (!bubble || bubble.dataset.reactionPending) return;
+
+        const wasReacted = bubble.dataset.reacted === 'true';
+        bubble.dataset.reactionPending = 'true';
+        try {
+            const { data, error } = await db.rpc('toggle_message_reaction', {
+                p_message_id: Number(bubble.dataset.messageId)
+            });
+            if (error) {
+                delete bubble.dataset.reactionPending;
+                if (error.code === 'PGRST202') {
+                    $('chatStatus').textContent = 'Message reactions are not enabled yet. Run supabase/message-reactions-migration.sql in Supabase SQL Editor, then retry.';
+                } else {
+                    showChatError('update the reaction', error);
+                }
+                return;
+            }
+
+            const reacted = Boolean(data);
+            const count = Math.max(0, (Number(bubble.dataset.reactionCount) || 0) +
+                (reacted === wasReacted ? 0 : reacted ? 1 : -1));
+            bubble.dataset.reacted = String(reacted);
+            bubble.dataset.reactionCount = String(count);
+            delete bubble.dataset.reactionPending;
+            bubble.querySelector('.chat-reaction')?.remove();
+            bubble.insertAdjacentHTML('beforeend', chatReactionHtml(count, reacted));
+            bubble.title = reacted
+                ? 'Double-click to remove your 💪 reaction'
+                : 'Double-click to react with 💪';
+            $('chatStatus').textContent = '';
+            loadThread();
+        } catch (error) {
+            delete bubble.dataset.reactionPending;
+            showChatError('update the reaction', error);
+        }
+    });
 
     $('text')?.addEventListener('input', () => {
         if (!$('text').value.trim() || !openWith) {
@@ -1545,12 +2240,24 @@
         // On screen now, faded, instead of after the send and a reload.
         // after: the newest message shown, so only a newer row can be this one.
         const pending = { key: ++pendingSendCount, username: openWith, body, gifIds, at: new Date(), after: Number(lastMessageId) || 0, landed: null };
+        pending.replyTarget = replyTarget;
+        replyTarget = null;
+        renderReplyComposer();
         if (gifIds.length) $('chatGifBtn').disabled = true;
         pendingSends.push(pending);
         showPendingSend(pending);
         try {
-            const { error } = await db.rpc('send_message', { p_username: pending.username, p_body: body });
+            const { error } = await db.rpc('send_message', {
+                p_username: pending.username,
+                p_body: body,
+                p_reply_to_id: pending.replyTarget?.id || null
+            });
             if (error) {
+                if (error.code === 'PGRST202') {
+                    failSend(pending, error);
+                    $('chatStatus').textContent = 'Message replies are not enabled yet. Run supabase/message-replies-migration.sql in Supabase SQL Editor, then retry.';
+                    return;
+                }
                 failSend(pending, error);
                 return;
             }
@@ -1576,6 +2283,7 @@
         if (!document.hidden) refreshPresence();
         if (!document.hidden) pollMessageNotifications();
         if (!document.hidden) loadNotifications();
+        if (!document.hidden && $('friendsRow')) void loadProgressStories();
     });
 
     // ---- start ----------------------------------------------------------
@@ -1605,10 +2313,19 @@
             db.from('profiles').select('name, username').eq('id', session.user.id).maybeSingle(),
             friendsSoon
         ]);
-        me = mine.data || {};
+        me = Object.assign(mine.data || {}, { id: session.user.id });
         if ($('composeAvatar')) {
             $('composeAvatar').textContent = initials(me.name, me.username);
             $('composeAvatar').dataset.avatar = me.username || session.user.id;
+        }
+        renderFriendsRow();
+        applyPresence(Object.values(presenceByUsername));
+        if ($('friendsRow')) {
+            void loadProgressStories();
+            clearInterval(storyRefreshTimer);
+            storyRefreshTimer = setInterval(() => {
+                if (!document.hidden) void loadProgressStories();
+            }, 60000);
         }
 
         // Your friends' posts when you have friends, everyone's when you don't,
