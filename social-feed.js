@@ -1162,7 +1162,7 @@
         const selfHasStory = ownStories.length > 0;
         const selfHasUnseenStory = ownStories.some((story) => !story.viewed_by_me);
         const selfHasSeenStory = selfHasStory && !selfHasUnseenStory;
-        const ownStory = '<div class="fr story-self">' +
+        const ownStory = !selfHasStory ? '' : '<div class="fr story-self">' +
             '<button type="button" class="story-self__avatar' + (selfHasStory ? ' has-story' : '') +
             (selfHasSeenStory ? ' is-seen' : '') +
             '" data-own-story data-has-story="' + selfHasStory + '" aria-label="' +
@@ -1170,7 +1170,13 @@
             '<span class="av" data-avatar="' + selfAvatar + '">' +
             escapeHtml(initials(me?.name, me?.username || 'You')) + '</span></button>' +
             '<div class="story-self__label"><b>' + selfName + '</b></div></div>';
-        row.innerHTML = ownStory + friends.map((friend) => {
+        const hasUnseenStory = (friend) => (progressStoriesByUsername[String(friend.username).toLowerCase()] || [])
+            .some((story) => !story.viewed_by_me);
+        const orderedFriends = friends
+            .map((friend, index) => ({ friend, index, unseen: hasUnseenStory(friend) }))
+            .sort((a, b) => Number(b.unseen) - Number(a.unseen) || a.index - b.index)
+            .map((entry) => entry.friend);
+        row.innerHTML = ownStory + orderedFriends.map((friend) => {
             const username = escapeHtml(friend.username);
             const friendStories = progressStoriesByUsername[String(friend.username).toLowerCase()] || [];
             const hasStory = friendStories.length > 0;
@@ -1640,7 +1646,12 @@
                 p_reply_to_id: null,
                 p_story_id: story.id
             });
-            if (error) throw error;
+            if (error) {
+                if (error.code === 'PGRST202') {
+                    throw new Error('Story replies are not enabled yet. Run supabase/story-replies-migration.sql in the Supabase SQL Editor, then retry.');
+                }
+                throw error;
+            }
             input.value = '';
             send.hidden = true;
             $('progressStoryViewerStatus').textContent = 'Reply sent';
