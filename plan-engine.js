@@ -847,6 +847,39 @@ function applyExerciseSwaps(session, swaps) {
     return { ...session, exercises: base.map((line, index) => swapExerciseLine(line, picked[index])), baseExercises: base.slice() };
 }
 
+// ---- Exercise edits (workout_plans.exercise_edits) ----
+//
+// { "<session index>|<session title>": { removed: ["<plan's own exercise name>"], added: ["Name — 3 × 8–12"] } }
+// Exercises taken out of, or put into, one training day of the plan. Applied to
+// the plan's own lines before swaps, so baseExercises stay in step with the card list.
+
+function exerciseEditKey(index, title) {
+    return `${index}|${title}`;
+}
+
+function readExerciseEdit(edits, index, title) {
+    if (!isExerciseSwapMap(edits)) return null;
+    const entry = edits[exerciseEditKey(index, title)];
+    if (!entry || typeof entry !== 'object') return null;
+    const lines = (list) => (Array.isArray(list) ? list.filter((line) => typeof line === 'string' && line.trim()) : []);
+    return { removed: lines(entry.removed), added: lines(entry.added) };
+}
+
+// A new session with the day's edits applied; it also carries planIndex, the
+// day's place in the plan, which the edits are keyed by.
+function applyExerciseEdits(session, edits, index) {
+    if (!session || !Array.isArray(session.exercises)) return session;
+    const withIndex = { ...session, planIndex: index };
+    const edit = readExerciseEdit(edits, index, session.title);
+    if (!edit || (!edit.removed.length && !edit.added.length)) return withIndex;
+    const lines = session.exercises.map(String)
+        .filter((line) => !edit.removed.some((name) => sameExerciseName(name, exerciseLineName(line))));
+    edit.added.forEach((line) => {
+        if (!lines.some((other) => sameExerciseName(exerciseLineName(other), exerciseLineName(line)))) lines.push(line);
+    });
+    return lines.length ? { ...withIndex, exercises: lines } : withIndex;
+}
+
 // Names done for time rather than reps. Whole words only, so a crunch isn't a
 // run and a hanging knee raise isn't a hang.
 const TIMED_EXERCISE_NAME = /\b(planks?|holds?|dead hang|bar hang|wall sit|carry|carries|farmers?|walk|walks|run|running|bike|jump rope)\b/i;
@@ -1009,7 +1042,8 @@ function sessionsFromRow(row) {
         sessions = getPlanSessions(rowToPlan(row));
     }
     const swaps = row ? row.exercise_swaps : null;
-    return sessions.map((session) => applyExerciseSwaps(session, swaps));
+    const edits = row ? row.exercise_edits : null;
+    return sessions.map((session, index) => applyExerciseSwaps(applyExerciseEdits(session, edits, index), swaps));
 }
 
 // One exercise line from a session ("Barbell Bench Press — 4 × 6–8", or from

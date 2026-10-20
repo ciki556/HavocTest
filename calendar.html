@@ -67,12 +67,33 @@
         .day-modal-section:first-child { margin-top: 0; }
         .day-modal-section h4 { margin: 0 0 12px; font-family: var(--font-display); font-stretch: 110%; font-size: clamp(1.9rem, 4vw, 2.8rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
         .day-modal-section p { font-size: 0.94rem; color: var(--ink-2); }
+        .day-modal-section h4.day-title-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .day-title-text { min-width: 0; overflow-wrap: anywhere; }
+        .day-title-edit { display: inline-grid; flex: 0 0 auto; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: transparent; color: var(--ink-3); font-size: 0.9rem; cursor: pointer; }
+        .day-title-edit:hover { border-color: var(--ink); color: var(--ink); }
+        .day-title-edit[hidden] { display: none; }
+        .day-title-input { flex: 1; min-width: 0; padding: 0 0 2px; border: 0; border-bottom: 2px solid var(--accent); border-radius: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; outline: none; }
         .modal-exercise-list { max-width: 560px; margin: 0; padding: 0; list-style: none; }
         .modal-exercise-list li { padding: 12px 2px; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
         .modal-exercise-list li:last-child { border-bottom: 0; }
         .modal-exercise-list .logged { display: block; margin-top: 5px; font-size: 0.84rem; color: var(--accent-text); font-weight: 600; }
         /* name, sets and a Form button on one line; the logged sets go under it */
         .modal-exercise-list .ex-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: center; }
+        .modal-exercise-list .ex-actions { display: inline-flex; align-items: center; gap: 6px; }
+        @media (max-width: 520px) {
+            .modal-exercise-list .ex-line { grid-template-columns: minmax(0, 1fr) auto; }
+            .modal-exercise-list .ex-name { grid-column: 1; }
+            .modal-exercise-list .ex-sets { grid-column: 1; grid-row: 2; }
+            .modal-exercise-list .ex-actions { grid-column: 2; grid-row: 1 / span 2; }
+        }
+        .day-swap-btn { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 1.5px solid var(--line-2); border-radius: 50%; background: transparent; color: var(--ink); font-size: 0.95rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .day-swap-btn:hover { border-color: var(--ink); }
+        .day-swap-btn:disabled { opacity: 0.45; cursor: default; }
+        .day-remove-btn:hover { border-color: #e5484d; color: #e5484d; }
+        .day-add-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; margin-top: 12px; padding: 0 14px 0 10px; border: 1.5px dashed var(--line-2); border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .day-add-btn:hover { border-color: var(--accent); border-style: solid; color: var(--ink); }
+        .day-add-btn:disabled { opacity: 0.45; cursor: default; }
+        .day-add-btn i { font-size: 0.95rem; color: var(--accent-text); }
         .modal-exercise-list .ex-name { font-weight: 500; }
         .modal-exercise-list .ex-sets { font-size: 0.86rem; color: var(--ink-3); white-space: nowrap; }
         .day-modal-section .extra-cap { margin: 18px 0 2px; font-size: 0.84rem; font-weight: 600; color: var(--ink-3); }
@@ -311,7 +332,7 @@
         .reschedule-panel { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
         #ringTrack { stroke: color-mix(in srgb, var(--ink) 10%, var(--surface)); }
         .week-ring .kpi b { font-stretch: 112%; font-size: 2.2rem; }
-        .week-ring .kpi span { font-family: var(--deck-mono); font-size: 0.64rem; letter-spacing: 0.1em; text-transform: uppercase; }
+        .week-ring .kpi span { max-width: 84px; margin: 4px auto 0; font-family: var(--deck-mono); font-size: 0.56rem; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; }
 
         /* ---- laptops with the rail: seven narrow columns ----
            At 1280px a card is about 127px wide, so the badges drop their icon and
@@ -499,7 +520,7 @@
     <script src="streak.js?v=18"></script>
     <script src="questionnaire.js?v=3"></script>
     <script src="plan-builder.js?v=5"></script>
-    <script src="plan-engine.js?v=14"></script>
+    <script src="plan-engine.js?v=15"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -635,6 +656,74 @@
             return currentWorkoutRow?.answers?.kind === 'custom' ? ' data-no-translate' : '';
         }
 
+        // Names people give their training days, saved on their account
+        // (profiles.workout_day_names). Keyed by weekday and the plan's own title, so a changed
+        // plan goes back to its default names.
+        const DAY_NAME_MAX = 30;
+
+        function dayNamesKey() {
+            return `brotein_day_names:${currentUserId || 'guest'}`;
+        }
+
+        let dayNamesCache = null;
+
+        function sanitizeDayNames(value) {
+            const out = {};
+            if (value && typeof value === 'object' && !Array.isArray(value)) {
+                Object.entries(value).forEach(([key, name]) => {
+                    if (typeof name === 'string' && name.trim()) out[key] = name.trim().slice(0, DAY_NAME_MAX);
+                });
+            }
+            return out;
+        }
+
+        function readDayNames() {
+            if (dayNamesCache) return dayNamesCache;
+            try {
+                return sanitizeDayNames(JSON.parse(localStorage.getItem(dayNamesKey()) || '{}'));
+            } catch (error) {
+                return {};
+            }
+        }
+
+        // The account is the source of truth; localStorage is only an offline cache.
+        async function loadDayNames(userId) {
+            const { data, error } = await window.broteinSupabase
+                .from('profiles').select('workout_day_names').eq('id', userId).maybeSingle();
+            if (error) {
+                console.error('Could not load day names:', error.message);
+                return;
+            }
+            dayNamesCache = sanitizeDayNames(data?.workout_day_names);
+            try { localStorage.setItem(dayNamesKey(), JSON.stringify(dayNamesCache)); } catch (e) { /* ignore */ }
+        }
+
+        function customDayName(index, workout) {
+            if (!workout) return '';
+            const name = readDayNames()[`${index}|${workout.title}`];
+            return typeof name === 'string' ? name.trim().slice(0, DAY_NAME_MAX) : '';
+        }
+
+        function saveCustomDayName(index, workout, name) {
+            const names = readDayNames();
+            const key = `${index}|${workout.title}`;
+            if (name) names[key] = name;
+            else delete names[key];
+            dayNamesCache = names;
+            try { localStorage.setItem(dayNamesKey(), JSON.stringify(names)); } catch (error) { /* storage full or blocked */ }
+            if (currentUserId) {
+                window.broteinSupabase.from('profiles')
+                    .update({ workout_day_names: names }).eq('id', currentUserId)
+                    .then(({ error }) => {
+                        if (error) console.error('Could not save day name:', error.message);
+                    });
+            }
+        }
+
+        function dayHeading(index, workout) {
+            return customDayName(index, workout) || `${workout.title} day`;
+        }
+
         // Exercise names that are held for time rather than counted, for logged
         // sets with no plan line to say so (the same test a swap uses for its target).
         // Whole words, as in plan-engine.js, so a crunch isn't a run.
@@ -647,12 +736,148 @@
 
         // One exercise of the open day: name, sets and the Form button. Sets
         // logged on workout.html are added under it by showLoggedSets.
-        function dayExerciseItem(line) {
+        let dayEditable = false;
+        let dayExerciseCount = 0;
+
+        function daySwapButton(position) {
+            if (!window.BroteinExercises || !currentUserId || !currentWorkoutRow) return '';
+            return `<button type="button" class="day-swap-btn" data-swap-ex="${position}" aria-label="Swap exercise" title="Swap exercise"><i class="ph ph-arrows-left-right" aria-hidden="true"></i></button>`;
+        }
+
+        function dayRemoveButton(position) {
+            if (!dayEditable || dayExerciseCount < 2) return '';
+            return `<button type="button" class="day-swap-btn day-remove-btn" data-remove-ex="${position}" aria-label="Remove exercise" title="Remove exercise"><i class="ph ph-x" aria-hidden="true"></i></button>`;
+        }
+
+        function dayExerciseItem(line, position) {
             const parsed = parseExerciseLine(line);
             const [left, right = ''] = String(line).split(' — ');
             return `<li data-ex="${escapeHtml(parsed.name)}"${parsed.timed ? ' data-timed' : ''}><div class="ex-line">` +
                 `<span class="ex-name" data-no-translate>${escapeHtml(left)}</span>` +
-                `<span class="ex-sets">${escapeHtml(right)}</span>${dayFormButton(parsed.name)}</div></li>`;
+                `<span class="ex-sets">${escapeHtml(right)}</span><span class="ex-actions">${dayFormButton(parsed.name)}${daySwapButton(position)}${dayRemoveButton(position)}</span></div></li>`;
+        }
+
+        const DAY_EXERCISE_MAX = 12;
+
+        // Adds and removals are saved on the plan (workout_plans.exercise_edits)
+        // for this training day, and show on every page that shows the plan.
+        async function saveDayEdit(dayIndex, change) {
+            const workout = lastRenderContext.workoutByDay[dayIndex];
+            if (!workout || !currentWorkoutRow || !currentUserId || daySwapBusy) return;
+            const key = exerciseEditKey(workout.planIndex, workout.title);
+            const all = {};
+            const saved = currentWorkoutRow.exercise_edits;
+            if (saved && typeof saved === 'object' && !Array.isArray(saved)) Object.assign(all, saved);
+            const edit = readExerciseEdit(all, workout.planIndex, workout.title) || { removed: [], added: [] };
+            change(edit);
+            if (edit.removed.length || edit.added.length) all[key] = edit; else delete all[key];
+            const value = Object.keys(all).length ? all : null;
+
+            daySwapBusy = true;
+            document.querySelectorAll('#dayModalBody [data-swap-ex], #dayModalBody [data-remove-ex], #dayModalBody [data-add-ex]').forEach((button) => { button.disabled = true; });
+            try {
+                const { data, error } = await window.broteinSupabase.from('workout_plans')
+                    .update({ exercise_edits: value }).eq('user_id', currentUserId).select('id');
+                if (error || !data || !data.length) {
+                    notify("Couldn't save the change. Check your connection and try again.");
+                    return;
+                }
+                currentWorkoutRow.exercise_edits = value;
+                renderWeekFromState();
+                openDayModal(dayIndex);
+            } finally {
+                daySwapBusy = false;
+                document.querySelectorAll('#dayModalBody button:disabled').forEach((button) => { button.disabled = false; });
+            }
+        }
+
+        async function removeDayExercise(dayIndex, position) {
+            const workout = lastRenderContext.workoutByDay[dayIndex];
+            const line = workout && workout.exercises[position];
+            if (!line || workout.exercises.length < 2) return;
+            const shown = parseExerciseLine(line).name;
+            const message = `Remove ${shown} from this workout?`;
+            const ok = window.BroteinUI
+                ? await window.BroteinUI.confirm(message, { title: 'Remove exercise', confirmLabel: 'Remove' })
+                : window.confirm(message);
+            if (!ok) return;
+            const baseLine = Array.isArray(workout.baseExercises) ? workout.baseExercises[position] : line;
+            const planName = exerciseLineName(baseLine || line);
+            saveDayEdit(dayIndex, (edit) => {
+                const addedAt = edit.added.findIndex((entry) => sameExerciseName(exerciseLineName(entry), planName));
+                if (addedAt >= 0) edit.added.splice(addedAt, 1);
+                else if (!edit.removed.some((name) => sameExerciseName(name, planName))) edit.removed.push(planName);
+            });
+        }
+
+        function startDayAdd(dayIndex) {
+            const workout = lastRenderContext.workoutByDay[dayIndex];
+            if (!workout || daySwapBusy || !window.BroteinExercises) return;
+            if (workout.exercises.length >= DAY_EXERCISE_MAX) {
+                notify(`A workout can have up to ${DAY_EXERCISE_MAX} exercises.`);
+                return;
+            }
+            const edit = readExerciseEdit(currentWorkoutRow && currentWorkoutRow.exercise_edits, workout.planIndex, workout.title);
+            const removedNames = edit ? edit.removed : [];
+            const baseNames = (Array.isArray(workout.baseExercises) ? workout.baseExercises : []).map(exerciseLineName)
+                .filter((name) => !removedNames.some((gone) => sameExerciseName(gone, name)));
+            window.BroteinExercises.openPicker({
+                title: window.BroteinI18n ? window.BroteinI18n.t('Add exercise') : 'Add exercise',
+                exclude: workout.exercises.map((entry) => parseExerciseLine(entry).name).concat(baseNames),
+                onPick: (item) => {
+                    const name = cleanExerciseName(item && item.name);
+                    if (!name) return;
+                    saveDayEdit(dayIndex, (edit) => {
+                        const removedAt = edit.removed.findIndex((entry) => sameExerciseName(entry, name));
+                        if (removedAt >= 0) { edit.removed.splice(removedAt, 1); return; }
+                        edit.added.push(`${name} — 3 × ${swapTarget(name, '8–12')}`);
+                    });
+                }
+            });
+        }
+
+        // Swaps are saved on the plan (workout_plans.exercise_swaps) under the
+        // plan's own name, exactly as the Today page does, so they follow the
+        // exercise onto every day that has it.
+        let daySwapBusy = false;
+
+        function startDaySwap(dayIndex, position) {
+            const workout = lastRenderContext.workoutByDay[dayIndex];
+            const line = workout && workout.exercises[position];
+            if (!line || daySwapBusy || !window.BroteinExercises) return;
+            const current = parseExerciseLine(line);
+            window.BroteinExercises.openPicker({
+                title: (window.BroteinI18n ? window.BroteinI18n.t('Swap') : 'Swap') + ' ' + current.name,
+                exclude: workout.exercises.map((entry) => parseExerciseLine(entry).name),
+                onPick: (item) => { applyDaySwap(dayIndex, position, item); }
+            });
+        }
+
+        async function applyDaySwap(dayIndex, position, item) {
+            const workout = lastRenderContext.workoutByDay[dayIndex];
+            const line = workout && workout.exercises[position];
+            if (!line || !item || !item.name || !currentWorkoutRow || !currentUserId || daySwapBusy) return;
+            const current = parseExerciseLine(line);
+            const baseLine = Array.isArray(workout.baseExercises) ? workout.baseExercises[position] : undefined;
+            const next = nextExerciseSwaps(currentWorkoutRow.exercise_swaps, current.name, { name: item.name, id: item.id ?? null }, current.target, baseLine);
+            const value = Object.keys(next).length ? next : null;
+            daySwapBusy = true;
+            document.querySelectorAll('#dayModalBody [data-swap-ex]').forEach((button) => { button.disabled = true; });
+            try {
+                const { data, error } = await window.broteinSupabase.from('workout_plans')
+                    .update({ exercise_swaps: value }).eq('user_id', currentUserId).select('id');
+                if (error || !data || !data.length) {
+                    notify("Couldn't save the swap. Check your connection and try again.");
+                    return;
+                }
+                currentWorkoutRow.exercise_swaps = value;
+                currentWorkoutPlan = rowToPlan(currentWorkoutRow);
+                renderWeekFromState();
+                openDayModal(dayIndex);
+            } finally {
+                daySwapBusy = false;
+                document.querySelectorAll('#dayModalBody [data-swap-ex]').forEach((button) => { button.disabled = false; });
+            }
         }
 
         // ---- Streak + weekly summary ----
@@ -734,7 +959,7 @@
                 const missedBadge = isMissed ? `<span class="missed-badge">Missed</span>` : '';
 
                 const workoutBody = workout
-                    ? `<div class="day-section-body"><span${customDayTitleAttr()}>${escapeHtml(workout.title)}</span><div class="day-chip">${movedWorkout ? 'Moved session · ' : ''}${workout.exercises.length} exercises</div></div>`
+                    ? `<div class="day-section-body"><span${customDayName(index, workout) ? ' data-no-translate' : customDayTitleAttr()}>${escapeHtml(customDayName(index, workout) || workout.title)}</span><div class="day-chip">${movedWorkout ? 'Moved session · ' : ''}${workout.exercises.length} exercises</div></div>`
                     : movedFromDay
                         ? `<div class="day-section-body muted">Moved workout<div class="day-chip">To ${escapeHtml(formatRescheduleDate(new Date(movedFromDay.rescheduled_date + 'T00:00:00')))}</div></div>`
                     : workoutPlan
@@ -1128,11 +1353,18 @@
             }
 
             if (workout) {
+                dayEditable = Boolean(currentUserId && currentWorkoutRow && window.BroteinExercises
+                    && typeof workout.planIndex === 'number' && !targetMove);
+                dayExerciseCount = workout.exercises.length;
                 html += `
                     <div class="day-modal-section">
-                        <h4>${escapeHtml(workout.title)} day</h4>
+                        <h4 class="day-title-row" data-day-index="${index}">
+                            <span class="day-title-text"${customDayName(index, workout) ? ' data-no-translate' : ''}>${escapeHtml(dayHeading(index, workout))}</span>
+                            <button type="button" class="day-title-edit" data-rename-day aria-label="Rename this workout day" title="Rename this workout day"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>
+                        </h4>
                         ${targetMove ? `<p class="moved-note">Moved from ${escapeHtml(formatRescheduleDate(new Date(targetMove.original_date + 'T00:00:00')))}</p>` : ''}
                         <ul class="modal-exercise-list">${workout.exercises.map(dayExerciseItem).join('')}</ul>
+                        ${dayEditable ? `<button type="button" class="day-add-btn" data-add-ex aria-label="Add exercise" title="Add exercise"><i class="ph ph-plus" aria-hidden="true"></i><span>Add exercise</span></button>` : ''}
                     </div>
                 `;
                 if (currentUserId) {
@@ -1420,7 +1652,62 @@
         document.getElementById('dayModalBody').addEventListener('click', (event) => {
             const button = event.target.closest('[data-form]');
             if (button && window.BroteinExercises) window.BroteinExercises.openForm(button.dataset.form);
+            const rename = event.target.closest('[data-rename-day]');
+            if (rename) startDayRename(rename.closest('.day-title-row'));
+            const swap = event.target.closest('[data-swap-ex]');
+            const dayRow = document.querySelector('#dayModalBody .day-title-row');
+            const dayIdx = dayRow ? Number(dayRow.dataset.dayIndex) : null;
+            if (swap && dayIdx !== null) startDaySwap(dayIdx, Number(swap.dataset.swapEx));
+            const remove = event.target.closest('[data-remove-ex]');
+            if (remove && dayIdx !== null) removeDayExercise(dayIdx, Number(remove.dataset.removeEx));
+            if (event.target.closest('[data-add-ex]') && dayIdx !== null) startDayAdd(dayIdx);
         });
+
+        // Swaps the open day's heading for a small text box; Enter or leaving
+        // the box saves, Escape cancels, and an empty name restores the default.
+        function startDayRename(row) {
+            if (!row || row.querySelector('input')) return;
+            const index = Number(row.dataset.dayIndex);
+            const workout = lastRenderContext.workoutByDay[index];
+            if (!workout) return;
+            const text = row.querySelector('.day-title-text');
+            const edit = row.querySelector('.day-title-edit');
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'day-title-input';
+            input.maxLength = DAY_NAME_MAX;
+            input.value = customDayName(index, workout);
+            input.placeholder = `${workout.title} day`;
+            input.setAttribute('aria-label', 'Workout day name');
+            text.hidden = true;
+            edit.hidden = true;
+            row.insertBefore(input, text);
+            input.focus();
+            input.select();
+
+            let finished = false;
+            const finish = (save) => {
+                if (finished) return;
+                finished = true;
+                if (save) {
+                    saveCustomDayName(index, workout, input.value.trim().replace(/\s+/g, ' ').slice(0, DAY_NAME_MAX));
+                    const name = customDayName(index, workout);
+                    text.textContent = dayHeading(index, workout);
+                    if (name) text.setAttribute('data-no-translate', ''); else text.removeAttribute('data-no-translate');
+                    const cardLabel = document.querySelector(`#weekGrid .day-card[data-index="${index}"] .day-section-body span`);
+                    if (cardLabel) cardLabel.textContent = name || workout.title;
+                }
+                input.remove();
+                text.hidden = false;
+                edit.hidden = false;
+                edit.focus();
+            };
+            input.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') { event.preventDefault(); finish(true); }
+                else if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+            });
+            input.addEventListener('blur', () => finish(true));
+        }
         document.getElementById('dayModalBackdrop').addEventListener('click', (event) => {
             if (event.target.id === 'dayModalBackdrop') closeDayModal();
         });
@@ -1602,7 +1889,8 @@
                 db.from('workout_plans').select('*').eq('user_id', session.user.id).maybeSingle(),
                 db.from('profiles').select('notifications_enabled, training_day_overrides, created_at').eq('id', session.user.id).maybeSingle(),
                 fetchCalendarLogs(session.user.id),
-                fetchCalendarReschedules(session.user.id)
+                fetchCalendarReschedules(session.user.id),
+                loadDayNames(session.user.id)
             ]);
 
             currentWorkoutRow = workoutRes.data || null;

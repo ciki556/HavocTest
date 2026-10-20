@@ -317,6 +317,10 @@ alter table public.profiles add column if not exists training_day_overrides json
 alter table public.profiles add column if not exists meal_reminder_times jsonb;
 grant update (training_day_overrides, meal_reminder_times) on public.profiles to authenticated;
 
+-- Custom names for workout days (calendar.html), keyed "<weekday>|<plan title>".
+alter table public.profiles add column if not exists workout_day_names jsonb;
+grant update (workout_day_names) on public.profiles to authenticated;
+
 -- Daily check-ins for the calendar: workout completion, which meals were eaten, and
 -- an optional bodyweight check-in. One row per user per day.
 create table if not exists public.calendar_logs (
@@ -4034,8 +4038,18 @@ alter table public.workout_plans add constraint workout_plans_goal_check
 revoke update on public.workout_plans from anon, authenticated;
 grant update (exercise_swaps) on public.workout_plans to authenticated;
 
+-- Exercises added to or removed from a training day (calendar.html), keyed
+-- "<session index>|<session title>". Also in exercise-edits-migration.sql.
+alter table public.workout_plans add column if not exists exercise_edits jsonb;
+alter table public.workout_plans drop constraint if exists workout_plans_exercise_edits_check;
+alter table public.workout_plans add constraint workout_plans_exercise_edits_check
+    check (exercise_edits is null
+        or (jsonb_typeof(exercise_edits) = 'object' and octet_length(exercise_edits::text) < 20000));
+grant update (exercise_edits) on public.workout_plans to authenticated;
+
 drop policy if exists "Users update own plan swaps" on public.workout_plans;
-create policy "Users update own plan swaps"
+
+drop policy if exists "Users update own plan swaps" on public.workout_plans; on public.workout_plans;create policy "Users update own plan swaps"
     on public.workout_plans for update
     using (auth.uid() = user_id)
     with check (auth.uid() = user_id);
