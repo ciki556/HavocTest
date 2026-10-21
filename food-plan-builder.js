@@ -418,7 +418,11 @@ function rowToFoodPlan(row) {
         maintenance_calories: Number(row.maintenance_calories),
         daily_target_calories: Number(row.daily_target_calories),
         weekly_target_calories: Number(row.weekly_target_calories),
-        protein_target_g: Number(row.protein_target_g || 0)
+        protein_target_g: Number(row.protein_target_g || 0),
+        // The questionnaire and the stored weeks (food-plan-engine.js); null on
+        // plans made before them, or before food-plan-migration.sql has run.
+        answers: row.answers || null,
+        weeks: row.weeks || null
     };
 }
 
@@ -525,6 +529,168 @@ function createFoodPlanPdf(plan) {
 
         y += blockHeight + 12;
     });
+
+    return doc;
+}
+
+// The week of a plan made from the questions (food-plan-engine.js), in the same
+// dark style: the targets, every day with its meals and their ingredients, then
+// the week's shopping list. Text is in the page's language. jsPDF's standard
+// fonts only cover Latin-1, so a few signs are written plainly.
+function createFoodWeekPdf({ row, week, lang }) {
+    const engine = window.BroteinFoodEngine;
+    const t = (text) => (window.BroteinI18n ? window.BroteinI18n.t(text) : text);
+    const say = (text, values) => Object.keys(values).reduce((out, key) => out.split(`{${key}}`).join(values[key]), t(text));
+    // Soft hyphens (in German "Mittagessen", for the narrow week grid) would print as real ones.
+    const plain = (text) => String(text ?? '')
+        .replace(/\u00ad/g, '')
+        .replace(/[   ]/g, ' ')
+        .replace(/[−‐-―]/g, '-')
+        .replace(/[‘’]/g, '\'').replace(/[“”]/g, '"')
+        .replace(/…/g, '...').replace(/œ/g, 'oe').replace(/Œ/g, 'OE')
+        .replace(/[^\x00-\xff]/g, '');
+    const language = lang || 'en';
+    const locale = language === 'en' ? 'en-GB' : language;
+    const number = (value) => new Intl.NumberFormat(language).format(value);
+    const dateOf = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+    const longDate = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+    const weekdayName = (iso) => new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(dateOf(iso));
+    const labels = engine.labels;
+    const answers = row.answers || {};
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 52;
+    const width = pageWidth - (margin * 2);
+    let y = 52;
+
+    function paintPageBackground() {
+        doc.setFillColor(8, 8, 8);
+        doc.rect(0, 0, pageWidth, pageHeight, 'F');
+    }
+
+    function newPageIfNeeded(height) {
+        if (y + height <= pageHeight - 40) return;
+        doc.addPage();
+        paintPageBackground();
+        y = 52;
+    }
+
+    // A rounded block with a bold title and wrapped lines; [text, grey] pairs.
+    function block(title, lines) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.5);
+        const wrapped = lines.filter(([text]) => text).map(([text, grey]) => [doc.splitTextToSize(plain(text), width - 36), grey]);
+        const bodyHeight = wrapped.reduce((total, [parts]) => total + parts.length * 11 + 5, 0);
+        const blockHeight = 32 + bodyHeight + 8;
+        newPageIfNeeded(blockHeight);
+        doc.setFillColor(16, 16, 16);
+        doc.roundedRect(margin, y, width, blockHeight, 8, 8, 'F');
+        doc.setTextColor(245, 245, 245);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.text(plain(title), margin + 16, y + 18);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.5);
+        let lineY = y + 32;
+        wrapped.forEach(([parts, grey]) => {
+            if (grey) doc.setTextColor(165, 165, 160);
+            else doc.setTextColor(225, 225, 225);
+            doc.text(parts, margin + 18, lineY);
+            lineY += parts.length * 11 + 5;
+        });
+        y += blockHeight + 12;
+    }
+
+    const amountText = (amount) => `${amount.v}${amount.u ? ' ' + t(amount.u) : ''}${amount.sub ? ` (${amount.sub})` : ''}`;
+    // UniTools recipes are marked with * and credited at the end (CC BY-SA 4.0).
+    const dishName = (meal) => engine.text(meal.id).name + (meal.recipe && meal.recipe.src === 'unitools' ? ' *' : '');
+    // Allergen tags as the answers name them, lower case as the recipe sheet shows them
+    // (German keeps its capitals; shellfish and molluscs are one answer).
+    const allergenWords = (tags) => [...new Set((tags || []).map((tag) => (tag === 'crustaceans' || tag === 'molluscs' ? 'shellfish' : tag))
+        .map((tag) => (tag === 'coconut' ? t('Coconut') : t(labels.allergy[tag] || tag))))]
+        .map((word) => (language === 'de' ? word : word.toLocaleLowerCase(language)));
+
+    paintPageBackground();
+    doc.setFillColor(18, 18, 18);
+    doc.roundedRect(margin, 28, width, 48, 12, 12, 'F');
+    doc.setTextColor(212, 248, 94);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(20);
+    doc.text('BROTEIN', margin + 16, 52);
+    doc.setTextColor(180, 180, 180);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.text(plain(t('Food plan')).toUpperCase(), margin + 110, 52);
+
+    const first = dateOf(week.days[0].date);
+    const last = dateOf(week.days[6].date);
+    const sameMonth = first.getMonth() === last.getMonth();
+    const from = new Intl.DateTimeFormat(locale, sameMonth ? { day: 'numeric' } : { day: 'numeric', month: 'long' }).format(first);
+    const to = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(last);
+    y += 44;
+    doc.setTextColor(245, 245, 245);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(17);
+    doc.text(plain(say('{a} to {b}', { a: from, b: to })), margin, y);
+    y += 20;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10.5);
+    doc.setTextColor(178, 178, 173);
+    doc.text(plain([t(labels.goal[row.goal] || ''), t(labels.diet[answers.diet] || '')].filter(Boolean).join(' · ')), margin, y);
+    y += 22;
+
+    const allergies = (answers.allergies || []).map((value) => t(labels.allergy[value] || value));
+    const listFormat = typeof Intl.ListFormat === 'function' ? new Intl.ListFormat(language, { type: 'conjunction' }) : null;
+    block(t('Your daily targets'), [
+        [say('Daily target: {kcal} kcal', { kcal: number(Number(row.daily_target_calories) || week.days[0].target.kcal) })],
+        [say('Protein target: {p} g a day', { p: number(Number(row.protein_target_g) || week.days[0].target.p) })],
+        [row.maintenance_calories ? say('Maintenance: {kcal} kcal', { kcal: number(Math.round(Number(row.maintenance_calories))) }) : ''],
+        [allergies.length ? say('Allergies: {list}', { list: listFormat ? listFormat.format(allergies) : allergies.join(', ') }) : '']
+    ]);
+
+    week.days.forEach((day, d) => {
+        const lines = [[say('Protein {p} g · carbs {c} g · fat {f} g', { p: number(day.p), c: number(day.c), f: number(day.f) })]];
+        day.meals.forEach((meal) => {
+            const slot = t(labels.slot[meal.slot]);
+            if (!meal.id) {
+                lines.push([`${slot}: ${say('No {slot} fits your answers yet.', { slot: t(labels.slotLower[meal.slot]) })}`]);
+                return;
+            }
+            lines.push([say('{slot}: {name}, {kcal} kcal, {p} g protein', { slot, name: dishName(meal), kcal: number(meal.kcal), p: number(meal.p) })]);
+            // The recipe's safety note and allergens, as on the recipe sheet.
+            const warn = engine.text(meal.id).warn;
+            if (warn) lines.push([warn]);
+            const contains = allergenWords(meal.recipe && meal.recipe.allergens);
+            if (contains.length) lines.push([say('Contains: {allergens}. Check labels if an allergy is severe.', { allergens: listFormat ? listFormat.format(contains) : contains.join(', ') }), true]);
+            if (meal.leftover) {
+                lines.push([say('Left over from {weekday}', { weekday: weekdayName(week.days[meal.leftover.from].date) }), true]);
+                return;
+            }
+            if (meal.cook2 && d < 6) lines.push([say('Dinner on {weekday} and lunch on {next} in one pot.', { weekday: weekdayName(day.date), next: weekdayName(week.days[d + 1].date) }), true]);
+            // Salt, pepper and the like go together at the end: "To taste: Salt, Black pepper".
+            const all = engine.lines(meal, { batch: meal.cook2 ? 2 : 1 });
+            const measured = all.filter((line) => !line.taste).map((line) => `${line.name} ${amountText(line.amount)}`);
+            const taste = all.filter((line) => line.taste).map((line) => line.name);
+            lines.push([measured.join(', ') + (taste.length ? `. ${t('To taste')}: ${taste.join(', ')}` : ''), true]);
+        });
+        block(`${longDate.format(dateOf(day.date))} · ${number(day.kcal)} kcal`, lines);
+    });
+
+    const list = engine.shopping(week, { days: [0, 1, 2, 3, 4, 5, 6] });
+    const shopLines = list.aisles.map((aisle) => [`${t(labels.aisle[aisle.key] || aisle.key)}: ` +
+        aisle.items.map((item) => `${item.name} ${amountText(item.amount)}`).join(', ')]);
+    if (list.spices.length) shopLines.push([`${t('Spices to check you have')}: ${list.spices.join(', ')}`, true]);
+    block(t('Shopping list'), shopLines);
+
+    const credits = [[t('Plans are for information, not medical advice. Talk to a doctor before you start a new routine.'), true]];
+    if (week.days.some((day) => day.meals.some((meal) => meal.recipe && meal.recipe.src === 'unitools'))) {
+        credits.push([t('Recipes marked * are adapted from UniTools (theunitools.com/en/data), CC BY-SA 4.0. The rest are by Brotein.'), true]);
+    }
+    credits.push([t('Calories and macros worked out from USDA FoodData Central.'), true]);
+    block('Brotein', credits);
 
     return doc;
 }

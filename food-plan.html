@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Brotein | Food plan</title>
-    <meta name="description" content="Calorie and protein targets from your body and your goal, with a week of meals that hit them." />
+    <meta name="description" content="A week of real recipes sized to your calories and protein, with a shopping list and cook mode." />
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="broteinico.ico">
     <link rel="manifest" href="manifest.json?v=5">
@@ -18,46 +18,15 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=103">
+    <link rel="stylesheet" href="brotein.css?v=105">
     <link rel="stylesheet" href="page-transition.css?v=14">
     <script src="appearance.js?v=11"></script>
     <script src="page-transition.js?v=19"></script>
-    <script src="i18n.js?v=23" defer></script>
-    <script src="gate.js?v=6"></script>
+    <script src="i18n.js?v=25" defer></script>
+    <script src="gate.js?v=8"></script>
     <script type="module" src="avatars.js?v=3"></script>
     <script src="icons.js?v=2" defer></script>
     <!-- /head -->
-    <style>
-        .stepper { display: flex; gap: 8px; margin: 0 0 20px; flex-wrap: wrap; }
-        .st { display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 16px 0 6px; border-radius: var(--r-pill); background: var(--bg-2); font-size: 0.86rem; font-weight: 500; color: var(--ink-3); }
-        .st span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); font-size: 0.76rem; font-weight: 700; }
-        .st.done { color: var(--ink-2); } .st.done span { background: var(--ink); color: var(--bg); }
-        .st.on { color: var(--ink); background: var(--surface); box-shadow: var(--shadow); } .st.on span { background: var(--accent); color: var(--accent-ink); }
-
-        .wizard { max-width: 720px; margin: 0 auto; }
-        .qh { margin: 0 0 6px; font-family: var(--font-display); font-stretch: 108%; font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
-        .wizard .sub { margin-bottom: 20px; }
-        .unit { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: 8px; }
-        .nav-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; }
-        .status { text-align: center; }
-        .status a { color: var(--accent-text); font-weight: 600; }
-
-        .result { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; align-items: start; }
-        .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 10px; vertical-align: middle; }
-        .daytabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0 6px; }
-        .daytabs button { height: 34px; padding: 0 13px; border-radius: var(--r-pill); border: 1.5px solid var(--line-2); background: none; color: var(--ink-2); font: inherit; font-size: 0.82rem; font-weight: 500; cursor: pointer; }
-        .daytabs button.on { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
-        .meal { padding: 14px 2px; border-bottom: 1px solid var(--line); }
-        .meal:last-child { border-bottom: 0; }
-        .meal-top { display: flex; justify-content: space-between; gap: 12px; }
-        .meal-top b { font-size: 0.98rem; }
-        .meal-top span { font-size: 0.86rem; color: var(--accent-text); font-weight: 600; white-space: nowrap; }
-        .meal p { margin: 5px 0 0; font-size: 0.88rem; line-height: 1.5; color: var(--ink-2); }
-        .meal p.alt { color: var(--ink-3); }
-        .danger { color: var(--bad) !important; }
-
-        @media (max-width: 1000px) { .result { grid-template-columns: 1fr; } }
-    </style>
 </head>
 <body data-pdf>
     <a class="skip" href="#main">Skip to content</a>
@@ -98,700 +67,79 @@
         </nav>
         <!-- /rail -->
 
-        <main class="main mid" id="main">
-            <div class="page-head">
-                <div>
-                    <h1>Food plan</h1>
-                    <p class="sub">Calorie and protein targets from your body and your goal, with meals that hit them.</p>
+        <main class="main mid fp-main" id="main">
+            <div class="fp" id="fp">
+                <div class="fp-head">
+                    <div>
+                        <h1>Food plan</h1>
+                        <p class="fp-sub" id="fpSub"></p>
+                    </div>
+                    <button type="button" class="fp-round" id="fpAnswers" aria-label="Your answers: goal, diet and time" hidden><i class="ph ph-sliders-horizontal" aria-hidden="true"></i></button>
                 </div>
-                <span class="tag grad"><i class="ph ph-sparkle"></i> Premium</span>
-            </div>
-
-            <section class="card-lg wizard" id="wizard">
-                <form id="foodPlanForm" novalidate>
-                    <input type="hidden" id="gender" name="gender" value="male" />
-                    <input type="hidden" id="weightUnit" name="weightUnit" value="kg" />
-                    <input type="hidden" id="days" name="days" value="0" />
-                    <input type="hidden" id="goal" name="goal" value="" />
-
-                    <div data-step="0">
-                        <h2 class="qh">About you</h2>
-                        <p class="sub">Filled in from your profile when you're logged in.</p>
-                        <div class="fields">
-                            <div class="fld"><label for="name">Name (optional)</label><input class="inp" id="name" name="name" type="text" placeholder="Your name" /></div>
-                            <div class="fld"><label>Gender</label><div class="seg" data-for="gender" role="radiogroup"><button type="button" data-v="male" role="radio">Male</button><button type="button" data-v="female" role="radio">Female</button></div></div>
-                            <div class="fields three">
-                                <div class="fld"><label for="age">Age</label><input class="inp" id="age" name="age" type="number" min="0" max="80" inputmode="numeric" placeholder="Years" /></div>
-                                <div class="fld"><label for="height">Height (cm)</label><input class="inp" id="height" name="height" type="number" min="0" step="0.1" inputmode="decimal" placeholder="cm" /></div>
-                                <div class="fld"><label for="weight">Weight</label><input class="inp" id="weight" name="weight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Weight" /></div>
-                            </div>
-                            <div class="fld"><label>Weight in</label><div class="seg" data-for="weightUnit" role="radiogroup"><button type="button" data-v="kg" role="radio">Kilograms</button><button type="button" data-v="lbs" role="radio">Pounds</button></div></div>
-                        </div>
+                <!-- Filled by food-plan-menu.js: the cards for each state, then the plan. -->
+                <div id="fpState" aria-live="polite"></div>
+                <div id="fpPlan" hidden>
+                    <div id="fpTop"></div>
+                    <div class="fp-tabs" role="tablist" aria-label="Food plan">
+                        <button type="button" role="tab" id="fpTabDay" data-view="day" aria-selected="true" aria-controls="fpDay">Day</button>
+                        <button type="button" role="tab" id="fpTabWeek" data-view="week" aria-selected="false" aria-controls="fpWeek">Week</button>
+                        <button type="button" role="tab" id="fpTabShop" data-view="shop" aria-selected="false" aria-controls="fpShop">Shopping list</button>
                     </div>
-
-                    <div data-step="1" hidden>
-                        <h2 class="qh">How often do you train?</h2>
-                        <p class="sub">Days a week, on average.</p>
-                        <div class="g3" data-for="days"><button type="button" class="tile" data-v="2"><b>2 days</b><span>a week</span></button><button type="button" class="tile" data-v="3"><b>3 days</b><span>a week</span></button><button type="button" class="tile" data-v="4"><b>4 days</b><span>a week</span></button><button type="button" class="tile" data-v="5"><b>5 days</b><span>a week</span></button><button type="button" class="tile" data-v="6"><b>6 days</b><span>a week</span></button></div>
-                    </div>
-
-                    <div data-step="2" hidden>
-                        <h2 class="qh">What's the goal?</h2>
-                        <p class="sub">This sets how far above or below maintenance you eat.</p>
-                        <div class="g2" data-for="goal"><button type="button" class="tile" data-v="loss"><b>Lose weight</b><span>About 20% under maintenance</span></button><button type="button" class="tile" data-v="maintain"><b>Maintain</b><span>Eat what you burn</span></button><button type="button" class="tile" data-v="gain"><b>Gain weight</b><span>About 10% over maintenance</span></button><button type="button" class="tile" data-v="muscle"><b>Build muscle</b><span>About 10% over maintenance</span></button></div>
-                    </div>
-
-                    <div class="nav-row">
-                        <button type="button" class="btn quiet" id="stepBack">Back</button>
-                        <button type="button" class="btn accent" id="stepNext">Next <i class="ph ph-arrow-right"></i></button>
-                    </div>
-                    <p id="foodPlanStatus" class="status" aria-live="polite" role="status"></p>
-                </form>
-            </section>
-
-            <div id="existingFoodModal" class="plan-modal" hidden>
-                <div class="plan-modal-card" role="dialog" aria-modal="true" aria-labelledby="existingFoodTitle">
-                    <h2 id="existingFoodTitle">Start a new plan?</h2>
-                    <p>Each account keeps one food plan. Starting over deletes the one you have, so download it first if you want to keep it.</p>
-                    <div id="existingFoodStatus" class="status" aria-live="polite"></div>
-                    <div class="plan-modal-actions">
-                        <a class="btn quiet sm" href="my-plans.html">See my plan</a>
-                        <button type="button" class="btn quiet sm" id="keepFoodPlan" data-sheet-cancel>Keep it</button>
-                        <button type="button" id="deleteExistingFoodPlan" class="btn danger sm">Delete and start over</button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="result" id="foodPlanOutput" hidden>
-                <section class="card-lg center">
-                    <h3>Your recommended intake</h3>
-                    <div id="ring"></div>
-                    <div class="list" style="margin-top:18px;text-align:left" id="legend"></div>
-                </section>
-                <div class="stack">
-                    <section class="card-lg">
-                        <div class="between"><h3 style="margin:0">Your plan</h3><span class="tag violet" id="goalTag"></span></div>
-                        <div class="list" id="answers" style="margin-top:10px"></div>
-                        <div class="g3" style="margin-top:16px" id="foodSummary"></div>
-                        <div class="row" style="margin-top:18px">
-                            <button type="button" class="btn accent" id="downloadPdf"><i class="ph ph-download-simple"></i> Download PDF</button>
-                            <button type="button" class="btn quiet" id="startOver">Start a new plan</button>
-                        </div>
-                        <p class="status" id="pdfStatus" aria-live="polite" style="margin:10px 0 0"></p>
-                    </section>
-                    <section class="card">
-                        <div class="between"><h3 style="margin:0">Your week</h3><span class="tag" id="dayTotal"></span></div>
-                        <p class="sub" style="margin:8px 0 0">Meal calories and macros are calculated from generic USDA FoodData Central values. Brands, cooking methods and weighed portions can change the actual values.</p>
-                        <div class="daytabs" id="dayTabs"></div>
-                        <div id="foodDays"></div>
-                    </section>
+                    <section id="fpDay" role="tabpanel" aria-labelledby="fpTabDay"></section>
+                    <section id="fpWeek" role="tabpanel" aria-labelledby="fpTabWeek" hidden></section>
+                    <section id="fpShop" role="tabpanel" aria-labelledby="fpTabShop" hidden></section>
                 </div>
             </div>
         </main>
     </div>
 
+    <!-- The food questions (food-questions.js fills it). -->
+    <div id="foodQuestions" class="fq-layer" hidden></div>
+
+    <!-- A meal in full: photo, numbers, the ingredients to tick off, the method, credits. -->
+    <div class="sheet fp-sheet" id="fpRecipe" role="dialog" aria-modal="true" aria-labelledby="fpRecipeTitle">
+        <div class="sheet-card" tabindex="-1">
+            <div class="sheet-top"><span class="sheet-handle" aria-hidden="true"></span><button type="button" class="sheet-x" data-fp-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+            <div class="fp-sheet-body" id="fpRecipeBody"></div>
+        </div>
+    </div>
+
+    <!-- Swap: other recipes sized to the same calories. -->
+    <div class="sheet fp-sheet" id="fpSwap" role="dialog" aria-modal="true" aria-labelledby="fpSwapTitle">
+        <div class="sheet-card" tabindex="-1">
+            <div class="sheet-top"><span class="sheet-handle" aria-hidden="true"></span><button type="button" class="sheet-x" data-fp-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+            <div class="fp-sheet-body" id="fpSwapBody"></div>
+        </div>
+    </div>
+
+    <!-- Pick your week: three options a meal for next week. -->
+    <div class="sheet fp-sheet fp-pick" id="fpPick" role="dialog" aria-modal="true" aria-labelledby="fpPickTitle">
+        <div class="sheet-card" tabindex="-1">
+            <div class="sheet-top"><span class="sheet-handle" aria-hidden="true"></span><button type="button" class="sheet-x" data-fp-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+            <div class="fp-pk" id="fpPickBody"></div>
+        </div>
+    </div>
+
+    <!-- A short note in a sheet (the answers button once Premium has ended). -->
+    <div class="sheet fp-sheet" id="fpNote" role="dialog" aria-modal="true" aria-labelledby="fpNoteTitle">
+        <div class="sheet-card" tabindex="-1">
+            <div class="sheet-top"><span class="sheet-handle" aria-hidden="true"></span><button type="button" class="sheet-x" data-fp-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+            <div class="fp-sheet-body" id="fpNoteBody"></div>
+        </div>
+    </div>
+
+    <!-- Cook mode (food-cook.js): one step at a time, full screen. -->
+    <div class="fp-cook" id="fpCook" role="dialog" aria-modal="true" aria-label="Cook mode" hidden></div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="supabase-client.js?v=12"></script>
-    <script src="xp-system.js?v=7"></script>
-    <script src="questionnaire.js?v=3"></script>
-    <script src="food-plan-builder.js?v=6"></script>
-    <script>
-        // The food plan wizard. The form's inputs keep the ids the page's
-        // script has always read (gender, weightUnit, days, goal are hidden
-        // inputs the buttons write to), so generating works exactly as before.
-        const GOAL_NAMES = { loss: 'Lose weight', maintain: 'Maintain', gain: 'Gain weight', muscle: 'Build muscle' };
-        let foodStep = 0;
-        let shownPlan = null;
-        let shownDay = 0;
-
-        // The buttons show whatever the hidden inputs hold.
-        function syncVisuals() {
-            document.querySelectorAll('[data-for]').forEach((group) => {
-                const value = document.getElementById(group.dataset.for).value;
-                group.querySelectorAll('[data-v]').forEach((b) => {
-                    const on = b.dataset.v === String(value);
-                    b.classList.toggle('on', on);
-                    b.setAttribute('aria-checked', on ? 'true' : 'false');
-                });
-            });
-        }
-
-        document.getElementById('foodPlanForm').addEventListener('click', (event) => {
-            const b = event.target.closest('[data-v]');
-            const group = b && b.closest('[data-for]');
-            if (!group) return;
-            document.getElementById(group.dataset.for).value = b.dataset.v;
-            syncVisuals();
-            setFoodPlanStatus('');
-        });
-
-        function stepProblem(step) {
-            const n = (id) => Number(document.getElementById(id).value || 0);
-            if (step === 0 && (n('age') <= 0 || n('height') <= 0 || n('weight') <= 0)) return 'Add your age, height and weight to carry on.';
-            if (step === 1 && n('days') <= 0) return 'Pick how many days a week you train.';
-            if (step === 2 && !document.getElementById('goal').value) return 'Pick a goal.';
-            return '';
-        }
-
-        function showFoodStep(step) {
-            foodStep = step;
-            const done = step === 3;
-            document.getElementById('wizard').hidden = done;
-            document.getElementById('foodPlanOutput').hidden = !done;
-            document.querySelectorAll('[data-step]').forEach((p) => { p.hidden = Number(p.dataset.step) !== step; });
-            document.getElementById('stepBack').disabled = step === 0;
-            document.getElementById('stepNext').innerHTML = step === 2
-                ? 'Generate my plan <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
-                : 'Next <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-        }
-
-        document.getElementById('stepBack').addEventListener('click', () => {
-            setFoodPlanStatus('');
-            if (foodStep > 0) showFoodStep(foodStep - 1);
-        });
-
-        document.getElementById('stepNext').addEventListener('click', async function () {
-            const problem = stepProblem(foodStep);
-            if (problem) return setFoodPlanStatus(problem, 'bad');
-            setFoodPlanStatus('');
-            if (foodStep < 2) return showFoodStep(foodStep + 1);
-
-            // The last step saves the plan and downloads the PDF, same as the old button.
-            this.disabled = true;
-            await generateFoodPlanPdf();
-            this.disabled = false;
-        });
-
-        // ---- the result ------------------------------------------------------
-        function drawResult(plan) {
-            shownPlan = plan;
-            const summary = getFoodPlanSummary(plan);
-            const kcal = summary.dailyTarget;
-            const { protein, carbs, fat } = summary.averageMacros;
-            const parts = [['var(--accent)', 'Protein', protein, protein * 4], ['var(--ink)', 'Carbs', carbs, carbs * 4], ['var(--line-2)', 'Fat', fat, fat * 9]];
-            const macroKcal = parts.reduce((s, p) => s + p[3], 0);
-            const fmt = (n) => new Intl.NumberFormat('en-US').format(Math.round(n));
-
-            const c = 2 * Math.PI * 80;
-            let off = 0, rings = '';
-            parts.forEach(([colour, , , k]) => {
-                const seg = c * (k / macroKcal);
-                rings += '<circle cx="100" cy="100" r="80" fill="none" style="stroke:' + colour + '" stroke-width="22" stroke-dasharray="' +
-                         (seg - 4) + ' ' + (c - seg + 4) + '" stroke-dashoffset="' + (-off) + '"/>';
-                off += seg;
-            });
-            document.getElementById('ring').innerHTML = '<div class="ring-num" style="width:240px;height:240px"><svg viewBox="0 0 200 200">' +
-                '<circle cx="100" cy="100" r="80" fill="none" style="stroke:var(--bg-2)" stroke-width="22"/>' + rings + '</svg>' +
-                '<div class="in"><div class="kpi"><b>' + fmt(kcal) + '</b><span>kcal a day</span></div></div></div>';
-            document.getElementById('legend').innerHTML = parts.map(([colour, name, g, k]) =>
-                '<div><span><i class="dot" style="background:' + colour + '"></i>' + name + '</span><span class="v">' + g + ' g &middot; ' +
-                Math.round(k / macroKcal * 100) + '%</span></div>').join('');
-
-            document.getElementById('goalTag').textContent = GOAL_NAMES[plan.goal] || plan.goal;
-            document.getElementById('answers').innerHTML = [
-                ['Body', (plan.gender === 'female' ? 'Female' : 'Male') + ' &middot; ' + plan.age + ' &middot; ' + fmt(plan.weight) + ' kg &middot; ' + fmt(plan.height) + ' cm'],
-                ['Training', plan.days + ' days a week']
-            ].map(([k, v]) => '<div><span class="m">' + k + '</span><span>' + v + '</span></div>').join('');
-            document.getElementById('foodSummary').innerHTML = [
-                [fmt(summary.maintenance), 'kcal estimated maintenance'], [fmt(summary.weeklyTotal), 'kcal this week'], [protein + ' g', 'protein in meals/day']
-            ].map(([b, s]) => '<div class="tile"><b>' + b + '</b><span>' + s + '</span></div>').join('');
-
-            // Today's column first, Monday = 0.
-            shownDay = (new Date().getDay() + 6) % 7;
-            drawDays(summary);
-            showFoodStep(3);
-        }
-
-        function drawDays(summary) {
-            summary = summary || getFoodPlanSummary(shownPlan);
-            const day = summary.days[shownDay];
-            document.getElementById('dayTabs').innerHTML = summary.days.map((d, i) =>
-                '<button type="button" class="' + (i === shownDay ? 'on' : '') + '" data-day="' + i + '">' + d.day.slice(0, 3) + '</button>').join('');
-            document.getElementById('dayTotal').textContent = formatCalories(day.calories);
-            document.getElementById('foodDays').innerHTML = day.meals.map((meal) => {
-                const detail = typeof meal.detail === 'string' ? { main: meal.detail, alt: '' } : meal.detail;
-                return '<div class="meal"><div class="meal-top"><b>' + meal.name + '</b><span>' + meal.calories + ' kcal &middot; ' + meal.protein + ' g protein</span></div>' +
-                    '<p>' + detail.main + '</p>' + (detail.alt ? '<p class="alt">Or: ' + detail.alt + '</p>' : '') + '</div>';
-            }).join('');
-        }
-
-        document.getElementById('dayTabs').addEventListener('click', (event) => {
-            const b = event.target.closest('[data-day]');
-            if (!b) return;
-            shownDay = Number(b.dataset.day);
-            drawDays();
-        });
-
-        document.getElementById('downloadPdf').addEventListener('click', async () => {
-            if (!shownPlan) return;
-            const pdfStatus = document.getElementById('pdfStatus');
-            pdfStatus.textContent = '';
-            try {
-                await window.BroteinPdf.ready();
-            } catch (error) {
-                pdfStatus.className = 'status bad';
-                pdfStatus.textContent = 'The PDF could not be made. Check your connection and tap Download PDF again.';
-                return;
-            }
-            const doc = createFoodPlanPdf(shownPlan);
-            const url = URL.createObjectURL(doc.output('blob'));
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = getFoodPlanFilename(shownPlan);
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 2000);
-        });
-
-        document.getElementById('startOver').addEventListener('click', () => showExistingPlanNotice());
-        document.getElementById('keepFoodPlan').addEventListener('click', () => {
-            document.getElementById('existingFoodModal').hidden = true;
-            document.body.style.overflow = '';
-        });
-
-        // Who is signed in, read from Supabase's stored session (same check as rail.js).
-        function signedInUserId() {
-            try {
-                for (let i = 0; i < localStorage.length; i++) {
-                    const key = localStorage.key(i);
-                    if (/^sb-.+-auth-token$/.test(key)) {
-                        const stored = JSON.parse(localStorage.getItem(key) || 'null');
-                        return (stored && stored.user && stored.user.id) || null;
-                    }
-                }
-            } catch (error) {
-                // No storage: nothing is reused.
-            }
-            return null;
-        }
-
-        // A saved plan is kept on this device, so it shows straight away instead
-        // of the wizard flashing first. preloadSavedPlan() checks it with the server.
-        // The key is written out here: STORAGE_KEY is declared in the next script.
-        try {
-            const kept = JSON.parse(localStorage.getItem('brotein_food_plan') || 'null');
-            const uid = signedInUserId();
-            if (kept && uid && kept.uid === uid && kept.plan) drawResult(kept.plan);
-            else showFoodStep(0);
-        } catch (error) {
-            shownPlan = null;
-            showFoodStep(0);
-        }
-    </script>
-    <script>
-        const CURRENT_USER_KEY = 'brotein_current_user';
-        const STORAGE_KEY = 'brotein_food_plan';
-
-        function getCurrentUser() {
-            try {
-                const user = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
-                return user && user.loggedIn ? user : null;
-            } catch (error) {
-                return null;
-            }
-        }
-
-        async function isPremiumAccount() {
-            const user = getCurrentUser();
-            if (!user || user.guest) return false;
-
-            if (window.broteinSupabase) {
-                const { data: { session } } = await window.broteinSupabase.auth.getSession();
-                if (session) {
-                    const { data: profile } = await window.broteinSupabase
-                        .from('profiles')
-                        .select('package, premium_expires_at')
-                        .eq('id', session.user.id)
-                        .maybeSingle();
-
-                    const account = {
-                        package: profile?.package || user.package || 'FREE',
-                        premium_expires_at: profile?.premium_expires_at ?? user.premium_expires_at ?? null
-                    };
-                    const packageName = window.BroteinPremium.packageName(account);
-                    if (packageName !== window.BroteinPremium.packageName(user) ||
-                        account.premium_expires_at !== user.premium_expires_at) {
-                        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({ ...user, ...account, package: packageName }));
-                    }
-                    return window.BroteinPremium.isActive(account);
-                }
-            }
-
-            return window.BroteinPremium.isActive(user);
-        }
-
-        function canGenerateFoodPlan() {
-            const weight = Number(document.getElementById('weight')?.value || 0);
-            const height = Number(document.getElementById('height')?.value || 0);
-            const days = Number(document.getElementById('days')?.value || 0);
-            const goal = document.getElementById('goal')?.value || '';
-            return weight > 0 && height > 0 && days > 0 && goal !== '';
-        }
-
-        function getSavedProfile() {
-            try {
-                const user = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
-                return user && user.profile ? user.profile : {};
-            } catch (error) {
-                return {};
-            }
-        }
-
-        function applySavedProfileToFoodPlan() {
-            const user = getCurrentUser();
-            const profile = getSavedProfile();
-
-            if (user && user.name) {
-                const nameInput = document.getElementById('name');
-                if (nameInput && !nameInput.value) {
-                    nameInput.value = user.name;
-                }
-            }
-
-            if (profile.gender) {
-                document.getElementById('gender').value = profile.gender;
-            } else {
-                document.getElementById('gender').value = 'male';
-            }
-
-            if (typeof profile.weight !== 'undefined' && profile.weight !== null && profile.weight !== '') {
-                document.getElementById('weight').value = profile.weight;
-            } else {
-                document.getElementById('weight').value = '';
-            }
-
-            if (profile.weightUnit) {
-                document.getElementById('weightUnit').value = profile.weightUnit;
-            } else {
-                document.getElementById('weightUnit').value = 'kg';
-            }
-
-            if (typeof profile.height !== 'undefined' && profile.height !== null && profile.height !== '') {
-                document.getElementById('height').value = profile.height;
-            } else {
-                document.getElementById('height').value = '';
-            }
-
-            if (typeof profile.age !== 'undefined' && profile.age !== null && profile.age !== '') {
-                document.getElementById('age').value = profile.age;
-            } else {
-                document.getElementById('age').value = '';
-            }
-
-            if (typeof profile.days !== 'undefined' && profile.days !== null && profile.days !== '') {
-                document.getElementById('days').value = profile.days;
-            } else {
-                document.getElementById('days').value = 0;
-            }
-
-            if (profile.goal) {
-                document.getElementById('goal').value = profile.goal;
-            } else {
-                document.getElementById('goal').value = '';
-            }
-        }
-
-        async function syncCurrentUserFromProfile() {
-            const user = getCurrentUser();
-            if (!user || user.guest || !window.broteinSupabase) return user;
-
-            const { data: { session } } = await window.broteinSupabase.auth.getSession();
-            if (!session) return user;
-
-            const { data: profile } = await window.broteinSupabase
-                .from('profiles')
-                .select('name, email, package, premium_expires_at, is_admin, weight, weight_unit, height, age, gender')
-                .eq('id', session.user.id)
-                .maybeSingle();
-
-            const nextProfile = {
-                weight: profile?.weight ?? user.profile?.weight ?? '',
-                weightUnit: profile?.weight_unit ?? user.profile?.weightUnit ?? 'kg',
-                height: profile?.height ?? user.profile?.height ?? '',
-                age: profile?.age ?? user.profile?.age ?? '',
-                gender: profile?.gender ?? user.profile?.gender ?? 'male'
-            };
-
-            const nextUser = {
-                ...user,
-                name: profile?.name || user.name || 'User',
-                email: profile?.email || user.email || session.user.email,
-                package: window.BroteinPremium.packageName(profile || user),
-                premium_expires_at: profile?.premium_expires_at ?? user.premium_expires_at ?? null,
-                isAdmin: Boolean(profile?.is_admin),
-                profile: {
-                    ...(user.profile || {}),
-                    ...nextProfile
-                },
-                guest: false,
-                loggedIn: true
-            };
-
-            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(nextUser));
-            return nextUser;
-        }
-
-        function setFoodPlanStatus(message, type = '') {
-            const statusEl = document.getElementById('foodPlanStatus');
-            if (!statusEl) return;
-            statusEl.innerHTML = message;
-            statusEl.className = 'status' + (type === 'error' || type === 'bad' ? ' bad' : type === 'success' ? ' ok' : '');
-        }
-
-        // Kept with its owner's id, so the next visit can show it before the
-        // server answers and another account on this device never sees it.
-        function rememberFoodPlan(plan) {
-            const uid = signedInUserId();
-            if (!uid) return;
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({ uid, plan }));
-            } catch (error) {
-                // Private mode: the next visit waits for the server instead.
-            }
-        }
-
-        function forgetFoodPlan() {
-            try {
-                localStorage.removeItem(STORAGE_KEY);
-            } catch (error) {
-                // Nothing was kept.
-            }
-        }
-
-        function renderFoodPlan(plan) {
-            drawResult(plan);
-            rememberFoodPlan(plan);
-        }
-
-        async function generateFoodPlanPdf() {
-            if (!(await isPremiumAccount())) {
-                setFoodPlanStatus('Food plans are part of Premium. <a href="upgrade.html">See Premium pricing.</a>', 'error');
-                return;
-            }
-
-            if (!canGenerateFoodPlan()) {
-                setFoodPlanStatus('Enter your stats and goal to generate the plan.', 'error');
-                return;
-            }
-
-            const form = document.getElementById('foodPlanForm');
-            const formData = new FormData(form);
-            const weight = Number(formData.get('weight'));
-            const weightUnit = formData.get('weightUnit') || 'kg';
-            const weightKg = convertWeightToKg(weight, weightUnit);
-            const payload = {
-                name: formData.get('name').trim(),
-                weight: weightKg,
-                height: Number(formData.get('height')),
-                age: Number(formData.get('age')),
-                days: Number(formData.get('days')),
-                goal: formData.get('goal'),
-                gender: formData.get('gender') || 'male'
-            };
-
-            const db = window.broteinSupabase;
-            const session = db ? (await db.auth.getSession()).data.session : null;
-            if (!session) {
-                setFoodPlanStatus('<a href="login.html">Log in</a> to generate and save a food plan.', 'error');
-                return;
-            }
-
-            try {
-                const { error: saveError } = await db.from('food_plans').insert(foodPlanToRow(payload, session.user.id));
-                if (saveError) {
-                    if (saveError.code === '23505') {
-                        showExistingPlanNotice();
-                    } else if (saveError.code === '42501') {
-                        setFoodPlanStatus('Food plans are part of Premium. <a href="upgrade.html">See Premium pricing.</a>', 'error');
-                    } else {
-                        setFoodPlanStatus('Could not save your plan: ' + saveError.message, 'error');
-                    }
-                    return;
-                }
-                hasSavedFoodPlan = true;
-                drawResult(payload);
-                // Kept in the shape the server sends back, so the next visit does not redraw it.
-                rememberFoodPlan(rowToFoodPlan(foodPlanToRow(payload, session.user.id)));
-                window.BroteinXP?.claim();
-
-                try {
-                    await window.BroteinPdf.ready();
-                    const doc = createFoodPlanPdf(payload);
-                    const filename = getFoodPlanFilename(payload);
-                    const blob = doc.output('blob');
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = filename;
-                    document.body.appendChild(link);
-                    link.click();
-                    link.remove();
-                    setTimeout(() => URL.revokeObjectURL(url), 2000);
-                    setFoodPlanStatus('Food plan saved and PDF downloaded.', 'success');
-                } catch (pdfError) {
-                    console.error('Food plan PDF failed:', pdfError);
-                    const pdfStatus = document.getElementById('pdfStatus');
-                    pdfStatus.className = 'status bad';
-                    pdfStatus.textContent = 'Your plan is saved. The PDF could not be made: check your connection and tap Download PDF.';
-                }
-            } catch (error) {
-                console.error('Food plan generation failed:', error);
-                setFoodPlanStatus('Something went wrong. Please try again.', 'error');
-            }
-        }
-
-        let hasSavedFoodPlan = false;
-
-        // One food plan per account: offer to delete the old one right here.
-        function showExistingPlanNotice() {
-            hasSavedFoodPlan = true;
-            document.getElementById('existingFoodStatus').textContent = '';
-            document.getElementById('existingFoodModal').hidden = false;
-            document.body.style.overflow = 'hidden';
-        }
-
-        document.getElementById('deleteExistingFoodPlan')?.addEventListener('click', async function () {
-            const db = window.broteinSupabase;
-            const status = document.getElementById('existingFoodStatus');
-            const session = db ? (await db.auth.getSession()).data.session : null;
-            if (!session) {
-                status.textContent = 'Log in again to delete your food plan.';
-                status.className = 'status bad';
-                return;
-            }
-
-            this.disabled = true;
-            status.textContent = 'Deleting...';
-            status.className = 'status';
-            const { error } = await db.from('food_plans').delete().eq('user_id', session.user.id);
-            this.disabled = false;
-
-            if (error) {
-                status.textContent = 'Could not delete your food plan: ' + error.message;
-                status.className = 'status bad';
-                return;
-            }
-
-            hasSavedFoodPlan = false;
-            shownPlan = null;
-            forgetFoodPlan();
-            status.textContent = '';
-            document.getElementById('existingFoodModal').hidden = true;
-            document.body.style.overflow = '';
-            showFoodStep(0);
-            setFoodPlanStatus('Old plan deleted. Build your new one.', 'success');
-        });
-
-        async function preloadSavedPlan() {
-            const db = window.broteinSupabase;
-            const session = db ? (await db.auth.getSession()).data.session : null;
-            if (!session) return;
-            const { data, error } = await db.from('food_plans').select('*').eq('user_id', session.user.id).maybeSingle();
-            if (data) {
-                hasSavedFoodPlan = true;
-                const plan = rowToFoodPlan(data);
-                // The copy kept on this device is usually on screen already: redraw only if it changed.
-                if (JSON.stringify(plan) !== JSON.stringify(shownPlan)) renderFoodPlan(plan);
-            } else if (!error && !hasSavedFoodPlan) {
-                // No plan on the server (deleted on My plans or another device), so the
-                // kept copy goes too. Skipped offline and after a plan made on this visit.
-                forgetFoodPlan();
-                if (foodStep === 3) {
-                    shownPlan = null;
-                    showFoodStep(0);
-                }
-            }
-        }
-
-        function updateAccountMenu() {
-            const currentUser = getCurrentUser();
-            const nameEl = document.getElementById('accountName');
-            const loginBtn = document.querySelector('.login-btn');
-            const logoutBtn = document.querySelector('.logout-btn');
-            const upgradeBtn = document.querySelector('.upgrade-btn');
-
-            if (!nameEl || !loginBtn || !logoutBtn) return;
-
-            const profileBtn = document.querySelector('.profile-btn');
-            const adminBtn = document.querySelector('.admin-btn');
-            const user = currentUser || null;
-            const isGuest = !user || user.guest === true;
-            const isPremium = window.BroteinPremium.isActive(user);
-            nameEl.classList.toggle('premium-user', isPremium);
-
-            if (profileBtn) profileBtn.style.display = user && !isGuest ? 'block' : 'none';
-            if (adminBtn) adminBtn.style.display = user && !isGuest && user.isAdmin ? 'block' : 'none';
-
-            if (isGuest) {
-                nameEl.textContent = 'Guest';
-                loginBtn.textContent = 'LOG IN';
-                loginBtn.style.display = 'block';
-                logoutBtn.style.display = 'none';
-                if (upgradeBtn) upgradeBtn.style.display = 'none';
-                return;
-            }
-
-            if (user) {
-                nameEl.textContent = user.name || 'User';
-                loginBtn.style.display = 'none';
-                logoutBtn.style.display = 'block';
-                if (upgradeBtn) upgradeBtn.style.display = isPremium ? 'none' : 'block';
-            }
-        }
-
-
-        function keepAccountMenuOnScreen() {
-            const wrap = document.querySelector('.account-wrap');
-            const menu = document.querySelector('.account-menu');
-            if (!wrap || !menu) return;
-
-            const wrapRect = wrap.getBoundingClientRect();
-            const left = wrapRect.left + wrapRect.width / 2 - menu.offsetWidth / 2;
-            const right = left + menu.offsetWidth;
-            const gap = 8;
-            let shift = 0;
-            if (left < gap) shift = gap - left;
-            else if (right > window.innerWidth - gap) shift = window.innerWidth - gap - right;
-            menu.style.setProperty('--menu-shift', `${shift}px`);
-        }
-
-        keepAccountMenuOnScreen();
-        window.addEventListener('resize', keepAccountMenuOnScreen);
-
-        const accountMenuWrap = document.querySelector('.account-wrap');
-        accountMenuWrap?.addEventListener('mouseenter', function () {
-            accountMenuWrap.classList.add('is-open');
-        });
-
-        document.querySelector('.account-trigger')?.addEventListener('click', function (event) {
-            accountMenuWrap?.classList.add('is-open');
-            event.stopPropagation();
-        });
-
-        document.addEventListener('click', function (event) {
-            const accountWrap = document.querySelector('.account-wrap');
-            if (accountWrap && !accountWrap.contains(event.target)) {
-                accountWrap.classList.remove('is-open');
-            }
-        });
-
-        updateAccountMenu();
-        syncCurrentUserFromProfile()
-            .then(() => {
-                applySavedProfileToFoodPlan();
-                syncVisuals();
-                updateAccountMenu();
-            })
-            .catch(() => {
-                applySavedProfileToFoodPlan();
-                syncVisuals();
-                updateAccountMenu();
-            });
-        preloadSavedPlan();
-        applySavedProfileToFoodPlan();
-        syncVisuals();
-    </script>
+    <script src="xp-system.js?v=9"></script>
+    <script src="toast.js?v=1"></script>
+    <script src="food-plan-builder.js?v=8"></script>
+    <script src="food-plan-engine.js?v=2"></script>
+    <script src="food-questions.js?v=2"></script>
+    <script src="food-cook.js?v=2"></script>
+    <script src="food-plan-menu.js?v=2"></script>
     <script src="rail.js?v=25"></script>
     <script src="ui.js?v=10"></script>
 </body>

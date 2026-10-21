@@ -690,7 +690,7 @@
         const good = (wantDown && way === 'down') || (wantUp && way === 'up');
         let note = '';
         if (wantDown && way === 'up') note = 'Weight moves from day to day. The line over a few weeks is what counts.';
-        if (wantUp && way === 'down') note = 'For building muscle, a slow climb works best. Your food plan has the numbers for training days.';
+        if (wantUp && way === 'down') note = 'For building muscle, a slow climb works best. Your food plan has the numbers to fuel it.';
         return trendRow({ href: 'calendar.html', label, value, direction: dir(way, good, text), sparkline: spk, note });
     }
 

@@ -1,0 +1,85 @@
+{
+ "u-murgh-makhani": {
+  "file": "File:Butter Chicken & Butter Naan - Home - Chandigarh - India - 0006.jpg",
+  "focus": [
+   60,
+   68
+  ],
+  "looked": "2026-10-21: butter chicken in a black bowl with cream swirls and dried fenugreek, naan behind; chicken is the main protein (bone-in pieces on the photo); no people, no logos, no text",
+  "meta": {
+   "thumb": "4/41/Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg",
+   "w": 960,
+   "sha1": "892ab4c936f91c17f02982f699ece71cfc7fb2de",
+   "by": "Yuvraj Singh 97",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "page": "https://commons.wikimedia.org/wiki/File:Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg",
+   "restrictions": "",
+   "deletion": "",
+   "width": 3472,
+   "height": 4624,
+   "mime": "image/jpeg",
+   "fetched": "2026-10-21"
+  }
+ },
+ "u-mercimek-corbasi": {
+  "file": "File:Mercimek soup Istanbul.jpg",
+  "focus": [
+   52,
+   45
+  ],
+  "looked": "2026-10-21: red lentil soup in a white bowl with bread and a lemon wedge, on a wooden table; a strap at the top-left edge, no people, no logos, no text",
+  "meta": {
+   "thumb": "7/7e/Mercimek_soup_Istanbul.jpg",
+   "w": 960,
+   "sha1": "83ba8d791b9f2b9cc3829b0d459ef842c0aebc72",
+   "by": "Stolbovsky",
+   "lic": "CC BY-SA 3.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+   "page": "https://commons.wikimedia.org/wiki/File:Mercimek_soup_Istanbul.jpg",
+   "restrictions": "",
+   "deletion": "",
+   "width": 3878,
+   "height": 2909,
+   "mime": "image/jpeg",
+   "fetched": "2026-10-21"
+  }
+ },
+ "u-souvlaki": {
+  "file": "File:Brotein fixture broken photo.jpg",
+  "focus": [
+   50,
+   50
+  ],
+  "test": "a thumb that does not exist, to test the photo fallback",
+  "looked": "test entry: no real file",
+  "meta": {
+   "thumb": "0/00/Brotein_fixture_broken_photo.jpg",
+   "w": 960,
+   "sha1": "",
+   "by": "Test fixture",
+   "lic": "CC BY-SA 4.0",
+   "licUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "page": "https://commons.wikimedia.org/wiki/File:Brotein_fixture_broken_photo.jpg",
+   "restrictions": "",
+   "deletion": "",
+   "fetched": "2026-10-21"
+  }
+ },
+ "u-adobo": null,
+ "u-ohridska-pastrmka": null,
+ "u-shakshuka": null,
+ "u-suya": null,
+ "own-overnight-oats": null,
+ "own-tofu-scramble": null,
+ "own-veg-omelette": null,
+ "own-chia-soy-pudding": null,
+ "own-salmon-rye": null,
+ "own-chicken-rice-broccoli": null,
+ "own-salmon-traybake": null,
+ "own-tofu-stir-fry": null,
+ "own-skyr-berries": null,
+ "own-edamame": null,
+ "own-tuna-rice-cakes": null,
+ "own-apple-peanut-butter": null
+}

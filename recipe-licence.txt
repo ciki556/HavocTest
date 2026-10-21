@@ -1,0 +1,109 @@
+Recipe data used by Brotein
+===========================
+
+recipe-index.json and recipe-text-*.json are built by
+tools/build-recipe-data.py from:
+
+1. UniTools World Recipes 2.0.0, by UniTools (theunitools.com)
+   https://theunitools.com/en/data
+   Licence: Creative Commons Attribution-ShareAlike 4.0 International
+   https://creativecommons.org/licenses/by-sa/4.0/
+   The recipes whose ids start with "u-" are adapted from it. We changed
+   them: amounts are scaled to each member, ingredients are named outright
+   (for example boneless, skinless thighs), some steps are shortened or
+   rewritten, tinned beans replace dried ones, and calories and macros are
+   worked out again from USDA data. Each recipe says what we changed in its
+   "changed" field. Our adapted text of these recipes (the "u-" entries in
+   recipe-text-*.json) is shared under the same licence, CC BY-SA 4.0.
+   Recipes whose ids start with "own-" are Brotein's own.
+
+2. USDA FoodData Central, SR Legacy (public domain)
+   U.S. Department of Agriculture, Agricultural Research Service, Beltsville
+   Human Nutrition Research Center. FoodData Central: SR Legacy, April 2018.
+   https://fdc.nal.usda.gov/
+   Calories, protein, carbohydrate and fat per 100 g.
+
+3. Anses. Ciqual French food composition table 2020.
+   https://ciqual.anses.fr/  Licence Ouverte / Open Licence 2.0 (Etalab).
+   Used only for foods SR Legacy lacks: Plain soy yogurt, Smoked tofu.
+
+4. Wikidata (CC0), for some dish names. https://www.wikidata.org/
+
+Photos (each under its own licence, from Wikimedia Commons, shown resized and cropped):
+
+- Chicken adobo: BrokenSphere, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Homemade_chicken_adobo_3.JPG
+- Butter chicken: Yuvraj Singh 97, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg
+- Gong bao chicken: Steven G. Johnson, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Kung-pao-shanghai.jpg
+- Chicken satay with peanut sauce: Midori, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Sate_ayam_Jalan_Sabang.JPG
+- Chakhokhbili: Victor Vizu, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:%D0%A7%D0%B0%D1%85%D0%BE%D1%85%D0%B1%D0%B8%D0%BB%D0%B8.JPG
+- Nasi goreng: christian r from Singapore, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Nasi_Goreng_Ayam_in_Bali.jpg
+- Lomo saltado: Dtarazona, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Lomo_saltado_El_Fogon_Huaraz_19122009.JPG
+- Pork souvlaki with tzatziki: Miyagawa, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Souvlaki_in_Athens.JPG
+- Ohrid trout with potatoes: Petar Milošević, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Baked_trout.jpg
+- Moqueca baiana: Gabriel_David_R_Botelho, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Moqueca_de_peixe.jpg
+- Palak paneer: DreamyFlutura11, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Palak_Paneer_(Cottage_cheese_in_spinach_gravy).jpg
+- Dal tadka: AugustineKajur, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Dal_Tadka-Delhi.jpg
+- Koshari: Basma, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Egyptian_Koshari.jpg
+- Paprika chicken with rice and broccoli: Daderot, CC0, https://commons.wikimedia.org/wiki/File:Chicken_breast_with_paprika_and_other_spices,_sauteed_broccoli,_and_sauteed,_sliced_potato_-_Massachusetts.jpg
+- Salmon traybake with potatoes and broccoli: Famartin, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:2022-01-29_20_53_20_Blackened_Cajun_Salmon_(6_oz._blackened_and_grilled_salmon_fillet_with_garlic_mashed_potatoes_and_steamed_broccoli)_at_the_Applebee%27s_in_Fair_Lakes,_Fairfax_County,_Virginia.jpg
+- Tomato chicken pasta with spinach: Daderot, CC0, https://commons.wikimedia.org/wiki/File:Chicken_breast,_tomatoes,_and_tomato_sauce_on_penne_-_Massachusetts.jpg
+- Turkey and bean chili with rice: Тиверополник, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%D0%A7%D0%B8%D0%BB%D0%B8_%D0%BA%D0%BE%D0%BD_%D0%BA%D0%B0%D1%80%D0%BD%D0%B5_%D1%81%D0%BE_%D0%BE%D1%80%D0%B8%D0%B7.jpg
+- Crispy tofu stir-fry with rice: Mojmir Churavy, CC0, https://commons.wikimedia.org/wiki/File:Horka_Litinova_Panev_Tofu_Zlaty_Klas_2025.jpg
+- Lentil and tofu bolognese: Katrin Gilger, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Pasta,_Tomato_Sauce,_Red_Lentils_%26_Sprouts_(4368525956).jpg
+- Chickpea, tofu and spinach curry: Kari Sullivan from Austin, TX, CC BY 2.0, https://commons.wikimedia.org/wiki/File:Spinach-Chickpea_Curry_(3117324894).jpg
+- Beef stroganoff: jimmyweee, CC BY 2.0, https://commons.wikimedia.org/wiki/File:Moscow_(8351271825).jpg
+- Gyudon beef and onion bowl: 月上之陵, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%E7%89%9B%E4%B8%BC.jpg
+- Bibimbap: Guilhem Vellut from Paris, France, CC BY 2.0, https://commons.wikimedia.org/wiki/File:Dolsot_Bibimbap,_Le_Manna,_Paris,_February_2016_003.jpg
+- Beef lok lak: Marcin Konsek, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:2016_Phnom_Penh,_Kambod%C5%BCa%C5%84ski_Lok_Lak_(02).jpg
+- Pad krapow pork with basil: Takeaway, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Kraphao_moo.jpg
+- Lohikeitto salmon soup: JIP, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Finnish_salmon_soup.jpg
+- Pad thai with prawns: Kgbo, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Pad_Thai_at_Kinn_Thai_Restaurant,_Canberra,_2022.jpg
+- Encebollado tuna soup: Ministerio de Turismo Ecuador from Ecuador, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Semifinal_del_Campeonato_del_Encebollado_en_Esmeraldas_2015_(18062294436).jpg
+- Red lentil soup: Stolbovsky, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Mercimek_soup_Istanbul.jpg
+- Käsespätzle: Takeaway, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:2015_0718_K%C3%A4sesp%C3%A4tzle_S%C3%B6lden.jpg
+- Spanish tortilla: Tamorlan, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Tortilla_espa%C3%B1ola-MMS.JPG
+- Fattet hummus: Rotana Nawwaf Al Hasanat, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%D9%81%D8%AA%D8%A9_%D8%AD%D9%85%D8%B5.jpg
+- Fërgesë pepper and cheese bake: Berishasinan, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:F%C3%ABrges%C3%AB_domatesh.jpg
+- Tuna and white bean salad: Katrin Gilger, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Insalata_di_Fagioli_e_Tonno_%E2%80%93_Bohnensalat_mit_Thunfisch_(7327273414).jpg
+- Baked cod with potatoes and peas: Olamal, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Persetorsk.jpg
+- Chicken and hummus wrap: Takeaway, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Smoked_chicken_and_avocado_wrap.jpg
+- Egg fried rice with edamame: Gary Dee, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Fried_Rice_1_(Eggs_%26_Vegetables).jpg
+- Chili sin carne: Benreis, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Chilli_sine_carne_Zur_Tanne_Harsdorf.jpg
+- Peanut noodles with smoked tofu: tomatoes and friends, CC BY 2.0, https://commons.wikimedia.org/wiki/File:Vegan_Vietnamese_Rice_Noodle_Salad_with_Tofu_(7242352372).jpg
+- Overnight oats with skyr and berries: Markus Kuhn at en.wikipedia, Public domain, https://commons.wikimedia.org/wiki/File:Fresh-muesli.jpg
+- Peanut butter and banana porridge: やましこ, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Oatmeal_(49654044897).jpg
+- Scrambled eggs with spinach on toast: Viktorija N. Ivanov, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%D0%9A%D0%B0%D1%98%D0%B3%D0%B0%D0%BD%D0%B0_%D1%81%D0%BE_%D1%81%D0%BF%D0%B0%D0%BD%D0%B0%D1%9C.jpg
+- Greek yogurt with apple, oats and almonds: Annabelle.Joseph, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Mid-day_snack.JPG
+- Cottage cheese on rye with tomato: manray3, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Quark_brot.jpg
+- Banana oat pancakes with quark: Drhnn, CC BY 4.0, https://commons.wikimedia.org/wiki/File:Oatmeal_pancake_with_fruit.jpg
+- Tofu scramble on toast: Bart Everson, CC BY 2.0, https://commons.wikimedia.org/wiki/File:Tofu_Scramble_in_New_Orleans.jpg
+- Quark with berries and walnuts: Anna, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Summer_Desert_(176103799).jpeg
+- Smoked salmon on rye: Schefferbird, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Kallr%C3%B6kt_Lax.jpg
+- Chia soy pudding with berries: Daniela Eftimova, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%D0%A7%D0%B8%D0%B0_%D0%BF%D1%83%D0%B4%D0%B8%D0%BD%D0%B3_%D1%81%D0%BE_%D0%BE%D0%B2%D0%BE%D1%88%D1%98%D0%B5.jpg
+- Peanut butter and banana toast with a protein shake: Daderot, CC0, https://commons.wikimedia.org/wiki/File:Peanut_butter_and_banana_on_toasted_homemade_bread_-_Massachusetts.jpg
+- Egg and black bean breakfast burrito: Gordana Adzieva, CC0, https://commons.wikimedia.org/wiki/File:%D0%A2%D0%BE%D1%80%D1%82%D0%B8%D1%99%D0%B8_%D1%81%D0%BE_%D1%98%D0%B0%D1%98%D1%86%D0%B5_%D0%B8_%D1%81%D0%BF%D0%B0%D0%BD%D0%B0%D1%9C.jpg
+- Spinach and feta egg muffins: Deodora333, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%D0%A4%D1%80%D0%B8%D1%82%D0%B0%D1%82%D0%B0_%D1%81%D0%BE_%D1%81%D0%BF%D0%B0%D0%BD%D0%B0%D1%9C_(02).jpg
+- Vegan protein porridge: Shisma, CC BY 4.0, https://commons.wikimedia.org/wiki/File:Banana_oatmeal.jpg
+- Chicken and avocado toast: Daderot, CC0, https://commons.wikimedia.org/wiki/File:Chicken_breast_and_avocado_slices,_with_mustard,_on_rye_bread_-_Massachusetts.jpg
+- Tofu and black bean breakfast wrap: Christo, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Tofu_wrap.jpg
+- Soy overnight oats with peanut butter: Nervy8924, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Protein_overnight_oats.jpg
+- Shakshuka: Calliopejen1, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Shakshuka_by_Calliopejen1.jpg
+- Menemen: E4024, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Sahanda_menemen_in_Ankara.jpg
+- Syrniki: Juerg Vollmer from Zürich, Switzerland ; cut by Off-shell, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Syrniki.jpg
+- Ful medames: avlxyz, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Foul_Medamas.jpg
+- Hummus with carrot and cucumber sticks: Vyacheslav Argenberg, CC BY 4.0, https://commons.wikimedia.org/wiki/File:Lebanon,_Baalbek,_Lebanese_Hummus.jpg
+- Suya beef skewers: Ooreoluwa4578420, CC0, https://commons.wikimedia.org/wiki/File:Nigerian_Beef-Suya.jpg
+- Chakka herb yogurt with flatbread: E4024, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Haydari_(Turkish_meze).jpg
+- Skyr with berries: IMG 4512, CC0, https://commons.wikimedia.org/wiki/File:Skyr_%26_Blackberries_20250816_143350.jpg
+- Cottage cheese with pineapple: Bill Branson (Photographer), Public domain, https://commons.wikimedia.org/wiki/File:Healthy_snack.jpg
+- Boiled eggs with carrot and cucumber sticks: HaJunkiyada, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Israeli_vegetable_plate_with_hard_boiled_egg_and_Tzfatit_cheese.jpg
+- Edamame with lemon and salt: Alf Melin, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Edamame_with_salt.JPG
+- Crunchy roasted chickpeas: A Healthier Michigan from Detroit, United States, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Eating_Healthy_on_the_Run_Protein_Bites,_Roasted_Chickpeas_(35527731653).jpg
+- Tuna on rice cakes: Tasneem, CC0, https://commons.wikimedia.org/wiki/File:Rice_cakes_with_smoked_snoek_pate.jpg
+- Banana protein shake: Mx. Granger, CC0, https://commons.wikimedia.org/wiki/File:Bananamilk_1.jpg
+- Soy yogurt with berries and seeds: Veganbaking.net from USA, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Vegan_yogurt,_March_2012.jpg
+- Quark with honey and walnuts: cyclonebill, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Flickr_-_cyclonebill_-_Gr%C3%A6sk_yoghurt_med_honning_og_valn%C3%B8dder.jpg
+- Almonds, pumpkin seeds and an orange: Haydn Blackey, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Pumpkin_Seeds,_Almond_Flakes_and_Pine_Nuts_-_Breakfast_-_Holiday_Inn_-_Whitechapel.jpg
+- Caprese salad: Rainer Zenz, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Caprese-1.jpg
+- Cottage cheese on rye crispbread: AngieD., CC BY 2.0, https://commons.wikimedia.org/wiki/File:Fr%C3%BChst%C3%BCck_-).jpg
+- White bean dip with carrot and cucumber sticks: Didriks from Cambridge, MA, USA, CC BY 2.0, https://commons.wikimedia.org/wiki/File:White_bean_dip_with_garnish.jpg

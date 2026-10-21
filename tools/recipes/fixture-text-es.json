@@ -1,0 +1,68 @@
+{
+ "lang": "es",
+ "foods": {
+  "chicken-thigh": {"name": "Contramuslos de pollo sin piel ni hueso", "one": "Contramuslo de pollo sin piel ni hueso"},
+  "soy-sauce": {"name": "Salsa de soja", "one": "Salsa de soja"},
+  "vinegar-rice": {"name": "Vinagre de arroz", "one": "Vinagre de arroz"},
+  "garlic": {"name": "Ajo", "one": "Ajo"},
+  "bay-leaf": {"name": "Hojas de laurel", "one": "Hoja de laurel"},
+  "black-pepper": {"name": "Pimienta negra", "one": "Pimienta negra"},
+  "sugar": {"name": "Azúcar", "one": "Azúcar"},
+  "water": {"name": "Agua", "one": "Agua"},
+  "oil": {"name": "Aceite vegetal", "one": "Aceite vegetal"},
+  "rice": {"name": "Arroz de grano largo", "one": "Arroz de grano largo"},
+  "salmon": {"name": "Filete de salmón", "one": "Filete de salmón"},
+  "potato": {"name": "Patatas", "one": "Patata"},
+  "broccoli": {"name": "Brócoli", "one": "Brócoli"},
+  "olive-oil": {"name": "Aceite de oliva", "one": "Aceite de oliva"},
+  "lemon": {"name": "Limones", "one": "Limón"},
+  "paprika": {"name": "Pimentón dulce", "one": "Pimentón dulce"},
+  "dill": {"name": "Eneldo", "one": "Eneldo"},
+  "salt": {"name": "Sal", "one": "Sal"},
+  "oats": {"name": "Copos de avena", "one": "Copos de avena"},
+  "skyr": {"name": "Skyr", "one": "Skyr"},
+  "milk": {"name": "Leche", "one": "Leche"},
+  "berries": {"name": "Frutos del bosque", "one": "Frutos del bosque"}
+ },
+ "recipes": {
+  "u-adobo": {
+   "name": "Adobo de pollo",
+   "summary": "Pollo guisado en salsa de soja con vinagre, ajo y laurel, servido con arroz.",
+   "lines": ["sin piel ni hueso, en trozos grandes", "", "o vinagre de caña", "machacado", "", "pimienta en grano", "", "", "", "pesado en crudo"],
+   "steps": [
+    "Mezcla la salsa de soja con el ajo y la pimienta y deja marinar el pollo [[15 minutos]].",
+    "Saca el pollo, sécalo y dóralo en el aceite unos 8 minutos. Guarda la marinada.",
+    "Vierte la marinada, el agua y el vinagre y añade el laurel y el azúcar. Lleva a ebullición y déjalo [[10 minutos]] sin remover ni tapar.",
+    "Tapa y cuece a fuego lento [[20 minutos]], dando la vuelta al pollo una vez. Mientras, cuece el arroz.",
+    "Destapa y reduce la salsa [[5 a 10 minutos]], regando el pollo, hasta que brille y el pollo esté bien hecho. Sírvelo sobre el arroz."
+   ],
+   "changed": "Contramuslos sin piel ni hueso, para que los gramos sean lo que comes; arroz pesado en crudo; marinado más corto.",
+   "warn": null,
+   "from": "deedd759593e315347ab9a66b2585bdf65dbd824"
+  },
+  "own-salmon-traybake": {
+   "name": "Salmón al horno con patatas y brócoli",
+   "summary": "Salmón asado en una bandeja con gajos de patata al pimentón, brócoli, limón y eneldo.",
+   "lines": ["", "en gajos", "en ramilletes", "", "", "", "en láminas", "picado", "", ""],
+   "steps": [
+    "Calienta el horno a 200 °C. Mezcla los gajos de patata con el aceite, el pimentón, sal y pimienta en una bandeja y ásalos [[15 minutos]].",
+    "Añade el brócoli y el ajo a la bandeja y mézclalo todo con el aceite.",
+    "Coloca el salmón encima, exprime el limón por encima y ásalo [[12 a 15 minutos]], hasta que el salmón se separe con facilidad.",
+    "Esparce el eneldo y sirve."
+   ],
+   "changed": null, "warn": null,
+   "from": "0717702d9c74024d9eb1299e667790080bdc9925"
+  },
+  "own-overnight-oats": {
+   "name": "Avena nocturna con skyr y frutos del bosque",
+   "summary": "Avena remojada toda la noche en skyr y leche, con frutos del bosque por la mañana.",
+   "lines": ["", "", "", "frescos o congelados"],
+   "steps": [
+    "La noche anterior, mezcla la avena, el skyr y la leche en un tarro o un bol. Tápalo y mételo en la nevera.",
+    "Por la mañana, remuévelo, aligéralo con un chorrito de leche si está espeso y pon encima los frutos del bosque."
+   ],
+   "changed": null, "warn": null,
+   "from": "98e1a9814db5d52a81bc46356b289c097a91f825"
+  }
+ }
+}

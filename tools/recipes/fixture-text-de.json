@@ -1,0 +1,68 @@
+{
+ "lang": "de",
+ "foods": {
+  "chicken-thigh": {"name": "Hähnchenschenkel ohne Haut und Knochen", "one": "Hähnchenschenkel ohne Haut und Knochen"},
+  "soy-sauce": {"name": "Sojasauce", "one": "Sojasauce"},
+  "vinegar-rice": {"name": "Reisessig", "one": "Reisessig"},
+  "garlic": {"name": "Knoblauch", "one": "Knoblauch"},
+  "bay-leaf": {"name": "Lorbeerblätter", "one": "Lorbeerblatt"},
+  "black-pepper": {"name": "Schwarzer Pfeffer", "one": "Schwarzer Pfeffer"},
+  "sugar": {"name": "Zucker", "one": "Zucker"},
+  "water": {"name": "Wasser", "one": "Wasser"},
+  "oil": {"name": "Neutrales Pflanzenöl", "one": "Neutrales Pflanzenöl"},
+  "rice": {"name": "Langkornreis", "one": "Langkornreis"},
+  "salmon": {"name": "Lachsfilet", "one": "Lachsfilet"},
+  "potato": {"name": "Kartoffeln", "one": "Kartoffel"},
+  "broccoli": {"name": "Brokkoli", "one": "Brokkoli"},
+  "olive-oil": {"name": "Olivenöl", "one": "Olivenöl"},
+  "lemon": {"name": "Zitronen", "one": "Zitrone"},
+  "paprika": {"name": "Paprikapulver", "one": "Paprikapulver"},
+  "dill": {"name": "Dill", "one": "Dill"},
+  "salt": {"name": "Salz", "one": "Salz"},
+  "oats": {"name": "Haferflocken", "one": "Haferflocken"},
+  "skyr": {"name": "Skyr", "one": "Skyr"},
+  "milk": {"name": "Milch", "one": "Milch"},
+  "berries": {"name": "Gemischte Beeren", "one": "Gemischte Beeren"}
+ },
+ "recipes": {
+  "u-adobo": {
+   "name": "Hähnchen-Adobo",
+   "summary": "In Sojasauce mit Essig, Knoblauch und Lorbeer geschmortes Hähnchen, auf Reis serviert.",
+   "lines": ["ohne Haut und Knochen, in großen Stücken", "", "oder Zuckerrohressig", "zerdrückt", "", "ganze Pfefferkörner", "", "", "", "trocken abgewogen"],
+   "steps": [
+    "Sojasauce mit Knoblauch und Pfefferkörnern verrühren und das Hähnchen darin [[15 Minuten]] marinieren.",
+    "Das Hähnchen herausnehmen, trocken tupfen und im Öl etwa 8 Minuten anbraten. Die Marinade aufheben.",
+    "Marinade, Wasser und Essig dazugießen, Lorbeerblätter und Zucker zugeben. Aufkochen und [[10 Minuten]] ohne Rühren und ohne Deckel kochen lassen.",
+    "Zudecken und [[20 Minuten]] köcheln lassen, das Hähnchen einmal wenden. Inzwischen den Reis kochen.",
+    "Den Deckel abnehmen und die Sauce [[5 bis 10 Minuten]] einkochen, dabei über das Hähnchen löffeln, bis sie glänzt und das Hähnchen durchgegart ist. Auf dem Reis servieren."
+   ],
+   "changed": "Hähnchenschenkel ohne Haut und Knochen, damit die Grammangaben stimmen; Reis trocken abgewogen; kürzer mariniert.",
+   "warn": null,
+   "from": "deedd759593e315347ab9a66b2585bdf65dbd824"
+  },
+  "own-salmon-traybake": {
+   "name": "Lachs vom Blech mit Kartoffeln und Brokkoli",
+   "summary": "Lachs auf einem Blech gebacken, mit Paprika-Kartoffelspalten, Brokkoli, Zitrone und Dill.",
+   "lines": ["", "in Spalten", "in Röschen", "", "", "", "in Scheiben", "gehackt", "", ""],
+   "steps": [
+    "Den Ofen auf 200 °C vorheizen. Die Kartoffelspalten mit Öl, Paprikapulver, Salz und Pfeffer auf einem Blech mischen und [[15 Minuten]] backen.",
+    "Brokkoli und Knoblauch dazugeben und alles im Öl wenden.",
+    "Den Lachs darauflegen, die Zitrone darüber auspressen und [[12 bis 15 Minuten]] backen, bis der Lachs leicht zerfällt.",
+    "Mit Dill bestreuen und servieren."
+   ],
+   "changed": null, "warn": null,
+   "from": "0717702d9c74024d9eb1299e667790080bdc9925"
+  },
+  "own-overnight-oats": {
+   "name": "Overnight Oats mit Skyr und Beeren",
+   "summary": "Haferflocken über Nacht in Skyr und Milch eingeweicht, morgens mit Beeren.",
+   "lines": ["", "", "", "frisch oder tiefgekühlt"],
+   "steps": [
+    "Am Abend Haferflocken, Skyr und Milch in einem Glas oder einer Schüssel verrühren. Abdecken und in den Kühlschrank stellen.",
+    "Am Morgen umrühren, bei Bedarf mit etwas Milch auflockern und die Beeren darauf geben."
+   ],
+   "changed": null, "warn": null,
+   "from": "98e1a9814db5d52a81bc46356b289c097a91f825"
+  }
+ }
+}

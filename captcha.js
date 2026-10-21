@@ -6,10 +6,14 @@
 // tried again, and a token older than four minutes is replaced when the app
 // comes back. The page decides what to say while it waits.
 //
-// BroteinCaptcha.render(id) shows the check in the element with that id
-// (zero height unless Turnstile needs a tap); BroteinCaptcha.token(id) waits
-// for a token and gives '' when there is none in time. Each token works
-// once, so the next token() after one was handed out starts a fresh check.
+// BroteinCaptcha.render(id, { onAsk }) runs the check in the element with
+// that id. The element stays at zero height (brotein.css) unless Turnstile
+// needs a tap, and closes again as soon as the tap is done, so most people
+// never see it. onAsk(true) and onAsk(false) tell the page when the tap
+// starts and ends, for a line that says why the box is there.
+// BroteinCaptcha.token(id) waits for a token and gives '' when there is none
+// in time. Each token works once, so the next token() after one was handed
+// out starts a fresh check.
 // login.html still has its own copy of this (to merge later).
 (function () {
     const SITE_KEY = '0x4AAAAAAFLki3DWljUtqRr_';
@@ -25,6 +29,8 @@
     const stale = {};      // id -> its token expired or never came
     const waiters = {};    // id -> token() calls waiting
     const boxes = {};      // id -> the element its widget was drawn in
+    const asking = {};     // id -> Turnstile is waiting for a tap
+    const onAsks = {};     // id -> the page's onAsk, kept for the render() in token()
     let loading = null;
 
     function load() {
@@ -54,7 +60,20 @@
         (waiters[id] || []).splice(0).forEach((done) => done(ok));
     }
 
+    // Turnstile wants a tap (on) or is done with it (off). The box opens only
+    // in between (is-asking), and the page hears each change once.
+    function ask(id, on) {
+        const box = boxes[id] || document.getElementById(id);
+        if (box) box.classList.toggle('is-asking', on);
+        if (Boolean(asking[id]) === on) return;
+        asking[id] = on;
+        if (onAsks[id]) {
+            try { onAsks[id](on); } catch (error) { console.warn('onAsk failed: ' + error.message); }
+        }
+    }
+
     function gotToken(id, token) {
+        ask(id, false);
         tokens[id] = token;
         handedOut[id] = false;
         failures[id] = 0;
@@ -78,6 +97,7 @@
         if (widgets[id] && window.turnstile) {
             try { window.turnstile.remove(widgets[id]); } catch (error) { /* gone already */ }
         }
+        ask(id, false);
         delete widgets[id];
         delete boxes[id];
         tokens[id] = '';
@@ -86,7 +106,8 @@
         failures[id] = 0;
     }
 
-    async function render(id) {
+    async function render(id, options) {
+        if (options && options.onAsk) onAsks[id] = options.onAsk;
         const box = document.getElementById(id);
         if (!required) {
             if (box) box.hidden = true;
@@ -98,6 +119,10 @@
         try {
             const turnstile = await load();
             boxes[id] = document.getElementById(id);
+            // Collapsed from the start: interaction-only keeps Turnstile out of
+            // sight until it needs a tap, but after the tap it leaves its
+            // "Success!" box on the page for good.
+            if (boxes[id]) boxes[id].classList.add('is-quiet');
             widgets[id] = turnstile.render('#' + id, {
                 sitekey: SITE_KEY,
                 size: 'flexible',
@@ -107,6 +132,8 @@
                 'refresh-expired': 'auto',
                 'refresh-timeout': 'auto',
                 callback: (token) => gotToken(id, token),
+                'before-interactive-callback': () => ask(id, true),
+                'after-interactive-callback': () => ask(id, false),
                 'expired-callback': () => lostToken(id),
                 'timeout-callback': () => lostToken(id),
                 'error-callback': (code) => {
@@ -126,8 +153,11 @@
         }
     }
 
+    // A fresh check. The box closes; if the new check needs a tap too,
+    // Turnstile asks again and it opens.
     function reset(id) {
         lostToken(id);
+        ask(id, false);
         if (widgets[id] !== undefined && widgets[id] !== null && window.turnstile) {
             try { window.turnstile.reset(widgets[id]); } catch (error) { delete widgets[id]; }
         }
@@ -164,6 +194,7 @@
             } else if (widget !== null && (stale[id] || failures[id] || handedOut[id]) && window.turnstile) {
                 failures[id] = 0;
                 lostToken(id);
+                ask(id, false);
                 try { window.turnstile.reset(widget); } catch (error) { delete widgets[id]; render(id); }
             }
         });

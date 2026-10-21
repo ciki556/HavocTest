@@ -1,0 +1,474 @@
+{
+ "group": "breakfasts",
+ "note": "22 breakfasts (spec 4.9): 4 UniTools (shakshuka and ful medames also lunch) and 18 of our own, two of them new and vegan (own-tofu-breakfast-wrap, own-soy-overnight-oats).",
+ "recipes": [
+  {
+   "id": "own-overnight-oats", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 2, "spicy": 0,
+   "name": "Overnight oats with skyr and berries",
+   "summary": "Oats soaked overnight in skyr and milk, topped with berries in the morning.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "oats", "q": 60, "unit": "g", "scale": "lin" },
+    { "food": "skyr", "q": 150, "unit": "g", "scale": "lin" },
+    { "food": "milk", "q": 100, "unit": "ml", "scale": "lin" },
+    { "food": "berries", "q": 100, "unit": "g", "scale": "lin", "note": "fresh, or frozen and simmered for 2 minutes, then cooled" }
+   ],
+   "steps": [
+    { "text": "The night before, stir the oats, skyr and milk together in a jar or bowl. Cover it and put it in the fridge.", "min": null, "max": null, "timer": false, "uses": [0, 1, 2] },
+    { "text": "In the morning, give it a stir, loosen it with a splash of milk if it is thick and top it with the berries.", "min": null, "max": null, "timer": false, "uses": [3] }
+   ]
+  },
+  {
+   "id": "own-pb-banana-porridge", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 10, "keeps": 0, "spicy": 0,
+   "name": "Peanut butter and banana porridge",
+   "summary": "Oats cooked in milk with cinnamon, topped with banana, peanut butter and a big spoon of skyr.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "oats", "q": 50, "unit": "g", "scale": "lin" },
+    { "food": "milk", "q": 200, "unit": "ml", "scale": "lin" },
+    { "food": "cinnamon", "q": 1, "unit": "pinch", "scale": "fixed" },
+    { "food": "banana", "q": 0.5, "unit": "piece", "scale": "lin", "note": "sliced" },
+    { "food": "peanut-butter", "q": 1, "unit": "tbsp", "scale": "lin" },
+    { "food": "skyr", "q": 100, "unit": "g", "scale": "lin" }
+   ],
+   "steps": [
+    { "text": "Stir the oats, milk and cinnamon together in a small pan. Bring it to a simmer and cook for [[4 minutes]], stirring, until thick and creamy.", "min": 4, "max": null, "timer": true, "uses": [0, 1, 2] },
+    { "text": "Pour it into a bowl and top it with the banana, the peanut butter and the skyr.", "min": null, "max": null, "timer": false, "uses": [3, 4, 5] }
+   ]
+  },
+  {
+   "id": "own-eggs-spinach-toast", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 10, "total": 10, "keeps": 0, "spicy": 0,
+   "name": "Scrambled eggs with spinach on toast",
+   "summary": "Three eggs scrambled with spinach, on wholegrain toast with sliced tomato.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "olive-oil", "q": 1, "unit": "tsp", "scale": "lin" },
+    { "food": "spinach", "q": 40, "unit": "g", "scale": "lin" },
+    { "food": "eggs", "q": 3, "unit": "piece", "scale": "lin" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" },
+    { "food": "bread-wholegrain", "q": 2, "unit": "slice", "scale": "lin", "note": "toasted" },
+    { "food": "tomato", "q": 1, "unit": "piece", "scale": "lin", "note": "sliced" }
+   ],
+   "steps": [
+    { "text": "Wilt the spinach in the oil in a frying pan for 1 minute.", "min": 1, "max": null, "timer": false, "uses": [0, 1] },
+    { "text": "Beat the eggs with salt and pepper, pour them in and stir gently over a low heat for [[3 minutes]], until no runny egg is left.", "min": 3, "max": null, "timer": true, "uses": [2, 3, 4] },
+    { "text": "Pile the eggs on the toast and serve with the sliced tomato.", "min": null, "max": null, "timer": false, "uses": [5, 6] }
+   ]
+  },
+  {
+   "id": "own-yogurt-apple-oats", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 1, "spicy": 0,
+   "name": "Greek yogurt with apple, oats and almonds",
+   "summary": "Thick Greek yogurt stirred with oats and grated apple, topped with almonds and cinnamon.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "greek-yogurt", "q": 200, "unit": "g", "scale": "lin" },
+    { "food": "oats", "q": 40, "unit": "g", "scale": "lin" },
+    { "food": "apple", "q": 0.5, "unit": "piece", "scale": "lin", "note": "grated, skin on" },
+    { "food": "almonds", "q": 15, "unit": "g", "scale": "lin", "note": "roughly chopped" },
+    { "food": "cinnamon", "q": 1, "unit": "pinch", "scale": "fixed" }
+   ],
+   "steps": [
+    { "text": "Stir the oats and the grated apple into the yogurt. Eat it at once, or leave it in the fridge overnight to soften.", "min": null, "max": null, "timer": false, "uses": [0, 1, 2] },
+    { "text": "Top it with the almonds and a pinch of cinnamon.", "min": null, "max": null, "timer": false, "uses": [3, 4] }
+   ]
+  },
+  {
+   "id": "own-cottage-cheese-toast", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 0, "spicy": 0,
+   "name": "Cottage cheese on rye with tomato",
+   "summary": "Rye bread piled with cottage cheese, tomato and cucumber, with pumpkin seeds and black pepper.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "bread-rye", "q": 2, "unit": "slice", "scale": "lin" },
+    { "food": "cottage-cheese", "q": 200, "unit": "g", "scale": "lin" },
+    { "food": "tomato", "q": 0.5, "unit": "piece", "scale": "lin", "note": "sliced" },
+    { "food": "cucumber", "q": 50, "unit": "g", "scale": "lin", "note": "sliced" },
+    { "food": "pumpkin-seeds", "q": 1, "unit": "tbsp", "scale": "lin" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" }
+   ],
+   "steps": [
+    { "text": "Toast the bread if you like, then spread the cottage cheese thickly on top.", "min": null, "max": null, "timer": false, "uses": [0, 1] },
+    { "text": "Top it with the tomato and cucumber, scatter over the pumpkin seeds and grind over some black pepper.", "min": null, "max": null, "timer": false, "uses": [2, 3, 4, 5] }
+   ]
+  },
+  {
+   "id": "own-protein-pancakes", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 15, "total": 15, "keeps": 1, "spicy": 0,
+   "name": "Banana oat pancakes with quark",
+   "summary": "Pancakes blended from oats, eggs, banana and quark, served with berries.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "oats", "q": 40, "unit": "g", "scale": "lin" },
+    { "food": "eggs", "q": 2, "unit": "piece", "scale": "lin" },
+    { "food": "banana", "q": 0.5, "unit": "piece", "scale": "lin" },
+    { "food": "quark", "q": 100, "unit": "g", "scale": "lin" },
+    { "food": "oil", "q": 1, "unit": "tsp", "scale": "lin" },
+    { "food": "berries", "q": 80, "unit": "g", "scale": "lin", "note": "fresh, or frozen and simmered for 2 minutes, then cooled" }
+   ],
+   "steps": [
+    { "text": "Blend the oats, eggs, banana and quark into a thick batter.", "min": 2, "max": null, "timer": false, "uses": [0, 1, 2, 3] },
+    { "text": "Heat a little of the oil in a non-stick pan over a medium heat. Cook small pancakes for [[2 minutes]] a side, until golden and cooked through.", "min": 2, "max": null, "timer": true, "uses": [4] },
+    { "text": "Cook the rest of the batter the same way, adding a little oil each time, and serve the pancakes with the berries.", "min": 6, "max": null, "timer": false, "uses": [5] }
+   ]
+  },
+  {
+   "id": "own-tofu-scramble", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 10, "total": 10, "keeps": 0, "spicy": 0,
+   "name": "Tofu scramble on toast",
+   "summary": "Crumbled tofu fried with onion, turmeric and spinach, on wholegrain toast.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "olive-oil", "q": 1, "unit": "tsp", "scale": "lin" },
+    { "food": "onion", "q": 0.5, "unit": "piece", "scale": "lin", "note": "finely chopped" },
+    { "food": "tofu-firm", "q": 150, "unit": "g", "scale": "lin", "note": "drained" },
+    { "food": "turmeric", "q": 0.5, "unit": "tsp", "scale": "damp" },
+    { "food": "cumin", "q": 0.5, "unit": "tsp", "scale": "damp" },
+    { "food": "spinach", "q": 50, "unit": "g", "scale": "lin" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" },
+    { "food": "bread-vegan", "q": 2, "unit": "slice", "scale": "lin", "note": "toasted" }
+   ],
+   "steps": [
+    { "text": "Soften the onion in the oil in a frying pan for 3 minutes.", "min": 3, "max": null, "timer": false, "uses": [0, 1] },
+    { "text": "Crumble in the tofu with your fingers, add the turmeric and cumin and fry for [[5 minutes]], stirring, until hot and lightly golden.", "min": 5, "max": null, "timer": true, "uses": [2, 3, 4] },
+    { "text": "Stir in the spinach until it wilts, season with salt and pepper and pile it on the toast.", "min": 2, "max": null, "timer": false, "uses": [5, 6, 7, 8] }
+   ]
+  },
+  {
+   "id": "own-quark-berries", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 0, "spicy": 0,
+   "name": "Quark with berries and walnuts",
+   "summary": "A big bowl of low-fat quark stirred smooth, with berries and a few walnuts.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "quark", "q": 300, "unit": "g", "scale": "lin" },
+    { "food": "berries", "q": 125, "unit": "g", "scale": "lin", "note": "fresh, or frozen and simmered for 2 minutes, then cooled" },
+    { "food": "walnuts", "q": 20, "unit": "g", "scale": "lin", "note": "roughly chopped" }
+   ],
+   "steps": [
+    { "text": "Stir the quark in a bowl until smooth. If it is very thick, loosen it with a spoon of cold water.", "min": null, "max": null, "timer": false, "uses": [0] },
+    { "text": "Top it with the berries and the walnuts.", "min": null, "max": null, "timer": false, "uses": [1, 2] }
+   ]
+  },
+  {
+   "id": "own-veg-omelette", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 10, "total": 10, "keeps": 0, "spicy": 0,
+   "name": "Pepper and feta omelette",
+   "summary": "A three-egg omelette with soft pepper, onion and feta.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "olive-oil", "q": 1, "unit": "tsp", "scale": "lin" },
+    { "food": "red-pepper", "q": 0.5, "unit": "piece", "scale": "lin", "note": "diced" },
+    { "food": "onion", "q": 30, "unit": "g", "scale": "lin", "note": "finely chopped" },
+    { "food": "eggs", "q": 3, "unit": "piece", "scale": "lin" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" },
+    { "food": "feta", "q": 30, "unit": "g", "scale": "lin", "note": "crumbled" }
+   ],
+   "steps": [
+    { "text": "Soften the pepper and onion in the oil in a small frying pan for 3 minutes.", "min": 3, "max": null, "timer": false, "uses": [0, 1, 2] },
+    { "text": "Beat the eggs with salt and pepper, pour them over the vegetables and cook on a low heat for [[3 minutes]], until almost set.", "min": 3, "max": null, "timer": true, "uses": [3, 4, 5] },
+    { "text": "Scatter over the feta, fold the omelette and cook 1 more minute, until the egg is set all the way through.", "min": 1, "max": null, "timer": false, "uses": [6] }
+   ]
+  },
+  {
+   "id": "own-salmon-rye", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 0, "spicy": 0,
+   "name": "Smoked salmon on rye",
+   "summary": "Rye bread with cream cheese, cucumber, hot-smoked salmon and dill.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "bread-rye", "q": 2, "unit": "slice", "scale": "lin" },
+    { "food": "cream-cheese", "q": 2, "unit": "tbsp", "scale": "lin" },
+    { "food": "cucumber", "q": 50, "unit": "g", "scale": "lin", "note": "thinly sliced" },
+    { "food": "smoked-salmon", "q": 100, "unit": "g", "scale": "lin" },
+    { "food": "dill", "q": 2, "unit": "sprig", "scale": "damp" },
+    { "food": "lemon", "q": 0.25, "unit": "piece", "scale": "damp", "note": "a wedge" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" }
+   ],
+   "steps": [
+    { "text": "Spread the bread with the cream cheese.", "min": null, "max": null, "timer": false, "uses": [0, 1] },
+    { "text": "Top it with the cucumber and the salmon, then the dill, a squeeze of lemon and black pepper.", "min": null, "max": null, "timer": false, "uses": [2, 3, 4, 5, 6] }
+   ]
+  },
+  {
+   "id": "own-chia-soy-pudding", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 2, "spicy": 0,
+   "name": "Chia soy pudding with berries",
+   "summary": "Chia seeds set overnight in soy yogurt and soy milk, topped with berries.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "soy-yogurt", "q": 300, "unit": "g", "scale": "lin" },
+    { "food": "soy-milk", "q": 100, "unit": "ml", "scale": "lin" },
+    { "food": "chia", "q": 2, "unit": "tbsp", "scale": "lin" },
+    { "food": "berries", "q": 100, "unit": "g", "scale": "lin", "note": "fresh, or frozen and simmered for 2 minutes, then cooled" }
+   ],
+   "steps": [
+    { "text": "The night before, stir the chia seeds into the soy yogurt and soy milk. Cover it and put it in the fridge.", "min": null, "max": null, "timer": false, "uses": [0, 1, 2] },
+    { "text": "In the morning, stir it and top it with the berries.", "min": null, "max": null, "timer": false, "uses": [3] }
+   ]
+  },
+  {
+   "id": "own-pb-banana-toast", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 0, "spicy": 0,
+   "name": "Peanut butter and banana toast with a protein shake",
+   "summary": "Wholegrain toast with peanut butter and banana, with a soy milk protein shake.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "bread-vegan", "q": 2, "unit": "slice", "scale": "lin", "note": "toasted" },
+    { "food": "peanut-butter", "q": 1, "unit": "tbsp", "scale": "lin" },
+    { "food": "banana", "q": 0.5, "unit": "piece", "scale": "lin", "note": "sliced" },
+    { "food": "cinnamon", "q": 1, "unit": "pinch", "scale": "fixed" },
+    { "food": "soy-milk", "q": 250, "unit": "ml", "scale": "lin" },
+    { "food": "soy-protein", "q": 20, "unit": "g", "scale": "lin", "note": "plain or vanilla" }
+   ],
+   "steps": [
+    { "text": "Spread the toast with the peanut butter, lay the banana on top and dust it with cinnamon.", "min": null, "max": null, "timer": false, "uses": [0, 1, 2, 3] },
+    { "text": "Shake the soy protein with the soy milk in a closed jar or shaker until smooth, and drink it with the toast.", "min": null, "max": null, "timer": false, "uses": [4, 5] }
+   ]
+  },
+  {
+   "id": "own-breakfast-burrito", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 10, "total": 10, "keeps": 0, "spicy": 0,
+   "name": "Egg and black bean breakfast burrito",
+   "summary": "Scrambled eggs, black beans, cheddar and tomato rolled in a warm tortilla.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "olive-oil", "q": 1, "unit": "tsp", "scale": "lin" },
+    { "food": "black-beans", "q": 80, "unit": "g", "scale": "lin", "note": "drained and rinsed" },
+    { "food": "cumin", "q": 0.25, "unit": "tsp", "scale": "damp" },
+    { "food": "eggs", "q": 2, "unit": "piece", "scale": "lin" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "tortilla-wheat", "q": 1, "unit": "piece", "scale": "lin" },
+    { "food": "cheddar", "q": 20, "unit": "g", "scale": "lin", "note": "grated" },
+    { "food": "tomato", "q": 0.5, "unit": "piece", "scale": "lin", "note": "diced" }
+   ],
+   "steps": [
+    { "text": "Warm the beans and cumin in the oil in a frying pan for 2 minutes, crushing a few with a fork. Push them to one side.", "min": 2, "max": null, "timer": false, "uses": [0, 1, 2] },
+    { "text": "Beat the eggs with a pinch of salt, pour them into the pan and stir over a low heat for [[2 minutes]], until set all the way through.", "min": 2, "max": null, "timer": true, "uses": [3, 4] },
+    { "text": "Warm the tortilla in a dry pan or the microwave for a few seconds.", "min": null, "max": null, "timer": false, "uses": [5] },
+    { "text": "Fill it with the eggs, beans, cheese and tomato, fold in the sides and roll it up.", "min": null, "max": null, "timer": false, "uses": [6, 7] }
+   ]
+  },
+  {
+   "id": "own-egg-muffins", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 2, "active": 10, "total": 30, "keeps": 3, "spicy": 0,
+   "name": "Spinach and feta egg muffins",
+   "summary": "Eggs baked in a muffin tin with spinach, red pepper and feta. They keep 3 days in the fridge.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "oil", "q": 1, "unit": "tsp", "scale": "lin", "note": "for the tin" },
+    { "food": "eggs", "q": 8, "unit": "piece", "scale": "lin" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" },
+    { "food": "spinach", "q": 80, "unit": "g", "scale": "lin", "note": "chopped" },
+    { "food": "red-pepper", "q": 1, "unit": "piece", "scale": "lin", "note": "diced" },
+    { "food": "feta", "q": 80, "unit": "g", "scale": "lin", "note": "crumbled" }
+   ],
+   "steps": [
+    { "text": "Heat the oven to 180°C. Oil the holes of a muffin tin, one hole for each egg.", "min": null, "max": null, "timer": false, "uses": [0] },
+    { "text": "Beat the eggs with salt and pepper, then stir in the spinach, pepper and feta.", "min": 3, "max": null, "timer": false, "uses": [1, 2, 3, 4, 5, 6] },
+    { "text": "Pour the mixture into the holes and bake for [[20 minutes]], until risen and set in the middle.", "min": 20, "max": null, "timer": true, "uses": [] },
+    { "text": "Eat them warm, or let them cool and keep them in a closed box in the fridge for up to 3 days.", "min": null, "max": null, "timer": false, "uses": [] }
+   ]
+  },
+  {
+   "id": "own-vegan-protein-oats", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 10, "keeps": 0, "spicy": 0,
+   "name": "Vegan protein porridge",
+   "summary": "Oats cooked in soy milk with soy protein stirred through, topped with banana, pumpkin seeds and chia.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "oats", "q": 40, "unit": "g", "scale": "lin" },
+    { "food": "soy-milk", "q": 250, "unit": "ml", "scale": "lin" },
+    { "food": "soy-protein", "q": 20, "unit": "g", "scale": "lin", "note": "plain or vanilla" },
+    { "food": "banana", "q": 0.5, "unit": "piece", "scale": "lin", "note": "sliced" },
+    { "food": "pumpkin-seeds", "q": 1, "unit": "tbsp", "scale": "lin" },
+    { "food": "chia", "q": 2, "unit": "tsp", "scale": "lin" }
+   ],
+   "steps": [
+    { "text": "Stir the oats into the soy milk in a small pan, bring it to a simmer and cook for [[4 minutes]], stirring, until thick.", "min": 4, "max": null, "timer": true, "uses": [0, 1] },
+    { "text": "Take it off the heat and stir in the soy protein, with a splash of water if it gets too thick.", "min": null, "max": null, "timer": false, "uses": [2] },
+    { "text": "Pour it into a bowl and top it with the banana, pumpkin seeds and chia seeds.", "min": null, "max": null, "timer": false, "uses": [3, 4, 5] }
+   ]
+  },
+  {
+   "id": "own-chicken-avocado-toast", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 0, "spicy": 0,
+   "name": "Chicken and avocado toast",
+   "summary": "Wholegrain toast with smashed avocado, sliced cooked chicken and tomato.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "bread-vegan", "q": 2, "unit": "slice", "scale": "lin", "note": "toasted" },
+    { "food": "avocado", "q": 50, "unit": "g", "scale": "lin", "note": "about a third" },
+    { "food": "lemon", "q": 0.25, "unit": "piece", "scale": "damp", "note": "a squeeze" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" },
+    { "food": "chicken-cooked", "q": 100, "unit": "g", "scale": "lin", "note": "sliced, left over or ready-cooked" },
+    { "food": "tomato", "q": 0.5, "unit": "piece", "scale": "lin", "note": "sliced" }
+   ],
+   "steps": [
+    { "text": "Mash the avocado with a squeeze of lemon, salt and pepper and spread it on the toast.", "min": null, "max": null, "timer": false, "uses": [0, 1, 2, 3, 4] },
+    { "text": "Top it with the chicken and the tomato.", "min": null, "max": null, "timer": false, "uses": [5, 6] }
+   ]
+  },
+  {
+   "id": "own-tofu-breakfast-wrap", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 10, "total": 10, "keeps": 0, "spicy": 0,
+   "name": "Tofu and black bean breakfast wrap",
+   "summary": "Scrambled tofu with black beans, spinach and smoked paprika, rolled in a dairy-free tortilla.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "olive-oil", "q": 1, "unit": "tsp", "scale": "lin" },
+    { "food": "tofu-firm", "q": 150, "unit": "g", "scale": "lin", "note": "drained" },
+    { "food": "turmeric", "q": 0.25, "unit": "tsp", "scale": "damp" },
+    { "food": "paprika-smoked", "q": 0.5, "unit": "tsp", "scale": "damp" },
+    { "food": "black-beans", "q": 60, "unit": "g", "scale": "lin", "note": "drained and rinsed" },
+    { "food": "spinach", "q": 30, "unit": "g", "scale": "lin" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "tortilla-vegan", "q": 1, "unit": "piece", "scale": "lin" }
+   ],
+   "steps": [
+    { "text": "Heat the oil in a frying pan. Crumble in the tofu, add the turmeric and paprika and fry for [[4 minutes]], stirring.", "min": 4, "max": null, "timer": true, "uses": [0, 1, 2, 3] },
+    { "text": "Add the beans and spinach and stir for 2 minutes, until the spinach wilts and everything is hot. Season with salt.", "min": 2, "max": null, "timer": false, "uses": [4, 5, 6] },
+    { "text": "Warm the tortilla for a few seconds in a dry pan, fill it and roll it up.", "min": null, "max": null, "timer": false, "uses": [7] }
+   ]
+  },
+  {
+   "id": "own-soy-overnight-oats", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 2, "spicy": 0,
+   "name": "Soy overnight oats with peanut butter",
+   "summary": "Oats soaked overnight in soy milk and soy yogurt with a little soy protein, topped with peanut butter and berries.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "oats", "q": 40, "unit": "g", "scale": "lin" },
+    { "food": "soy-milk", "q": 100, "unit": "ml", "scale": "lin" },
+    { "food": "soy-yogurt", "q": 200, "unit": "g", "scale": "lin" },
+    { "food": "soy-protein", "q": 15, "unit": "g", "scale": "lin", "note": "plain or vanilla" },
+    { "food": "peanut-butter", "q": 1, "unit": "tbsp", "scale": "lin" },
+    { "food": "berries", "q": 80, "unit": "g", "scale": "lin", "note": "fresh, or frozen and simmered for 2 minutes, then cooled" }
+   ],
+   "steps": [
+    { "text": "The night before, stir the oats, soy milk, soy yogurt and soy protein together in a jar or bowl. Cover it and put it in the fridge.", "min": null, "max": null, "timer": false, "uses": [0, 1, 2, 3] },
+    { "text": "In the morning, stir it and top it with the peanut butter and the berries.", "min": null, "max": null, "timer": false, "uses": [4, 5] }
+   ]
+  },
+  {
+   "id": "u-shakshuka", "src": "unitools", "slug": "shakshuka", "country": "IL", "meals": ["breakfast", "lunch"],
+   "servings": 4, "active": 15, "total": 35, "keeps": 1, "spicy": 1,
+   "name": "Shakshuka",
+   "summary": "Eggs cooked in a thick sauce of tomato and pepper with cumin and paprika.",
+   "warn": null,
+   "changed": "Eight eggs instead of six, a little less oil, the feta and coriander weighed out, and the eggs cooked until set.",
+   "wikidata": "Q2474644",
+   "lines": [
+    { "food": "olive-oil", "q": 2, "unit": "tbsp", "scale": "lin", "ut": "oil" },
+    { "food": "onion", "q": 1, "unit": "piece", "scale": "lin", "note": "sliced", "ut": "onion" },
+    { "food": "red-pepper", "q": 2, "unit": "piece", "scale": "lin", "note": "sliced", "ut": "peppers" },
+    { "food": "garlic", "q": 4, "unit": "clove", "scale": "damp", "note": "crushed", "ut": "garlic" },
+    { "food": "cumin", "q": 2, "unit": "tsp", "scale": "damp", "ut": "cumin" },
+    { "food": "paprika-smoked", "q": 1, "unit": "tsp", "scale": "damp", "ut": "paprika" },
+    { "food": "harissa", "q": 1, "unit": "tsp", "scale": "damp", "ut": "harissa" },
+    { "food": "tomatoes-tinned", "q": 800, "unit": "g", "scale": "lin", "ut": "tomatoes" },
+    { "food": "salt", "unit": "taste", "scale": "fixed", "ut": "salt" },
+    { "food": "eggs", "q": 8, "unit": "piece", "scale": "lin", "ut": "eggs" },
+    { "food": "feta", "q": 100, "unit": "g", "scale": "lin", "note": "crumbled", "ut": "feta" },
+    { "food": "coriander-leaf", "q": 8, "unit": "sprig", "scale": "damp", "note": "chopped", "ut": "feta" }
+   ],
+   "dropped": [],
+   "steps": [
+    { "text": "Fry the onion and peppers in the oil for [[10 minutes]], until the peppers are soft.", "min": 10, "max": null, "timer": true, "uses": [0, 1, 2] },
+    { "text": "Add the garlic, cumin, paprika and harissa and stir for 1 minute, until they smell good.", "min": 1, "max": null, "timer": false, "uses": [3, 4, 5, 6] },
+    { "text": "Pour in the tomatoes, crush them with a spoon, season and simmer for [[15 minutes]], until a spoon leaves a track on the bottom.", "min": 15, "max": null, "timer": true, "uses": [7, 8] },
+    { "text": "Make a hollow for each egg and break the eggs in. Cover and cook for [[6 to 8 minutes]], until the whites and yolks are set.", "min": 6, "max": 8, "timer": true, "uses": [9] },
+    { "text": "Scatter over the feta and coriander and serve from the pan.", "min": null, "max": null, "timer": false, "uses": [10, 11] }
+   ]
+  },
+  {
+   "id": "u-menemen", "src": "unitools", "slug": "menemen", "country": "TR", "meals": ["breakfast"],
+   "servings": 2, "active": 15, "total": 25, "keeps": 0, "spicy": 1,
+   "name": "Menemen",
+   "summary": "Eggs cooked into tomatoes and green pepper, stirred only a few times so they stay in soft streaks.",
+   "warn": null,
+   "changed": "Half the butter, the white cheese weighed out as feta, and the eggs cooked until set.",
+   "wikidata": "Q1920415",
+   "lines": [
+    { "food": "butter", "q": 10, "unit": "g", "scale": "lin", "ut": "butter" },
+    { "food": "olive-oil", "q": 1, "unit": "tbsp", "scale": "lin", "ut": "oil" },
+    { "food": "green-pepper", "q": 150, "unit": "g", "scale": "lin", "note": "long green peppers if you can find them, cut into rings", "ut": "peppers" },
+    { "food": "tomato", "q": 4, "unit": "piece", "scale": "lin", "note": "chopped", "ut": "tomatoes" },
+    { "food": "salt", "unit": "taste", "scale": "fixed", "ut": "salt" },
+    { "food": "eggs", "q": 4, "unit": "piece", "scale": "lin", "ut": "eggs" },
+    { "food": "chilli-flakes", "q": 0.5, "unit": "tsp", "scale": "damp", "note": "pul biber if you have it, which is milder", "ut": "pepperflakes" },
+    { "food": "oregano", "q": 1, "unit": "tsp", "scale": "damp", "ut": "oregano" },
+    { "food": "feta", "q": 50, "unit": "g", "scale": "lin", "note": "crumbled", "ut": "feta" }
+   ],
+   "dropped": [],
+   "steps": [
+    { "text": "Fry the pepper rings in the butter and oil for 4 minutes, until the edges start to darken.", "min": 4, "max": null, "timer": false, "uses": [0, 1, 2] },
+    { "text": "Add the tomatoes and a pinch of salt and cook over a medium heat for [[10 minutes]], until the juice has cooked away and the oil shines at the edges.", "min": 10, "max": null, "timer": true, "uses": [3, 4] },
+    { "text": "Lower the heat, break in the eggs and scatter over the chilli flakes. Stir slowly, only two or three times, so the yolk stays in streaks.", "min": 1, "max": null, "timer": false, "uses": [5, 6] },
+    { "text": "Cook for [[4 minutes]] more without stirring, until the whites and yolks are set. Scatter over the oregano and the cheese.", "min": 4, "max": null, "timer": true, "uses": [7, 8] }
+   ]
+  },
+  {
+   "id": "u-syrniki", "src": "unitools", "slug": "syrniki", "country": "RU", "meals": ["breakfast"],
+   "servings": 3, "active": 15, "total": 20, "keeps": 2, "spicy": 0,
+   "name": "Syrniki",
+   "summary": "Pan-fried curd cheese fritters with lots of curd and just enough flour to hold them together.",
+   "warn": null,
+   "changed": "Made with low-fat quark and less butter, for 3 instead of 4, and served with berries instead of jam.",
+   "wikidata": "Q1726195",
+   "lines": [
+    { "food": "quark", "q": 500, "unit": "g", "scale": "lin", "note": "as dry as you can find", "ut": "curd" },
+    { "food": "eggs", "q": 1, "unit": "piece", "scale": "lin", "ut": "egg" },
+    { "food": "sugar", "q": 1, "unit": "tbsp", "scale": "damp", "ut": "sugar" },
+    { "food": "vanilla-sugar", "q": 1, "unit": "tsp", "scale": "damp", "note": "vanillin sugar, not vanilla extract, which holds alcohol", "ut": "vanilla" },
+    { "food": "salt", "q": 1, "unit": "pinch", "scale": "damp", "ut": "salt" },
+    { "food": "flour", "q": 4, "unit": "tbsp", "scale": "lin", "note": "plus a little for your hands", "ut": "flour" },
+    { "food": "butter", "q": 20, "unit": "g", "scale": "lin", "note": "for frying", "ut": "butter" },
+    { "food": "sour-cream", "q": 4, "unit": "tbsp", "scale": "lin", "note": "to serve", "ut": "sourcream" },
+    { "food": "berries", "q": 200, "unit": "g", "scale": "lin", "note": "to serve: fresh, or frozen and simmered for 2 minutes", "ut": "sourcream" }
+   ],
+   "dropped": [],
+   "steps": [
+    { "text": "Mash the quark with the egg, sugar, vanilla sugar and salt until smooth, then work in the flour. The mixture stays sticky, and that is right.", "min": 3, "max": null, "timer": false, "uses": [0, 1, 2, 3, 4, 5] },
+    { "text": "With floured hands, shape it into round cakes about 1.5 cm thick.", "min": 4, "max": null, "timer": false, "uses": [] },
+    { "text": "Melt the butter in a large frying pan over a medium heat. Fry the syrniki with a lid on for [[4 minutes]], until golden underneath.", "min": 4, "max": null, "timer": true, "uses": [6] },
+    { "text": "Turn them, cover again and fry for [[4 minutes]] more, until golden and firm in the middle.", "min": 4, "max": null, "timer": true, "uses": [] },
+    { "text": "Serve them warm with the sour cream and berries.", "min": null, "max": null, "timer": false, "uses": [7, 8] }
+   ]
+  },
+  {
+   "id": "u-ful-medames", "src": "unitools", "slug": "ful-medames", "country": "EG", "meals": ["breakfast", "lunch"],
+   "servings": 2, "active": 10, "total": 15, "keeps": 3, "spicy": 1,
+   "name": "Ful medames",
+   "summary": "Fava beans warmed and half mashed, with olive oil, lemon, cumin, tomato and parsley.",
+   "warn": "Fava beans: skip them if you have G6PD deficiency.",
+   "changed": "Tinned fava beans instead of dried, so it is ready in 15 minutes, with less olive oil.",
+   "wikidata": "Q1473422",
+   "lines": [
+    { "food": "fava-beans", "q": 800, "unit": "g", "scale": "lin", "note": "with their liquid", "ut": "favabeans" },
+    { "food": "garlic", "q": 2, "unit": "clove", "scale": "damp", "note": "crushed", "ut": "garlic" },
+    { "food": "cumin", "q": 1, "unit": "tsp", "scale": "damp", "ut": "cumin" },
+    { "food": "salt", "unit": "taste", "scale": "fixed", "ut": "salt" },
+    { "food": "olive-oil", "q": 2, "unit": "tbsp", "scale": "lin", "ut": "oil" },
+    { "food": "lemon", "q": 1, "unit": "piece", "scale": "lin", "note": "juiced", "ut": "lemon" },
+    { "food": "tomato", "q": 2, "unit": "piece", "scale": "lin", "note": "diced", "ut": "tomato" },
+    { "food": "parsley", "q": 4, "unit": "sprig", "scale": "damp", "note": "chopped", "ut": "parsley" },
+    { "food": "chilli-flakes", "unit": "taste", "scale": "fixed", "ut": "chilli" }
+   ],
+   "dropped": [],
+   "steps": [
+    { "text": "Tip the beans and their liquid into a pan, bring them to a simmer and cook for [[5 minutes]], until soft and hot all the way through.", "min": 5, "max": null, "timer": true, "uses": [0] },
+    { "text": "Mash about half the beans in the pan, leaving the rest whole. Stir in the garlic, cumin and salt.", "min": 2, "max": null, "timer": false, "uses": [1, 2, 3] },
+    { "text": "Divide it between bowls. Drizzle each with olive oil and lemon juice and top with the tomato, parsley and chilli flakes.", "min": null, "max": null, "timer": false, "uses": [4, 5, 6, 7, 8] }
+   ]
+  }
+ ]
+}

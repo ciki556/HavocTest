@@ -1,0 +1,459 @@
+{
+ "group": "fixture",
+ "note": "Test data for the UI builders (zz-food-fixture-*.json). Real foods and USDA numbers; group files may copy these recipes.",
+ "recipes": [
+  {
+   "id": "own-overnight-oats", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 2, "spicy": 0,
+   "name": "Overnight oats with skyr and berries",
+   "summary": "Oats soaked overnight in skyr and milk, topped with berries in the morning.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "oats", "q": 50, "unit": "g", "scale": "lin" },
+    { "food": "skyr", "q": 150, "unit": "g", "scale": "lin" },
+    { "food": "milk", "q": 100, "unit": "ml", "scale": "lin" },
+    { "food": "berries", "q": 80, "unit": "g", "scale": "lin", "note": "fresh or frozen" }
+   ],
+   "steps": [
+    { "text": "The night before, stir the oats, skyr and milk together in a jar or bowl. Cover it and put it in the fridge.", "min": null, "max": null, "timer": false, "uses": [0, 1, 2] },
+    { "text": "In the morning, give it a stir, loosen it with a splash of milk if it is thick and top it with the berries.", "min": null, "max": null, "timer": false, "uses": [3] }
+   ]
+  },
+  {
+   "id": "own-tofu-scramble", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 10, "total": 10, "keeps": 0, "spicy": 0,
+   "name": "Tofu scramble on toast",
+   "summary": "Crumbled tofu fried with onion, turmeric and spinach, on wholegrain toast.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "olive-oil", "q": 1, "unit": "tsp", "scale": "lin" },
+    { "food": "onion", "q": 0.5, "unit": "piece", "scale": "lin", "note": "finely chopped" },
+    { "food": "tofu-firm", "q": 200, "unit": "g", "scale": "lin", "note": "drained" },
+    { "food": "turmeric", "q": 0.5, "unit": "tsp", "scale": "damp" },
+    { "food": "cumin", "q": 0.5, "unit": "tsp", "scale": "damp" },
+    { "food": "spinach", "q": 50, "unit": "g", "scale": "lin" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" },
+    { "food": "bread-vegan", "q": 2, "unit": "slice", "scale": "lin", "note": "toasted" }
+   ],
+   "steps": [
+    { "text": "Soften the onion in the oil in a frying pan for 3 minutes.", "min": 3, "max": null, "timer": false, "uses": [0, 1] },
+    { "text": "Crumble in the tofu with your fingers, add the turmeric and cumin and fry for [[5 minutes]], stirring, until hot and lightly golden.", "min": 5, "max": null, "timer": true, "uses": [2, 3, 4] },
+    { "text": "Stir in the spinach until it wilts, season with salt and pepper and pile it on the toast.", "min": 2, "max": null, "timer": false, "uses": [5, 6, 7, 8] }
+   ]
+  },
+  {
+   "id": "own-veg-omelette", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 10, "total": 10, "keeps": 0, "spicy": 0,
+   "name": "Pepper and feta omelette",
+   "summary": "A three-egg omelette with soft pepper, onion and feta, with a slice of bread.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "olive-oil", "q": 1, "unit": "tsp", "scale": "lin" },
+    { "food": "red-pepper", "q": 0.5, "unit": "piece", "scale": "lin", "note": "diced" },
+    { "food": "onion", "q": 30, "unit": "g", "scale": "lin", "note": "finely chopped" },
+    { "food": "eggs", "q": 3, "unit": "piece", "scale": "lin" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" },
+    { "food": "feta", "q": 30, "unit": "g", "scale": "lin", "note": "crumbled" },
+    { "food": "bread-wholegrain", "q": 1, "unit": "slice", "scale": "lin" }
+   ],
+   "steps": [
+    { "text": "Soften the pepper and onion in the oil in a small frying pan for 3 minutes.", "min": 3, "max": null, "timer": false, "uses": [0, 1, 2] },
+    { "text": "Beat the eggs with salt and pepper, pour them over the vegetables and cook on a low heat for [[3 minutes]], until almost set.", "min": 3, "max": null, "timer": true, "uses": [3, 4, 5] },
+    { "text": "Scatter over the feta, fold the omelette and cook 1 more minute, until the egg is set all the way through. Serve with the bread.", "min": 1, "max": null, "timer": false, "uses": [6, 7] }
+   ]
+  },
+  {
+   "id": "own-chia-soy-pudding", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 2, "spicy": 0,
+   "name": "Chia soy pudding with berries",
+   "summary": "Chia seeds set overnight in soy yogurt and soy milk, with berries and banana.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "soy-yogurt", "q": 200, "unit": "g", "scale": "lin" },
+    { "food": "soy-milk", "q": 100, "unit": "ml", "scale": "lin" },
+    { "food": "chia", "q": 2, "unit": "tbsp", "scale": "lin" },
+    { "food": "berries", "q": 80, "unit": "g", "scale": "lin" },
+    { "food": "banana", "q": 0.5, "unit": "piece", "scale": "lin", "note": "sliced" }
+   ],
+   "steps": [
+    { "text": "The night before, stir the chia seeds into the soy yogurt and soy milk. Cover it and put it in the fridge.", "min": null, "max": null, "timer": false, "uses": [0, 1, 2] },
+    { "text": "In the morning, stir it and top it with the berries and banana.", "min": null, "max": null, "timer": false, "uses": [3, 4] }
+   ]
+  },
+  {
+   "id": "u-shakshuka", "src": "unitools", "slug": "shakshuka", "country": "IL", "meals": ["breakfast", "lunch"],
+   "servings": 4, "active": 15, "total": 35, "keeps": 1, "spicy": 1,
+   "name": "Shakshuka",
+   "summary": "Eggs cooked in a thick sauce of tomato and pepper with cumin and paprika.",
+   "warn": null,
+   "changed": "Eight eggs instead of six and the feta weighed out, for more protein, with the eggs cooked until set.",
+   "wikidata": null,
+   "lines": [
+    { "food": "olive-oil", "q": 2, "unit": "tbsp", "scale": "lin", "ut": "oil" },
+    { "food": "onion", "q": 1, "unit": "piece", "scale": "lin", "note": "sliced", "ut": "onion" },
+    { "food": "red-pepper", "q": 2, "unit": "piece", "scale": "lin", "note": "sliced", "ut": "peppers" },
+    { "food": "garlic", "q": 4, "unit": "clove", "scale": "damp", "note": "crushed", "ut": "garlic" },
+    { "food": "cumin", "q": 2, "unit": "tsp", "scale": "damp", "ut": "cumin" },
+    { "food": "paprika-smoked", "q": 1, "unit": "tsp", "scale": "damp", "ut": "paprika" },
+    { "food": "harissa", "q": 1, "unit": "tsp", "scale": "damp", "ut": "harissa" },
+    { "food": "tomatoes-tinned", "q": 800, "unit": "g", "scale": "lin", "ut": "tomatoes" },
+    { "food": "salt", "unit": "taste", "scale": "fixed", "ut": "salt" },
+    { "food": "eggs", "q": 8, "unit": "piece", "scale": "lin", "ut": "eggs" },
+    { "food": "feta", "q": 100, "unit": "g", "scale": "lin", "note": "crumbled", "ut": "feta" },
+    { "food": "coriander-leaf", "q": 8, "unit": "sprig", "scale": "damp", "note": "chopped", "ut": "feta" }
+   ],
+   "dropped": [],
+   "steps": [
+    { "text": "Fry the onion and peppers in the oil for [[10 minutes]], until the peppers are soft.", "min": 10, "max": null, "timer": true, "uses": [0, 1, 2] },
+    { "text": "Add the garlic, cumin, paprika and harissa and stir for 1 minute, until they smell good.", "min": 1, "max": null, "timer": false, "uses": [3, 4, 5, 6] },
+    { "text": "Pour in the tomatoes, crush them with a spoon, season and simmer for [[15 minutes]], until a spoon leaves a track on the bottom.", "min": 15, "max": null, "timer": true, "uses": [7, 8] },
+    { "text": "Make 8 hollows and break an egg into each. Cover and cook for [[6 to 8 minutes]], until the whites and yolks are set.", "min": 6, "max": 8, "timer": true, "uses": [9] },
+    { "text": "Scatter over the feta and coriander and serve from the pan.", "min": null, "max": null, "timer": false, "uses": [10, 11] }
+   ]
+  },
+  {
+   "id": "own-salmon-rye", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 0, "spicy": 0,
+   "name": "Smoked salmon on rye",
+   "summary": "Rye bread with cream cheese, cucumber, hot-smoked salmon and dill.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "bread-rye", "q": 2, "unit": "slice", "scale": "lin" },
+    { "food": "cream-cheese", "q": 2, "unit": "tbsp", "scale": "lin" },
+    { "food": "cucumber", "q": 50, "unit": "g", "scale": "lin", "note": "thinly sliced" },
+    { "food": "smoked-salmon", "q": 80, "unit": "g", "scale": "lin" },
+    { "food": "dill", "q": 2, "unit": "sprig", "scale": "damp" },
+    { "food": "lemon", "q": 0.25, "unit": "piece", "scale": "damp", "note": "a wedge" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" }
+   ],
+   "steps": [
+    { "text": "Spread the bread with the cream cheese.", "min": null, "max": null, "timer": false, "uses": [0, 1] },
+    { "text": "Top it with the cucumber and the salmon, then the dill, a squeeze of lemon and black pepper.", "min": null, "max": null, "timer": false, "uses": [2, 3, 4, 5, 6] }
+   ]
+  },
+  {
+   "id": "own-chicken-rice-broccoli", "src": "own", "country": null, "meals": ["lunch", "dinner"],
+   "servings": 1, "active": 15, "total": 25, "keeps": 3, "spicy": 0,
+   "name": "Paprika chicken with rice and broccoli",
+   "summary": "Pan-fried paprika chicken breast with rice, broccoli and lemon.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "rice", "q": 70, "unit": "g", "scale": "lin", "note": "rinsed" },
+    { "food": "chicken-breast", "q": 180, "unit": "g", "scale": "lin" },
+    { "food": "olive-oil", "q": 2, "unit": "tsp", "scale": "lin" },
+    { "food": "paprika", "q": 1, "unit": "tsp", "scale": "damp" },
+    { "food": "garlic", "q": 1, "unit": "clove", "scale": "damp", "note": "crushed" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" },
+    { "food": "broccoli", "q": 150, "unit": "g", "scale": "lin", "note": "in florets" },
+    { "food": "lemon", "q": 0.25, "unit": "piece", "scale": "damp", "note": "juice" }
+   ],
+   "steps": [
+    { "text": "Cook the rice in plenty of boiling salted water for [[12 minutes]], then drain it.", "min": 12, "max": null, "timer": true, "uses": [0] },
+    { "text": "Meanwhile, rub the chicken with the oil, paprika, garlic, salt and pepper. Fry it for [[10 minutes]], turning it halfway, until cooked through with no pink inside.", "min": 10, "max": null, "timer": true, "uses": [1, 2, 3, 4, 5, 6] },
+    { "text": "Boil or steam the broccoli for [[4 minutes]], until just tender.", "min": 4, "max": null, "timer": true, "uses": [7] },
+    { "text": "Slice the chicken and serve it with the rice and broccoli, with the lemon squeezed over.", "min": null, "max": null, "timer": false, "uses": [8] }
+   ]
+  },
+  {
+   "id": "u-adobo", "src": "unitools", "slug": "adobo", "country": "PH", "meals": ["lunch", "dinner"],
+   "servings": 4, "active": 15, "total": 60, "keeps": 3, "spicy": 0,
+   "name": "Chicken adobo",
+   "summary": "Chicken braised in soy sauce with vinegar, garlic and bay, served over rice.",
+   "warn": null,
+   "changed": "Boneless, skinless thighs, so the grams are what you eat; rice weighed dry; a shorter marinade.",
+   "wikidata": null,
+   "lines": [
+    { "food": "chicken-thigh", "q": 1000, "unit": "g", "scale": "lin", "note": "boneless, skinless, in large pieces", "ut": "chicken" },
+    { "food": "soy-sauce", "q": 120, "unit": "ml", "scale": "damp", "ut": "soy" },
+    { "food": "vinegar-rice", "q": 120, "unit": "ml", "scale": "damp", "note": "or cane vinegar", "ut": "vinegar" },
+    { "food": "garlic", "q": 10, "unit": "clove", "scale": "damp", "note": "crushed", "ut": "garlic" },
+    { "food": "bay-leaf", "q": 4, "unit": "piece", "scale": "damp", "ut": "bay" },
+    { "food": "black-pepper", "q": 1, "unit": "tsp", "scale": "damp", "note": "whole peppercorns", "ut": "peppercorns" },
+    { "food": "sugar", "q": 1, "unit": "tbsp", "scale": "damp", "ut": "sugar" },
+    { "food": "water", "q": 200, "unit": "ml", "scale": "lin", "ut": "water" },
+    { "food": "oil", "q": 2, "unit": "tbsp", "scale": "lin", "ut": "oil" },
+    { "food": "rice", "q": 300, "unit": "g", "scale": "lin", "note": "weighed dry", "ut": "rice" }
+   ],
+   "dropped": [],
+   "steps": [
+    { "text": "Mix the soy sauce with the garlic and peppercorns and marinate the chicken in it for [[15 minutes]].", "min": 15, "max": null, "timer": true, "uses": [0, 1, 3, 5] },
+    { "text": "Lift the chicken out, pat it dry and brown it in the oil for about 8 minutes. Keep the marinade.", "min": 8, "max": null, "timer": false, "uses": [8] },
+    { "text": "Pour in the marinade, the water and the vinegar and add the bay leaves and sugar. Bring it to the boil and leave it [[10 minutes]] without stirring or a lid.", "min": 10, "max": null, "timer": true, "uses": [2, 4, 6, 7] },
+    { "text": "Cover and simmer for [[20 minutes]], turning the chicken once. Cook the rice meanwhile.", "min": 20, "max": null, "timer": true, "uses": [9] },
+    { "text": "Take the lid off and boil the sauce for [[5 to 10 minutes]], spooning it over the chicken, until glossy and the chicken is cooked through. Serve over the rice.", "min": 5, "max": 10, "timer": true, "uses": [] }
+   ]
+  },
+  {
+   "id": "u-murgh-makhani", "src": "unitools", "slug": "murgh-makhani", "country": "IN", "meals": ["lunch", "dinner"],
+   "servings": 4, "active": 25, "total": 60, "keeps": 3, "spicy": 1,
+   "name": "Butter chicken",
+   "summary": "Yogurt-marinated chicken, roasted, in a tomato and cream sauce finished with fenugreek.",
+   "warn": null,
+   "changed": "Boneless, skinless thighs, a shorter marinade, the chicken roasted all the way through, less butter, and rice on the side.",
+   "wikidata": null,
+   "lines": [
+    { "food": "chicken-thigh", "q": 700, "unit": "g", "scale": "lin", "note": "boneless, skinless, in large pieces", "ut": "chicken" },
+    { "food": "greek-yogurt", "q": 150, "unit": "g", "scale": "lin", "ut": "yoghurt" },
+    { "food": "chilli-powder", "q": 1, "unit": "tsp", "scale": "damp", "note": "Kashmiri, mild", "ut": "chillipowder" },
+    { "food": "turmeric", "q": 0.5, "unit": "tsp", "scale": "damp", "ut": "turmeric" },
+    { "food": "salt", "unit": "taste", "scale": "fixed", "ut": "salt" },
+    { "food": "rice", "q": 240, "unit": "g", "scale": "lin", "note": "weighed dry" },
+    { "food": "butter", "q": 40, "unit": "g", "scale": "lin", "ut": "butter" },
+    { "food": "onion", "q": 1, "unit": "piece", "scale": "lin", "note": "chopped", "ut": "onion" },
+    { "food": "ginger", "q": 20, "unit": "g", "scale": "lin", "note": "grated", "ut": "ginger" },
+    { "food": "garlic", "q": 4, "unit": "clove", "scale": "damp", "note": "crushed", "ut": "garlic" },
+    { "food": "garam-masala", "q": 2, "unit": "tsp", "scale": "damp", "ut": "garammasala" },
+    { "food": "tomatoes-tinned", "q": 400, "unit": "g", "scale": "lin", "ut": "tomatoes" },
+    { "food": "cashews", "q": 40, "unit": "g", "scale": "lin", "note": "soaked in boiling water", "ut": "cashew" },
+    { "food": "cream-double", "q": 100, "unit": "ml", "scale": "lin", "ut": "cream" },
+    { "food": "fenugreek-leaves", "q": 1, "unit": "tbsp", "scale": "damp", "note": "kasuri methi", "ut": "methi" }
+   ],
+   "dropped": [],
+   "steps": [
+    { "text": "Mix the yogurt with the chilli powder, turmeric and a little salt and coat the chicken in it. Leave it for [[20 minutes]], or overnight in the fridge.", "min": 20, "max": null, "timer": true, "uses": [0, 1, 2, 3, 4] },
+    { "text": "Heat the oven to 220 °C. Roast the chicken on a lined tray for [[20 minutes]], until cooked through with no pink inside. Put the rice on to cook.", "min": 20, "max": null, "timer": true, "uses": [5] },
+    { "text": "Meanwhile, melt the butter and fry the onion, ginger and garlic for 8 minutes, until golden.", "min": 8, "max": null, "timer": false, "uses": [6, 7, 8, 9] },
+    { "text": "Add the garam masala and the tomatoes and simmer for [[15 minutes]].", "min": 15, "max": null, "timer": true, "uses": [10, 11] },
+    { "text": "Blend the sauce with the drained cashews until smooth and pour it back into the pan.", "min": 3, "max": null, "timer": false, "uses": [12] },
+    { "text": "Add the chicken and the cream and warm it for 5 minutes without boiling. Crush in the fenugreek leaves and serve with the rice.", "min": 5, "max": null, "timer": false, "uses": [13, 14] }
+   ]
+  },
+  {
+   "id": "u-souvlaki", "src": "unitools", "slug": "souvlaki", "country": "GR", "meals": ["lunch", "dinner"],
+   "servings": 4, "active": 25, "total": 50, "keeps": 2, "spicy": 0,
+   "name": "Pork souvlaki with tzatziki",
+   "summary": "Pork skewers in lemon, oregano and olive oil, with tzatziki and warm pita.",
+   "warn": null,
+   "changed": "Lean shoulder, a 30 minute marinade and less oil, with all the garlic in the marinade.",
+   "wikidata": null,
+   "lines": [
+    { "food": "pork-shoulder", "q": 800, "unit": "g", "scale": "lin", "note": "lean, in 3 cm cubes", "ut": "pork" },
+    { "food": "olive-oil", "q": 3, "unit": "tbsp", "scale": "lin", "ut": "oil" },
+    { "food": "lemon", "q": 1, "unit": "piece", "scale": "damp", "note": "juice and zest", "ut": "lemon" },
+    { "food": "oregano", "q": 2, "unit": "tsp", "scale": "damp", "ut": "oregano" },
+    { "food": "garlic", "q": 3, "unit": "clove", "scale": "damp", "note": "crushed", "ut": "garlic" },
+    { "food": "salt", "unit": "taste", "scale": "fixed", "ut": "salt" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed", "ut": "salt" },
+    { "food": "greek-yogurt", "q": 200, "unit": "g", "scale": "lin", "ut": "yoghurt" },
+    { "food": "cucumber", "q": 0.5, "unit": "piece", "scale": "lin", "note": "grated and squeezed", "ut": "cucumber" },
+    { "food": "pita", "q": 4, "unit": "piece", "scale": "lin", "ut": "pita" }
+   ],
+   "dropped": [],
+   "steps": [
+    { "text": "Mix the oil, lemon juice and zest, oregano, garlic, salt and pepper. Coat the pork in it and leave it for [[30 minutes]].", "min": 30, "max": null, "timer": true, "uses": [0, 1, 2, 3, 4, 5, 6] },
+    { "text": "Meanwhile, stir the squeezed cucumber into the yogurt with a pinch of salt.", "min": 5, "max": null, "timer": false, "uses": [7, 8] },
+    { "text": "Thread the pork loosely onto skewers and grill it for [[12 minutes]], turning it every 3 minutes, until cooked through with no pink inside.", "min": 12, "max": null, "timer": true, "uses": [] },
+    { "text": "Rest the meat for 3 minutes, warm the pitas for 30 seconds a side and serve with the tzatziki.", "min": 4, "max": null, "timer": false, "uses": [9] }
+   ]
+  },
+  {
+   "id": "own-salmon-traybake", "src": "own", "country": null, "meals": ["lunch", "dinner"],
+   "servings": 1, "active": 10, "total": 35, "keeps": 1, "spicy": 0,
+   "name": "Salmon traybake with potatoes and broccoli",
+   "summary": "Salmon roasted on one tray with paprika potato wedges, broccoli, lemon and dill.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "salmon", "q": 175, "unit": "g", "scale": "lin" },
+    { "food": "potato", "q": 200, "unit": "g", "scale": "lin", "note": "in wedges" },
+    { "food": "broccoli", "q": 150, "unit": "g", "scale": "lin", "note": "in florets" },
+    { "food": "olive-oil", "q": 1, "unit": "tbsp", "scale": "lin" },
+    { "food": "lemon", "q": 0.5, "unit": "piece", "scale": "damp" },
+    { "food": "paprika", "q": 0.5, "unit": "tsp", "scale": "damp" },
+    { "food": "garlic", "q": 1, "unit": "clove", "scale": "damp", "note": "sliced" },
+    { "food": "dill", "q": 3, "unit": "sprig", "scale": "damp", "note": "chopped" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" }
+   ],
+   "steps": [
+    { "text": "Heat the oven to 200 °C. Toss the potato wedges with the oil, paprika, salt and pepper on a tray and roast for [[15 minutes]].", "min": 15, "max": null, "timer": true, "uses": [1, 3, 5, 8, 9] },
+    { "text": "Add the broccoli and garlic to the tray and turn everything over in the oil.", "min": 2, "max": null, "timer": false, "uses": [2, 6] },
+    { "text": "Lay the salmon on top, squeeze over the lemon and roast for [[12 to 15 minutes]], until the salmon flakes easily.", "min": 12, "max": 15, "timer": true, "uses": [0, 4] },
+    { "text": "Scatter over the dill and serve.", "min": null, "max": null, "timer": false, "uses": [7] }
+   ]
+  },
+  {
+   "id": "own-tofu-stir-fry", "src": "own", "country": null, "meals": ["lunch", "dinner"],
+   "servings": 1, "active": 15, "total": 20, "keeps": 1, "spicy": 0,
+   "name": "Crispy tofu stir-fry with rice",
+   "summary": "Golden tofu with pepper and broccoli in soy, ginger and garlic, over rice.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "rice", "q": 70, "unit": "g", "scale": "lin" },
+    { "food": "tofu-firm", "q": 200, "unit": "g", "scale": "lin", "note": "pressed and cubed" },
+    { "food": "cornflour", "q": 2, "unit": "tsp", "scale": "lin" },
+    { "food": "oil", "q": 2, "unit": "tsp", "scale": "lin" },
+    { "food": "red-pepper", "q": 1, "unit": "piece", "scale": "lin", "note": "sliced" },
+    { "food": "broccoli", "q": 100, "unit": "g", "scale": "lin", "note": "in small florets" },
+    { "food": "garlic", "q": 2, "unit": "clove", "scale": "damp", "note": "sliced" },
+    { "food": "ginger", "q": 1, "unit": "tsp", "scale": "damp", "note": "grated" },
+    { "food": "soy-sauce", "q": 1.5, "unit": "tbsp", "scale": "damp" },
+    { "food": "sesame-seeds", "q": 1, "unit": "tsp", "scale": "damp" }
+   ],
+   "steps": [
+    { "text": "Cook the rice in boiling water for [[12 minutes]], then drain it.", "min": 12, "max": null, "timer": true, "uses": [0] },
+    { "text": "Toss the tofu in the cornflour and fry it in the oil for 6 minutes, turning it, until golden. Lift it out.", "min": 6, "max": null, "timer": false, "uses": [1, 2, 3] },
+    { "text": "Stir-fry the pepper and broccoli in the same pan for 4 minutes, then add the garlic and ginger for 1 minute.", "min": 5, "max": null, "timer": false, "uses": [4, 5, 6, 7] },
+    { "text": "Put the tofu back, add the soy sauce and a splash of water and toss for 1 minute. Serve on the rice with the sesame seeds.", "min": 1, "max": null, "timer": false, "uses": [8, 9] }
+   ]
+  },
+  {
+   "id": "u-mercimek-corbasi", "src": "unitools", "slug": "mercimek-corbasi", "country": "TR", "meals": ["lunch", "dinner"],
+   "servings": 4, "active": 15, "total": 45, "keeps": 3, "spicy": 0,
+   "name": "Red lentil soup",
+   "summary": "A red lentil soup blended smooth and finished with mint and paprika oil and lemon.",
+   "warn": null,
+   "changed": "Olive oil instead of butter and water instead of stock, so it is vegan, and more lentils for protein.",
+   "wikidata": null,
+   "lines": [
+    { "food": "olive-oil", "q": 1, "unit": "tbsp", "scale": "lin", "ut": "butter" },
+    { "food": "onion", "q": 1, "unit": "piece", "scale": "lin", "note": "chopped", "ut": "onion" },
+    { "food": "carrot", "q": 1, "unit": "piece", "scale": "lin", "note": "chopped", "ut": "carrot" },
+    { "food": "tomato-paste", "q": 1, "unit": "tbsp", "scale": "lin", "ut": "tomatopaste" },
+    { "food": "lentils-red", "q": 320, "unit": "g", "scale": "lin", "note": "rinsed", "ut": "lentils" },
+    { "food": "potato", "q": 1, "unit": "piece", "scale": "lin", "note": "peeled and diced", "ut": "potato" },
+    { "food": "water", "q": 1.4, "unit": "l", "scale": "lin", "ut": "stock" },
+    { "food": "salt", "unit": "taste", "scale": "fixed", "ut": "salt" },
+    { "food": "olive-oil", "q": 2, "unit": "tbsp", "scale": "lin", "ut": "butter" },
+    { "food": "mint-dried", "q": 1, "unit": "tsp", "scale": "damp", "ut": "mint" },
+    { "food": "paprika", "q": 1, "unit": "tsp", "scale": "damp", "ut": "paprika" },
+    { "food": "lemon", "q": 1, "unit": "piece", "scale": "damp", "note": "in wedges", "ut": "lemon" }
+   ],
+   "dropped": [],
+   "steps": [
+    { "text": "Soften the onion and carrot in the first spoon of oil for 8 minutes, then stir in the tomato paste for 1 minute.", "min": 9, "max": null, "timer": false, "uses": [0, 1, 2, 3] },
+    { "text": "Add the lentils, potato and water. Bring it to the boil and simmer for [[25 minutes]], until the lentils have fallen apart.", "min": 25, "max": null, "timer": true, "uses": [4, 5, 6, 7] },
+    { "text": "Blend the soup until smooth. Add a little boiling water if it is too thick to pour.", "min": 3, "max": null, "timer": false, "uses": [] },
+    { "text": "Warm the rest of the oil, take it off the heat and stir in the mint and paprika. Spoon it over the soup and serve with lemon.", "min": 2, "max": null, "timer": false, "uses": [8, 9, 10, 11] }
+   ]
+  },
+  {
+   "id": "u-ohridska-pastrmka", "src": "unitools", "slug": "ohridska-pastrmka", "country": "MK", "meals": ["lunch", "dinner"],
+   "servings": 4, "active": 20, "total": 50, "keeps": 1, "spicy": 0,
+   "name": "Ohrid trout with potatoes",
+   "summary": "Trout baked on sliced potatoes with lemon, garlic, thyme and white wine.",
+   "warn": null,
+   "changed": "Trout fillets instead of whole fish, less oil, and the potatoes go in first so both are cooked through.",
+   "wikidata": null,
+   "lines": [
+    { "food": "potato", "q": 800, "unit": "g", "scale": "lin", "note": "thinly sliced", "ut": "potato" },
+    { "food": "olive-oil", "q": 3, "unit": "tbsp", "scale": "lin", "ut": "oliveoil" },
+    { "food": "salt", "unit": "taste", "scale": "fixed", "ut": "salt" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed", "ut": "salt" },
+    { "food": "trout", "q": 600, "unit": "g", "scale": "lin", "note": "fillets, skin on", "ut": "trout" },
+    { "food": "paprika", "q": 1, "unit": "tsp", "scale": "damp", "ut": "paprika" },
+    { "food": "garlic", "q": 4, "unit": "clove", "scale": "damp", "note": "sliced", "ut": "garlic" },
+    { "food": "lemon", "q": 2, "unit": "piece", "scale": "damp", "note": "sliced", "ut": "lemon" },
+    { "food": "thyme", "q": 4, "unit": "sprig", "scale": "damp", "ut": "thyme" },
+    { "food": "white-wine", "q": 150, "unit": "ml", "scale": "damp", "ut": "whitewine" },
+    { "food": "parsley", "q": 30, "unit": "g", "scale": "damp", "note": "chopped", "ut": "parsley" }
+   ],
+   "dropped": [],
+   "steps": [
+    { "text": "Heat the oven to 200 °C. Toss the potatoes with the oil, salt and pepper, spread them on a tray and bake for [[20 minutes]].", "min": 20, "max": null, "timer": true, "uses": [0, 1, 2, 3] },
+    { "text": "Rub the trout with the paprika and lay it on the potatoes, skin down. Tuck the garlic, lemon slices and thyme around it.", "min": 3, "max": null, "timer": false, "uses": [4, 5, 6, 7, 8] },
+    { "text": "Pour over the wine and bake for [[12 to 15 minutes]], until the trout flakes easily.", "min": 12, "max": 15, "timer": true, "uses": [9] },
+    { "text": "Scatter over the parsley and serve from the tray.", "min": null, "max": null, "timer": false, "uses": [10] }
+   ]
+  },
+  {
+   "id": "own-skyr-berries", "src": "own", "country": null, "meals": ["snack"],
+   "servings": 1, "active": 2, "total": 2, "keeps": 0, "spicy": 0,
+   "name": "Skyr with berries",
+   "summary": "A big bowl of skyr with berries and a pinch of cinnamon.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "skyr", "q": 200, "unit": "g", "scale": "lin" },
+    { "food": "berries", "q": 80, "unit": "g", "scale": "lin", "note": "fresh, or frozen and thawed" },
+    { "food": "cinnamon", "q": 1, "unit": "pinch", "scale": "fixed" }
+   ],
+   "steps": [
+    { "text": "Spoon the skyr into a bowl and top it with the berries and a pinch of cinnamon.", "min": null, "max": null, "timer": false, "uses": [0, 1, 2] }
+   ]
+  },
+  {
+   "id": "own-edamame", "src": "own", "country": null, "meals": ["snack"],
+   "servings": 1, "active": 3, "total": 8, "keeps": 2, "spicy": 0,
+   "name": "Edamame with lemon and salt",
+   "summary": "Boiled edamame beans with a squeeze of lemon and flaky salt.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "edamame", "q": 150, "unit": "g", "scale": "lin", "note": "shelled" },
+    { "food": "lemon", "q": 0.25, "unit": "piece", "scale": "damp" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" }
+   ],
+   "steps": [
+    { "text": "Boil the edamame for [[5 minutes]], then drain them.", "min": 5, "max": null, "timer": true, "uses": [0] },
+    { "text": "Toss them with a squeeze of lemon and a pinch of salt.", "min": null, "max": null, "timer": false, "uses": [1, 2] }
+   ]
+  },
+  {
+   "id": "own-tuna-rice-cakes", "src": "own", "country": null, "meals": ["snack"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 0, "spicy": 0,
+   "name": "Tuna on rice cakes",
+   "summary": "Tuna mixed with yogurt and black pepper on rice cakes with cucumber.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "tuna-tinned", "q": 1, "unit": "piece", "scale": "lin", "note": "drained" },
+    { "food": "greek-yogurt", "q": 2, "unit": "tbsp", "scale": "lin" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" },
+    { "food": "rice-cakes", "q": 3, "unit": "piece", "scale": "lin" },
+    { "food": "cucumber", "q": 50, "unit": "g", "scale": "lin", "note": "sliced" }
+   ],
+   "steps": [
+    { "text": "Mix the tuna with the yogurt and plenty of black pepper.", "min": null, "max": null, "timer": false, "uses": [0, 1, 2] },
+    { "text": "Spread it on the rice cakes and top it with the cucumber.", "min": null, "max": null, "timer": false, "uses": [3, 4] }
+   ]
+  },
+  {
+   "id": "u-suya", "src": "unitools", "slug": "suya", "country": "NG", "meals": ["snack"],
+   "servings": 6, "active": 25, "total": 50, "keeps": 2, "spicy": 2,
+   "name": "Suya beef skewers",
+   "summary": "Beef skewers in a ground peanut and chilli rub, with onion, tomato and cabbage.",
+   "warn": null,
+   "changed": "Fewer peanuts and less oil, the peanuts ground rather than pressed, smaller portions, and the onion, tomato and cabbage weighed out.",
+   "wikidata": null,
+   "lines": [
+    { "food": "peanuts", "q": 100, "unit": "g", "scale": "lin", "ut": "peanuts" },
+    { "food": "ginger-ground", "q": 2, "unit": "tsp", "scale": "damp", "ut": "gingerpowder" },
+    { "food": "garlic-powder", "q": 2, "unit": "tsp", "scale": "damp", "ut": "garlicpowder" },
+    { "food": "cayenne", "q": 2, "unit": "tsp", "scale": "damp", "ut": "cayenne" },
+    { "food": "paprika", "q": 2, "unit": "tsp", "scale": "damp", "ut": "paprika" },
+    { "food": "stock-cube", "q": 1, "unit": "piece", "scale": "damp", "note": "crumbled", "ut": "bouillon" },
+    { "food": "salt", "unit": "taste", "scale": "fixed", "ut": "salt" },
+    { "food": "beef-sirloin", "q": 600, "unit": "g", "scale": "lin", "note": "in thin strips", "ut": "beef" },
+    { "food": "oil", "q": 2, "unit": "tbsp", "scale": "lin", "ut": "oil" },
+    { "food": "onion", "q": 1, "unit": "piece", "scale": "lin", "note": "in thin rings", "ut": "onion" },
+    { "food": "tomato", "q": 2, "unit": "piece", "scale": "lin", "note": "sliced", "ut": "onion" },
+    { "food": "cabbage", "q": 150, "unit": "g", "scale": "lin", "note": "shredded", "ut": "onion" }
+   ],
+   "dropped": [],
+   "steps": [
+    { "text": "Grind the peanuts to a fine powder in a blender, stopping before it turns into a paste.", "min": 3, "max": null, "timer": false, "uses": [0] },
+    { "text": "Mix the peanut powder with the ginger, garlic powder, cayenne, paprika, crumbled stock cube and salt. This is the yaji.", "min": 3, "max": null, "timer": false, "uses": [1, 2, 3, 4, 5, 6] },
+    { "text": "Oil the beef strips, coat them in half the yaji and leave them for [[20 minutes]].", "min": 20, "max": null, "timer": true, "uses": [7, 8] },
+    { "text": "Thread the beef onto skewers and grill it over a high heat for 3 to 4 minutes a side, until cooked through.", "min": 8, "max": null, "timer": false, "uses": [] },
+    { "text": "Dust the hot meat with the rest of the yaji and serve with the onion, tomato and cabbage.", "min": null, "max": null, "timer": false, "uses": [9, 10, 11] }
+   ]
+  },
+  {
+   "id": "own-apple-peanut-butter", "src": "own", "country": null, "meals": ["snack"],
+   "servings": 1, "active": 2, "total": 2, "keeps": 0, "spicy": 0,
+   "name": "Apple with a peanut butter dip",
+   "summary": "Apple slices with a dip of peanut butter stirred into soy yogurt.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "peanut-butter", "q": 1.5, "unit": "tbsp", "scale": "lin" },
+    { "food": "soy-yogurt", "q": 150, "unit": "g", "scale": "lin" },
+    { "food": "cinnamon", "q": 1, "unit": "pinch", "scale": "fixed" },
+    { "food": "apple", "q": 1, "unit": "piece", "scale": "lin", "note": "sliced" }
+   ],
+   "steps": [
+    { "text": "Stir the peanut butter into the soy yogurt with the cinnamon.", "min": null, "max": null, "timer": false, "uses": [0, 1, 2] },
+    { "text": "Slice the apple and dip it in.", "min": null, "max": null, "timer": false, "uses": [3] }
+   ]
+  }
+ ]
+}

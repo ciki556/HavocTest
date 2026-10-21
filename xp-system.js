@@ -192,15 +192,7 @@
             color: #cbb49f;
         }
         .xp-toast.is-gold .icon { background: #b09581; border-color: #b09581; color: #221b15; }
-        .xp-toast .label {
-            display: block;
-            font-size: 0.7rem;
-            font-weight: 600;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: #cbb49f;
-        }
-        .xp-toast .name { display: block; margin-top: 2px; font-size: 0.98rem; font-weight: 600; }
+        .xp-toast .name { display: block; font-size: 0.98rem; font-weight: 600; }
         .xp-toast .gain { display: block; margin-top: 2px; font-size: 0.8rem; color: rgba(246, 245, 248, 0.68); }
         @media (prefers-reduced-motion: reduce) {
             .xp-toast { transition: opacity 200ms ease; transform: none; }
@@ -224,7 +216,8 @@
         return toastHolder;
     }
 
-    // Minecraft's toast: a label, the thing you earned, and what it was worth.
+    // Minecraft's toast: the thing you earned as the heading, then what kind of
+    // thing it is and what it was worth on one quiet line under it.
     function toast({ label, name, gain, icon, gold }) {
         if (quiet) {
             document.dispatchEvent(new CustomEvent('brotein:xp', { detail: { label, name, gain, icon, gold } }));
@@ -234,11 +227,11 @@
         const holder = ensureToastHolder();
         const el = document.createElement('div');
         el.className = 'xp-toast' + (gold ? ' is-gold' : '');
+        // The label keeps a span of its own so i18n.js still translates it.
         el.innerHTML = `<span class="icon">${icon || '\u2726'}</span>
             <span>
-                <span class="label">${label}</span>
                 <span class="name">${name}</span>
-                ${gain ? `<span class="gain">${gain}</span>` : ''}
+                <span class="gain"><span>${label}</span>${gain ? ` \u00b7 ${gain}` : ''}</span>
             </span>`;
         holder.appendChild(el);
         requestAnimationFrame(() => el.classList.add('is-in'));

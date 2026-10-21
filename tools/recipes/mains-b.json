@@ -1,0 +1,2912 @@
+{
+ "group": "mains-b",
+ "recipes": [
+  {
+   "id": "u-beef-stroganoff",
+   "src": "unitools",
+   "slug": "beef-stroganoff",
+   "country": "RU",
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 4,
+   "active": 25,
+   "total": 40,
+   "keeps": 2,
+   "spicy": 0,
+   "name": "Beef stroganoff",
+   "summary": "Strips of beef seared hard, in a sour cream sauce with mushrooms, onion and mustard, with boiled potatoes.",
+   "warn": null,
+   "changed": "Lean sirloin instead of fillet, the butter left out, less sour cream, and boiled potatoes to make it a full meal.",
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "potato",
+     "q": 800,
+     "unit": "g",
+     "scale": "lin",
+     "note": "peeled, in large pieces"
+    },
+    {
+     "food": "beef-sirloin",
+     "q": 700,
+     "unit": "g",
+     "scale": "lin",
+     "note": "trimmed of fat",
+     "ut": "beef"
+    },
+    {
+     "food": "oil",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "lin",
+     "ut": "oil"
+    },
+    {
+     "food": "mushrooms",
+     "q": 300,
+     "unit": "g",
+     "scale": "lin",
+     "note": "sliced",
+     "ut": "mushrooms"
+    },
+    {
+     "food": "onion",
+     "q": 2,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "sliced",
+     "ut": "onion"
+    },
+    {
+     "food": "flour",
+     "q": 1,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "flour"
+    },
+    {
+     "food": "stock-beef",
+     "q": 200,
+     "unit": "ml",
+     "scale": "lin",
+     "ut": "stock"
+    },
+    {
+     "food": "sour-cream",
+     "q": 200,
+     "unit": "ml",
+     "scale": "lin",
+     "ut": "cream"
+    },
+    {
+     "food": "mustard",
+     "q": 1,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "mustard"
+    },
+    {
+     "food": "parsley",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "damp",
+     "note": "chopped",
+     "ut": "parsley"
+    },
+    {
+     "food": "salt",
+     "unit": "taste",
+     "scale": "fixed",
+     "ut": "salt"
+    },
+    {
+     "food": "black-pepper",
+     "unit": "taste",
+     "scale": "fixed",
+     "ut": "salt"
+    }
+   ],
+   "dropped": [
+    {
+     "ut": "butter",
+     "why": "everything fries in the oil, which keeps the fat down"
+    }
+   ],
+   "steps": [
+    {
+     "text": "Boil the potatoes in salted water for [[20 minutes]], until a knife slides in easily.",
+     "min": 20,
+     "max": null,
+     "timer": true,
+     "uses": [
+      0,
+      10
+     ]
+    },
+    {
+     "text": "Cut the beef across the grain into strips 1 cm thick, pat them dry and season with pepper.",
+     "min": 5,
+     "max": null,
+     "timer": false,
+     "uses": [
+      1,
+      11
+     ]
+    },
+    {
+     "text": "Heat half the oil in a wide pan until very hot. Sear the beef in two batches, 2 minutes each, until browned. Lift it out.",
+     "min": 5,
+     "max": null,
+     "timer": false,
+     "uses": [
+      2
+     ]
+    },
+    {
+     "text": "Fry the mushrooms in the rest of the oil over a high heat until their water has gone. Add the onion and fry until soft and golden.",
+     "min": 10,
+     "max": null,
+     "timer": false,
+     "uses": [
+      3,
+      4
+     ]
+    },
+    {
+     "text": "Stir in the flour for 1 minute, then pour in the stock and stir until smooth and bubbling.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Take the pan off the heat and stir in the sour cream and mustard. Return the beef and its juices and warm it for 2 minutes, without boiling, until cooked through.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      7,
+      8
+     ]
+    },
+    {
+     "text": "Scatter over the parsley and serve with the potatoes.",
+     "min": null,
+     "max": null,
+     "timer": false,
+     "uses": [
+      9
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u-gyudon",
+   "src": "unitools",
+   "slug": "gyudon",
+   "country": "JP",
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 2,
+   "active": 15,
+   "total": 25,
+   "keeps": 1,
+   "spicy": 0,
+   "name": "Gyudon beef and onion bowl",
+   "summary": "Thin slices of beef simmered with onion in a sweet soy and dashi broth, spooned over rice.",
+   "warn": null,
+   "changed": "Lean sirloin sliced thin, rice weighed dry, and the beef cooked until no pink is left.",
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "rice-short",
+     "q": 140,
+     "unit": "g",
+     "scale": "lin",
+     "note": "weighed dry",
+     "ut": "rice"
+    },
+    {
+     "food": "dashi",
+     "q": 200,
+     "unit": "ml",
+     "scale": "lin",
+     "ut": "dashi"
+    },
+    {
+     "food": "soy-sauce",
+     "q": 3,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "soy"
+    },
+    {
+     "food": "mirin",
+     "q": 3,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "mirin"
+    },
+    {
+     "food": "sake",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "sake"
+    },
+    {
+     "food": "sugar",
+     "q": 1,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "sugar"
+    },
+    {
+     "food": "ginger",
+     "q": 1,
+     "unit": "tbsp",
+     "scale": "damp",
+     "note": "grated",
+     "ut": "ginger"
+    },
+    {
+     "food": "onion",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "thinly sliced",
+     "ut": "onion"
+    },
+    {
+     "food": "beef-sirloin",
+     "q": 300,
+     "unit": "g",
+     "scale": "lin",
+     "note": "sliced very thin",
+     "ut": "beef"
+    },
+    {
+     "food": "pickled-ginger",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "beniShoga"
+    }
+   ],
+   "dropped": [],
+   "steps": [
+    {
+     "text": "Rinse the rice and cook it as the pack says, usually about [[15 minutes]].",
+     "min": 15,
+     "max": null,
+     "timer": true,
+     "uses": [
+      0
+     ]
+    },
+    {
+     "text": "Bring the dashi, soy sauce, mirin, sake, sugar and ginger to the boil in a wide pan.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Add the onion and simmer for 5 minutes, until it turns soft and see-through.",
+     "min": 5,
+     "max": null,
+     "timer": false,
+     "uses": [
+      7
+     ]
+    },
+    {
+     "text": "Lay the beef over the top slice by slice and simmer for 2 to 3 minutes, skimming off any foam, until no pink is left.",
+     "min": 2,
+     "max": 3,
+     "timer": false,
+     "uses": [
+      8
+     ]
+    },
+    {
+     "text": "Divide the rice between bowls and spoon over the beef, the onion and a little broth. Serve with the pickled ginger.",
+     "min": null,
+     "max": null,
+     "timer": false,
+     "uses": [
+      9
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u-bibimbap",
+   "src": "unitools",
+   "slug": "bibimbap",
+   "country": "KR",
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 4,
+   "active": 30,
+   "total": 40,
+   "keeps": 1,
+   "spicy": 1,
+   "name": "Bibimbap",
+   "summary": "Rice topped with garlicky beef, spinach, sprouts, carrot, mushrooms and a fried egg, mixed with gochujang at the table.",
+   "warn": null,
+   "changed": "Rice weighed dry, a little more beef, less sesame oil, and the eggs fried until the yolks are set.",
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "beef-sirloin",
+     "q": 300,
+     "unit": "g",
+     "scale": "lin",
+     "note": "in thin strips",
+     "ut": "beef"
+    },
+    {
+     "food": "soy-sauce",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "soy"
+    },
+    {
+     "food": "garlic",
+     "q": 3,
+     "unit": "clove",
+     "scale": "damp",
+     "note": "crushed",
+     "ut": "garlic"
+    },
+    {
+     "food": "sesame-oil",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "sesameoil"
+    },
+    {
+     "food": "rice-short",
+     "q": 200,
+     "unit": "g",
+     "scale": "lin",
+     "note": "weighed dry",
+     "ut": "rice"
+    },
+    {
+     "food": "spinach",
+     "q": 200,
+     "unit": "g",
+     "scale": "lin",
+     "ut": "spinach"
+    },
+    {
+     "food": "soybean-sprouts",
+     "q": 150,
+     "unit": "g",
+     "scale": "lin",
+     "ut": "beansprouts"
+    },
+    {
+     "food": "carrot",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "in thin sticks",
+     "ut": "carrot"
+    },
+    {
+     "food": "shiitake",
+     "q": 150,
+     "unit": "g",
+     "scale": "lin",
+     "note": "sliced",
+     "ut": "mushrooms"
+    },
+    {
+     "food": "eggs",
+     "q": 4,
+     "unit": "piece",
+     "scale": "lin",
+     "ut": "eggs"
+    },
+    {
+     "food": "gochujang",
+     "q": 4,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "gochujang"
+    },
+    {
+     "food": "sesame-seeds",
+     "q": 1,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "sesameseeds"
+    }
+   ],
+   "dropped": [],
+   "steps": [
+    {
+     "text": "Mix the beef with the soy sauce, garlic and a third of the sesame oil and leave it for [[20 minutes]].",
+     "min": 20,
+     "max": null,
+     "timer": true,
+     "uses": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Rinse the rice and cook it as the pack says, usually about [[15 minutes]].",
+     "min": 15,
+     "max": null,
+     "timer": true,
+     "uses": [
+      4
+     ]
+    },
+    {
+     "text": "Blanch the spinach in boiling water for 30 seconds, squeeze it dry and toss with a little sesame oil. Boil the sprouts in the same water for 3 minutes and dress them the same way.",
+     "min": 6,
+     "max": null,
+     "timer": false,
+     "uses": [
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Fry the carrot, then the mushrooms, in a little sesame oil for 2 minutes each.",
+     "min": 5,
+     "max": null,
+     "timer": false,
+     "uses": [
+      7,
+      8
+     ]
+    },
+    {
+     "text": "Sear the beef over a high heat for 2 to 3 minutes, until browned and cooked through. Fry the eggs in the same pan until the yolks are set.",
+     "min": 5,
+     "max": null,
+     "timer": false,
+     "uses": [
+      9
+     ]
+    },
+    {
+     "text": "Divide the rice between bowls. Arrange the vegetables and beef on top, add an egg, a spoon of gochujang and the sesame seeds, and mix it all at the table.",
+     "min": 2,
+     "max": null,
+     "timer": false,
+     "uses": [
+      10,
+      11
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u-lok-lak",
+   "src": "unitools",
+   "slug": "lok-lak",
+   "country": "KH",
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 4,
+   "active": 25,
+   "total": 40,
+   "keeps": 1,
+   "spicy": 1,
+   "name": "Beef lok lak",
+   "summary": "Cubes of beef seared in oyster and soy sauce, on lettuce and tomato with rice and a lime and black pepper dip.",
+   "warn": null,
+   "changed": "Rice on the side to make it a full meal, the beef cooked through, and no sugar, cucumber or fried eggs to keep it short.",
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "rice",
+     "q": 240,
+     "unit": "g",
+     "scale": "lin",
+     "note": "weighed dry"
+    },
+    {
+     "food": "beef-sirloin",
+     "q": 600,
+     "unit": "g",
+     "scale": "lin",
+     "note": "in 3 cm cubes",
+     "ut": "beef"
+    },
+    {
+     "food": "oyster-sauce",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "oystersauce"
+    },
+    {
+     "food": "soy-sauce",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "soysauce"
+    },
+    {
+     "food": "garlic",
+     "q": 5,
+     "unit": "clove",
+     "scale": "damp",
+     "note": "crushed",
+     "ut": "garlic"
+    },
+    {
+     "food": "black-pepper",
+     "q": 2,
+     "unit": "tsp",
+     "scale": "damp",
+     "note": "coarsely ground",
+     "ut": "pepper"
+    },
+    {
+     "food": "lime",
+     "q": 3,
+     "unit": "piece",
+     "scale": "damp",
+     "note": "juiced",
+     "ut": "lime"
+    },
+    {
+     "food": "salt",
+     "unit": "taste",
+     "scale": "fixed",
+     "ut": "salt"
+    },
+    {
+     "food": "lettuce",
+     "q": 200,
+     "unit": "g",
+     "scale": "lin",
+     "ut": "lettuce"
+    },
+    {
+     "food": "tomato",
+     "q": 3,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "sliced",
+     "ut": "tomato"
+    },
+    {
+     "food": "red-onion",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "in thin rings",
+     "ut": "onion"
+    },
+    {
+     "food": "oil",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "lin",
+     "ut": "oil"
+    }
+   ],
+   "dropped": [
+    {
+     "ut": "sugar",
+     "why": "the oyster sauce is sweet enough"
+    },
+    {
+     "ut": "cucumber",
+     "why": "one less thing to buy; the lettuce and tomato make the salad"
+    },
+    {
+     "ut": "egg",
+     "why": "left out to keep it quick; the beef carries the protein"
+    }
+   ],
+   "steps": [
+    {
+     "text": "Rinse the rice and cook it as the pack says, usually about [[15 minutes]].",
+     "min": 15,
+     "max": null,
+     "timer": true,
+     "uses": [
+      0
+     ]
+    },
+    {
+     "text": "Mix the beef with the oyster sauce, soy sauce, garlic and half the pepper and leave it for [[20 minutes]].",
+     "min": 20,
+     "max": null,
+     "timer": true,
+     "uses": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Stir the lime juice with the rest of the pepper and a pinch of salt, and pour it into small bowls for dipping.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Lay the lettuce, tomato and onion rings on plates.",
+     "min": 5,
+     "max": null,
+     "timer": false,
+     "uses": [
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "text": "Heat the oil in a pan until very hot. Sear the beef in two batches, 3 to 4 minutes each, until browned and cooked through.",
+     "min": 8,
+     "max": null,
+     "timer": false,
+     "uses": [
+      11
+     ]
+    },
+    {
+     "text": "Pile the beef on the salad and serve with the rice and the dip.",
+     "min": 1,
+     "max": null,
+     "timer": false,
+     "uses": []
+    }
+   ]
+  },
+  {
+   "id": "u-pad-krapow-moo",
+   "src": "unitools",
+   "slug": "pad-krapow-moo",
+   "country": "TH",
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 2,
+   "active": 15,
+   "total": 25,
+   "keeps": 1,
+   "spicy": 2,
+   "name": "Pad krapow pork with basil",
+   "summary": "Pork stir-fried with garlic, chilli and basil in oyster and fish sauce, over rice with a crisp fried egg.",
+   "warn": null,
+   "changed": "Lean pork chopped fine instead of fatty mince, a third of the oil, and the eggs fried until the yolks are set.",
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "rice",
+     "q": 100,
+     "unit": "g",
+     "scale": "lin",
+     "note": "weighed dry",
+     "ut": "rice"
+    },
+    {
+     "food": "garlic",
+     "q": 5,
+     "unit": "clove",
+     "scale": "damp",
+     "ut": "garlic"
+    },
+    {
+     "food": "chilli",
+     "q": 3,
+     "unit": "piece",
+     "scale": "damp",
+     "note": "small hot ones",
+     "ut": "chillies"
+    },
+    {
+     "food": "oyster-sauce",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "oystersauce"
+    },
+    {
+     "food": "fish-sauce",
+     "q": 1,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "fishsauce"
+    },
+    {
+     "food": "soy-sauce",
+     "q": 1,
+     "unit": "tsp",
+     "scale": "damp",
+     "ut": "soy"
+    },
+    {
+     "food": "sugar",
+     "q": 1,
+     "unit": "tsp",
+     "scale": "damp",
+     "ut": "sugar"
+    },
+    {
+     "food": "oil",
+     "q": 1.5,
+     "unit": "tbsp",
+     "scale": "lin",
+     "ut": "oil"
+    },
+    {
+     "food": "pork-tenderloin",
+     "q": 300,
+     "unit": "g",
+     "scale": "lin",
+     "note": "chopped fine, or lean pork mince",
+     "ut": "pork"
+    },
+    {
+     "food": "basil",
+     "q": 30,
+     "unit": "g",
+     "scale": "damp",
+     "note": "holy or Thai basil if you can find it",
+     "ut": "holybasil"
+    },
+    {
+     "food": "eggs",
+     "q": 2,
+     "unit": "piece",
+     "scale": "lin",
+     "ut": "eggs"
+    }
+   ],
+   "dropped": [],
+   "steps": [
+    {
+     "text": "Rinse the rice and cook it as the pack says, usually about [[15 minutes]].",
+     "min": 15,
+     "max": null,
+     "timer": true,
+     "uses": [
+      0
+     ]
+    },
+    {
+     "text": "Pound the garlic and chillies to a rough paste, or chop them very finely. Mix the oyster sauce, fish sauce, soy sauce and sugar in a cup.",
+     "min": 4,
+     "max": null,
+     "timer": false,
+     "uses": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Heat most of the oil in a wok until very hot and fry the paste for 20 seconds. Add the pork, leave it for a minute, then stir-fry for 3 minutes until cooked through.",
+     "min": 5,
+     "max": null,
+     "timer": false,
+     "uses": [
+      7,
+      8
+     ]
+    },
+    {
+     "text": "Pour in the sauce and toss until it coats the pork. Take it off the heat and stir in the basil.",
+     "min": 1,
+     "max": null,
+     "timer": false,
+     "uses": [
+      9
+     ]
+    },
+    {
+     "text": "Fry the eggs in the rest of the oil until the edges are crisp and the yolks are set. Serve the pork over the rice with an egg on top.",
+     "min": 4,
+     "max": null,
+     "timer": false,
+     "uses": [
+      10
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u-lohikeitto",
+   "src": "unitools",
+   "slug": "lohikeitto",
+   "country": "FI",
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 4,
+   "active": 15,
+   "total": 35,
+   "keeps": 1,
+   "spicy": 0,
+   "name": "Lohikeitto salmon soup",
+   "summary": "Salmon, potato and leek in a light creamy broth with allspice, bay and plenty of dill.",
+   "warn": null,
+   "changed": "Water with allspice and bay instead of a stock made from salmon bones, more salmon, and less cream and butter.",
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "butter",
+     "q": 20,
+     "unit": "g",
+     "scale": "lin",
+     "ut": "butter"
+    },
+    {
+     "food": "leek",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "sliced",
+     "ut": "leek"
+    },
+    {
+     "food": "carrot",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "diced",
+     "ut": "carrot"
+    },
+    {
+     "food": "potato",
+     "q": 500,
+     "unit": "g",
+     "scale": "lin",
+     "note": "waxy, peeled and diced",
+     "ut": "potato"
+    },
+    {
+     "food": "water",
+     "q": 1,
+     "unit": "l",
+     "scale": "lin"
+    },
+    {
+     "food": "allspice",
+     "q": 8,
+     "unit": "piece",
+     "scale": "damp",
+     "ut": "allspice"
+    },
+    {
+     "food": "bay-leaf",
+     "q": 2,
+     "unit": "piece",
+     "scale": "damp",
+     "ut": "bay"
+    },
+    {
+     "food": "cream-single",
+     "q": 200,
+     "unit": "ml",
+     "scale": "lin",
+     "ut": "cream"
+    },
+    {
+     "food": "salt",
+     "unit": "taste",
+     "scale": "fixed",
+     "ut": "salt"
+    },
+    {
+     "food": "salmon",
+     "q": 600,
+     "unit": "g",
+     "scale": "lin",
+     "note": "skinless, in 3 cm cubes",
+     "ut": "salmon"
+    },
+    {
+     "food": "dill",
+     "q": 20,
+     "unit": "g",
+     "scale": "damp",
+     "note": "chopped",
+     "ut": "dill"
+    }
+   ],
+   "dropped": [
+    {
+     "ut": "salmonbones",
+     "why": "no bones to buy or strain; the allspice and bay flavour the broth"
+    }
+   ],
+   "steps": [
+    {
+     "text": "Melt the butter in a large pot and soften the leek and carrot for 5 minutes without letting them brown.",
+     "min": 5,
+     "max": null,
+     "timer": false,
+     "uses": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Add the potatoes, water, allspice and bay leaves. Bring it to the boil and simmer for [[15 minutes]], until the potatoes are soft.",
+     "min": 15,
+     "max": null,
+     "timer": true,
+     "uses": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Stir in the cream, season with salt and bring it back to a gentle simmer without letting it boil.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      7,
+      8
+     ]
+    },
+    {
+     "text": "Slip in the salmon and keep it at a bare simmer for [[5 minutes]], until the fish is cooked through and flakes.",
+     "min": 5,
+     "max": null,
+     "timer": true,
+     "uses": [
+      9
+     ]
+    },
+    {
+     "text": "Take out the bay leaves, ladle the soup into bowls and scatter over plenty of dill.",
+     "min": 1,
+     "max": null,
+     "timer": false,
+     "uses": [
+      10
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u-pad-thai",
+   "src": "unitools",
+   "slug": "pad-thai",
+   "country": "TH",
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 2,
+   "active": 15,
+   "total": 35,
+   "keeps": 1,
+   "spicy": 0,
+   "name": "Pad thai with prawns",
+   "summary": "Rice noodles tossed with prawns, egg and bean sprouts in tamarind, fish sauce and palm sugar, topped with peanuts and lime.",
+   "warn": null,
+   "changed": "Extra prawns instead of tofu, so it has no soy, no shallot, and smaller amounts of noodles, oil and peanuts.",
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "rice-noodles",
+     "q": 90,
+     "unit": "g",
+     "scale": "lin",
+     "note": "flat, about 5 mm wide",
+     "ut": "noodles"
+    },
+    {
+     "food": "tamarind",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "tamarind"
+    },
+    {
+     "food": "fish-sauce",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "fishsauce"
+    },
+    {
+     "food": "palm-sugar",
+     "q": 1,
+     "unit": "tbsp",
+     "scale": "damp",
+     "note": "or brown sugar",
+     "ut": "palmsugar"
+    },
+    {
+     "food": "oil",
+     "q": 1,
+     "unit": "tbsp",
+     "scale": "lin",
+     "ut": "oil"
+    },
+    {
+     "food": "garlic",
+     "q": 3,
+     "unit": "clove",
+     "scale": "damp",
+     "note": "chopped",
+     "ut": "garlic"
+    },
+    {
+     "food": "prawns",
+     "q": 260,
+     "unit": "g",
+     "scale": "lin",
+     "note": "peeled",
+     "ut": "prawns"
+    },
+    {
+     "food": "eggs",
+     "q": 2,
+     "unit": "piece",
+     "scale": "lin",
+     "ut": "eggs"
+    },
+    {
+     "food": "beansprouts",
+     "q": 150,
+     "unit": "g",
+     "scale": "lin",
+     "ut": "beansprouts"
+    },
+    {
+     "food": "chives",
+     "q": 4,
+     "unit": "tbsp",
+     "scale": "damp",
+     "note": "or garlic chives, in 3 cm lengths",
+     "ut": "chives"
+    },
+    {
+     "food": "peanuts",
+     "q": 20,
+     "unit": "g",
+     "scale": "lin",
+     "note": "roughly chopped",
+     "ut": "peanuts"
+    },
+    {
+     "food": "lime",
+     "q": 1,
+     "unit": "piece",
+     "scale": "damp",
+     "note": "in wedges",
+     "ut": "lime"
+    }
+   ],
+   "dropped": [
+    {
+     "ut": "tofu",
+     "why": "more prawns instead, so the dish has no soy"
+    },
+    {
+     "ut": "shallot",
+     "why": "one less thing to chop; the garlic carries the flavour"
+    }
+   ],
+   "steps": [
+    {
+     "text": "Soak the noodles in warm water for [[20 minutes]], until they bend but still have some bite. Drain them.",
+     "min": 20,
+     "max": null,
+     "timer": true,
+     "uses": [
+      0
+     ]
+    },
+    {
+     "text": "Warm the tamarind, fish sauce and palm sugar together for a minute until the sugar melts. It should taste sour, salty and sweet.",
+     "min": 2,
+     "max": null,
+     "timer": false,
+     "uses": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Heat the oil in a wok until very hot. Fry the garlic for 30 seconds, add the prawns and stir-fry for 2 minutes until pink all through. Push them to one side.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Crack the eggs into the space, let them set and break them up. Add the noodles and the sauce and toss for 2 minutes, until the noodles soak it up.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      7
+     ]
+    },
+    {
+     "text": "Toss in the bean sprouts and chives for 30 seconds. Serve topped with the peanuts, with lime wedges to squeeze over.",
+     "min": 1,
+     "max": null,
+     "timer": false,
+     "uses": [
+      8,
+      9,
+      10,
+      11
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u-encebollado",
+   "src": "unitools",
+   "slug": "encebollado",
+   "country": "EC",
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 4,
+   "active": 20,
+   "total": 45,
+   "keeps": 2,
+   "spicy": 0,
+   "name": "Encebollado tuna soup",
+   "summary": "Fresh tuna and cassava in a cumin and tomato broth, topped with lime-pickled red onion and coriander.",
+   "warn": "Cassava must be peeled and cooked until soft all the way through; never eat it raw.",
+   "changed": "The cassava cooks in the broth before the tuna goes in, so it takes 45 minutes instead of an hour.",
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "red-onion",
+     "q": 2,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "thinly sliced",
+     "ut": "onion"
+    },
+    {
+     "food": "lime",
+     "q": 3,
+     "unit": "piece",
+     "scale": "damp",
+     "ut": "lime"
+    },
+    {
+     "food": "salt",
+     "unit": "taste",
+     "scale": "fixed",
+     "ut": "salt"
+    },
+    {
+     "food": "oil",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "lin",
+     "ut": "oil"
+    },
+    {
+     "food": "garlic",
+     "q": 4,
+     "unit": "clove",
+     "scale": "damp",
+     "note": "chopped",
+     "ut": "garlic"
+    },
+    {
+     "food": "tomato",
+     "q": 3,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "chopped",
+     "ut": "tomato"
+    },
+    {
+     "food": "cumin",
+     "q": 2,
+     "unit": "tsp",
+     "scale": "damp",
+     "ut": "cumin"
+    },
+    {
+     "food": "water",
+     "q": 1.5,
+     "unit": "l",
+     "scale": "lin"
+    },
+    {
+     "food": "cassava",
+     "q": 700,
+     "unit": "g",
+     "scale": "lin",
+     "note": "peeled, in chunks, or frozen",
+     "ut": "cassava"
+    },
+    {
+     "food": "tuna-steak",
+     "q": 700,
+     "unit": "g",
+     "scale": "lin",
+     "note": "fresh, in large pieces",
+     "ut": "tuna"
+    },
+    {
+     "food": "black-pepper",
+     "unit": "taste",
+     "scale": "fixed",
+     "ut": "salt"
+    },
+    {
+     "food": "coriander-leaf",
+     "q": 30,
+     "unit": "g",
+     "scale": "damp",
+     "note": "chopped",
+     "ut": "cilantro"
+    }
+   ],
+   "dropped": [],
+   "steps": [
+    {
+     "text": "Squeeze most of the limes over the onion, add a pinch of salt and leave it to soften for [[15 minutes]] or longer.",
+     "min": 15,
+     "max": null,
+     "timer": true,
+     "uses": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Fry the garlic, tomatoes and cumin in the oil for 5 minutes. Add the water and bring it to the boil.",
+     "min": 8,
+     "max": null,
+     "timer": false,
+     "uses": [
+      3,
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Add the cassava and simmer for [[20 minutes]], until it is soft all the way through.",
+     "min": 20,
+     "max": null,
+     "timer": true,
+     "uses": [
+      8
+     ]
+    },
+    {
+     "text": "Add the tuna and poach it gently for [[8 minutes]], until cooked through. Break it into large flakes in the pot and season with pepper.",
+     "min": 8,
+     "max": null,
+     "timer": true,
+     "uses": [
+      9,
+      10
+     ]
+    },
+    {
+     "text": "Ladle into bowls and top with the onion and its juice and the coriander. Serve with the rest of the lime in wedges.",
+     "min": 2,
+     "max": null,
+     "timer": false,
+     "uses": [
+      11
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u-mercimek-corbasi",
+   "src": "unitools",
+   "slug": "mercimek-corbasi",
+   "country": "TR",
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 4,
+   "active": 15,
+   "total": 40,
+   "keeps": 3,
+   "spicy": 0,
+   "name": "Red lentil soup",
+   "summary": "A red lentil soup blended smooth and finished with mint and paprika oil and lemon.",
+   "warn": null,
+   "changed": "Olive oil instead of butter and water instead of stock, so it is vegan, and more lentils and no potato, for protein.",
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "olive-oil",
+     "q": 1,
+     "unit": "tsp",
+     "scale": "lin",
+     "ut": "butter"
+    },
+    {
+     "food": "onion",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "chopped",
+     "ut": "onion"
+    },
+    {
+     "food": "carrot",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "chopped",
+     "ut": "carrot"
+    },
+    {
+     "food": "tomato-paste",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "lin",
+     "ut": "tomatopaste"
+    },
+    {
+     "food": "lentils-red",
+     "q": 450,
+     "unit": "g",
+     "scale": "lin",
+     "note": "rinsed",
+     "ut": "lentils"
+    },
+    {
+     "food": "water",
+     "q": 1.7,
+     "unit": "l",
+     "scale": "lin",
+     "ut": "stock"
+    },
+    {
+     "food": "salt",
+     "unit": "taste",
+     "scale": "fixed",
+     "ut": "salt"
+    },
+    {
+     "food": "olive-oil",
+     "q": 2,
+     "unit": "tsp",
+     "scale": "lin",
+     "ut": "butter"
+    },
+    {
+     "food": "mint-dried",
+     "q": 1,
+     "unit": "tsp",
+     "scale": "damp",
+     "ut": "mint"
+    },
+    {
+     "food": "paprika",
+     "q": 1,
+     "unit": "tsp",
+     "scale": "damp",
+     "ut": "paprika"
+    },
+    {
+     "food": "lemon",
+     "q": 1,
+     "unit": "piece",
+     "scale": "damp",
+     "note": "in wedges",
+     "ut": "lemon"
+    }
+   ],
+   "dropped": [
+    {
+     "ut": "potato",
+     "why": "left out so the soup carries more protein; the lentils thicken it on their own"
+    }
+   ],
+   "steps": [
+    {
+     "text": "Soften the onion and carrot in the oil with a splash of water for 8 minutes, then stir in the tomato paste for 1 minute.",
+     "min": 9,
+     "max": null,
+     "timer": false,
+     "uses": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Add the lentils and water. Bring it to the boil and simmer for [[25 minutes]], until the lentils have fallen apart. Season with salt.",
+     "min": 25,
+     "max": null,
+     "timer": true,
+     "uses": [
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Blend the soup until smooth. Add a little boiling water if it is too thick to pour.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": []
+    },
+    {
+     "text": "Warm the oil for the topping, take it off the heat and stir in the mint and paprika. Spoon it over the soup and serve with lemon.",
+     "min": 2,
+     "max": null,
+     "timer": false,
+     "uses": [
+      7,
+      8,
+      9,
+      10
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u-kaesespaetzle",
+   "src": "unitools",
+   "slug": "kaesespaetzle",
+   "country": "DE",
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 4,
+   "active": 30,
+   "total": 40,
+   "keeps": 1,
+   "spicy": 0,
+   "name": "Käsespätzle",
+   "summary": "Soft egg noodles layered with melting mountain cheese and topped with slow-fried onions.",
+   "warn": null,
+   "changed": "Quark in the dough for protein, less flour and cheese, and a quarter of the butter.",
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "flour",
+     "q": 260,
+     "unit": "g",
+     "scale": "lin",
+     "ut": "flour"
+    },
+    {
+     "food": "quark",
+     "q": 250,
+     "unit": "g",
+     "scale": "lin"
+    },
+    {
+     "food": "eggs",
+     "q": 4,
+     "unit": "piece",
+     "scale": "lin",
+     "ut": "eggs"
+    },
+    {
+     "food": "water",
+     "q": 60,
+     "unit": "ml",
+     "scale": "lin",
+     "ut": "water"
+    },
+    {
+     "food": "nutmeg",
+     "q": 1,
+     "unit": "pinch",
+     "scale": "damp",
+     "ut": "nutmeg"
+    },
+    {
+     "food": "salt",
+     "unit": "taste",
+     "scale": "fixed",
+     "ut": "salt"
+    },
+    {
+     "food": "butter",
+     "q": 15,
+     "unit": "g",
+     "scale": "lin",
+     "ut": "butter"
+    },
+    {
+     "food": "onion",
+     "q": 3,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "in thin rings",
+     "ut": "onions"
+    },
+    {
+     "food": "emmental",
+     "q": 180,
+     "unit": "g",
+     "scale": "lin",
+     "note": "grated",
+     "ut": "cheese"
+    }
+   ],
+   "dropped": [],
+   "steps": [
+    {
+     "text": "Beat the flour, quark, eggs, water, nutmeg and a good pinch of salt with a wooden spoon for 5 minutes, until the dough is smooth and bubbly. Leave it to rest.",
+     "min": 8,
+     "max": null,
+     "timer": false,
+     "uses": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Fry the onion rings slowly in the butter over a medium heat for [[20 minutes]], stirring now and then, until deep golden.",
+     "min": 20,
+     "max": null,
+     "timer": true,
+     "uses": [
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Bring a big pot of salted water to the boil. Press the dough into it in batches through a spätzle press or a colander with wide holes. Lift them out once they float.",
+     "min": 10,
+     "max": null,
+     "timer": false,
+     "uses": []
+    },
+    {
+     "text": "Layer the hot spätzle with the cheese in a warm dish, so the cheese melts between the layers.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      8
+     ]
+    },
+    {
+     "text": "Top with the fried onions and serve at once.",
+     "min": null,
+     "max": null,
+     "timer": false,
+     "uses": []
+    }
+   ]
+  },
+  {
+   "id": "u-tortilla-espanola",
+   "src": "unitools",
+   "slug": "tortilla-espanola",
+   "country": "ES",
+   "meals": [
+    "lunch",
+    "dinner",
+    "breakfast"
+   ],
+   "servings": 3,
+   "active": 20,
+   "total": 40,
+   "keeps": 2,
+   "spicy": 0,
+   "name": "Spanish tortilla",
+   "summary": "A thick potato and onion omelette, cooked slowly in a little olive oil and set all the way through.",
+   "warn": null,
+   "changed": "The potato cooks covered in 2 spoons of oil instead of 400 ml, egg whites added for protein, and it is cooked until set.",
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "olive-oil",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "lin",
+     "ut": "oil"
+    },
+    {
+     "food": "potato",
+     "q": 500,
+     "unit": "g",
+     "scale": "lin",
+     "note": "peeled and thinly sliced",
+     "ut": "potato"
+    },
+    {
+     "food": "onion",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "thinly sliced",
+     "ut": "onion"
+    },
+    {
+     "food": "salt",
+     "unit": "taste",
+     "scale": "fixed",
+     "ut": "salt"
+    },
+    {
+     "food": "eggs",
+     "q": 6,
+     "unit": "piece",
+     "scale": "lin",
+     "ut": "eggs"
+    },
+    {
+     "food": "egg-white",
+     "q": 8,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "or about 30 g each from a carton"
+    }
+   ],
+   "dropped": [],
+   "steps": [
+    {
+     "text": "Heat the oil in a small non-stick frying pan. Add the potato and onion with a pinch of salt, cover and cook on a low heat for [[20 minutes]], turning now and then, until soft.",
+     "min": 20,
+     "max": null,
+     "timer": true,
+     "uses": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Beat the eggs and egg whites with a pinch of salt in a big bowl and fold in the warm potato. Leave it for 5 minutes.",
+     "min": 5,
+     "max": null,
+     "timer": false,
+     "uses": [
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Pour it back into the pan and cook over a medium heat for 6 minutes, easing the edge in with a spatula.",
+     "min": 6,
+     "max": null,
+     "timer": false,
+     "uses": []
+    },
+    {
+     "text": "Turn it out onto a plate, slide it back raw side down and cook for [[5 to 6 minutes]] more, until set all the way through.",
+     "min": 5,
+     "max": 6,
+     "timer": true,
+     "uses": []
+    }
+   ]
+  },
+  {
+   "id": "u-fattet-hummus",
+   "src": "unitools",
+   "slug": "fattet-hummus",
+   "country": "LB",
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 4,
+   "active": 25,
+   "total": 35,
+   "keeps": 0,
+   "spicy": 0,
+   "name": "Fattet hummus",
+   "summary": "Crisp pita under hot chickpeas and garlic tahini yogurt, topped with pine nuts in ghee, paprika and parsley.",
+   "warn": null,
+   "changed": "Tinned chickpeas, the pita baked instead of fried, fat-free Greek yogurt, and a quarter of the ghee and pine nuts.",
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "pita",
+     "q": 2,
+     "unit": "piece",
+     "scale": "damp",
+     "note": "torn into small pieces",
+     "ut": "pita"
+    },
+    {
+     "food": "olive-oil",
+     "q": 2,
+     "unit": "tsp",
+     "scale": "lin",
+     "ut": "oil"
+    },
+    {
+     "food": "chickpeas",
+     "q": 660,
+     "unit": "g",
+     "scale": "lin",
+     "note": "tinned, drained",
+     "ut": "chickpeas"
+    },
+    {
+     "food": "greek-yogurt-0",
+     "q": 700,
+     "unit": "g",
+     "scale": "lin",
+     "ut": "yogurt"
+    },
+    {
+     "food": "tahini",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "tahini"
+    },
+    {
+     "food": "garlic",
+     "q": 3,
+     "unit": "clove",
+     "scale": "damp",
+     "note": "crushed",
+     "ut": "garlic"
+    },
+    {
+     "food": "lemon",
+     "q": 1,
+     "unit": "piece",
+     "scale": "damp",
+     "note": "juiced",
+     "ut": "lemon"
+    },
+    {
+     "food": "salt",
+     "unit": "taste",
+     "scale": "fixed",
+     "ut": "salt"
+    },
+    {
+     "food": "ghee",
+     "q": 15,
+     "unit": "g",
+     "scale": "lin",
+     "ut": "butter"
+    },
+    {
+     "food": "pine-nuts",
+     "q": 20,
+     "unit": "g",
+     "scale": "lin",
+     "ut": "pinenuts"
+    },
+    {
+     "food": "paprika",
+     "q": 1,
+     "unit": "tsp",
+     "scale": "damp",
+     "ut": "paprika"
+    },
+    {
+     "food": "parsley",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "damp",
+     "note": "chopped",
+     "ut": "parsley"
+    }
+   ],
+   "dropped": [],
+   "steps": [
+    {
+     "text": "Heat the oven to 200 °C. Toss the pita pieces with the oil on a tray and bake for [[8 to 10 minutes]], until golden and crisp.",
+     "min": 8,
+     "max": 10,
+     "timer": true,
+     "uses": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Warm the chickpeas in a pan with a splash of water for 5 minutes. Keep them hot.",
+     "min": 5,
+     "max": null,
+     "timer": false,
+     "uses": [
+      2
+     ]
+    },
+    {
+     "text": "Whisk the yogurt with the tahini, garlic, lemon juice and a pinch of salt until smooth.",
+     "min": 4,
+     "max": null,
+     "timer": false,
+     "uses": [
+      3,
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Fry the pine nuts in the ghee until golden and take them off the heat.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      8,
+      9
+     ]
+    },
+    {
+     "text": "Spread the crisp pita in a dish and spoon over the hot chickpeas, then the yogurt. Top with the pine nuts and ghee, the paprika and parsley, and serve at once.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      10,
+      11
+     ]
+    }
+   ]
+  },
+  {
+   "id": "u-fergese",
+   "src": "unitools",
+   "slug": "fergese",
+   "country": "AL",
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 3,
+   "active": 25,
+   "total": 55,
+   "keeps": 2,
+   "spicy": 1,
+   "name": "Fërgesë pepper and cheese bake",
+   "summary": "Roasted peppers and tomatoes baked with curd cheese and feta until bubbling, with bread to scoop it up.",
+   "warn": null,
+   "changed": "More curd cheese for protein, a third of the butter, and bread on the side to make it a full meal.",
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "green-pepper",
+     "q": 600,
+     "unit": "g",
+     "scale": "lin",
+     "ut": "greenpepper"
+    },
+    {
+     "food": "butter",
+     "q": 20,
+     "unit": "g",
+     "scale": "lin",
+     "ut": "butter"
+    },
+    {
+     "food": "onion",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "chopped",
+     "ut": "onion"
+    },
+    {
+     "food": "garlic",
+     "q": 3,
+     "unit": "clove",
+     "scale": "damp",
+     "note": "chopped",
+     "ut": "garlic"
+    },
+    {
+     "food": "chilli",
+     "q": 1,
+     "unit": "piece",
+     "scale": "damp",
+     "note": "chopped",
+     "ut": "chili"
+    },
+    {
+     "food": "flour",
+     "q": 1,
+     "unit": "tbsp",
+     "scale": "damp",
+     "ut": "flour"
+    },
+    {
+     "food": "tomato",
+     "q": 400,
+     "unit": "g",
+     "scale": "lin",
+     "note": "chopped",
+     "ut": "tomato"
+    },
+    {
+     "food": "curd-cheese",
+     "q": 500,
+     "unit": "g",
+     "scale": "lin",
+     "ut": "curdcheese"
+    },
+    {
+     "food": "feta",
+     "q": 150,
+     "unit": "g",
+     "scale": "lin",
+     "note": "crumbled",
+     "ut": "feta"
+    },
+    {
+     "food": "salt",
+     "unit": "taste",
+     "scale": "fixed",
+     "ut": "salt"
+    },
+    {
+     "food": "black-pepper",
+     "unit": "taste",
+     "scale": "fixed",
+     "ut": "salt"
+    },
+    {
+     "food": "bread-wholegrain",
+     "q": 4,
+     "unit": "slice",
+     "scale": "lin"
+    }
+   ],
+   "dropped": [],
+   "steps": [
+    {
+     "text": "Heat the grill to high. Grill the peppers whole for [[15 minutes]], turning them, until the skins blacken.",
+     "min": 15,
+     "max": null,
+     "timer": true,
+     "uses": [
+      0
+     ]
+    },
+    {
+     "text": "Put them in a covered bowl for [[10 minutes]], then peel off the skins, take out the seeds and cut them into strips.",
+     "min": 10,
+     "max": null,
+     "timer": true,
+     "uses": []
+    },
+    {
+     "text": "Meanwhile soften the onion, garlic and chilli in the butter for 5 minutes. Stir in the flour, add the tomatoes and cook for 10 minutes until thick.",
+     "min": 15,
+     "max": null,
+     "timer": false,
+     "uses": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Heat the oven to 200 °C. Stir the pepper strips into the sauce, then mash in the curd cheese and feta and season with salt and pepper.",
+     "min": 5,
+     "max": null,
+     "timer": false,
+     "uses": [
+      7,
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "text": "Spread it in a baking dish and bake for [[20 minutes]], until it bubbles. Serve with the bread.",
+     "min": 20,
+     "max": null,
+     "timer": true,
+     "uses": [
+      11
+     ]
+    }
+   ]
+  },
+  {
+   "id": "own-tuna-bean-salad",
+   "src": "own",
+   "country": null,
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 1,
+   "active": 10,
+   "total": 10,
+   "keeps": 1,
+   "spicy": 0,
+   "name": "Tuna and white bean salad",
+   "summary": "Tinned tuna and white beans with tomato, red onion, lemon and parsley. No cooking.",
+   "warn": null,
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "tuna-tinned",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "drained"
+    },
+    {
+     "food": "cannellini",
+     "q": 150,
+     "unit": "g",
+     "scale": "lin",
+     "note": "drained and rinsed"
+    },
+    {
+     "food": "tomato",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "chopped"
+    },
+    {
+     "food": "red-onion",
+     "q": 0.25,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "very thinly sliced"
+    },
+    {
+     "food": "olive-oil",
+     "q": 2,
+     "unit": "tsp",
+     "scale": "lin"
+    },
+    {
+     "food": "lemon",
+     "q": 0.5,
+     "unit": "piece",
+     "scale": "damp",
+     "note": "juiced"
+    },
+    {
+     "food": "parsley",
+     "q": 2,
+     "unit": "tbsp",
+     "scale": "damp",
+     "note": "chopped"
+    },
+    {
+     "food": "salt",
+     "unit": "taste",
+     "scale": "fixed"
+    },
+    {
+     "food": "black-pepper",
+     "unit": "taste",
+     "scale": "fixed"
+    }
+   ],
+   "steps": [
+    {
+     "text": "Drain the tuna and the beans, and rinse the beans.",
+     "min": 2,
+     "max": null,
+     "timer": false,
+     "uses": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Chop the tomato and slice the onion very thinly.",
+     "min": 4,
+     "max": null,
+     "timer": false,
+     "uses": [
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Toss everything with the oil, lemon juice and parsley and season with salt and pepper.",
+     "min": 2,
+     "max": null,
+     "timer": false,
+     "uses": [
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "id": "own-cod-potatoes-peas",
+   "src": "own",
+   "country": null,
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 1,
+   "active": 10,
+   "total": 30,
+   "keeps": 1,
+   "spicy": 0,
+   "name": "Baked cod with potatoes and peas",
+   "summary": "Cod baked with butter and lemon, with boiled potatoes and peas tossed in dill.",
+   "warn": null,
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "potato",
+     "q": 250,
+     "unit": "g",
+     "scale": "lin",
+     "note": "in chunks"
+    },
+    {
+     "food": "salt",
+     "unit": "taste",
+     "scale": "fixed"
+    },
+    {
+     "food": "cod",
+     "q": 180,
+     "unit": "g",
+     "scale": "lin",
+     "note": "or haddock or pollock"
+    },
+    {
+     "food": "butter",
+     "q": 10,
+     "unit": "g",
+     "scale": "lin"
+    },
+    {
+     "food": "lemon",
+     "q": 0.5,
+     "unit": "piece",
+     "scale": "damp"
+    },
+    {
+     "food": "black-pepper",
+     "unit": "taste",
+     "scale": "fixed"
+    },
+    {
+     "food": "peas",
+     "q": 100,
+     "unit": "g",
+     "scale": "lin"
+    },
+    {
+     "food": "dill",
+     "q": 3,
+     "unit": "sprig",
+     "scale": "damp",
+     "note": "chopped"
+    }
+   ],
+   "steps": [
+    {
+     "text": "Heat the oven to 200 °C. Boil the potatoes in salted water for [[15 minutes]].",
+     "min": 15,
+     "max": null,
+     "timer": true,
+     "uses": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Meanwhile lay the cod in a small dish, dot it with half the butter, squeeze over the lemon and season. Bake for [[12 to 15 minutes]], until it flakes easily.",
+     "min": 12,
+     "max": 15,
+     "timer": true,
+     "uses": [
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Add the peas to the potatoes for the last 3 minutes. Drain, toss with the rest of the butter and the dill, and serve with the cod.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "id": "own-chicken-hummus-wrap",
+   "src": "own",
+   "country": null,
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 1,
+   "active": 15,
+   "total": 15,
+   "keeps": 0,
+   "spicy": 0,
+   "name": "Chicken and hummus wrap",
+   "summary": "Paprika chicken strips rolled up in a warm tortilla with hummus, lettuce and tomato.",
+   "warn": null,
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "chicken-breast",
+     "q": 140,
+     "unit": "g",
+     "scale": "lin",
+     "note": "in strips"
+    },
+    {
+     "food": "paprika",
+     "q": 0.5,
+     "unit": "tsp",
+     "scale": "damp"
+    },
+    {
+     "food": "salt",
+     "unit": "taste",
+     "scale": "fixed"
+    },
+    {
+     "food": "black-pepper",
+     "unit": "taste",
+     "scale": "fixed"
+    },
+    {
+     "food": "oil",
+     "q": 1,
+     "unit": "tsp",
+     "scale": "lin"
+    },
+    {
+     "food": "tortilla-vegan",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "large"
+    },
+    {
+     "food": "hummus",
+     "q": 3,
+     "unit": "tbsp",
+     "scale": "lin"
+    },
+    {
+     "food": "lettuce",
+     "q": 40,
+     "unit": "g",
+     "scale": "lin",
+     "note": "shredded"
+    },
+    {
+     "food": "tomato",
+     "q": 0.5,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "sliced"
+    }
+   ],
+   "steps": [
+    {
+     "text": "Season the chicken with the paprika, salt and pepper. Fry it in the oil over a medium heat for 6 to 8 minutes, turning it, until cooked through.",
+     "min": 6,
+     "max": 8,
+     "timer": false,
+     "uses": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "text": "Warm the tortilla in a dry pan for 30 seconds on each side.",
+     "min": 1,
+     "max": null,
+     "timer": false,
+     "uses": [
+      5
+     ]
+    },
+    {
+     "text": "Spread it with the hummus and lay the lettuce, tomato and chicken down the middle. Fold in the bottom, roll it up tightly and cut it in half.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      6,
+      7,
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "id": "own-egg-fried-rice",
+   "src": "own",
+   "country": null,
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 1,
+   "active": 15,
+   "total": 15,
+   "keeps": 0,
+   "spicy": 0,
+   "name": "Egg fried rice with edamame",
+   "summary": "Cold rice stir-fried with egg, peas, edamame, spring onion and soy sauce.",
+   "warn": null,
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "oil",
+     "q": 1,
+     "unit": "tsp",
+     "scale": "lin"
+    },
+    {
+     "food": "garlic",
+     "q": 1,
+     "unit": "clove",
+     "scale": "damp",
+     "note": "chopped"
+    },
+    {
+     "food": "spring-onion",
+     "q": 2,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "sliced, white and green kept apart"
+    },
+    {
+     "food": "peas",
+     "q": 50,
+     "unit": "g",
+     "scale": "lin",
+     "note": "frozen"
+    },
+    {
+     "food": "edamame",
+     "q": 100,
+     "unit": "g",
+     "scale": "lin",
+     "note": "frozen"
+    },
+    {
+     "food": "eggs",
+     "q": 3,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "beaten"
+    },
+    {
+     "food": "rice-cooked",
+     "q": 120,
+     "unit": "g",
+     "scale": "lin",
+     "note": "cold, cooked the day before"
+    },
+    {
+     "food": "soy-sauce",
+     "q": 1,
+     "unit": "tbsp",
+     "scale": "damp"
+    }
+   ],
+   "steps": [
+    {
+     "text": "Heat the oil in a wok or large pan over a high heat. Fry the garlic and the white part of the spring onions for 30 seconds.",
+     "min": 1,
+     "max": null,
+     "timer": false,
+     "uses": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Add the peas and edamame straight from the freezer and stir-fry for 3 minutes.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      3,
+      4
+     ]
+    },
+    {
+     "text": "Push it all to one side, pour the eggs into the space and stir until they are just set.",
+     "min": 2,
+     "max": null,
+     "timer": false,
+     "uses": [
+      5
+     ]
+    },
+    {
+     "text": "Add the rice, breaking up any lumps, and stir-fry for 3 to 4 minutes until piping hot. Season with the soy sauce and scatter over the green spring onion.",
+     "min": 3,
+     "max": 4,
+     "timer": false,
+     "uses": [
+      6,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "id": "own-chili-sin-carne",
+   "src": "own",
+   "country": null,
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 4,
+   "active": 15,
+   "total": 35,
+   "keeps": 3,
+   "spicy": 1,
+   "name": "Chili sin carne",
+   "summary": "A smoky chili of crumbled tofu, red lentils and kidney beans in tomato. It keeps for days.",
+   "warn": null,
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "oil",
+     "q": 1,
+     "unit": "tbsp",
+     "scale": "lin"
+    },
+    {
+     "food": "onion",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "chopped"
+    },
+    {
+     "food": "red-pepper",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "diced"
+    },
+    {
+     "food": "tofu-firm",
+     "q": 400,
+     "unit": "g",
+     "scale": "lin",
+     "note": "crumbled"
+    },
+    {
+     "food": "cumin",
+     "q": 2,
+     "unit": "tsp",
+     "scale": "damp"
+    },
+    {
+     "food": "paprika-smoked",
+     "q": 2,
+     "unit": "tsp",
+     "scale": "damp"
+    },
+    {
+     "food": "chilli-flakes",
+     "q": 1,
+     "unit": "tsp",
+     "scale": "damp"
+    },
+    {
+     "food": "tomatoes-tinned",
+     "q": 800,
+     "unit": "g",
+     "scale": "lin"
+    },
+    {
+     "food": "lentils-red",
+     "q": 280,
+     "unit": "g",
+     "scale": "lin",
+     "note": "rinsed"
+    },
+    {
+     "food": "kidney-beans",
+     "q": 240,
+     "unit": "g",
+     "scale": "lin",
+     "note": "drained"
+    },
+    {
+     "food": "water",
+     "q": 400,
+     "unit": "ml",
+     "scale": "lin"
+    },
+    {
+     "food": "salt",
+     "unit": "taste",
+     "scale": "fixed"
+    }
+   ],
+   "steps": [
+    {
+     "text": "Fry the onion and pepper in the oil for 5 minutes. Crumble in the tofu and fry for 5 minutes more, until it starts to brown.",
+     "min": 10,
+     "max": null,
+     "timer": false,
+     "uses": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Stir in the cumin, smoked paprika and chilli flakes for 30 seconds.",
+     "min": 1,
+     "max": null,
+     "timer": false,
+     "uses": [
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Add the tomatoes, lentils, beans and water. Simmer for [[20 minutes]], stirring now and then, until the lentils are soft and it has thickened.",
+     "min": 20,
+     "max": null,
+     "timer": true,
+     "uses": [
+      7,
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "text": "Season with salt and serve in bowls.",
+     "min": 1,
+     "max": null,
+     "timer": false,
+     "uses": [
+      11
+     ]
+    }
+   ]
+  },
+  {
+   "id": "own-peanut-tofu-noodles",
+   "src": "own",
+   "country": null,
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 1,
+   "active": 15,
+   "total": 15,
+   "keeps": 1,
+   "spicy": 0,
+   "name": "Peanut noodles with smoked tofu",
+   "summary": "Rice noodles and edamame in a peanut, soy and lime sauce, with smoked tofu, carrot and cucumber.",
+   "warn": null,
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "rice-noodles",
+     "q": 40,
+     "unit": "g",
+     "scale": "lin"
+    },
+    {
+     "food": "edamame",
+     "q": 100,
+     "unit": "g",
+     "scale": "lin",
+     "note": "frozen"
+    },
+    {
+     "food": "peanut-butter",
+     "q": 1,
+     "unit": "tbsp",
+     "scale": "lin"
+    },
+    {
+     "food": "soy-sauce",
+     "q": 1,
+     "unit": "tbsp",
+     "scale": "damp"
+    },
+    {
+     "food": "lime",
+     "q": 0.5,
+     "unit": "piece",
+     "scale": "damp",
+     "note": "juiced"
+    },
+    {
+     "food": "tofu-smoked",
+     "q": 125,
+     "unit": "g",
+     "scale": "lin",
+     "note": "in small cubes"
+    },
+    {
+     "food": "carrot",
+     "q": 0.5,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "in thin sticks"
+    },
+    {
+     "food": "cucumber",
+     "q": 60,
+     "unit": "g",
+     "scale": "lin",
+     "note": "in thin sticks"
+    }
+   ],
+   "steps": [
+    {
+     "text": "Boil the noodles for [[4 minutes]], adding the edamame for the last 3. Drain them and rinse under cold water.",
+     "min": 4,
+     "max": null,
+     "timer": true,
+     "uses": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Whisk the peanut butter with the soy sauce, lime juice and a little hot water until smooth.",
+     "min": 2,
+     "max": null,
+     "timer": false,
+     "uses": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "text": "Cut the tofu into small cubes, and the carrot and cucumber into thin sticks.",
+     "min": 5,
+     "max": null,
+     "timer": false,
+     "uses": [
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Toss the noodles and edamame with the sauce, tofu and vegetables.",
+     "min": 1,
+     "max": null,
+     "timer": false,
+     "uses": []
+    }
+   ]
+  },
+  {
+   "id": "own-black-bean-bowl",
+   "src": "own",
+   "country": null,
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "servings": 2,
+   "active": 15,
+   "total": 20,
+   "keeps": 1,
+   "spicy": 0,
+   "name": "Black bean bowl with spiced tofu",
+   "summary": "Rice topped with cumin and smoked paprika tofu, black beans, corn, tomato and avocado, with lime.",
+   "warn": null,
+   "wikidata": null,
+   "lines": [
+    {
+     "food": "rice",
+     "q": 70,
+     "unit": "g",
+     "scale": "lin",
+     "note": "weighed dry"
+    },
+    {
+     "food": "oil",
+     "q": 2,
+     "unit": "tsp",
+     "scale": "lin"
+    },
+    {
+     "food": "tofu-firm",
+     "q": 300,
+     "unit": "g",
+     "scale": "lin",
+     "note": "crumbled"
+    },
+    {
+     "food": "cumin",
+     "q": 1,
+     "unit": "tsp",
+     "scale": "damp"
+    },
+    {
+     "food": "paprika-smoked",
+     "q": 1,
+     "unit": "tsp",
+     "scale": "damp"
+    },
+    {
+     "food": "salt",
+     "unit": "taste",
+     "scale": "fixed"
+    },
+    {
+     "food": "black-beans",
+     "q": 240,
+     "unit": "g",
+     "scale": "lin",
+     "note": "drained and rinsed"
+    },
+    {
+     "food": "corn",
+     "q": 80,
+     "unit": "g",
+     "scale": "lin",
+     "note": "frozen"
+    },
+    {
+     "food": "tomato",
+     "q": 1,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "chopped"
+    },
+    {
+     "food": "avocado",
+     "q": 0.5,
+     "unit": "piece",
+     "scale": "lin",
+     "note": "sliced"
+    },
+    {
+     "food": "lime",
+     "q": 1,
+     "unit": "piece",
+     "scale": "damp",
+     "note": "in wedges"
+    }
+   ],
+   "steps": [
+    {
+     "text": "Rinse the rice and cook it as the pack says, usually about [[15 minutes]].",
+     "min": 15,
+     "max": null,
+     "timer": true,
+     "uses": [
+      0
+     ]
+    },
+    {
+     "text": "Heat the oil in a pan, crumble in the tofu and fry for 6 minutes, until golden. Stir in the cumin, paprika and a pinch of salt.",
+     "min": 7,
+     "max": null,
+     "timer": false,
+     "uses": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Add the beans and corn and heat through for 3 minutes.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Divide the rice between bowls and top with the tofu and beans, the tomato and the avocado. Squeeze over the lime.",
+     "min": 3,
+     "max": null,
+     "timer": false,
+     "uses": [
+      8,
+      9,
+      10
+     ]
+    }
+   ]
+  }
+ ]
+}

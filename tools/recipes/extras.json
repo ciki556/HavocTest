@@ -1,0 +1,197 @@
+{
+ "group": "extras",
+ "note": "Simple recipes of our own added at the merge (spec 4.10), where the coverage table showed a diet or a common allergy with too few: six quick breakfasts without gluten (four vegan, two of them without soy too), a quick vegan main and snack without soy or sesame, and a quick vegetarian main without soy.",
+ "recipes": [
+  {
+   "id": "own-chickpea-pancakes", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 2, "active": 10, "total": 15, "keeps": 0, "spicy": 0,
+   "name": "Savoury chickpea pancakes with spinach",
+   "summary": "Thin pancakes of chickpea flour batter with spring onion and spinach, served with sliced tomatoes.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "chickpea-flour", "q": 180, "unit": "g", "scale": "lin" },
+    { "food": "water", "q": 240, "unit": "ml", "scale": "lin" },
+    { "food": "cumin", "q": 1, "unit": "tsp", "scale": "damp" },
+    { "food": "turmeric", "q": 0.5, "unit": "tsp", "scale": "damp" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "spring-onion", "q": 2, "unit": "piece", "scale": "lin", "note": "thinly sliced" },
+    { "food": "spinach", "q": 60, "unit": "g", "scale": "lin", "note": "chopped" },
+    { "food": "oil", "q": 2, "unit": "tsp", "scale": "lin" },
+    { "food": "tomato", "q": 2, "unit": "piece", "scale": "lin", "note": "sliced, to serve" }
+   ],
+   "steps": [
+    { "text": "Whisk the chickpea flour, water, cumin, turmeric and a pinch of salt into a smooth, pourable batter.", "min": 2, "max": null, "timer": false, "uses": [0, 1, 2, 3, 4] },
+    { "text": "Stir in the spring onions and the spinach.", "min": null, "max": null, "timer": false, "uses": [5, 6] },
+    { "text": "Heat a little of the oil in a non-stick pan over a medium heat. Pour in a ladle of batter and tilt the pan to spread it thinly.", "min": 1, "max": null, "timer": false, "uses": [7] },
+    { "text": "Cook it for 2 to 3 minutes a side, until golden and set all the way through. Make the rest the same way, adding a little oil each time.", "min": 8, "max": null, "timer": false, "uses": [] },
+    { "text": "Serve the pancakes with the sliced tomatoes.", "min": null, "max": null, "timer": false, "uses": [8] }
+   ]
+  },
+  {
+   "id": "own-warm-beans-avocado", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 8, "keeps": 0, "spicy": 0,
+   "name": "Warm black beans with avocado and pumpkin seeds",
+   "summary": "Black beans warmed with cumin and smoked paprika, topped with tomato, avocado, lime and pumpkin seeds.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "black-beans", "q": 240, "unit": "g", "scale": "lin", "note": "drained and rinsed" },
+    { "food": "cumin", "q": 0.5, "unit": "tsp", "scale": "damp" },
+    { "food": "paprika-smoked", "q": 0.5, "unit": "tsp", "scale": "damp" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "tomato", "q": 1, "unit": "piece", "scale": "lin", "note": "diced" },
+    { "food": "avocado", "q": 40, "unit": "g", "scale": "lin", "note": "sliced" },
+    { "food": "lime", "q": 0.5, "unit": "piece", "scale": "lin", "eat": 0.4, "note": "juice" },
+    { "food": "pumpkin-seeds", "q": 2, "unit": "tbsp", "scale": "lin" }
+   ],
+   "steps": [
+    { "text": "Warm the beans with the cumin, smoked paprika, a splash of water and a pinch of salt in a small pan for 3 minutes, crushing a few with a fork.", "min": 3, "max": null, "timer": false, "uses": [0, 1, 2, 3] },
+    { "text": "Spoon them into a bowl and top them with the tomato and the avocado.", "min": null, "max": null, "timer": false, "uses": [4, 5] },
+    { "text": "Squeeze over the lime and scatter over the pumpkin seeds.", "min": null, "max": null, "timer": false, "uses": [6, 7] }
+   ]
+  },
+  {
+   "id": "own-soy-yogurt-mango", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 3, "total": 3, "keeps": 0, "spicy": 0,
+   "name": "Soy yogurt with mango, chia and pumpkin seeds",
+   "summary": "Plain soy yogurt thickened with soy protein, topped with mango, chia seeds and pumpkin seeds.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "soy-yogurt", "q": 250, "unit": "g", "scale": "lin" },
+    { "food": "soy-protein", "q": 0.5, "unit": "piece", "scale": "lin", "note": "unflavoured or vanilla" },
+    { "food": "chia", "q": 1, "unit": "tbsp", "scale": "lin" },
+    { "food": "mango", "q": 120, "unit": "g", "scale": "lin", "note": "diced, fresh or frozen and thawed" },
+    { "food": "pumpkin-seeds", "q": 3, "unit": "tbsp", "scale": "lin" }
+   ],
+   "steps": [
+    { "text": "Stir the soy protein powder into the yogurt until smooth, then stir in the chia seeds.", "min": 2, "max": null, "timer": false, "uses": [0, 1, 2] },
+    { "text": "Top it with the mango and the pumpkin seeds.", "min": 1, "max": null, "timer": false, "uses": [3, 4] }
+   ]
+  },
+  {
+   "id": "own-berry-soy-smoothie", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 3, "total": 3, "keeps": 0, "spicy": 0,
+   "name": "Berry and banana soy smoothie",
+   "summary": "Soy milk blended with banana, berries, chia seeds and a scoop of soy protein.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "soy-milk", "q": 300, "unit": "ml", "scale": "lin" },
+    { "food": "banana", "q": 1, "unit": "piece", "scale": "lin" },
+    { "food": "berries", "q": 100, "unit": "g", "scale": "lin", "note": "fresh, or frozen and simmered for 2 minutes, then cooled" },
+    { "food": "soy-protein", "q": 1, "unit": "piece", "scale": "lin", "note": "unflavoured or vanilla" },
+    { "food": "chia", "q": 1, "unit": "tbsp", "scale": "lin" }
+   ],
+   "steps": [
+    { "text": "Put everything in a blender and blend for 1 minute, until smooth.", "min": 2, "max": null, "timer": false, "uses": [0, 1, 2, 3, 4] },
+    { "text": "Pour it into a glass and drink it straight away.", "min": null, "max": null, "timer": false, "uses": [] }
+   ]
+  },
+  {
+   "id": "own-egg-tomato-scramble", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 0, "spicy": 0,
+   "name": "Scrambled eggs with cherry tomatoes and avocado",
+   "summary": "Eggs and egg whites scrambled with cherry tomatoes and chives, with avocado on the side.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "oil", "q": 1, "unit": "tsp", "scale": "lin" },
+    { "food": "cherry-tomatoes", "q": 6, "unit": "piece", "scale": "lin", "note": "halved" },
+    { "food": "eggs", "q": 3, "unit": "piece", "scale": "lin" },
+    { "food": "egg-white", "q": 3, "unit": "piece", "scale": "lin" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" },
+    { "food": "chives", "q": 1, "unit": "tbsp", "scale": "damp", "note": "chopped" },
+    { "food": "avocado", "q": 50, "unit": "g", "scale": "lin", "note": "sliced" }
+   ],
+   "steps": [
+    { "text": "Fry the tomatoes in the oil in a non-stick pan for 1 minute, until they start to soften.", "min": 1, "max": null, "timer": false, "uses": [0, 1] },
+    { "text": "Beat the eggs and egg whites with salt and pepper, pour them in and stir gently over a low heat for 3 minutes, until no runny egg is left.", "min": 3, "max": null, "timer": false, "uses": [2, 3, 4, 5] },
+    { "text": "Scatter over the chives and serve with the avocado.", "min": null, "max": null, "timer": false, "uses": [6, 7] }
+   ]
+  },
+  {
+   "id": "own-cottage-berry-bowl", "src": "own", "country": null, "meals": ["breakfast"],
+   "servings": 1, "active": 3, "total": 3, "keeps": 0, "spicy": 0,
+   "name": "Cottage cheese with banana, berries and pumpkin seeds",
+   "summary": "A bowl of cottage cheese topped with sliced banana, berries and pumpkin seeds.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "cottage-cheese", "q": 200, "unit": "g", "scale": "lin" },
+    { "food": "banana", "q": 1, "unit": "piece", "scale": "lin", "note": "sliced" },
+    { "food": "berries", "q": 100, "unit": "g", "scale": "lin", "note": "fresh, or frozen and simmered for 2 minutes, then cooled" },
+    { "food": "pumpkin-seeds", "q": 2, "unit": "tbsp", "scale": "lin" },
+    { "food": "cinnamon", "q": 1, "unit": "pinch", "scale": "fixed" }
+   ],
+   "steps": [
+    { "text": "Spoon the cottage cheese into a bowl.", "min": null, "max": null, "timer": false, "uses": [0] },
+    { "text": "Top it with the banana, the berries and the pumpkin seeds, and dust it with the cinnamon.", "min": 2, "max": null, "timer": false, "uses": [1, 2, 3, 4] }
+   ]
+  },
+  {
+   "id": "own-cottage-cheese-pasta", "src": "own", "country": null, "meals": ["lunch", "dinner"],
+   "servings": 2, "active": 10, "total": 15, "keeps": 1, "spicy": 0,
+   "name": "Creamy cottage cheese pasta with peas and spinach",
+   "summary": "Pasta and peas tossed with spinach in a smooth sauce of cottage cheese, garlic and lemon.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "pasta", "q": 160, "unit": "g", "scale": "lin" },
+    { "food": "peas", "q": 160, "unit": "g", "scale": "lin" },
+    { "food": "olive-oil", "q": 2, "unit": "tsp", "scale": "lin" },
+    { "food": "garlic", "q": 2, "unit": "clove", "scale": "damp", "note": "crushed" },
+    { "food": "cottage-cheese", "q": 400, "unit": "g", "scale": "lin" },
+    { "food": "lemon", "q": 0.5, "unit": "piece", "scale": "damp", "eat": 0.4, "note": "juice" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" },
+    { "food": "spinach", "q": 100, "unit": "g", "scale": "lin" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" }
+   ],
+   "steps": [
+    { "text": "Cook the pasta in salted boiling water as the pack says, usually about [[10 minutes]]. Add the peas for the last 3 minutes.", "min": 10, "max": null, "timer": true, "uses": [0, 1] },
+    { "text": "Meanwhile, warm the garlic in the oil for 1 minute. Blend or mash it with the cottage cheese, lemon juice and pepper until smooth.", "min": 3, "max": null, "timer": false, "uses": [2, 3, 4, 5, 6] },
+    { "text": "Drain the pasta and peas, keeping a cup of the water. Put them back in the pan with the spinach and toss until it wilts.", "min": 2, "max": null, "timer": false, "uses": [7] },
+    { "text": "Off the heat, stir in the cottage cheese sauce with a splash of the pasta water until creamy. Season with salt.", "min": 1, "max": null, "timer": false, "uses": [8] }
+   ]
+  },
+  {
+   "id": "own-white-bean-stew", "src": "own", "country": null, "meals": ["lunch", "dinner"],
+   "servings": 2, "active": 10, "total": 20, "keeps": 3, "spicy": 0,
+   "name": "White bean, tomato and spinach stew",
+   "summary": "White beans simmered in tomato with garlic and smoked paprika, with spinach stirred through and a squeeze of lemon.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "olive-oil", "q": 2, "unit": "tsp", "scale": "lin" },
+    { "food": "onion", "q": 1, "unit": "piece", "scale": "lin", "note": "chopped" },
+    { "food": "garlic", "q": 3, "unit": "clove", "scale": "damp", "note": "sliced" },
+    { "food": "paprika-smoked", "q": 1, "unit": "tsp", "scale": "damp" },
+    { "food": "tomatoes-tinned", "q": 400, "unit": "g", "scale": "lin" },
+    { "food": "cannellini", "q": 480, "unit": "g", "scale": "lin", "note": "drained and rinsed" },
+    { "food": "spinach", "q": 150, "unit": "g", "scale": "lin" },
+    { "food": "lemon", "q": 0.5, "unit": "piece", "scale": "damp", "eat": 0.4, "note": "juice" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "black-pepper", "unit": "taste", "scale": "fixed" }
+   ],
+   "steps": [
+    { "text": "Soften the onion in the oil in a wide pan for 5 minutes, then add the garlic and smoked paprika for 1 minute.", "min": 6, "max": null, "timer": false, "uses": [0, 1, 2, 3] },
+    { "text": "Add the tomatoes, the beans and a splash of water. Simmer for [[10 minutes]], stirring now and then, until thick.", "min": 10, "max": null, "timer": true, "uses": [4, 5] },
+    { "text": "Stir in the spinach until it wilts, then season with the lemon juice, salt and pepper.", "min": 2, "max": null, "timer": false, "uses": [6, 7, 8, 9] }
+   ]
+  },
+  {
+   "id": "own-white-bean-dip", "src": "own", "country": null, "meals": ["snack"],
+   "servings": 1, "active": 5, "total": 5, "keeps": 2, "spicy": 0,
+   "name": "White bean dip with carrot and cucumber sticks",
+   "summary": "White beans mashed with lemon and garlic, with smoked paprika on top and vegetable sticks to dip.",
+   "warn": null, "wikidata": null,
+   "lines": [
+    { "food": "cannellini", "q": 150, "unit": "g", "scale": "lin", "note": "drained and rinsed" },
+    { "food": "lemon", "q": 0.5, "unit": "piece", "scale": "damp", "eat": 0.4, "note": "juice" },
+    { "food": "garlic", "q": 1, "unit": "clove", "scale": "damp", "note": "crushed" },
+    { "food": "salt", "unit": "taste", "scale": "fixed" },
+    { "food": "paprika-smoked", "q": 1, "unit": "pinch", "scale": "fixed" },
+    { "food": "carrot", "q": 1, "unit": "piece", "scale": "lin", "note": "in sticks" },
+    { "food": "cucumber", "q": 80, "unit": "g", "scale": "lin", "note": "in sticks" }
+   ],
+   "steps": [
+    { "text": "Mash the beans with the lemon juice, garlic, a splash of water and a pinch of salt until smooth, with a fork or a hand blender.", "min": 3, "max": null, "timer": false, "uses": [0, 1, 2, 3] },
+    { "text": "Spoon it into a bowl, sprinkle over the smoked paprika and serve it with the carrot and cucumber sticks.", "min": 2, "max": null, "timer": false, "uses": [4, 5, 6] }
+   ]
+  }
+ ]
+}

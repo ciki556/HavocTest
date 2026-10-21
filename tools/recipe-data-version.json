@@ -1,0 +1,14 @@
+{
+ "unitools_sha256": "41fdc0572b7272ca557d2df22a0fac1cc1f18146e97ebd2c8258c395daf87d8a",
+ "unitools_note": "UniTools World Recipes recipes.json, 501 recipes, from https://theunitools.com/en/data (CC BY-SA 4.0)",
+ "unitools_url": "https://raw.githubusercontent.com/farcrak/unitools-recipes/2f554073f7e730b18d707fe1164d18308f6ec16c/unitools-recipes-v1.json",
+ "unitools_url_note": "the same file (git blob 1bde24df4bc51d49b5fe16200e7f5b2712fa940e) at a fixed commit; theunitools.com/en/data serves whatever is newest",
+ "sr_zip_sha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+ "sr_note": "FoodData_Central_sr_legacy_food_csv_2018-04.zip from https://fdc.nal.usda.gov/download-datasets.html",
+ "sr_csv_sha256": "6d07e6fc062b09750c4d95112be5a5cdb56a2346efcfd0c96b7a7d705812d4bd",
+ "ciqual_zip_sha256": "cab13941ca693b7007c2f0fed2288fd5b94073fe6d598c9773297cf37aa59ca8",
+ "ciqual_note": "CIQUAL 2020 XML (compo_2020_07_07.xml) from https://ciqual.anses.fr/",
+ "ciqual_xml_sha256": "2cacc7e69baa564ca7d5c29e5e529d9f84a4c066ee075d4991c9ddce380a51ba",
+ "version": 4,
+ "hash": "106a98be24bb58e18822a4b5f2116626459f9507"
+}

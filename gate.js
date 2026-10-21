@@ -9,7 +9,7 @@
 // paints. The class it sets on <html> lets the stylesheet hide the tools
 // menu and the Social link from people who can't use them yet.
 (function () {
-    var PUBLIC = ['index.html', 'login.html', 'pricing.html', 'collaborations.html', 'contact.html', 'privacy.html', 'tos.html', 'upgrade.html'];
+    var PUBLIC = ['index.html', 'login.html', 'pricing.html', 'collaborations.html', 'contact.html', 'privacy.html', 'tos.html', 'credits.html', 'upgrade.html'];
     var KEY = 'brotein_current_user';
     // The intro's answers while someone goes through it (intro.js).
     var INTRO_KEY = 'brotein_intro';
@@ -275,14 +275,14 @@
     if (isAnonymous()) document.documentElement.classList.add('is-anon');
 
     // A member who has not entered the code yet sees only the code step and
-    // the legal pages, so nothing (Premium, contact, the hub) works before it.
-    var CODE_FREE = ['login.html', 'privacy.html', 'tos.html'];
+    // the legal pages (credits too), so nothing (Premium, contact, the hub) works before it.
+    var CODE_FREE = ['login.html', 'privacy.html', 'tos.html', 'credits.html'];
     function needsCode() {
         return CODE_FREE.indexOf(page) === -1 && (localMember() || hasSession()) && !accessOk();
     }
 
     // Pages an account whose intro is still running may open.
-    var INTRO_OPEN = ['index.html', 'privacy.html', 'tos.html'];
+    var INTRO_OPEN = ['index.html', 'privacy.html', 'tos.html', 'credits.html'];
 
     // Someone with no account: the intro, or log in on a device that has
     // had a saved account before.
