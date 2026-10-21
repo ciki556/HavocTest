@@ -746,6 +746,10 @@ a.notification-item:hover .notification-copy > span, a.notification-item:active 
 .progress-story-viewer__like[aria-pressed="true"] { color: #ff3040; }
 .progress-story-viewer__like[aria-pressed="true"] svg { fill: currentColor; }
 .progress-story-viewer__like:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.progress-story-viewer__delete { position: absolute; right: 16px; bottom: 16px; z-index: 3; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: rgb(0 0 0 / 28%); color: #fff; font: inherit; font-size: 1.25rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.progress-story-viewer__delete[hidden] { display: none; }
+.progress-story-viewer__delete:hover { background: rgb(0 0 0 / 55%); color: #ff6b6b; }
+.progress-story-viewer__delete:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .progress-story-reply { position: absolute; right: 12px; bottom: 16px; left: 68px; z-index: 3; display: flex; align-items: center; gap: 8px; height: 48px; }
 .progress-story-reply[hidden] { display: none; }
 .progress-story-reply input { flex: 1; min-width: 0; height: 46px; padding: 0 18px; border: 1px solid rgb(255 255 255 / 70%); border-radius: 999px; background: rgb(0 0 0 / 28%); color: #fff; font: inherit; font-size: 0.95rem; outline: none; backdrop-filter: blur(6px); }

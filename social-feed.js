@@ -38,6 +38,20 @@
     let storyExpiryTimer = null;
     let storyRefreshTimer = null;
     const progressStoryViewsPending = new Set();
+    // Stories this device has opened, kept so the gray "seen" ring survives reloads.
+    const VIEWED_STORIES_KEY = 'brotein-viewed-stories';
+    const viewedStoryIds = new Set((() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem(VIEWED_STORIES_KEY) || '[]');
+            return Array.isArray(saved) ? saved : [];
+        } catch (e) { return []; }
+    })());
+    function rememberViewedStory(id) {
+        viewedStoryIds.add(id);
+        try {
+            localStorage.setItem(VIEWED_STORIES_KEY, JSON.stringify([...viewedStoryIds].slice(-300)));
+        } catch (e) {}
+    }
     let scope = 'friends';  // whose posts the feed shows: 'friends' or 'all'
     const SCOPE_KEY = 'brotein-feed-scope';
     const DEFAULT_SCOPE_KEY = 'brotein-feed-default';  // the scope worked out last visit
@@ -1226,7 +1240,8 @@
                 }
                 return { ...story, image_url: signed.signedUrl };
             }));
-            progressStories = signedRows.filter(Boolean);
+            progressStories = signedRows.filter(Boolean).map((story) =>
+                viewedStoryIds.has(story.id) ? { ...story, viewed_by_me: true } : story);
             progressStoriesByUsername = Object.create(null);
             progressStories.forEach((story) => {
                 const key = String(story.username || '').toLowerCase();
@@ -1447,6 +1462,7 @@
         const likeButton = $('progressStoryLike');
         const ownStory = String(story.username).toLowerCase() === String(me?.username || '').toLowerCase();
         $('progressStoryReply').hidden = ownStory;
+        $('progressStoryDelete').hidden = !ownStory;
         if (storyReplyStoryId !== story.id) {
             storyReplyStoryId = story.id;
             $('progressStoryReplyInput').value = '';
@@ -1487,11 +1503,9 @@
         progressStoryViewsPending.add(story.id);
         try {
             const { error } = await db.rpc('mark_progress_story_viewed', { p_story_id: story.id });
-            if (error) {
-                console.warn('Could not mark progress story as viewed:', error.message);
-                return;
-            }
+            if (error) console.warn('Could not mark progress story as viewed:', error.message);
             story.viewed_by_me = true;
+            rememberViewedStory(story.id);
             renderFriendsRow();
             applyPresence(Object.values(presenceByUsername));
         } catch (error) {
@@ -1508,6 +1522,7 @@
             if (key === String(me?.username || '').toLowerCase()) showProgressStoryComposer();
             return;
         }
+        storyViewerTap = null;
         storyViewerIndex = index;
         $('progressStoryViewer').showModal();
         renderProgressStory();
@@ -1555,6 +1570,7 @@
     });
     $('progressStoryViewer')?.addEventListener('close', () => {
         clearTimeout(storyExpiryTimer);
+        storyViewerTap = null;
         storyViewerIndex = -1;
     });
     $('progressStoryFrame')?.addEventListener('pointerdown', (event) => {
@@ -1562,22 +1578,29 @@
             storyViewerTap = null;
             return;
         }
-        storyViewerSwipe = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+        storyViewerSwipe = {
+            pointerId: event.pointerId,
+            storyId: progressStories[storyViewerIndex]?.id,
+            x: event.clientX,
+            y: event.clientY
+        };
     });
     $('progressStoryFrame')?.addEventListener('pointerup', (event) => {
         const swipe = storyViewerSwipe;
         storyViewerSwipe = null;
-        if (!swipe || swipe.pointerId !== event.pointerId) return;
+        if (!swipe || swipe.pointerId !== event.pointerId ||
+            swipe.storyId !== progressStories[storyViewerIndex]?.id) return;
         const dx = event.clientX - swipe.x;
         const dy = event.clientY - swipe.y;
         if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
             const now = Date.now();
-            if (storyViewerTap && now - storyViewerTap.time <= 320 &&
+            if (storyViewerTap && storyViewerTap.storyId === swipe.storyId &&
+                now - storyViewerTap.time <= 320 &&
                 Math.hypot(event.clientX - storyViewerTap.x, event.clientY - storyViewerTap.y) <= 48) {
                 storyViewerTap = null;
                 void likeProgressStory(true, true);
             } else {
-                storyViewerTap = { time: now, x: event.clientX, y: event.clientY };
+                storyViewerTap = { storyId: swipe.storyId, time: now, x: event.clientX, y: event.clientY };
             }
             return;
         }
@@ -1672,6 +1695,32 @@
 
     $('progressStoryLike')?.addEventListener('click', () => {
         void likeProgressStory(false, false);
+    });
+
+    $('progressStoryDelete')?.addEventListener('click', async (event) => {
+        const story = progressStories[storyViewerIndex];
+        const button = event.currentTarget;
+        if (!story || button.disabled) return;
+        if (!await window.BroteinUI.confirm('Delete this story?', {
+            title: 'Delete story', confirmLabel: 'Delete', danger: true
+        })) return;
+
+        button.disabled = true;
+        try {
+            const { data: imagePath, error } = await db.rpc('delete_progress_story', { p_story_id: story.id });
+            if (error) throw error;
+            if (!imagePath) throw new Error('Story was not found or could not be deleted.');
+
+            const { error: storageError } = await db.storage.from('progress-stories').remove([imagePath]);
+            if (storageError) {
+                console.error('Could not remove a deleted story image:', storageError.message);
+                window.alert('Story deleted, but its photo could not be removed: ' + storageError.message);
+            }
+            await loadProgressStories();
+        } catch (error) {
+            $('progressStoryViewerStatus').textContent = 'Could not delete your story: ' + String(error?.message || error);
+            button.disabled = false;
+        }
     });
 
     // The People tab on the Chats page: everyone you have added, with a way to write.
