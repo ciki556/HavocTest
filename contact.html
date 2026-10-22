@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Brotein | Contact</title>
+    <meta name="description" content="Questions, collaborations or support: ask Brotein directly." />
+    <script>
+        // Contact is closed for now: the page stays in the repo, but nobody lands on it.
+        window.location.replace('index.html');
+    </script>
+    <!-- head -->
+    <link rel="icon" type="image/x-icon" href="broteinico.ico">
+    <link rel="manifest" href="manifest.json?v=5">
+    <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/broteinico-apple-180.png?v=2">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Brotein">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f3ef">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+    <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
+    <link rel="stylesheet" href="brotein.css?v=106">
+    <link rel="stylesheet" href="page-transition.css?v=14">
+    <script src="appearance.js?v=11"></script>
+    <script src="page-transition.js?v=19"></script>
+    <script src="i18n.js?v=25" defer></script>
+    <script src="gate.js?v=8"></script>
+    <script type="module" src="avatars.js?v=3"></script>
+    <script src="icons.js?v=2" defer></script>
+    <!-- /head -->
+    <style>
+        .chatbox { max-width: 720px; margin: 32px auto 0; padding: 22px 22px 18px; }
+        .thread { display: grid; gap: 12px; min-height: 260px; max-height: 58vh; overflow-y: auto; padding: 4px 4px 10px; }
+        .brow { display: flex; gap: 10px; align-items: flex-end; }
+        .bav { width: 32px; height: 32px; border-radius: 10px; background: var(--accent); flex: none; display: grid; place-items: center; color: var(--accent-ink); font-size: 0.9rem; }
+        .bub { max-width: 80%; padding: 12px 16px; border-radius: 18px; font-size: 0.95rem; line-height: 1.55; }
+        .bub.bot { background: var(--bg-2); border-bottom-left-radius: 6px; }
+        .bub.me { justify-self: end; background: var(--ink); color: var(--bg); border-bottom-right-radius: 6px; white-space: pre-wrap; }
+        .bub a { color: var(--accent-text); font-weight: 600; }
+        .bub.me a { color: inherit; text-decoration: underline; }
+        .quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
+        .quick .pick { height: auto; min-height: 38px; padding: 8px 15px; text-align: left; white-space: normal; }
+        .composer { display: flex; gap: 10px; padding: 14px 0 0; border-top: 1px solid var(--line); }
+        .composer .inp { flex: 1; height: 46px; }
+        .fallback { margin-top: 18px; text-align: center; font-size: 0.9rem; color: var(--ink-3); }
+        .fallback a { color: var(--accent-text); font-weight: 600; }
+        .credits { max-width: 720px; margin: 56px auto 0; }
+        .credits h2 { margin: 0 0 4px; }
+        .credits .list a { color: var(--accent-text); font-weight: 600; }
+        .credits .list a:hover { text-decoration: underline; }
+        .credits .list > * { align-items: flex-start; }
+        .credits .list b { display: block; font-weight: 600; }
+        .credits .list span { color: var(--ink-2); }
+        .credits .list .m { flex: none; text-align: right; }
+        .typing { display: inline-flex; gap: 4px; }
+        .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); animation: blink 1s infinite; }
+        .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+        @keyframes blink { 50% { opacity: .25; } }
+        @media (prefers-reduced-motion: reduce) { .typing i { animation: none; } }
+        @media (max-width: 640px) { .chatbox { padding: 16px; } .bub { max-width: 90%; } }
+    </style>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <!-- header -->
+    <header class="wrap">
+        <nav class="nav" aria-label="Main">
+            <a class="logo" href="index.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <div class="links">
+                <a href="pricing.html">Pricing</a>
+                <a href="collaborations.html">Collaborations</a>
+                <a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Contact</a>
+            </div>
+            <div class="acts">
+                <a class="btn quiet sm guest-only" href="login.html">Log in</a>
+                <a class="btn accent sm guest-only" href="index.html">Build my plan</a>
+                <a class="btn accent sm member-only" href="home.html">Open Brotein <i class="ph ph-arrow-right"></i></a>
+            </div>
+        </nav>
+    </header>
+    <!-- /header -->
+
+    <main class="wrapm pad" id="main">
+        <section class="center">
+            <h1 class="display">Questions, collabs, and the grind.</h1>
+            <p class="lead">We keep things direct. Brand deals, content support or a question about your plan: this is the place.</p>
+        </section>
+
+        <section class="card chatbox" aria-label="Chat with Brotein">
+            <div class="thread" id="thread" aria-live="polite"></div>
+            <div class="quick" id="quick"></div>
+            <form class="composer" id="composer" autocomplete="on" novalidate>
+                <label class="hide" for="entry">Your message</label>
+                <input class="inp" id="entry" type="text" placeholder="Write your message" />
+                <button class="btn accent" type="submit">Send</button>
+            </form>
+        </section>
+
+        <p class="fallback">Or email us straight at <a href="mailto:contact@brotein.net">contact@brotein.net</a></p>
+        <noscript><p class="fallback">The chat needs JavaScript. Email <a href="mailto:contact@brotein.net">contact@brotein.net</a> instead.</p></noscript>
+
+        <section class="credits" id="credits" aria-labelledby="creditsTitle">
+            <h2 class="h2" id="creditsTitle">Credits</h2>
+            <p class="sub" style="margin-bottom:10px">Brotein is built on other people's work. Thank you.</p>
+            <div class="card list">
+                <div>
+                    <div><b>The dumbbell on the home page</b><span>“<a href="https://sketchfab.com/3d-models/dumbbell-2835f3bdc79a4e46aaf309cde977861c" target="_blank" rel="noopener noreferrer">Dumbbell</a>” by <a href="https://sketchfab.com/tadeus" target="_blank" rel="noopener noreferrer">tadeus</a> on Sketchfab. The texture was converted to JPEG; nothing else was changed.</span></div>
+                    <a class="m" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+                </div>
+                <div>
+                    <div><b>Profile faces</b><span><a href="https://github.com/Alain00/blobatar" target="_blank" rel="noopener noreferrer">blobatar</a> by Alain00</span></div>
+                    <span class="m">MIT</span>
+                </div>
+                <div>
+                    <div><b>Icons</b><span><a href="https://phosphoricons.com" target="_blank" rel="noopener noreferrer">Phosphor Icons</a></span></div>
+                    <span class="m">MIT</span>
+                </div>
+                <div>
+                    <div><b>Typefaces</b><span>Archivo by Omnibus-Type and Geist by Vercel</span></div>
+                    <span class="m">SIL Open Font License</span>
+                </div>
+                <div>
+                    <div><b>3D</b><span><a href="https://threejs.org" target="_blank" rel="noopener noreferrer">three.js</a></span></div>
+                    <span class="m">MIT</span>
+                </div>
+                <div>
+                    <div><b>Gym finder maps</b><span>Map data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors, drawn with Leaflet</span></div>
+                    <span class="m">ODbL</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- foot -->
+    <footer class="wrap foot">
+        <a class="logo" href="index.html"><img src="broteinlogo.png" alt="Brotein"></a>
+        <nav aria-label="Footer"><a href="collaborations.html">Collaborations</a><a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Contact</a><a href="credits.html">Credits</a><a href="privacy.html">Privacy</a><a href="tos.html">Terms</a></nav>
+        <div class="theme-seg" role="group" aria-label="Appearance">
+            <button type="button" data-theme-pick="light">Light</button>
+            <button type="button" data-theme-pick="dark">Dark</button>
+            <button type="button" data-theme-pick="auto">Auto</button>
+        </div>
+        <small class="copyright">© 2026 Brotein. All rights reserved.</small>
+    </footer>
+    <!-- /foot -->
+
+    <script>
+        // The contact chat. Questions from the FAQ answer themselves; a message
+        // gathers a name and an email, then opens your email app with it all
+        // filled in.
+        (function () {
+            const FAQ = [
+                ["What kind of content do you post?", "Training advice, gym culture, and realistic workout planning designed for people who want results without the fluff."],
+                ["Do you offer coaching or workout plans?", "Yes. Brotein Premium builds a workout plan and a food plan around your body, your week and your goal. See the Pricing page for an estimated local price; all transactions are processed in USD."],
+                ["Can I ask about sponsorships or partnerships?", "Absolutely. We are open to brand collaborations, fitness partnerships, and creator opportunities that match the Brotein vibe and audience."],
+                ["Is this for beginners or advanced lifters?", "Both. The goal is to make training approachable, useful, and effective whether you are just starting or trying to push your next PR."]
+            ];
+            const TO = 'contact@brotein.net';
+            const $ = (id) => document.getElementById(id);
+            const thread = $('thread'), quick = $('quick'), entry = $('entry');
+            const draft = { message: '', name: '', email: '' };
+            let step = 'message';
+
+            const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+            function me(text) {
+                thread.insertAdjacentHTML('beforeend', '<div class="bub me">' + esc(text) + '</div>');
+                thread.scrollTop = thread.scrollHeight;
+            }
+
+            // A short pause with a typing indicator, so answers don't slam in.
+            function bot(html, then) {
+                const row = document.createElement('div');
+                row.className = 'brow';
+                row.innerHTML = '<span class="bav"><i class="ph ph-barbell"></i></span><div class="bub bot"><span class="typing"><i></i><i></i><i></i></span></div>';
+                thread.appendChild(row);
+                thread.scrollTop = thread.scrollHeight;
+                setTimeout(() => {
+                    row.querySelector('.bub').innerHTML = html;
+                    thread.scrollTop = thread.scrollHeight;
+                    if (then) then();
+                }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450);
+            }
+
+            function chips() {
+                const asked = new Set([...thread.querySelectorAll('.bub.me')].map((b) => b.textContent));
+                quick.innerHTML = step === 'message'
+                    ? FAQ.filter(([q]) => !asked.has(q)).map(([q]) => '<button class="pick" type="button">' + esc(q) + '</button>').join('')
+                    : '<button class="pick" type="button" data-cancel>Start over</button>';
+            }
+
+            function ask(placeholder, type) {
+                entry.placeholder = placeholder;
+                entry.type = type || 'text';
+                entry.value = '';
+                entry.focus();
+                chips();
+            }
+
+            quick.addEventListener('click', (event) => {
+                const b = event.target.closest('button');
+                if (!b) return;
+                if (b.hasAttribute('data-cancel')) {
+                    step = 'message';
+                    bot('No problem. Ask something else, or write a new message.', () => ask('Write your message'));
+                    return;
+                }
+                const hit = FAQ.find(([q]) => q === b.textContent);
+                me(hit[0]);
+                chips();
+                bot(esc(hit[1]), chips);
+            });
+
+            $('composer').addEventListener('submit', (event) => {
+                event.preventDefault();
+                const text = entry.value.trim();
+                if (!text) return;
+
+                if (step === 'message') {
+                    draft.message = text;
+                    me(text);
+                    step = 'name';
+                    bot('Got it. What should we call you?', () => ask('Your name', 'text'));
+                } else if (step === 'name') {
+                    draft.name = text;
+                    me(text);
+                    step = 'email';
+                    bot('Thanks, ' + esc(text.split(' ')[0]) + '. And an email we can reply to?', () => ask('you@example.com', 'email'));
+                } else if (step === 'email') {
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) {
+                        me(text);
+                        bot('That does not look like an email address. Try again?', () => ask('you@example.com', 'email'));
+                        return;
+                    }
+                    draft.email = text;
+                    me(text);
+                    step = 'message';
+                    const body = draft.message + '\n\n' + draft.name + '\n' + draft.email;
+                    const href = 'mailto:' + TO + '?subject=' + encodeURIComponent('Message from ' + draft.name) +
+                                 '&body=' + encodeURIComponent(body);
+                    bot('Opening your email app with everything filled in. Just hit send there. ' +
+                        'If nothing opens, <a href="' + href + '">tap here</a> or write to ' + TO + '.', () => {
+                        window.location.href = href;
+                        ask('Write another message');
+                    });
+                }
+            });
+
+            bot('Hey. What can we help with? Tap a question, or write us a message.', () => ask('Write your message'));
+        })();
+    </script>
+    <script src="ui.js?v=10"></script>
+</body>
+</html>

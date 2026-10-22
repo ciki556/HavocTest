@@ -16,7 +16,7 @@ import glob, json, os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'icons')
-OUT = os.path.join(HERE, '..', 'js', 'icons.js')
+OUT = os.path.join(HERE, '..', 'icons.js')
 
 # set file name -> the Phosphor glyph names it replaces
 ALIASES = {

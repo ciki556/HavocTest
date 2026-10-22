@@ -1,0 +1,137 @@
+// The credits page: the recipes we adapted from UniTools and every food photo
+// with its author and licence, read from the same recipe files the food plan
+// uses. The fixed sentences are in credits.html; this fills in the lists, with
+// dish names in the reader's language when that text file exists.
+(function () {
+    const $ = (id) => document.getElementById(id);
+    // The build writes the data version here, so the files come from the same
+    // cache entry as the food plan's.
+    const version = ($('main') && $('main').dataset.version) || '1';
+
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Links only ever go to https addresses from our own data.
+    function safeUrl(value) {
+        return /^https:\/\//.test(value || '') ? value : '';
+    }
+
+    function t(text) {
+        return window.BroteinI18n ? window.BroteinI18n.t(text) : text;
+    }
+
+    function fetchJson(url) {
+        return fetch(url).then((response) => {
+            if (!response.ok) throw new Error(`${url}: ${response.status}`);
+            return response.json();
+        });
+    }
+
+    function link(url, text) {
+        const href = safeUrl(url);
+        return href
+            ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(text)}</a>`
+            : escapeHtml(text);
+    }
+
+    // The text of one recipe: the reader's language first, then English.
+    function entryOf(text, id) {
+        return (text.local && text.local.recipes && text.local.recipes[id]) || text.en.recipes[id] || {};
+    }
+
+    function nameOf(text, id) {
+        return entryOf(text, id).name || id;
+    }
+
+    // A dish name, then what we changed in UniTools' recipe (it is recipe text,
+    // so it is not run through the page translation).
+    function adaptedRow(recipe, text) {
+        const entry = entryOf(text, recipe.id);
+        return `<li class="cr-row">
+            <b data-no-translate>${escapeHtml(nameOf(text, recipe.id))}</b>
+            ${entry.changed ? `<span class="cr-note" data-no-translate>${escapeHtml(entry.changed)}</span>` : ''}
+        </li>`;
+    }
+
+    // A dish name, then the photo's author, its licence and its Commons page.
+    function photoRow(recipe, text) {
+        const photo = recipe.photo;
+        return `<li class="cr-row">
+            <b data-no-translate>${escapeHtml(nameOf(text, recipe.id))}</b>
+            <span class="cr-note"><span data-no-translate>${escapeHtml(photo.by)}</span><span class="cr-dot" aria-hidden="true">·</span><span data-no-translate>${link(photo.licUrl, photo.lic)}</span><span class="cr-dot" aria-hidden="true">·</span>${link(photo.page, t('File page'))}</span>
+        </li>`;
+    }
+
+    function byName(text) {
+        return (a, b) => nameOf(text, a.id).localeCompare(nameOf(text, b.id), text.lang);
+    }
+
+    function fill(id, rows, empty) {
+        const list = $(id);
+        list.innerHTML = rows.length ? rows.join('') : `<li class="cr-empty">${escapeHtml(t(empty))}</li>`;
+        list.removeAttribute('aria-busy');
+    }
+
+    let drawn = false;
+    function draw(index, text) {
+        const recipes = index.recipes || [];
+        fill('crAdapted', recipes.filter((r) => r.src === 'unitools').sort(byName(text)).map((r) => adaptedRow(r, text)),
+            'No adapted recipes yet.');
+        fill('crPhotos', recipes.filter((r) => r.photo).sort(byName(text)).map((r) => photoRow(r, text)),
+            'No photos yet.');
+        $('crCiqual').hidden = !Object.values(index.foods || {}).some((food) => /ciqual:/.test(food.src));
+        $('crNames').hidden = !recipes.some((r) => r.wikidata);
+        $('crStatus').hidden = true;
+        // The browser jumps to #photos before the lists are in, so the card ends up
+        // far below: go there again once they are (and the fonts, which change the
+        // line breaks), the first time only.
+        if (!drawn) {
+            drawn = true;
+            const target = location.hash && document.getElementById(location.hash.slice(1));
+            if (target) document.fonts.ready.then(() => target.scrollIntoView());
+        }
+    }
+
+    function failed() {
+        ['crAdapted', 'crPhotos'].forEach((id) => {
+            $(id).innerHTML = '';
+            $(id).removeAttribute('aria-busy');
+        });
+        const status = $('crStatus');
+        status.innerHTML = `<span>${escapeHtml(t('The credits could not load. Check your connection.'))}</span>
+            <button type="button" class="btn quiet sm" id="crRetry">${escapeHtml(t('Try again'))}</button>`;
+        status.hidden = false;
+        $('crRetry').addEventListener('click', load);
+    }
+
+    function language() {
+        return window.BroteinI18n ? window.BroteinI18n.getLanguage() : 'en';
+    }
+
+    function load() {
+        $('crStatus').hidden = true;
+        const lang = language();
+        // A language without its own recipe text yet simply shows English.
+        const local = lang === 'en' ? Promise.resolve(null)
+            : fetchJson(`recipe-text-${lang}.json?v=${version}`).catch(() => null);
+        Promise.all([
+            fetchJson(`recipe-index.json?v=${version}`),
+            fetchJson(`recipe-text-en.json?v=${version}`),
+            local
+        ]).then(([index, en, translated]) => draw(index, { lang, en, local: translated })).catch(failed);
+    }
+
+    // i18n.js is deferred, so the first language is known once the page has parsed.
+    let shown = null;
+    function loadFor() {
+        if (shown === language()) return;
+        shown = language();
+        load();
+    }
+    document.addEventListener('languagechange', loadFor);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadFor);
+    else loadFor();
+})();

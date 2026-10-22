@@ -1,0 +1,2077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Brotein | Calendar</title>
+    <meta name="description" content="Your week at a glance. Tick off sessions and keep the streak going." />
+    <!-- head -->
+    <link rel="icon" type="image/x-icon" href="broteinico.ico">
+    <link rel="manifest" href="manifest.json?v=5">
+    <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/broteinico-apple-180.png?v=2">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Brotein">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f3ef">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+    <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
+    <link rel="stylesheet" href="brotein.css?v=106">
+    <link rel="stylesheet" href="page-transition.css?v=14">
+    <script src="appearance.js?v=11"></script>
+    <script src="page-transition.js?v=19"></script>
+    <script src="i18n.js?v=25" defer></script>
+    <script src="gate.js?v=8"></script>
+    <script type="module" src="avatars.js?v=3"></script>
+    <script src="icons.js?v=2" defer></script>
+    <!-- /head -->
+    <style>
+        .notify-btn.is-enabled { border-color: var(--ok); color: var(--ok); }
+        #editScheduleBtn.is-active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+        .week-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-top: 12px; }
+        .week-foot .legend { margin: 0; }
+        .edit-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; margin: 12px 0 0; padding: 12px 16px; border: 1px solid var(--line-2); border-radius: var(--r-card); background: var(--surface); }
+        .edit-bar-text { margin: 0; font-size: 0.92rem; color: var(--ink-2); }
+        .edit-bar-text b { color: var(--ink); font-weight: 600; }
+        .edit-bar-acts { display: flex; gap: 8px; }
+        #editScheduleBtn.is-used-up { opacity: 0.6; }
+
+        /* ---- the year ---- */
+        .heat-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+        .heat { display: grid; grid-template-columns: repeat(53, minmax(0, 1fr)); gap: 4px; }
+        .hw { display: grid; gap: 4px; }
+        .hw button, .hw i { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 3px; background: var(--bg-2); }
+        .hw button { cursor: pointer; }
+        .hw button:hover, .hw button:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 1px; }
+        .hw .l1 { background: var(--accent-soft); }
+        .hw .l4 { background: var(--accent); }
+        .hw .today { outline: 1.5px solid var(--ink); outline-offset: 1px; }
+        .hw i { background: none; }
+        .months { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.74rem; color: var(--ink-3); }
+        .legend-h { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--ink-3); }
+        .legend-h i { width: 12px; height: 12px; border-radius: 3px; background: var(--bg-2); }
+        .heat-note { margin: 14px 0 0; font-size: 0.84rem; color: var(--ink-3); }
+
+        /* ---- one day, open (it takes the year's place) ---- */
+        #dayModalBackdrop { display: none; }
+        #dayModalBackdrop.is-open { display: block; }
+        #dayModalBackdrop.is-open + #yearPanel { display: none; }
+        .backlink { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 0.92rem; font-weight: 500; cursor: pointer; }
+        .backlink:hover { color: var(--ink); }
+        .day-split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: stretch; }
+        .day-main .glow-bg { display: none; }
+        #dayModalTitle { margin: 0 0 12px; font-size: 0.9rem; font-weight: 600; color: var(--ink-3); }
+        .day-modal-section { margin-top: 18px; }
+        .day-modal-section:first-child { margin-top: 0; }
+        .day-modal-section h4 { margin: 0 0 12px; font-family: var(--font-display); font-stretch: 110%; font-size: clamp(1.9rem, 4vw, 2.8rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
+        .day-modal-section p { font-size: 0.94rem; color: var(--ink-2); }
+        .day-modal-section h4.day-title-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .day-title-text { min-width: 0; overflow-wrap: anywhere; }
+        .day-title-edit { display: inline-grid; flex: 0 0 auto; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: transparent; color: var(--ink-3); font-size: 0.9rem; cursor: pointer; }
+        .day-title-edit:hover { border-color: var(--ink); color: var(--ink); }
+        .day-title-edit[hidden] { display: none; }
+        .day-title-input { flex: 1; min-width: 0; padding: 0 0 2px; border: 0; border-bottom: 2px solid var(--accent); border-radius: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; outline: none; }
+        .modal-exercise-list { max-width: 560px; margin: 0; padding: 0; list-style: none; }
+        .modal-exercise-list li { padding: 12px 2px; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
+        .modal-exercise-list li:last-child { border-bottom: 0; }
+        .modal-exercise-list .logged { display: block; margin-top: 5px; font-size: 0.84rem; color: var(--accent-text); font-weight: 600; }
+        /* name, sets and a Form button on one line; the logged sets go under it */
+        .modal-exercise-list .ex-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: center; }
+        .modal-exercise-list .ex-actions { display: inline-flex; align-items: center; gap: 6px; }
+        @media (max-width: 520px) {
+            .modal-exercise-list .ex-line { grid-template-columns: minmax(0, 1fr) auto; }
+            .modal-exercise-list .ex-name { grid-column: 1; }
+            .modal-exercise-list .ex-sets { grid-column: 1; grid-row: 2; }
+            .modal-exercise-list .ex-actions { grid-column: 2; grid-row: 1 / span 2; }
+        }
+        .day-swap-btn { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 1.5px solid var(--line-2); border-radius: 50%; background: transparent; color: var(--ink); font-size: 0.95rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .day-swap-btn:hover { border-color: var(--ink); }
+        .day-swap-btn:disabled { opacity: 0.45; cursor: default; }
+        .day-remove-btn:hover { border-color: #e5484d; color: #e5484d; }
+        .day-add-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; margin-top: 12px; padding: 0 14px 0 10px; border: 1.5px dashed var(--line-2); border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .day-add-btn:hover { border-color: var(--accent); border-style: solid; color: var(--ink); }
+        .day-add-btn:disabled { opacity: 0.45; cursor: default; }
+        .day-add-btn i { font-size: 0.95rem; color: var(--accent-text); }
+        .modal-exercise-list .ex-name { font-weight: 500; }
+        .modal-exercise-list .ex-sets { font-size: 0.86rem; color: var(--ink-3); white-space: nowrap; }
+        .day-modal-section .extra-cap { margin: 18px 0 2px; font-size: 0.84rem; font-weight: 600; color: var(--ink-3); }
+        .modal-done-toggle { display: flex; align-items: center; gap: 14px; margin-top: 22px; flex-wrap: wrap; }
+        .modal-done-toggle span { font-size: 0.88rem; color: var(--ink-3); }
+        #modalDoneBtn, .start-workout { order: -1; display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 46px; padding: 0 22px; border-radius: var(--r-pill); border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg); font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: transform 0.15s ease; }
+        #modalDoneBtn:hover, .start-workout:hover { transform: translateY(-1px); }
+        .start-workout { order: -2; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+        .start-workout svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+        #modalDoneBtn.is-done { background: var(--accent-soft); border-color: transparent; color: var(--accent-text); }
+        #modalDoneBtn:disabled { background: transparent; border-color: var(--line-2); color: var(--ink-3); cursor: default; transform: none; }
+        .has-start #modalDoneBtn:not(.is-done):not(:disabled) { order: 0; background: transparent; border-color: var(--line-2); color: var(--ink); }
+        .modal-weight-section { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line); }
+        .modal-weight-section h4 { margin: 0 0 10px; font-family: var(--font-ui); font-stretch: normal; font-size: 0.9rem; font-weight: 600; letter-spacing: 0; color: var(--ink-3); }
+        .modal-weight-field { display: flex; align-items: center; gap: 10px; max-width: 220px; }
+        .modal-weight-field input { width: 100%; height: 46px; padding: 0 14px; border-radius: var(--r-input); border: 1.5px solid var(--line-2); background: var(--surface-2); color: var(--ink); font: inherit; outline: none; }
+        .modal-weight-field input:focus { border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
+        .modal-weight-unit { color: var(--ink-3); font-size: 0.9rem; }
+        .modal-login-hint { color: var(--ink-2); font-size: 0.92rem; }
+        .modal-login-hint a { color: var(--accent-text); font-weight: 600; }
+        .week-ring { display: grid; align-content: center; justify-items: center; text-align: center; }
+        #ringArc { stroke: var(--accent); }
+        #ringTrack { stroke: var(--bg-2); }
+
+        /* ---- the week strip ---- */
+        .week-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin: 30px 0 14px; }
+        .week-head h2 { margin: 0; font-size: 1.2rem; }
+        .week-range { margin-left: 10px; font-size: 0.86rem; color: var(--ink-3); }
+        .week-nav { display: flex; gap: 6px; align-items: center; }
+        .week-nav-btn { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--line-2); background: none; color: var(--ink); cursor: pointer; }
+        .week-nav-btn svg { width: 18px; height: 18px; fill: currentColor; }
+        .week-nav-today { height: 38px; padding: 0 16px; border-radius: var(--r-pill); border: 1.5px solid var(--line-2); background: none; color: var(--ink); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+        .week-nav-btn:hover, .week-nav-today:hover { border-color: var(--ink); }
+
+        .summary-strip { display: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+        .summary-chip span { display: block; font-size: 0.78rem; color: var(--ink-3); }
+        .summary-chip strong { display: block; margin-top: 3px; font-family: var(--font-display); font-stretch: 108%; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
+        .summary-chip.is-streak strong { color: var(--accent-text); }
+        .day-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 12px; }
+        .day-number { margin-top: 2px; font-family: var(--font-display); font-stretch: 108%; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+        .today-badge, .done-badge, .missed-badge, .moved-badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: 0.68rem; font-weight: 700; white-space: nowrap; }
+        .today-badge svg, .done-badge svg { width: 11px; height: 11px; fill: currentColor; }
+        .reschedule-panel { margin-top: 20px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); }
+        .reschedule-panel h4 { margin: 0 0 6px; font-size: 1rem; }
+        .reschedule-panel p { margin: 0 0 14px; color: var(--ink-2); font-size: 0.9rem; }
+        .reschedule-controls { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+        .reschedule-field { display: grid; flex: 1; gap: 6px; min-width: min(100%, 210px); }
+        .reschedule-field label { color: var(--ink-3); font-size: 0.8rem; font-weight: 600; }
+        .reschedule-field select { width: 100%; height: 44px; }
+        .reschedule-status { margin: 10px 0 0 !important; font-size: 0.86rem !important; }
+        .reschedule-status.is-error { color: var(--bad); }
+        .moved-note { margin: 0 0 12px; color: var(--accent-text); font-size: 0.88rem; font-weight: 600; }
+
+        .legend { gap: 20px; font-size: 0.8rem; }
+        .legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 6px; }
+
+        .empty-plans { display: none; margin-top: 16px; }
+        .empty-card { display: flex; gap: 16px; align-items: center; }
+        .empty-card svg { width: 28px; height: 28px; flex: none; fill: var(--accent-text); }
+        .empty-card-text strong { display: block; font-size: 1rem; }
+        .empty-card-text span { display: block; margin-top: 3px; font-size: 0.88rem; color: var(--ink-2); }
+        .empty-card-text a { display: inline-block; margin-top: 8px; font-size: 0.88rem; color: var(--accent-text); font-weight: 600; }
+        .login-note { margin-top: 16px; padding: 16px 18px; border-radius: 12px; background: var(--bg-2); color: var(--ink-2); font-size: 0.92rem; }
+        .login-note a { color: var(--accent-text); font-weight: 600; }
+
+        @media (max-width: 1000px) {
+            .day-split { grid-template-columns: 1fr; }
+            .week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .summary-strip { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) { .heat { gap: 2px; } .hw { gap: 2px; } }
+
+        /* ==========================================================================
+           The week as a deck of dark photo cards, the same family as the task
+           cards on Home. Each day is a #121212 card in both themes (white type,
+           a big display day number, the session title large, a small tag naming
+           the family of the session); a dim exercise photo is picked by the
+           .type-* class, rest days rest in child's pose. On phones the seven
+           cards stack as a deck, each sliding 12px over the one above; on
+           desktop they sit in a row of seven. The summary becomes one outlined
+           card of big numbers, and the year heatmap sits at the bottom as a
+           quiet strip. The rules above this block are the base it builds on.
+           ========================================================================== */
+        :root {
+            --deck-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+            --deck-card: #121212;
+            --deck-line: #262626;
+            --deck-lift: 0 -6px 16px rgba(21, 22, 26, 0.22);
+        }
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) { --deck-lift: 0 -10px 24px rgba(0, 0, 0, 0.75); }
+        }
+        :root[data-theme="dark"] { --deck-lift: 0 -10px 24px rgba(0, 0, 0, 0.75); }
+
+        /* ---- page order: the week first, then an open day, then the year ---- */
+        .main { display: flex; flex-direction: column; }
+        .main > * { order: 5; }
+        .main > .page-head { order: 0; }
+        .main > section[aria-labelledby="calendar-heading"] { order: 1; }
+        .main > #dayModalBackdrop { order: 2; }
+        .main > #yearPanel { order: 3; }
+        .main > .page-copyright { order: 9; }
+
+        /* ---- the week head ---- */
+        .week-head { align-items: flex-end; gap: 10px 14px; margin: 0 0 14px; }
+        .week-head h2 { font-family: var(--font-display); font-stretch: 125%; font-weight: 900; font-size: 1.9rem; letter-spacing: -0.03em; line-height: 1; text-transform: uppercase; color: var(--ink); }
+        .week-range { display: block; margin: 6px 0 0; font-family: var(--deck-mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+        .week-nav { gap: 6px; }
+        .week-nav-btn { width: 36px; height: 36px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); color: var(--ink); }
+        .week-nav-btn svg { width: 16px; height: 16px; }
+        .week-nav-today { height: 36px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 0.84rem; font-weight: 600; }
+        .week-nav-btn:hover, .week-nav-today:hover { border-color: var(--ink); }
+
+        /* ---- the summary: three big numbers in one outlined card ---- */
+        .summary-strip { gap: 0; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+        .summary-chip { padding: 16px 18px 15px; border-radius: 0; background: none; box-shadow: none; min-width: 0; }
+        .summary-chip + .summary-chip { border-left: 1px solid var(--line); }
+        .summary-chip span { font-family: var(--deck-mono); font-size: 0.64rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); line-height: 1.3; }
+        .summary-chip strong { margin-top: 6px; font-stretch: 112%; font-size: clamp(1.6rem, 2.4vw, 2.2rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--ink); white-space: nowrap; }
+        .summary-chip.is-streak strong { color: var(--accent-text); }
+
+        /* ---- the deck ---- */
+        /* Rest days rest in child's pose. Training days use their exercise photo
+           when available, with these family photos as a final visual fallback. */
+        .day-card.type-push { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Bench_Press_-_Medium_Grip/0.jpg&w=720&h=320&fit=cover&q=60"); }
+        .day-card.type-pull { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Wide-Grip_Lat_Pulldown/0.jpg&w=720&h=320&fit=cover&q=60"); }
+        .day-card.type-legs { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Full_Squat/0.jpg&w=720&h=320&fit=cover&q=60"); }
+        .day-card.type-conditioning { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Mountain_Climbers/0.jpg&w=720&h=320&fit=cover&q=60"); }
+        .day-card.type-fullbody { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Clean_and_Press/0.jpg&w=720&h=320&fit=cover&q=60"); }
+        .day-card.type-rest { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Childs_Pose/0.jpg&w=720&h=320&fit=cover&q=60"); }
+
+        .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+
+        /* Each card is its own layer (the photo and its shade sit under the type,
+           and stay under the next card where the deck overlaps on phones). */
+        .day-card {
+            position: relative; isolation: isolate; overflow: hidden; min-width: 0;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+            min-height: 200px; padding: 14px 14px 15px;
+            border: 1.5px solid var(--deck-line); border-radius: 12px;
+            background: var(--deck-card); color: #fff; box-shadow: none;
+            cursor: pointer; transition: transform 0.15s ease;
+        }
+        .day-card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--deck-photo) center / cover no-repeat; filter: saturate(0.7) brightness(0.72); }
+        .day-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.45) 45%, rgba(0, 0, 0, 0.88) 100%); }
+        .day-card.type-rest::before { filter: saturate(0.4) brightness(0.55); }
+        .day-card:hover { transform: translateY(-2px); }
+
+        /* the top row: day and date on the left, a badge on the right */
+        .day-card-top { flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; margin: 0; }
+        .day-name { font-family: var(--deck-mono); font-size: 0.64rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #bdbdbd; }
+        .day-number { margin-top: 3px; font-stretch: 112%; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.04em; line-height: 0.95; color: #fff; }
+        .today-badge, .done-badge, .missed-badge, .moved-badge { height: 24px; padding: 0 9px; border-radius: 999px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+        .today-badge { background: var(--accent); color: var(--accent-ink); }
+        .done-badge { background: #fff; color: #0a0a0a; }
+        .missed-badge { background: rgba(255, 123, 123, 0.22); color: #ff9a9a; }
+        .moved-badge { background: rgba(255, 255, 255, 0.14); color: #fff; }
+
+        /* the bottom: the session title, its exercise count and the family tag */
+        .day-section { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 10px; min-width: 0; }
+        .day-section-body { flex: 1 1 auto; min-width: 0; font-family: var(--font-display); font-stretch: 100%; font-size: clamp(1.05rem, 1.3vw, 1.4rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: #fff; hyphens: auto; overflow-wrap: anywhere; }
+        .day-section-body.muted { color: #c2c2c2; font-weight: 700; }
+        .day-chip { margin-top: 6px; font-family: var(--font-ui); font-stretch: normal; font-size: 0.72rem; font-weight: 600; letter-spacing: 0; line-height: 1.3; color: #d8d8d8; hyphens: manual; }
+        /* The small tag naming the session's family (renderWeek writes it). It
+           follows the title (order), so where a narrow card wraps it sits under the name. */
+        .day-section-label { order: 1; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 34%, rgba(0, 0, 0, 0.6)); color: color-mix(in srgb, var(--accent) 60%, #fff); font-family: var(--font-ui); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.08em; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+        .day-section-label svg { display: none; }
+        .day-card.type-rest .day-section-label { background: rgba(255, 255, 255, 0.14); color: #e2e2e2; }
+        .day-section-label:empty { display: none; }
+
+        /* today: the thin white outline the Home training card wears, bright at the
+           top-left and bottom-right corners, fading out toward the middle of each edge */
+        .day-card.is-today {
+            border-color: transparent;
+            background:
+                linear-gradient(var(--deck-card), var(--deck-card)) padding-box,
+                linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.45) 28%, rgba(255, 255, 255, 0) 48%, rgba(255, 255, 255, 0) 56%, rgba(255, 255, 255, 0.45) 76%, rgba(255, 255, 255, 0.9) 100%) border-box;
+        }
+        /* the day that is open below the deck */
+        .day-card.is-open { border-color: #fff; background: var(--deck-card); }
+
+        /* ---- changing days ---- */
+        .day-card.is-edit-mode { border: 1.5px dashed rgba(255, 255, 255, 0.4); background: var(--deck-card); }
+        .day-card.is-edit-mode::before { filter: saturate(0.4) brightness(0.45); }
+        /* rest days that have gone by cannot take a session */
+        .day-card.is-edit-mode.type-rest:not(.is-rest-slot) { opacity: 0.55; }
+        /* a rest day a picked-up session can land on */
+        .day-card.is-edit-mode.is-rest-slot { border: 1.5px dashed color-mix(in srgb, var(--accent) 80%, #fff); outline: none; }
+        /* the hint under a slot or the session in hand (renderWeek writes it) */
+        .day-hint { order: 2; flex: 1 1 100%; font-size: 0.74rem; font-weight: 600; color: color-mix(in srgb, var(--accent) 60%, #fff); }
+        /* the session in hand */
+        .day-card.is-swap-selected { border: 2px solid var(--accent); background: var(--deck-card); transform: translateY(-4px); }
+        .day-card.is-swap-selected::before { filter: saturate(0.7) brightness(0.72); }
+        .day-card.is-swap-selected::after { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 35%, rgba(0, 0, 0, 0.3)) 0%, rgba(0, 0, 0, 0.88) 100%); }
+
+        /* ---- under the deck: the legend and Change days, the edit bar ---- */
+        .week-foot { margin-top: 16px; }
+        .legend { gap: 16px; font-size: 0.78rem; color: var(--ink-3); }
+        .legend .dot { width: 9px; height: 9px; margin-right: 7px; border: 1.5px solid var(--ink); border-radius: 3px; background: none; vertical-align: -1px; }
+        #editScheduleBtn { height: 40px; }
+        #editScheduleBtn.is-active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+        .edit-bar { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); }
+        .edit-bar-text { font-size: 0.9rem; }
+        .empty-plans .empty-card { border: 1px solid var(--line); border-radius: 12px; box-shadow: none; }
+        .login-note { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+
+        /* ---- the year: a quiet strip under a mono label ---- */
+        #yearPanel { margin-top: 32px; padding: 22px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+        .heat-head { gap: 10px 14px; margin-bottom: 12px; }
+        .heat-head h3 { font-family: var(--deck-mono); font-stretch: normal; font-size: 0.7rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+        .legend-h { gap: 5px; font-family: var(--deck-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+        .legend-h i { width: 9px; height: 9px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 8%, var(--bg)); }
+        /* the middle swatch carries an inline style in the markup, so it is matched to the heat's weigh-in square here */
+        .legend-h i:nth-child(2) { background: color-mix(in srgb, var(--accent) 38%, var(--bg)) !important; }
+        .heat { gap: 3px; }
+        .hw { gap: 3px; }
+        .hw button, .hw i { border-radius: 2px; background: color-mix(in srgb, var(--ink) 8%, var(--bg)); }
+        .hw .l1 { background: color-mix(in srgb, var(--accent) 38%, var(--bg)); }
+        .hw .l4 { background: var(--accent); }
+        .hw i { background: none; }
+        .hw button:hover, .hw button:focus-visible, .hw .today { outline: 1.5px solid var(--ink); outline-offset: 1px; }
+        .months { margin-top: 6px; font-family: var(--deck-mono); font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+        .heat-note { margin-top: 10px; font-size: 0.8rem; }
+
+        /* ---- one day, open: it sits where the year was ---- */
+        #dayModalBackdrop.is-open { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
+        .backlink { height: 36px; margin-bottom: 14px; padding: 0 14px 0 10px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 0.84rem; font-weight: 600; }
+        .backlink:hover { border-color: var(--ink); color: var(--ink); }
+        .day-split { gap: 12px; }
+        .day-main, .week-ring { padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: none; }
+        #dayModalTitle { margin-bottom: 12px; font-family: var(--font-ui); font-size: 0.92rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+        .day-modal-section h4 { font-stretch: 112%; font-size: clamp(1.8rem, 3.6vw, 2.6rem); }
+        .modal-exercise-list li { padding: 11px 0; }
+        .modal-exercise-list .ex-sets { font-family: var(--deck-mono); font-size: 0.76rem; letter-spacing: 0.02em; }
+        .modal-weight-section h4 { font-family: var(--deck-mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; }
+        .reschedule-panel { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+        #ringTrack { stroke: color-mix(in srgb, var(--ink) 10%, var(--surface)); }
+        .week-ring .kpi b { font-stretch: 112%; font-size: 2.2rem; }
+        .week-ring .kpi span { max-width: 84px; margin: 4px auto 0; font-family: var(--deck-mono); font-size: 0.56rem; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; }
+
+        /* ---- laptops with the rail: seven narrow columns ----
+           At 1280px a card is about 127px wide, so the badges drop their icon and
+           the tag is set smaller; what still does not fit wraps under the date. */
+        @media (min-width: 1001px) and (max-width: 1400px) {
+            .day-card { padding: 12px 11px 13px; }
+            .today-badge, .done-badge, .missed-badge, .moved-badge { height: 22px; padding: 0 7px; font-size: 0.56rem; letter-spacing: 0.04em; }
+            .today-badge svg, .done-badge svg { display: none; }
+            .day-number { font-size: 1.7rem; }
+            .day-section-label { padding: 0 7px; font-size: 0.54rem; letter-spacing: 0.06em; }
+        }
+
+        /* ---- phones and tablets: the stacked deck ---- */
+        @media (max-width: 1000px) {
+            .week-grid { display: flex; flex-direction: column; gap: 0; }
+            .day-card { min-height: 156px; padding: 16px 16px 18px; box-shadow: var(--deck-lift); }
+            /* Stacked like a deck: each card slides up over the one above. */
+            .day-card + .day-card { margin-top: -12px; }
+            .day-number { font-size: 2.3rem; }
+            .day-section-body { font-stretch: 112%; font-size: 1.5rem; }
+            .day-section-label { font-size: 0.62rem; }
+            .summary-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 760px) {
+            .week-head h2 { font-size: 1.7rem; }
+            .summary-chip { padding: 13px 10px 12px 14px; }
+            .summary-chip span { font-size: 0.58rem; letter-spacing: 0.1em; }
+            .summary-chip strong { font-size: 1.5rem; }
+            .summary-chip.is-streak strong { max-width: 100%; font-size: clamp(0.8rem, 4vw, 1.15rem); white-space: normal; overflow-wrap: anywhere; }
+            /* Change days directly under the deck, full width; the legend under it. */
+            .week-foot { flex-direction: column; align-items: stretch; gap: 12px; margin-top: 14px; }
+            .week-foot .legend { order: 2; justify-content: center; }
+            #editScheduleBtn { width: 100%; height: 46px; justify-content: center; font-size: 0.92rem; }
+            .edit-bar { flex-direction: column; align-items: stretch; gap: 12px; margin-top: 14px; }
+            .edit-bar-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+            .edit-bar-acts .btn { width: 100%; justify-content: center; height: 42px; }
+            .day-main, .week-ring { padding: 20px 18px; }
+            #yearPanel { margin-top: 28px; padding-top: 18px; }
+            .heat { gap: 2px; }
+            .hw { gap: 2px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .day-card { transition: none; }
+        }
+    </style>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="shell">
+        <!-- rail -->
+        <aside class="rail" aria-label="Menu">
+            <a class="logo" href="home.html"><img src="broteinlogo.png?v=1" alt="Brotein" loading="lazy" decoding="async"></a>
+            <span class="rail-cap">Do</span>
+            <a href="workout.html" data-tab="today"><i class="ph ph-play"></i> Today</a>
+            <a href="calendar.html" data-tool data-note="Your week, weigh-ins and moved sessions"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="exercises.html" data-tool data-note="How to do every exercise, with photos"><i class="ph ph-book-open-text"></i> Exercise forms</a>
+            <span class="rail-cap">People</span>
+            <a href="home.html" data-tab="home"><i class="ph ph-house"></i> Home</a>
+            <a href="social.html#messages" id="messagesLink" data-tab="chats"><i class="ph ph-chats"></i> Chats</a>
+            <a href="dashboard.html" data-tab="profile"><i class="ph ph-user"></i> Profile</a>
+            <span class="rail-cap">Set up</span>
+            <a href="plan.html" data-tool data-note="The training week built around you"><i class="ph ph-barbell"></i> Workout plan</a>
+            <a href="food-plan.html" data-tool data-note="Daily targets and meals"><i class="ph ph-fork-knife"></i> Food plan</a>
+            <a href="gym-finder.html" data-tool data-note="Gyms near you and their hours today"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="calculators.html" data-tool data-note="BMI, calories and eating for a goal"><i class="ph ph-calculator"></i> Calculators</a>
+            <a href="shop.html" class="phone-only"><i class="ph ph-storefront"></i> XP shop</a>
+            <div class="grow"></div>
+            <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
+            <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
+            <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
+            <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
+        </aside>
+        <nav class="tabbar" aria-label="Menu">
+            <div class="tabbar-side">
+                <a href="home.html" data-tab="home"><i class="ph ph-house"></i><span>Home</span></a>
+                <button type="button" data-tab="tools" aria-haspopup="dialog" aria-expanded="false" aria-controls="toolsMenu"><i class="ph ph-toolbox" aria-hidden="true"></i><span>Tools</span></button>
+            </div>
+            <a href="workout.html" data-tab="today" class="is-today"><i class="ph ph-barbell"></i><span>Today</span></a>
+            <div class="tabbar-side">
+                <a href="social.html#messages" data-tab="chats"><i class="ph ph-chats"></i><span>Chats</span></a>
+                <a href="dashboard.html" data-tab="profile"><i class="ph ph-user"></i><span>Profile</span></a>
+            </div>
+        </nav>
+        <!-- /rail -->
+
+        <main class="main" id="main">
+            <div class="page-head">
+                <div>
+                    <h1>Calendar</h1>
+                    <p class="sub">Your week at a glance. Tick off sessions and keep the streak going.</p>
+                </div>
+                <div class="acts">
+                    <button type="button" class="btn quiet sm notify-btn" id="notifyBtn"><i class="ph ph-bell"></i><span id="notifyBtnText">Enable reminders</span></button>
+                </div>
+            </div>
+
+            <!-- One day, open. It takes the year's place while it's up. -->
+            <div id="dayModalBackdrop" aria-live="polite">
+                <button type="button" class="backlink" id="dayModalClose"><i class="ph ph-arrow-left"></i> Back to your year</button>
+                <div class="day-split">
+                    <section class="card-lg day-main" role="region" aria-labelledby="dayModalTitle">
+                        <h3 id="dayModalTitle">Day</h3>
+                        <div id="dayModalBody"></div>
+                    </section>
+                    <aside class="card-lg week-ring" aria-label="This week so far">
+                        <div class="ring-num" style="width:180px;height:180px"><svg viewBox="0 0 200 200">
+                            <circle id="ringTrack" cx="100" cy="100" r="70" fill="none" stroke-width="16"/>
+                            <circle id="ringArc" cx="100" cy="100" r="70" fill="none" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 440"/></svg>
+                            <div class="in"><div class="kpi"><b id="ringNum">0</b><span>sessions this week</span></div></div>
+                        </div>
+                        <p style="margin:18px 0 0"><span class="tag grad" id="ringStreak"></span></p>
+                    </aside>
+                </div>
+            </div>
+
+            <section class="card-lg" id="yearPanel" aria-labelledby="yearTitle">
+                <div class="heat-head">
+                    <h3 style="margin:0" id="yearTitle">A year of training</h3>
+                    <div class="legend-h">Less <i></i><i style="background:var(--accent-soft)"></i><i style="background:var(--accent)"></i> More</div>
+                </div>
+                <div class="heat" id="heat"></div>
+                <div class="months" id="heatMonths"></div>
+                <p class="heat-note" id="heatNote">Tap any day to open it.</p>
+            </section>
+
+            <section aria-labelledby="calendar-heading">
+                <div class="week-head">
+                    <div><h2 id="calendar-heading" style="display:inline">This week</h2><span class="week-range" id="weekRange"></span></div>
+                    <div class="week-nav">
+                        <button type="button" class="week-nav-btn" id="prevWeekBtn" aria-label="Previous week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button>
+                        <button type="button" class="week-nav-today" id="todayWeekBtn">This week</button>
+                        <button type="button" class="week-nav-btn" id="nextWeekBtn" aria-label="Next week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg></button>
+                    </div>
+                </div>
+
+                <div class="summary-strip" id="summaryStrip">
+                    <div class="summary-chip is-streak"><span>Streak</span><strong id="summaryStreak">0 days</strong></div>
+                    <div class="summary-chip"><span>Workouts done</span><strong id="summaryDone">0 / 0</strong></div>
+                    <div class="summary-chip"><span>Exercises this week</span><strong id="summaryExercises">0</strong></div>
+                </div>
+
+                <div class="week-grid" id="weekGrid"></div>
+
+                <!-- Changing training days: swap as much as you like, then confirm. -->
+                <div class="edit-bar" id="editBar" hidden>
+                    <p class="edit-bar-text"><b>Tap a training day, then where it goes: a rest day to move it, another training day to swap the two.</b> <span id="editBarLeft"></span></p>
+                    <div class="edit-bar-acts">
+                        <button type="button" class="btn quiet sm" id="editCancelBtn">Cancel</button>
+                        <button type="button" class="btn accent sm" id="editConfirmBtn"><i class="ph ph-check"></i> Confirm changes</button>
+                    </div>
+                </div>
+
+                <div class="week-foot">
+                    <div class="legend">
+                        <span><span class="dot"></span>Today</span>
+                        <span>Tap a day for details</span>
+                    </div>
+                    <button type="button" class="btn quiet sm" id="editScheduleBtn"><i class="ph ph-arrows-left-right"></i> <span id="editScheduleText">Change days</span></button>
+                </div>
+
+                <div class="empty-plans" id="emptyPlans">
+                    <div class="empty-card workout" id="emptyWorkoutCard" style="display: none;">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.57 14.86 22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43Z"/></svg>
+                        <div class="empty-card-text">
+                            <strong>No workout plan yet</strong>
+                            <span>Generate one and it shows up here on your training days.</span>
+                            <a href="plan.html">Generate a plan</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="login-note" id="loginNote" style="display: none;">
+                    Log in to see your workout plan mapped onto the calendar. <a href="login.html">Log in</a>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+    <script src="supabase-client.js?v=12"></script>
+    <script src="exercise-library.js?v=8"></script>
+    <script src="xp-system.js?v=9"></script>
+    <script src="streak.js?v=19"></script>
+    <script src="questionnaire.js?v=3"></script>
+    <script src="plan-builder.js?v=5"></script>
+    <script src="plan-engine.js?v=16"></script>
+    <script>
+        const CURRENT_USER_KEY = 'brotein_current_user';
+        const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        const NOTIFY_ENABLED_KEY = 'brotein_notifications_enabled';
+        const NOTIFY_LAST_SENT_KEY = 'brotein_notif_last_sent';
+        const VAPID_PUBLIC_KEY = 'BPtPQIlYkb5JSJqGGO3O7B8d88pDvFWtj-QfGoQjHDQ0_ZJAaeEraWP6K6AaOTzfKWaRvlrvKb1XDzywo64V-5k';
+        // True once this device is registered for background push; the server
+        // then sends the reminders and the page must not send a second copy.
+        let pushActive = false;
+
+        let currentWorkoutPlan = null;
+        let currentWorkoutRow = null;
+        let currentUserId = null;
+        let currentWeightKg = null;
+        let userRegistrationDate = null;
+        let trainingOverrides = null;
+        let calendarReschedules = [];
+        let reschedulesBySource = {};
+        let reschedulesByTarget = {};
+        let rescheduleFeatureReady = false;
+        let calendarLogsByDate = {};
+        let dailyReminderInFlight = false;
+        let weekOffset = 0;
+        let editMode = false;
+        let swapSelection = null;
+        // While changing days: the layout being built, saved only on Confirm.
+        let draftOverrides = null;
+        // Changes made this week, from the server (null until it answers, or
+        // when the database update for the limit has not been run yet).
+        let trainingChanges = null;
+        const activeOverrides = () => draftOverrides || trainingOverrides;
+        let lastRenderContext = { weekDates: [], workoutByDay: {} };
+        let openDayKey = null;
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[char]));
+        }
+
+        function getCurrentUser() {
+            try {
+                const user = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
+                return user && user.loggedIn ? user : null;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        // Monday = 0 ... Sunday = 6, matching DAY_NAMES.
+        function todayIndex(date) {
+            return (date.getDay() + 6) % 7;
+        }
+
+        function formatDateKey(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getWeekDates(baseDate, offsetWeeks = 0) {
+            const monday = new Date(baseDate);
+            monday.setHours(0, 0, 0, 0);
+            monday.setDate(baseDate.getDate() - todayIndex(baseDate) + offsetWeeks * 7);
+            return DAY_NAMES.map((_, index) => {
+                const date = new Date(monday);
+                date.setDate(monday.getDate() + index);
+                return date;
+            });
+        }
+
+        function getBaseWorkoutForDate(date) {
+            const schedule = weeklyScheduleFromRow(currentWorkoutRow || {}, activeOverrides());
+            const entry = schedule[todayIndex(date)];
+            return entry?.type === 'training' ? entry.session : null;
+        }
+
+        // A moved session is a snapshot taken when it was moved; the plan's
+        // current version of that day (renames, swaps, added and removed
+        // exercises) replaces it when it can be found.
+        function swappedSnapshot(session) {
+            if (!session || typeof liveMovedSession !== 'function') return session;
+            return liveMovedSession(session, currentWorkoutRow);
+        }
+
+        function getWorkoutForDate(date) {
+            const dateKey = formatDateKey(date);
+            const movedToDate = reschedulesByTarget[dateKey];
+            if (movedToDate) return swappedSnapshot(movedToDate.session_data);
+            if (reschedulesBySource[dateKey]) return null;
+            return getBaseWorkoutForDate(date);
+        }
+
+        function getWorkoutMapForDates(dates) {
+            const map = {};
+            dates.forEach((date, index) => {
+                const workout = getWorkoutForDate(date);
+                if (workout) map[index] = workout;
+            });
+            return map;
+        }
+
+        // What the card's tag says for each family of session.
+        const FAMILY = { 'type-push': 'Upper push', 'type-pull': 'Upper pull', 'type-legs': 'Lower body', 'type-conditioning': 'Cardio', 'type-fullbody': 'Training' };
+
+        function workoutTypeClass(title) {
+            switch (title) {
+                case 'Push': return 'type-push';
+                case 'Pull': return 'type-pull';
+                case 'Legs': return 'type-legs';
+                case 'Conditioning': return 'type-conditioning';
+                default: return 'type-fullbody';
+            }
+        }
+
+        function workoutIcon() {
+            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.57 14.86 22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43Z"/></svg>';
+        }
+
+        function todayIcon() {
+            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>';
+        }
+
+        function friendlyWorkoutName(title) {
+            return title === 'Legs' ? 'Leg' : title;
+        }
+
+        // Day titles stay English: some ('Legs', 'Arms', 'Back') match words
+        // i18n.js translates elsewhere, and a half-translated week reads worse.
+        function customDayTitleAttr() {
+            return ' data-no-translate';
+        }
+
+        // The name someone gives a training day is saved on the plan itself
+        // (workout_plans.exercise_edits, "name"), so every page shows it. The
+        // session keeps the plan's own title as baseTitle.
+        const DAY_NAME_MAX = 30;
+
+        function customDayName(index, workout) {
+            return workout && workout.baseTitle && workout.title !== workout.baseTitle ? workout.title : '';
+        }
+
+        function planTitleOf(workout) {
+            return (workout && workout.baseTitle) || (workout && workout.title) || '';
+        }
+
+        function dayHeading(index, workout) {
+            return customDayName(index, workout) || `${workout.title} day`;
+        }
+
+        // Exercise names that are held for time rather than counted, for logged
+        // sets with no plan line to say so (the same test a swap uses for its target).
+        // Whole words, as in plan-engine.js, so a crunch isn't a run.
+        const TIMED_LOG_NAME = /\b(planks?|holds?|dead hang|bar hang|wall sit|carry|carries|farmers?|walk|walks|run|running|bike|jump rope)\b/i;
+
+        function dayFormButton(name) {
+            if (!window.BroteinExercises || !name) return '';
+            return `<button type="button" class="btn quiet xs" data-form="${escapeHtml(name)}"><i class="ph ph-info" aria-hidden="true"></i> Form<span class="hide" data-no-translate>: ${escapeHtml(name)}</span></button>`;
+        }
+
+        // One exercise of the open day: name, sets and the Form button. Sets
+        // logged on workout.html are added under it by showLoggedSets.
+        let dayEditable = false;
+        let dayExerciseCount = 0;
+
+        function daySwapButton(position) {
+            if (!window.BroteinExercises || !currentUserId || !currentWorkoutRow) return '';
+            return `<button type="button" class="day-swap-btn" data-swap-ex="${position}" aria-label="Swap exercise" title="Swap exercise"><i class="ph ph-arrows-left-right" aria-hidden="true"></i></button>`;
+        }
+
+        function dayRemoveButton(position) {
+            if (!dayEditable || dayExerciseCount < 2) return '';
+            return `<button type="button" class="day-swap-btn day-remove-btn" data-remove-ex="${position}" aria-label="Remove exercise" title="Remove exercise"><i class="ph ph-x" aria-hidden="true"></i></button>`;
+        }
+
+        function dayExerciseItem(line, position) {
+            const parsed = parseExerciseLine(line);
+            const [left, right = ''] = String(line).split(' — ');
+            return `<li data-ex="${escapeHtml(parsed.name)}"${parsed.timed ? ' data-timed' : ''}><div class="ex-line">` +
+                `<span class="ex-name" data-no-translate>${escapeHtml(left)}</span>` +
+                `<span class="ex-sets">${escapeHtml(right)}</span><span class="ex-actions">${dayFormButton(parsed.name)}${daySwapButton(position)}${dayRemoveButton(position)}</span></div></li>`;
+        }
+
+        const DAY_EXERCISE_MAX = 12;
+
+        // Adds and removals are saved on the plan (workout_plans.exercise_edits)
+        // for this training day, and show on every page that shows the plan.
+        // Saves one change to this day's edits; true once it is on the plan.
+        async function saveDayEdit(dayIndex, change, options = {}) {
+            const workout = lastRenderContext.workoutByDay[dayIndex];
+            if (!workout || !currentWorkoutRow || !currentUserId || daySwapBusy) return false;
+            const baseTitle = planTitleOf(workout);
+            const key = exerciseEditKey(workout.planIndex, baseTitle);
+            const all = {};
+            const saved = currentWorkoutRow.exercise_edits;
+            if (saved && typeof saved === 'object' && !Array.isArray(saved)) Object.assign(all, saved);
+            const edit = readExerciseEdit(all, workout.planIndex, baseTitle) || { removed: [], added: [], name: '' };
+            change(edit);
+            if (edit.removed.length || edit.added.length || edit.name) {
+                if (!edit.name) delete edit.name;
+                all[key] = edit;
+            } else {
+                delete all[key];
+            }
+            const value = Object.keys(all).length ? all : null;
+
+            daySwapBusy = true;
+            document.querySelectorAll('#dayModalBody [data-swap-ex], #dayModalBody [data-remove-ex], #dayModalBody [data-add-ex]').forEach((button) => { button.disabled = true; });
+            try {
+                const { data, error } = await window.broteinSupabase.from('workout_plans')
+                    .update({ exercise_edits: value }).eq('user_id', currentUserId).select('id');
+                if (error || !data || !data.length) {
+                    notify("Couldn't save the change. Check your connection and try again.");
+                    return false;
+                }
+                currentWorkoutRow.exercise_edits = value;
+                renderWeekFromState();
+                if (options.redraw !== false) openDayModal(dayIndex);
+                return true;
+            } finally {
+                daySwapBusy = false;
+                document.querySelectorAll('#dayModalBody button:disabled').forEach((button) => { button.disabled = false; });
+            }
+        }
+
+        async function removeDayExercise(dayIndex, position) {
+            const workout = lastRenderContext.workoutByDay[dayIndex];
+            const line = workout && workout.exercises[position];
+            if (!line || workout.exercises.length < 2) return;
+            const shown = parseExerciseLine(line).name;
+            const message = `Remove ${shown} from this workout?`;
+            const ok = window.BroteinUI
+                ? await window.BroteinUI.confirm(message, { title: 'Remove exercise', confirmLabel: 'Remove' })
+                : window.confirm(message);
+            if (!ok) return;
+            const baseLine = Array.isArray(workout.baseExercises) ? workout.baseExercises[position] : line;
+            const planName = exerciseLineName(baseLine || line);
+            saveDayEdit(dayIndex, (edit) => {
+                const addedAt = edit.added.findIndex((entry) => sameExerciseName(exerciseLineName(entry), planName));
+                if (addedAt >= 0) edit.added.splice(addedAt, 1);
+                else if (!edit.removed.some((name) => sameExerciseName(name, planName))) edit.removed.push(planName);
+            });
+        }
+
+        function startDayAdd(dayIndex) {
+            const workout = lastRenderContext.workoutByDay[dayIndex];
+            if (!workout || daySwapBusy || !window.BroteinExercises) return;
+            if (workout.exercises.length >= DAY_EXERCISE_MAX) {
+                notify(`A workout can have up to ${DAY_EXERCISE_MAX} exercises.`);
+                return;
+            }
+            const edit = readExerciseEdit(currentWorkoutRow && currentWorkoutRow.exercise_edits, workout.planIndex, planTitleOf(workout));
+            const removedNames = edit ? edit.removed : [];
+            const baseNames = (Array.isArray(workout.baseExercises) ? workout.baseExercises : []).map(exerciseLineName)
+                .filter((name) => !removedNames.some((gone) => sameExerciseName(gone, name)));
+            window.BroteinExercises.openPicker({
+                title: window.BroteinI18n ? window.BroteinI18n.t('Add exercise') : 'Add exercise',
+                exclude: workout.exercises.map((entry) => parseExerciseLine(entry).name).concat(baseNames),
+                onPick: (item) => {
+                    const name = cleanExerciseName(item && item.name);
+                    if (!name) return;
+                    saveDayEdit(dayIndex, (edit) => {
+                        const removedAt = edit.removed.findIndex((entry) => sameExerciseName(entry, name));
+                        if (removedAt >= 0) { edit.removed.splice(removedAt, 1); return; }
+                        edit.added.push(`${name} — 3 × ${swapTarget(name, '8–12')}`);
+                    });
+                }
+            });
+        }
+
+        // Swaps are saved on the plan (workout_plans.exercise_swaps) under the
+        // plan's own name, exactly as the Today page does, so they follow the
+        // exercise onto every day that has it.
+        let daySwapBusy = false;
+
+        function startDaySwap(dayIndex, position) {
+            const workout = lastRenderContext.workoutByDay[dayIndex];
+            const line = workout && workout.exercises[position];
+            if (!line || daySwapBusy || !window.BroteinExercises) return;
+            const current = parseExerciseLine(line);
+            window.BroteinExercises.openPicker({
+                title: (window.BroteinI18n ? window.BroteinI18n.t('Swap') : 'Swap') + ' ' + current.name,
+                exclude: workout.exercises.map((entry) => parseExerciseLine(entry).name),
+                onPick: (item) => { applyDaySwap(dayIndex, position, item); }
+            });
+        }
+
+        async function applyDaySwap(dayIndex, position, item) {
+            const workout = lastRenderContext.workoutByDay[dayIndex];
+            const line = workout && workout.exercises[position];
+            if (!line || !item || !item.name || !currentWorkoutRow || !currentUserId || daySwapBusy) return;
+            const current = parseExerciseLine(line);
+            const baseLine = Array.isArray(workout.baseExercises) ? workout.baseExercises[position] : undefined;
+            const next = nextExerciseSwaps(currentWorkoutRow.exercise_swaps, current.name, { name: item.name, id: item.id ?? null }, current.target, baseLine);
+            const value = Object.keys(next).length ? next : null;
+            daySwapBusy = true;
+            document.querySelectorAll('#dayModalBody [data-swap-ex]').forEach((button) => { button.disabled = true; });
+            try {
+                const { data, error } = await window.broteinSupabase.from('workout_plans')
+                    .update({ exercise_swaps: value }).eq('user_id', currentUserId).select('id');
+                if (error || !data || !data.length) {
+                    notify("Couldn't save the swap. Check your connection and try again.");
+                    return;
+                }
+                currentWorkoutRow.exercise_swaps = value;
+                currentWorkoutPlan = rowToPlan(currentWorkoutRow);
+                renderWeekFromState();
+                openDayModal(dayIndex);
+            } finally {
+                daySwapBusy = false;
+                document.querySelectorAll('#dayModalBody [data-swap-ex]').forEach((button) => { button.disabled = false; });
+            }
+        }
+
+        // ---- Streak + weekly summary ----
+        // The streak is the server's (streak_for in schema.sql): days in a row
+        // on plan, rest days included. Asked once on load and again after a
+        // session is ticked off; nothing here works it out.
+        let serverStreak = null;
+        let serverStreakDate = '';
+
+        async function refreshStreak() {
+            if (!window.BroteinStreak) return;
+            serverStreak = await window.BroteinStreak.mine();
+            serverStreakDate = todayDateKey();
+            paintStreakLabels();
+        }
+
+        function paintStreakLabels() {
+            const days = serverStreak ? Number(serverStreak.current) || 0 : 0;
+            document.getElementById('summaryStreak').textContent = `${days} day${days === 1 ? '' : 's'}`;
+            const ring = document.getElementById('ringStreak');
+            ring.textContent = days ? `${days}-day streak` : 'No streak yet';
+            ring.style.display = currentWorkoutPlan ? '' : 'none';
+        }
+
+        function renderSummary(weekDates, workoutByDay) {
+            const strip = document.getElementById('summaryStrip');
+            if (!currentWorkoutPlan) {
+                strip.style.display = 'none';
+                return;
+            }
+            strip.style.display = 'grid';
+
+            const trainingEntries = Object.entries(workoutByDay);
+            const totalExercises = trainingEntries.reduce((sum, [, session]) => sum + session.exercises.length, 0);
+
+            let doneCount = 0;
+            trainingEntries.forEach(([index]) => {
+                const dateKey = formatDateKey(weekDates[Number(index)]);
+                if (calendarLogsByDate[dateKey]?.workout_done) doneCount++;
+            });
+
+            paintStreakLabels();
+            const allDone = trainingEntries.length > 0 && doneCount === trainingEntries.length;
+            document.getElementById('summaryDone').textContent = `${doneCount} / ${trainingEntries.length}${allDone ? '' : ''}`;
+            document.getElementById('summaryExercises').textContent = String(totalExercises);
+        }
+
+        function renderWeekFromState() {
+            renderWeek({ workoutPlan: currentWorkoutPlan });
+        }
+
+        function renderWeek({ workoutPlan }) {
+            const today = new Date();
+            const weekDates = getWeekDates(today, weekOffset);
+            const currentIndex = todayIndex(today);
+            const grid = document.getElementById('weekGrid');
+
+            const workoutByDay = workoutPlan ? getWorkoutMapForDates(weekDates) : {};
+            lastRenderContext = { weekDates, workoutByDay };
+
+            document.getElementById('weekRange').textContent =
+                `${weekDates[0].toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${weekDates[6].toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+
+            grid.innerHTML = weekDates.map((date, index) => {
+                const isToday = weekOffset === 0 && index === currentIndex;
+                const workout = workoutByDay[index];
+                const dateKey = formatDateKey(date);
+                const log = calendarLogsByDate[dateKey];
+                const typeClass = workout ? workoutTypeClass(planTitleOf(workout)) : 'type-rest';
+                const movedWorkout = reschedulesByTarget[dateKey];
+                const movedFromDay = reschedulesBySource[dateKey];
+
+                const doneBadge = (workout && log?.workout_done)
+                    ? `<span class="done-badge">${todayIcon()} Done</span>`
+                    : '';
+
+                const registrationKey = userRegistrationDate ? formatDateKey(userRegistrationDate) : null;
+                const isMissed = workout && !log?.workout_done && formatDateKey(date) < formatDateKey(new Date()) && registrationKey && formatDateKey(date) >= registrationKey;
+                const missedBadge = isMissed ? `<span class="missed-badge">Missed</span>` : '';
+
+                const workoutBody = workout
+                    ? `<div class="day-section-body"><span${customDayName(index, workout) ? ' data-no-translate' : customDayTitleAttr()}>${escapeHtml(customDayName(index, workout) || workout.title)}</span><div class="day-chip">${movedWorkout ? 'Moved session · ' : ''}${workout.exercises.length} exercises</div></div>`
+                    : movedFromDay
+                        ? `<div class="day-section-body muted">Moved workout<div class="day-chip">To ${escapeHtml(formatRescheduleDate(new Date(movedFromDay.rescheduled_date + 'T00:00:00')))}</div></div>`
+                    : workoutPlan
+                        ? `<div class="day-section-body muted">Rest day</div>`
+                        : `<div class="day-section-body muted">No plan yet</div>`;
+
+                const classes = ['day-card', typeClass];
+                if (isToday) classes.push('is-today');
+                if (editMode) classes.push('is-edit-mode');
+                const picked = editMode && swapSelection === index;
+                const slot = editMode && draftOverrides && !draftOverrides[index] && index >= currentIndex;
+                if (picked) classes.push('is-swap-selected');
+                if (slot) classes.push('is-rest-slot');
+                // The card's small tag: the family of the session, or Rest.
+                const family = workout ? FAMILY[typeClass] : (workoutPlan ? 'Rest' : '');
+                const hint = picked ? 'Picked up. Tap where it goes' : (slot ? 'Move a session here' : '');
+
+                return `
+                    <div class="${classes.join(' ')}" data-index="${index}">
+                        <div class="day-card-top">
+                            <div>
+                                <div class="day-name">${DAY_SHORT[index]}</div>
+                                <div class="day-number">${date.getDate()}</div>
+                            </div>
+                            ${isToday ? `<div class="today-badge">${todayIcon()} Today</div>` : (log?.workout_done ? doneBadge : (isMissed ? missedBadge : (movedWorkout || movedFromDay ? '<span class="moved-badge">Moved</span>' : '')))}
+                        </div>
+                        <div class="day-section">
+                            ${workoutBody}
+                            <div class="day-section-label workout">${family}</div>
+                            ${hint ? `<div class="day-hint">${hint}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (window.BroteinExercises) {
+                grid.querySelectorAll('.day-card[data-index]').forEach((card) => {
+                    const workout = workoutByDay[Number(card.getAttribute('data-index'))];
+                    if (!workout) return;
+                    const photo = window.BroteinExercises.photoForDay(
+                        workout.exercises.map((line) => parseExerciseLine(line).name)
+                    );
+                    if (photo) {
+                        const resized = `https://wsrv.nl/?url=${encodeURIComponent(photo.replace(/^https?:\/\//, ''))}&w=720&h=320&fit=cover&q=60`;
+                        card.style.setProperty('--deck-photo', `url("${resized}")`);
+                    }
+                });
+            }
+
+            grid.querySelectorAll('.day-card').forEach((card) => {
+                card.addEventListener('click', () => {
+                    const index = Number(card.getAttribute('data-index'));
+                    if (editMode) { if (weekOffset === 0) handleSwapClick(index); }
+                    else openDayModal(index);
+                });
+            });
+
+            document.getElementById('emptyWorkoutCard').style.display = workoutPlan ? 'none' : 'flex';
+            document.getElementById('emptyPlans').style.display = workoutPlan ? 'none' : 'grid';
+
+            renderSummary(weekDates, workoutByDay);
+            renderHeatmap();
+            renderWeekRing();
+        }
+
+        // ---- Changing training days ----
+        // Any number of swaps, then Confirm. Each confirmed change is one of
+        // two a week: the server counts them (my_training_changes) and refuses
+        // a third (the trigger on profiles.training_day_overrides), so the
+        // count here only tells the member where they stand.
+        const notify = (message) => (window.BroteinUI ? window.BroteinUI.notify(message) : alert(message));
+        const fillIn = (template, values) => {
+            const text = window.BroteinI18n ? window.BroteinI18n.t(template) : template;
+            return text.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+        };
+
+        async function loadTrainingChanges() {
+            if (!currentUserId || !window.broteinSupabase) return;
+            try {
+                const { data, error } = await window.broteinSupabase.rpc('my_training_changes', { p_today: formatDateKey(new Date()) });
+                trainingChanges = !error && data && typeof data.left === 'number' ? data : null;
+            } catch (error) {
+                trainingChanges = null;
+            }
+            renderChangesLeft();
+        }
+
+        function renderChangesLeft() {
+            const left = trainingChanges ? trainingChanges.left : null;
+            const bar = document.getElementById('editBarLeft');
+            if (bar) bar.textContent = left === null ? '' : fillIn(left === 1 ? '{n} change left this week.' : '{n} changes left this week.', { n: left });
+            const btn = document.getElementById('editScheduleBtn');
+            btn.classList.toggle('is-used-up', left === 0 && !editMode);
+        }
+
+        // The layout as the draft holds it: false for a rest day, the session's
+        // number for a training day.
+        function numberedLayout(overrides) {
+            return getWeeklySessionOrder(Number(currentWorkoutPlan.days), overrides).map((index) => (index >= 0 ? index + 1 : false));
+        }
+
+        function setEditMode(on) {
+            editMode = on;
+            swapSelection = null;
+            if (on) weekOffset = 0;   // the draft is this week's
+            draftOverrides = on ? numberedLayout(trainingOverrides) : null;
+            const btn = document.getElementById('editScheduleBtn');
+            btn.classList.toggle('is-active', on);
+            document.getElementById('editScheduleText').textContent = on ? 'Cancel' : 'Change days';
+            document.getElementById('editBar').hidden = !on;
+            renderChangesLeft();
+            renderWeekFromState();
+        }
+
+        document.getElementById('editScheduleBtn').addEventListener('click', () => {
+            if (!currentUserId) { notify('Log in to customize your training days.'); return; }
+            if (!currentWorkoutPlan) { notify('Generate a workout plan first.'); return; }
+            if (!editMode && trainingChanges && trainingChanges.left <= 0) {
+                notify('No changes left this week. You can change your days again on Monday.');
+                return;
+            }
+            setEditMode(!editMode);
+        });
+        document.getElementById('editCancelBtn').addEventListener('click', () => setEditMode(false));
+        document.getElementById('editConfirmBtn').addEventListener('click', confirmDayChanges);
+
+        // In the draft a picked-up session moves to a rest day, or trades
+        // places with the session on another training day; as often as you like.
+        function handleSwapClick(index) {
+            if (swapSelection === null) {
+                if (!draftOverrides[index]) return;   // start from a training day
+                swapSelection = index;
+                renderWeekFromState();
+                return;
+            }
+            if (swapSelection === index) {
+                swapSelection = null;
+                renderWeekFromState();
+                return;
+            }
+            // A session cannot land on a day that has gone by (the server
+            // would put the change off until Monday).
+            if (!draftOverrides[index] && index < todayIndex(new Date())) {
+                notify('That day has already gone by this week. Pick a day that is still ahead.');
+                return;
+            }
+            const moving = draftOverrides[swapSelection];
+            draftOverrides[swapSelection] = draftOverrides[index];
+            draftOverrides[index] = moving;
+            swapSelection = null;
+            renderWeekFromState();
+        }
+
+        async function confirmDayChanges() {
+            if (!editMode || !draftOverrides) return;
+            const before = numberedLayout(trainingOverrides);
+            const layout = draftOverrides.slice();
+            if (layout.every((v, i) => v === before[i])) { setEditMode(false); return; }
+
+            // Sessions can move around inside the week, not out of it: the
+            // server holds the same line for the streak (record_training_layout
+            // in schema.sql), so a change it would put off until Monday is not
+            // saved here either.
+            const fromToday = (days) => days.slice(todayIndex(new Date())).filter(Boolean).length;
+            if (fromToday(layout) < fromToday(before)) {
+                notify('That would move a session onto a day that has already gone by this week. Keep as many sessions ahead of you as you have now, or make the change on Monday.');
+                return;
+            }
+
+            const conflict = calendarReschedules.find((row) => {
+                if (row.rescheduled_date < formatDateKey(new Date()) || calendarLogsByDate[row.rescheduled_date]?.workout_done) return false;
+                const movedDate = new Date(row.rescheduled_date + 'T00:00:00');
+                return Boolean(layout[todayIndex(movedDate)]);
+            });
+            if (conflict) {
+                notify(`This change conflicts with your moved workout on ${formatRescheduleDate(new Date(conflict.rescheduled_date + 'T00:00:00'))}. Finish or undo that move first.`);
+                return;
+            }
+
+            const confirmBtn = document.getElementById('editConfirmBtn');
+            confirmBtn.disabled = true;
+            const error = await saveTrainingOverrides(layout);
+            confirmBtn.disabled = false;
+            if (error) {
+                const usedUp = /TRAINING_CHANGES_USED_UP/.test(error.message || '');
+                notify(usedUp
+                    ? 'Training days can be changed twice a week. The next change is possible on Monday.'
+                    : 'Could not save your days. Check your connection and try again.');
+                if (usedUp) { setEditMode(false); await loadTrainingChanges(); }
+                return;
+            }
+            trainingOverrides = layout;
+            setEditMode(false);
+            await loadTrainingChanges();
+            if (trainingChanges) notify(fillIn(trainingChanges.left === 1 ? 'Your days are changed. {n} change left this week.' : 'Your days are changed. {n} changes left this week.', { n: trainingChanges.left }));
+            refreshStreak();
+        }
+
+        // Returns the error, if any.
+        async function saveTrainingOverrides(layout) {
+            if (!currentUserId || !window.broteinSupabase) return { message: 'Not signed in' };
+            const { error } = await window.broteinSupabase
+                .from('profiles')
+                .update({ training_day_overrides: layout })
+                .eq('id', currentUserId);
+            if (error) console.error('Could not save the training days:', error.message);
+            return error || null;
+        }
+
+        function isTrainingDate(date, ignoredRescheduleId = null) {
+            const dateKey = formatDateKey(date);
+            const movedToDate = reschedulesByTarget[dateKey];
+            if (movedToDate && movedToDate.id !== ignoredRescheduleId) return true;
+            if (movedToDate && movedToDate.id === ignoredRescheduleId) return Boolean(getBaseWorkoutForDate(date));
+            if (reschedulesBySource[dateKey]) return false;
+            return Boolean(getBaseWorkoutForDate(date));
+        }
+
+        function wouldCreateFourTrainingDays(candidate, ignoredRescheduleId) {
+            const candidateKey = formatDateKey(candidate);
+            for (let startOffset = -3; startOffset <= 0; startOffset++) {
+                let consecutive = true;
+                for (let offset = 0; offset < 4; offset++) {
+                    const date = new Date(candidate);
+                    date.setDate(candidate.getDate() + startOffset + offset);
+                    const active = formatDateKey(date) === candidateKey || isTrainingDate(date, ignoredRescheduleId);
+                    if (!active) {
+                        consecutive = false;
+                        break;
+                    }
+                }
+                if (consecutive) return true;
+            }
+            return false;
+        }
+
+        function getRescheduleCandidates(ignoredRescheduleId = null) {
+            if (!currentWorkoutPlan) return [];
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const candidates = [];
+
+            for (let daysAhead = 1; daysAhead <= 14; daysAhead++) {
+                const date = new Date(today);
+                date.setDate(today.getDate() + daysAhead);
+                const dateKey = formatDateKey(date);
+                const currentMove = reschedulesByTarget[dateKey];
+
+                if (getBaseWorkoutForDate(date)) continue;
+                if (calendarLogsByDate[dateKey]?.workout_done) continue;
+                if (currentMove && currentMove.id !== ignoredRescheduleId) continue;
+                if (reschedulesBySource[dateKey]) continue;
+                if (wouldCreateFourTrainingDays(date, ignoredRescheduleId)) continue;
+
+                candidates.push({ date, dateKey });
+            }
+            return candidates;
+        }
+
+        function formatRescheduleDate(date) {
+            return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+        }
+
+        function renderReschedulePanel(ignoredRescheduleId = null) {
+            if (!rescheduleFeatureReady) {
+                return `<section class="reschedule-panel"><h4>Rescheduling unavailable</h4><p role="status">Apply the calendar database update to enable one-off workout moves.</p></section>`;
+            }
+
+            const candidates = getRescheduleCandidates(ignoredRescheduleId);
+            if (!candidates.length) {
+                return `<section class="reschedule-panel"><h4>No suitable day yet</h4><p role="status">There isn't an open rest day in the next two weeks that preserves your recovery spacing. Your weekly plan hasn't changed.</p></section>`;
+            }
+
+            const options = candidates.map(({ date, dateKey }, index) => {
+                const suggested = index === 0 ? ' (suggested)' : '';
+                return `<option value="${dateKey}">${escapeHtml(formatRescheduleDate(date) + suggested)}</option>`;
+            }).join('');
+
+            return `
+                <section class="reschedule-panel" aria-labelledby="rescheduleTitle">
+                    <h4 id="rescheduleTitle">Move this session</h4>
+                    <p>Your regular weekly schedule stays the same. We’ve suggested the nearest suitable rest day.</p>
+                    <div class="reschedule-controls">
+                        <div class="reschedule-field">
+                            <label for="rescheduleDateSelect">New training day</label>
+                            <select class="inp" id="rescheduleDateSelect">${options}</select>
+                        </div>
+                        <button type="button" class="btn accent sm" id="rescheduleSaveBtn">Reschedule</button>
+                    </div>
+                    <p class="reschedule-status" id="rescheduleStatus" role="status"></p>
+                </section>
+            `;
+        }
+
+        function indexCalendarReschedules(rows) {
+            calendarReschedules = rows;
+            reschedulesBySource = {};
+            reschedulesByTarget = {};
+            rows.forEach((row) => {
+                reschedulesBySource[row.original_date] = row;
+                reschedulesByTarget[row.rescheduled_date] = row;
+            });
+        }
+
+        function showCalendarDate(date) {
+            const thisMonday = getWeekDates(new Date(), 0)[0];
+            weekOffset = Math.floor((date - thisMonday) / (7 * 86400000));
+            renderWeekFromState();
+            openDayModal(todayIndex(date));
+        }
+
+        async function saveRescheduledWorkout(dateKey, targetKey, session, existingMove) {
+            const button = document.getElementById('rescheduleSaveBtn');
+            const status = document.getElementById('rescheduleStatus');
+            const candidates = getRescheduleCandidates(existingMove?.id || null);
+            if (!candidates.some((candidate) => candidate.dateKey === targetKey)) {
+                status.textContent = 'That day is no longer available. Choose another rest day.';
+                status.classList.add('is-error');
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = 'Saving';
+            status.textContent = '';
+            status.classList.remove('is-error');
+
+            const db = window.broteinSupabase;
+            const request = existingMove
+                ? db.from('calendar_reschedules')
+                    .update({ rescheduled_date: targetKey })
+                    .eq('id', existingMove.id)
+                    .select('id, original_date, rescheduled_date, session_data')
+                    .single()
+                : db.from('calendar_reschedules')
+                    .insert({
+                        user_id: currentUserId,
+                        original_date: dateKey,
+                        rescheduled_date: targetKey,
+                        session_data: session
+                    })
+                    .select('id, original_date, rescheduled_date, session_data')
+                    .single();
+            const { data, error } = await request;
+
+            if (error || !data) {
+                console.error('Could not reschedule workout:', error?.message);
+                status.textContent = 'Could not save that change. Please try again.';
+                status.classList.add('is-error');
+                button.disabled = false;
+                button.textContent = 'Reschedule';
+                return;
+            }
+
+            indexCalendarReschedules([
+                ...calendarReschedules.filter((row) => row.id !== data.id),
+                data
+            ]);
+            showCalendarDate(new Date(targetKey + 'T00:00:00'));
+            refreshStreak();
+        }
+
+        async function undoRescheduledWorkout(row) {
+            const button = document.getElementById('undoRescheduleBtn');
+            const status = document.getElementById('undoRescheduleStatus');
+            button.disabled = true;
+            status.textContent = '';
+            const { error } = await window.broteinSupabase
+                .from('calendar_reschedules')
+                .delete()
+                .eq('id', row.id)
+                .eq('user_id', currentUserId);
+
+            if (error) {
+                console.error('Could not undo workout reschedule:', error.message);
+                status.textContent = 'Could not undo that change. Please try again.';
+                button.disabled = false;
+                return;
+            }
+
+            indexCalendarReschedules(calendarReschedules.filter((item) => item.id !== row.id));
+            showCalendarDate(new Date(row.original_date + 'T00:00:00'));
+            refreshStreak();
+        }
+
+        // ---- Day detail modal ----
+        function openDayModal(index) {
+            if (editMode) { notify('Confirm or cancel your day changes first.'); return; }
+            const { weekDates, workoutByDay } = lastRenderContext;
+            const date = weekDates[index];
+            const dateKey = formatDateKey(date);
+            const dayName = DAY_NAMES[index];
+            const workout = workoutByDay[index];
+            const sourceMove = reschedulesBySource[dateKey] || null;
+            const targetMove = reschedulesByTarget[dateKey] || null;
+            const log = calendarLogsByDate[dateKey] || { workout_done: false, weight_kg: null };
+            openDayKey = dateKey;
+
+            document.getElementById('dayModalTitle').textContent =
+                `${dayName}, ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+
+            let html = '';
+
+            if (!currentUserId) {
+                html += `<p class="modal-login-hint">Log in to mark workouts done and track your weight. <a href="login.html" style="color: var(--gold); font-weight: 700;">Log in</a></p>`;
+            }
+
+            if (workout) {
+                dayEditable = Boolean(currentUserId && currentWorkoutRow && window.BroteinExercises
+                    && typeof workout.planIndex === 'number');
+                dayExerciseCount = workout.exercises.length;
+                html += `
+                    <div class="day-modal-section">
+                        <h4 class="day-title-row" data-day-index="${index}">
+                            <span class="day-title-text"${customDayName(index, workout) ? ' data-no-translate' : ''}>${escapeHtml(dayHeading(index, workout))}</span>
+                            ${dayEditable ? `<button type="button" class="day-title-edit" data-rename-day aria-label="Rename this workout day" title="Rename this workout day"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>` : ''}
+                        </h4>
+                        ${targetMove ? `<p class="moved-note">Moved from ${escapeHtml(formatRescheduleDate(new Date(targetMove.original_date + 'T00:00:00')))}</p>` : ''}
+                        <ul class="modal-exercise-list">${workout.exercises.map(dayExerciseItem).join('')}</ul>
+                        ${dayEditable ? `<button type="button" class="day-add-btn" data-add-ex aria-label="Add exercise" title="Add exercise"><i class="ph ph-plus" aria-hidden="true"></i><span>Add exercise</span></button>` : ''}
+                    </div>
+                `;
+                if (currentUserId) {
+                    const today = new Date(); today.setHours(0,0,0,0);
+                    const isFuture = formatDateKey(date) > formatDateKey(new Date());
+                    const isBeforeRegistration = userRegistrationDate && formatDateKey(date) < formatDateKey(userRegistrationDate);
+                    const isPast = formatDateKey(date) < formatDateKey(today);
+                    const isMissed = Boolean(workout) && !log.workout_done && isPast && !isBeforeRegistration && userRegistrationDate && formatDateKey(date) >= formatDateKey(userRegistrationDate);
+
+                    let disabledAttrs = '';
+                    if (isFuture) disabledAttrs = 'disabled title="Can\'t mark a future workout done yet"';
+                    if (isBeforeRegistration) disabledAttrs = 'disabled title="Cannot mark workouts before account registration"';
+                    if (isMissed) disabledAttrs = 'disabled title="This workout is missed and cannot be marked done"';
+
+                    // Today gets the workout logger; "Mark done" stays as the quick option.
+                    const isToday = formatDateKey(date) === formatDateKey(today);
+                    const startLink = isToday
+                        ? `<a class="start-workout" href="workout.html">${log.workout_done ? 'See your sets' : 'Start workout'} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>`
+                        : '';
+                    html += `
+                        <div class="modal-done-toggle${isToday ? ' has-start' : ''}">
+                            ${startLink}
+                            <span>${isToday && !log.workout_done ? 'or just mark it done' : 'Workout completed'}</span>
+                            <button type="button" id="modalDoneBtn" class="${log.workout_done ? 'is-done' : ''}" ${disabledAttrs}>${isFuture ? 'Not yet' : (log.workout_done ? 'Done ✓' : (isBeforeRegistration ? 'Unavailable' : (isMissed ? 'Missed' : 'Mark done')))}</button>
+                        </div>
+                    `;
+
+                    if (isBeforeRegistration) {
+                        const regText = userRegistrationDate ? new Date(userRegistrationDate).toLocaleDateString() : 'your registration';
+                        html += `<div style="margin-top:8px;color:var(--bad);font-size:0.9rem;">Cannot mark workouts before account registration (${escapeHtml(regText)}).</div>`;
+                    }
+                    if (isMissed) {
+                        html += `<div style="margin-top:8px;color:var(--bad);font-size:0.9rem;">This session was missed and can no longer be marked done.</div>`;
+                        const daysPast = Math.floor((today.getTime() - new Date(dateKey + 'T00:00:00').getTime()) / 86400000);
+                        if (daysPast <= 7) html += renderReschedulePanel(targetMove?.id || null);
+                    }
+                }
+            } else if (sourceMove) {
+                const destination = new Date(sourceMove.rescheduled_date + 'T00:00:00');
+                const destinationDone = calendarLogsByDate[sourceMove.rescheduled_date]?.workout_done;
+                html += `
+                    <div class="day-modal-section">
+                        <h4>Workout moved</h4>
+                        <p>This one-time session is now on ${escapeHtml(formatRescheduleDate(destination))}. Your regular weekly plan is unchanged.</p>
+                        ${destinationDone ? '' : '<button type="button" class="btn quiet sm" id="undoRescheduleBtn">Undo move</button><p class="reschedule-status" id="undoRescheduleStatus" role="status"></p>'}
+                    </div>
+                `;
+            } else if (currentWorkoutPlan) {
+                html += `<div class="day-modal-section"><h4>Rest day</h4><p style="color:var(--muted); margin:0;">No training scheduled. Recovery is part of the plan.</p></div>`;
+            }
+
+            if (currentUserId) {
+                html += `
+                    <div class="day-modal-section modal-weight-section">
+                        <h4>Bodyweight check-in</h4>
+                        <div class="modal-weight-field">
+                            <input type="number" min="20" max="400" step="0.1" id="modalWeightInput" value="${log.weight_kg ?? ''}" placeholder="${currentWeightKg == null ? 'Weight' : escapeHtml(String(Math.round(currentWeightKg * 10) / 10))}" aria-label="Bodyweight in kilograms" />
+                            <p class="reschedule-status" id="modalWeightStatus" role="status"></p>
+                            <span class="modal-weight-unit">kg</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const body = document.getElementById('dayModalBody');
+            body.innerHTML = html;
+            document.getElementById('dayModalBackdrop').classList.add('is-open');
+            markOpenDay(index);
+            renderWeekRing();
+            document.getElementById('dayModalBackdrop').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            if (!currentUserId) return;
+            if (workout) showLoggedSets(dateKey);
+
+            const doneBtn = document.getElementById('modalDoneBtn');
+            if (doneBtn && !doneBtn.disabled) {
+                doneBtn.addEventListener('click', async () => {
+                    const nowDone = !log.workout_done;
+                    await upsertCalendarLog(dateKey, { workout_done: nowDone });
+                    if (nowDone) {
+                        await window.BroteinXP?.grantWorkoutDoneXp(dateKey);
+                        await window.BroteinXP?.claim();
+                        await maybeAwardWeekCompleteXp(date);
+                    }
+                    openDayModal(index);
+                    renderWeekFromState();
+                    refreshStreak();
+                });
+            }
+
+            const rescheduleBtn = document.getElementById('rescheduleSaveBtn');
+            if (rescheduleBtn) {
+                rescheduleBtn.addEventListener('click', () => {
+                    const targetKey = document.getElementById('rescheduleDateSelect').value;
+                    saveRescheduledWorkout(dateKey, targetKey, workout, targetMove);
+                });
+            }
+
+            const undoBtn = document.getElementById('undoRescheduleBtn');
+            if (undoBtn) undoBtn.addEventListener('click', () => undoRescheduledWorkout(sourceMove));
+
+            const weightInput = document.getElementById('modalWeightInput');
+            if (weightInput) {
+                weightInput.addEventListener('change', async () => {
+                    const status = document.getElementById('modalWeightStatus');
+                    const value = weightInput.value === '' ? null : Number(weightInput.value);
+                    // "82,5" leaves a number field empty but flagged; it must not wipe a weigh-in.
+                    if (weightInput.validity.badInput) {
+                        status.textContent = 'Use a dot for decimals, like 82.5.';
+                        status.classList.add('is-error');
+                        return;
+                    }
+                    // A bodyweight outside 20 to 400 kg is a typo, not a weigh-in.
+                    if (value !== null && (!Number.isFinite(value) || value < 20 || value > 400)) {
+                        status.textContent = 'Enter a weight between 20 and 400 kg.';
+                        status.classList.add('is-error');
+                        return;
+                    }
+                    status.textContent = '';
+                    status.classList.remove('is-error');
+                    await upsertCalendarLog(dateKey, { weight_kg: value });
+                });
+            }
+        }
+
+        function loggedSetsText(sets, timed) {
+            return sets.map((row) => timed ? `${row.reps} s`
+                : `${row.weight_kg == null ? 'BW' : Number(row.weight_kg)} × ${row.reps}`).join(' · ');
+        }
+
+        // Whether sets logged under a name with no plan line were held for time:
+        // a swap that gave it a timed target says so, otherwise the name does.
+        function loggedAsTimed(name) {
+            const swaps = currentWorkoutRow?.exercise_swaps || {};
+            const swap = Object.values(swaps).find((entry) => entry && entry.name === name);
+            if (swap && swap.reps) return /\d\s*(s|sec|secs|seconds)\b/i.test(swap.reps);
+            // The Today page takes its target from swapTarget, so ask it the same way.
+            if (typeof swapTarget === 'function') return /\d\s*(s|sec|secs|seconds)\b/i.test(swapTarget(name, ''));
+            return TIMED_LOG_NAME.test(name) && !/\bair bike\b/i.test(name);
+        }
+
+        // Under each exercise of an open day: the sets logged on workout.html.
+        // Sets logged under a name the plan no longer shows (an exercise swapped
+        // since, or swapped that day) are listed after the plan's exercises.
+        async function showLoggedSets(dateKey) {
+            const { data, error } = await window.broteinSupabase.from('set_logs')
+                .select('exercise, set_number, weight_kg, reps')
+                .eq('user_id', currentUserId)
+                .eq('log_date', dateKey)
+                .order('set_number', { ascending: true });
+            if (error || !data || !data.length || openDayKey !== dateKey) return;
+            const items = Array.from(document.querySelectorAll('#dayModalBody .modal-exercise-list li[data-ex]'));
+            items.forEach((li) => {
+                const sets = data.filter((row) => row.exercise === li.dataset.ex);
+                if (!sets.length || li.querySelector('.logged')) return;
+                li.insertAdjacentHTML('beforeend', `<span class="logged">${escapeHtml(loggedSetsText(sets, li.hasAttribute('data-timed')))}</span>`);
+            });
+
+            const list = document.querySelector('#dayModalBody .modal-exercise-list');
+            if (!list || document.querySelector('#dayModalBody .logged-extra')) return;
+            const planned = new Set(items.map((li) => li.dataset.ex));
+            const extra = [];
+            data.forEach((row) => {
+                if (!planned.has(row.exercise) && !extra.includes(row.exercise)) extra.push(row.exercise);
+            });
+            if (!extra.length) return;
+            list.insertAdjacentHTML('afterend', `<p class="extra-cap">Also logged</p><ul class="modal-exercise-list logged-extra">${extra.map((name) => {
+                const sets = data.filter((row) => row.exercise === name);
+                return `<li data-ex="${escapeHtml(name)}"><div class="ex-line"><span class="ex-name" data-no-translate>${escapeHtml(name)}</span><span class="ex-sets"></span>${dayFormButton(name)}</div>` +
+                    `<span class="logged">${escapeHtml(loggedSetsText(sets, loggedAsTimed(name)))}</span></li>`;
+            }).join('')}</ul>`);
+        }
+
+        function closeDayModal() {
+            document.getElementById('dayModalBackdrop').classList.remove('is-open');
+            markOpenDay(null);
+        }
+
+        // Awards the +10xp "completed week" bonus once every scheduled training day
+        // in the week containing `date` is marked done (rest days don't count).
+        async function maybeAwardWeekCompleteXp(date) {
+            if (!currentWorkoutPlan || !window.BroteinXP) return;
+            const layout = getWeeklyTrainingLayout(Number(currentWorkoutPlan.days), trainingOverrides);
+            const monday = new Date(date);
+            monday.setHours(0, 0, 0, 0);
+            monday.setDate(monday.getDate() - todayIndex(monday));
+
+            let trainingDays = 0;
+            let doneDays = 0;
+            for (let i = 0; i < 7; i++) {
+                if (!layout[i]) continue;
+                trainingDays++;
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                if (calendarLogsByDate[formatDateKey(d)]?.workout_done) doneDays++;
+            }
+
+            if (trainingDays > 0 && doneDays === trainingDays) {
+                await window.BroteinXP.grantWeekCompleteXp(formatDateKey(monday));
+                await window.BroteinXP.claim();
+            }
+        }
+
+
+        // ---- the year, as a heatmap ----------------------------------------
+        // Every day of the last 53 weeks: a strong square for a workout logged,
+        // a faint one for a weigh-in with no workout. Tapping a day moves the
+        // week strip to that week and opens the day.
+        function renderHeatmap() {
+            const heat = document.getElementById('heat');
+            if (!heat) return;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const todayKey = formatDateKey(today);
+            const thisMonday = getWeekDates(today, 0)[0];
+            let sessions = 0;
+            let cols = '';
+            // One formatter for all 371 labels; toLocaleDateString builds a new one per call.
+            const heatFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+
+            for (let w = 52; w >= 0; w--) {
+                let cells = '';
+                for (let d = 0; d < 7; d++) {
+                    const day = new Date(thisMonday);
+                    day.setDate(thisMonday.getDate() - w * 7 + d);
+                    const key = formatDateKey(day);
+                    if (key > todayKey) { cells += '<i></i>'; continue; }
+                    const log = calendarLogsByDate[key];
+                    const level = log && log.workout_done ? 'l4' : (log && log.weight_kg != null ? 'l1' : '');
+                    if (log && log.workout_done) sessions += 1;
+                    const label = heatFmt.format(day) +
+                                  (log && log.workout_done ? ', workout done' : '');
+                    cells += '<button type="button" class="' + level + (key === todayKey ? ' today' : '') + '" data-date="' + key +
+                             '" aria-label="' + label + '" title="' + label + '"></button>';
+                }
+                cols += '<div class="hw">' + cells + '</div>';
+            }
+            heat.innerHTML = cols;
+
+            // A month label at each column where a new month starts.
+            const labels = [];
+            for (let m = 11; m >= 0; m--) {
+                const d = new Date(today.getFullYear(), today.getMonth() - m, 1);
+                labels.push(d.toLocaleDateString(undefined, { month: 'short' }));
+            }
+            document.getElementById('heatMonths').innerHTML = labels.map((l) => '<span>' + l + '</span>').join('');
+            document.getElementById('yearTitle').textContent = currentUserId
+                ? 'A year of training · ' + sessions + ' session' + (sessions === 1 ? '' : 's')
+                : 'A year of training';
+            document.getElementById('heatNote').textContent = currentUserId
+                ? 'Tap any day to open it.'
+                : 'Log in and every workout you tick off fills in a square.';
+        }
+
+        document.getElementById('heat').addEventListener('click', (event) => {
+            const cell = event.target.closest('[data-date]');
+            if (!cell) return;
+            const target = new Date(cell.dataset.date + 'T00:00:00');
+            const thisMonday = getWeekDates(new Date(), 0)[0];
+            weekOffset = Math.floor((target - thisMonday) / (7 * 86400000));
+            renderWeekFromState();
+            openDayModal(todayIndex(target));
+        });
+
+        // The ring beside an open day follows the summary strip ("done / planned").
+        function renderWeekRing() {
+            const text = document.getElementById('summaryDone').textContent;
+            const match = text.match(/(\d+)\s*\/\s*(\d+)/);
+            const done = match ? Number(match[1]) : 0;
+            const planned = match ? Number(match[2]) : 0;
+            document.getElementById('ringNum').textContent = planned ? done + ' / ' + planned : '0';
+            document.getElementById('ringArc').setAttribute('stroke-dasharray', (planned ? Math.min(done / planned, 1) * 439.8 : 0) + ' 440');
+            paintStreakLabels();
+        }
+
+        // The open day's card in the strip gets outlined.
+        function markOpenDay(index) {
+            document.querySelectorAll('#weekGrid .day-card').forEach((card) => {
+                card.classList.toggle('is-open', index !== null && Number(card.dataset.index) === index);
+            });
+        }
+
+        document.getElementById('dayModalClose').addEventListener('click', closeDayModal);
+        // The day's Form buttons; the body is redrawn on every open, the listener stays.
+        document.getElementById('dayModalBody').addEventListener('click', (event) => {
+            const button = event.target.closest('[data-form]');
+            if (button && window.BroteinExercises) window.BroteinExercises.openForm(button.dataset.form);
+            const rename = event.target.closest('[data-rename-day]');
+            if (rename) startDayRename(rename.closest('.day-title-row'));
+            const swap = event.target.closest('[data-swap-ex]');
+            const dayRow = document.querySelector('#dayModalBody .day-title-row');
+            const dayIdx = dayRow ? Number(dayRow.dataset.dayIndex) : null;
+            if (swap && dayIdx !== null) startDaySwap(dayIdx, Number(swap.dataset.swapEx));
+            const remove = event.target.closest('[data-remove-ex]');
+            if (remove && dayIdx !== null) removeDayExercise(dayIdx, Number(remove.dataset.removeEx));
+            if (event.target.closest('[data-add-ex]') && dayIdx !== null) startDayAdd(dayIdx);
+        });
+
+        // Swaps the open day's heading for a small text box; Enter or leaving
+        // the box saves, Escape cancels, and an empty name restores the default.
+        function startDayRename(row) {
+            if (!row || row.querySelector('input')) return;
+            const index = Number(row.dataset.dayIndex);
+            const workout = lastRenderContext.workoutByDay[index];
+            if (!workout) return;
+            const text = row.querySelector('.day-title-text');
+            const edit = row.querySelector('.day-title-edit');
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'day-title-input';
+            input.maxLength = DAY_NAME_MAX;
+            input.value = customDayName(index, workout);
+            input.placeholder = `${planTitleOf(workout)} day`;
+            input.setAttribute('aria-label', 'Workout day name');
+            text.hidden = true;
+            edit.hidden = true;
+            row.insertBefore(input, text);
+            input.focus();
+            input.select();
+
+            let finished = false;
+            const finish = async (save) => {
+                if (finished) return;
+                finished = true;
+                const name = input.value.trim().replace(/\s+/g, ' ').slice(0, DAY_NAME_MAX);
+                const changed = save && name !== customDayName(index, workout)
+                    && !(name === workout.title && !customDayName(index, workout));
+                input.remove();
+                text.hidden = false;
+                edit.hidden = false;
+                if (!changed) { edit.focus(); return; }
+                // The plan's own title means "no custom name".
+                const saved = await saveDayEdit(index, (entry) => { entry.name = name === planTitleOf(workout) ? '' : name; }, { redraw: false });
+                if (!saved) { edit.focus(); return; }
+                const fresh = lastRenderContext.workoutByDay[index] || workout;
+                const custom = customDayName(index, fresh);
+                text.textContent = dayHeading(index, fresh);
+                if (custom) text.setAttribute('data-no-translate', ''); else text.removeAttribute('data-no-translate');
+                edit.focus();
+            };
+            input.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') { event.preventDefault(); finish(true); }
+                else if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+            });
+            input.addEventListener('blur', () => finish(true));
+        }
+        document.getElementById('dayModalBackdrop').addEventListener('click', (event) => {
+            if (event.target.id === 'dayModalBackdrop') closeDayModal();
+        });
+
+        // ---- Week navigation ----
+        document.getElementById('prevWeekBtn').addEventListener('click', () => { weekOffset -= 1; renderWeekFromState(); });
+        document.getElementById('nextWeekBtn').addEventListener('click', () => { weekOffset += 1; renderWeekFromState(); });
+        document.getElementById('todayWeekBtn').addEventListener('click', () => { weekOffset = 0; renderWeekFromState(); });
+
+        // ---- Calendar logs (workout done / weight) ----
+        async function fetchCalendarLogs(userId) {
+            const db = window.broteinSupabase;
+            const since = new Date();
+            since.setDate(since.getDate() - 372);
+            const until = new Date();
+            until.setDate(until.getDate() + 30);
+
+            const { data, error } = await db
+                .from('calendar_logs')
+                .select('*')
+                .eq('user_id', userId)
+                .gte('log_date', formatDateKey(since))
+                .lte('log_date', formatDateKey(until));
+
+            if (error) {
+                console.error('Could not load calendar logs:', error.message);
+                return {};
+            }
+
+            const map = {};
+            (data || []).forEach((row) => {
+                map[row.log_date] = { workout_done: row.workout_done, weight_kg: row.weight_kg };
+            });
+            return map;
+        }
+
+        async function fetchCalendarReschedules(userId) {
+            const { data, error } = await window.broteinSupabase
+                .from('calendar_reschedules')
+                .select('id, original_date, rescheduled_date, session_data')
+                .eq('user_id', userId);
+
+            if (error) {
+                console.error('Could not load calendar reschedules:', error.message);
+                return { rows: [], ready: false };
+            }
+            return { rows: data || [], ready: true };
+        }
+
+        async function upsertCalendarLog(dateKey, patch) {
+            if (!currentUserId) return;
+            if (userRegistrationDate && dateKey < formatDateKey(userRegistrationDate)) {
+                console.warn('Attempt to save calendar log before user registration date blocked:', dateKey);
+                return;
+            }
+            // Block saving for missed workouts (past scheduled training days that are not already marked done)
+            try {
+                const today = new Date(); today.setHours(0,0,0,0);
+                const target = new Date(dateKey + 'T00:00:00');
+                const dateKeyOnly = formatDateKey(target);
+                const isPast = dateKeyOnly < formatDateKey(today);
+                if (isPast && currentWorkoutPlan) {
+                    const scheduled = Boolean(getWorkoutForDate(target));
+                    const existing = calendarLogsByDate[dateKey] || { workout_done: false };
+                    // A missed session cannot be ticked off, but a weigh-in or a
+                    // meal on that day is still fine.
+                    if (scheduled && !existing.workout_done && patch.workout_done) {
+                        console.warn('Attempt to save calendar log for missed workout blocked:', dateKey);
+                        return;
+                    }
+                }
+            } catch (e) {
+                // if anything fails, don't block the save
+                console.error('upsertCalendarLog miss-check failed:', e);
+            }
+            const existing = calendarLogsByDate[dateKey] || { workout_done: false, weight_kg: null };
+            const merged = { ...existing, ...patch };
+            calendarLogsByDate[dateKey] = merged;
+
+            const { error } = await window.broteinSupabase.from('calendar_logs').upsert({
+                user_id: currentUserId,
+                log_date: dateKey,
+                workout_done: merged.workout_done,
+                weight_kg: merged.weight_kg
+            }, { onConflict: 'user_id,log_date' });
+
+            if (error) console.error('Could not save calendar log:', error.message);
+        }
+
+        // ---- Background push ----
+        function pushKeyBytes() {
+            const padded = (VAPID_PUBLIC_KEY + '='.repeat((4 - VAPID_PUBLIC_KEY.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+            return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
+        }
+
+        // Registers this device so reminders arrive with the page closed.
+        // Returns false where push is unavailable; the page then sends them itself.
+        async function syncPushSubscription() {
+            pushActive = false;
+            if (!currentUserId || localStorage.getItem(NOTIFY_ENABLED_KEY) !== 'true') return false;
+            if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+            if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+            try {
+                const registration = await navigator.serviceWorker.ready;
+                const subscription = await registration.pushManager.getSubscription()
+                    || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKeyBytes() });
+                const json = subscription.toJSON();
+                const { error } = await window.broteinSupabase.rpc('save_push_subscription', {
+                    p_endpoint: json.endpoint,
+                    p_p256dh: json.keys.p256dh,
+                    p_auth: json.keys.auth
+                });
+                if (error) throw error;
+                pushActive = true;
+            } catch (error) {
+                console.error('Background reminders are not available:', error.message);
+            }
+            return pushActive;
+        }
+
+        async function removePushSubscription() {
+            pushActive = false;
+            if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+            try {
+                const registration = await navigator.serviceWorker.ready;
+                const subscription = await registration.pushManager.getSubscription();
+                if (!subscription) return;
+                await window.broteinSupabase.from('push_subscriptions').delete().eq('endpoint', subscription.endpoint);
+                await subscription.unsubscribe();
+            } catch (error) {
+                console.error('Could not remove the push subscription:', error.message);
+            }
+        }
+
+        // ---- Missed-workout nudge ----
+        function maybeSendMissedWorkoutNudge() {
+            if (pushActive) return;
+            if (localStorage.getItem(NOTIFY_ENABLED_KEY) !== 'true') return;
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+            if (!currentWorkoutPlan) return;
+
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayKey = formatDateKey(yesterday);
+            const session = getWorkoutForDate(yesterday);
+            if (!session) return;
+            if (calendarLogsByDate[yesterdayKey]?.workout_done) return;
+
+            const nudgeKey = `brotein_missed_nudge_${yesterdayKey}`;
+            if (localStorage.getItem(nudgeKey) === 'true') return;
+
+            const title = friendlyWorkoutName(session.title || 'workout');
+
+            try {
+                new Notification('Missed yesterday\u2019s workout', {
+                    body: `You missed ${title} yesterday. Open your calendar to find a new rest day.`,
+                    icon: 'broteinico.ico'
+                });
+            } catch (error) {
+                console.error('Missed workout notification failed:', error.message);
+            }
+            localStorage.setItem(nudgeKey, 'true');
+        }
+
+        async function loadPlans() {
+            const db = window.broteinSupabase;
+            const session = db ? (await db.auth.getSession()).data.session : null;
+
+            if (!session) {
+                document.getElementById('loginNote').style.display = 'block';
+                updateNotifyButton();
+                renderWeekFromState();
+                return;
+            }
+
+            currentUserId = session.user.id;
+
+            const [workoutRes, profileRes, logsMap, rescheduleResult] = await Promise.all([
+                db.from('workout_plans').select('*').eq('user_id', session.user.id).maybeSingle(),
+                db.from('profiles').select('notifications_enabled, training_day_overrides, created_at, weight, weight_unit').eq('id', session.user.id).maybeSingle(),
+                fetchCalendarLogs(session.user.id),
+                fetchCalendarReschedules(session.user.id)
+            ]);
+
+            currentWorkoutRow = workoutRes.data || null;
+            currentWorkoutPlan = workoutRes.data ? rowToPlan(workoutRes.data) : null;
+            const profileWeight = Number(profileRes.data?.weight);
+            currentWeightKg = Number.isFinite(profileWeight) && profileWeight > 0
+                ? (profileRes.data.weight_unit === 'lbs' ? profileWeight * 0.45359237 : profileWeight)
+                : null;
+            trainingOverrides = Array.isArray(profileRes.data?.training_day_overrides) ? profileRes.data.training_day_overrides : null;
+            userRegistrationDate = profileRes.data?.created_at ? new Date(profileRes.data.created_at) : null;
+            loadTrainingChanges();
+            calendarLogsByDate = logsMap;
+            rescheduleFeatureReady = rescheduleResult.ready;
+            indexCalendarReschedules(rescheduleResult.rows);
+
+            if (profileRes.error) {
+                console.error('Could not load profile details:', profileRes.error.message);
+            } else {
+                localStorage.setItem(NOTIFY_ENABLED_KEY, profileRes.data?.notifications_enabled ? 'true' : 'false');
+            }
+            updateNotifyButton();
+
+            renderWeekFromState();
+            await refreshStreak();
+            await syncPushSubscription();
+            await maybeSendDailyReminder();
+            maybeSendMissedWorkoutNudge();
+        }
+
+        function todayDateKey() {
+            return formatDateKey(new Date());
+        }
+
+        function buildReminderMessage(workoutPlan) {
+            if (!workoutPlan) {
+                return { title: 'Time to lock in 💪', body: "You don't have a workout plan yet. Create a plan now and lock in!" };
+            }
+
+            const session = getWorkoutForDate(new Date());
+            if (!session) {
+                return { title: 'Rest day', body: 'No training scheduled today, recovery is part of the plan. See you tomorrow!' };
+            }
+
+            return { title: `It's ${friendlyWorkoutName(session.title)} day!`, body: `Today's session: ${session.title}, ${session.exercises.length} exercises. Let's get it.` };
+        }
+
+        async function sendNotification(title, body) {
+            if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+            const options = { body, icon: 'broteinico-192.png?v=1' };
+
+            if ('serviceWorker' in navigator) {
+                try {
+                    const registration = await navigator.serviceWorker.ready;
+                    await registration.showNotification(title, options);
+                    return true;
+                } catch (error) {
+                    console.error('Service worker notification failed:', error.message);
+                }
+            }
+
+            try {
+                new Notification(title, options);
+                return true;
+            } catch (error) {
+                console.error('Notification failed:', error.message);
+                return false;
+            }
+        }
+
+        function dailyReminderSentKey() {
+            return `${NOTIFY_LAST_SENT_KEY}_${currentUserId}`;
+        }
+
+        async function maybeSendDailyReminder() {
+            if (pushActive || dailyReminderInFlight || !currentUserId || localStorage.getItem(NOTIFY_ENABLED_KEY) !== 'true') return;
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+            const sentKey = dailyReminderSentKey();
+            if (localStorage.getItem(sentKey) === todayDateKey()) return;
+
+            dailyReminderInFlight = true;
+            try {
+                if (serverStreakDate !== todayDateKey()) await refreshStreak();
+                if (localStorage.getItem(NOTIFY_ENABLED_KEY) !== 'true') return;
+                if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+                const today = todayDateKey();
+                if (localStorage.getItem(sentKey) === today) return;
+
+                const session = getWorkoutForDate(new Date());
+                const workoutDone = Boolean(session && calendarLogsByDate[today]?.workout_done);
+                const streakDays = Number(serverStreak?.current) || 0;
+                const message = streakDays > 3 && session && !workoutDone
+                    ? { title: 'Your streak is at risk', body: "Don't lose your streak, stay locked in!" }
+                    : buildReminderMessage(currentWorkoutPlan);
+
+                if (await sendNotification(message.title, message.body)) {
+                    localStorage.setItem(sentKey, today);
+                }
+            } finally {
+                dailyReminderInFlight = false;
+            }
+        }
+
+        function updateNotifyButton() {
+            const btn = document.getElementById('notifyBtn');
+            const label = document.getElementById('notifyBtnText');
+
+            if (!currentUserId) {
+                btn.classList.remove('is-enabled');
+                btn.disabled = true;
+                label.textContent = 'Log in to enable reminders';
+                return;
+            }
+
+            const preferenceEnabled = localStorage.getItem(NOTIFY_ENABLED_KEY) === 'true';
+            const enabled = preferenceEnabled && 'Notification' in window && Notification.permission === 'granted';
+
+            btn.classList.toggle('is-enabled', enabled);
+            label.textContent = enabled ? 'Disable reminders' : 'Enable reminders';
+
+            if ('Notification' in window && Notification.permission === 'denied' && !preferenceEnabled) {
+                btn.disabled = true;
+                label.textContent = 'Notifications blocked';
+            } else {
+                btn.disabled = false;
+            }
+        }
+
+        // Saves the preference on the signed-in account so it follows the user across devices.
+        async function saveNotificationsPreference(enabled) {
+            if (!currentUserId || !window.broteinSupabase) return false;
+            const { data, error } = await window.broteinSupabase
+                .from('profiles')
+                .update({ notifications_enabled: enabled })
+                .eq('id', currentUserId)
+                .select('id')
+                .maybeSingle();
+            if (error) {
+                console.error('Could not save notification preference:', error.message);
+                return false;
+            }
+            if (!data) {
+                console.error('Could not save notification preference: no profile was updated.');
+                return false;
+            }
+            return true;
+        }
+
+        async function toggleNotifications() {
+            if (!currentUserId) return;
+
+            if (!('Notification' in window)) {
+                alert("Your browser doesn't support notifications.");
+                return;
+            }
+
+            if (localStorage.getItem(NOTIFY_ENABLED_KEY) === 'true') {
+                if (!await saveNotificationsPreference(false)) {
+                    alert('Could not save your reminder preference. Please try again.');
+                    return;
+                }
+                localStorage.setItem(NOTIFY_ENABLED_KEY, 'false');
+                await removePushSubscription();
+                updateNotifyButton();
+                return;
+            }
+
+            const permission = Notification.permission === 'granted'
+                ? 'granted'
+                : await Notification.requestPermission().catch((error) => {
+                    console.error('Notification permission request failed:', error.message);
+                    return 'default';
+                });
+
+            if (permission !== 'granted') {
+                updateNotifyButton();
+                alert('Notifications are blocked for this site. Allow notifications in your browser settings, then try again.');
+                return;
+            }
+
+            if (!await saveNotificationsPreference(true)) {
+                updateNotifyButton();
+                alert('Could not save your reminder preference. Please try again.');
+                return;
+            }
+            localStorage.setItem(NOTIFY_ENABLED_KEY, 'true');
+            updateNotifyButton();
+            await syncPushSubscription();
+            await maybeSendDailyReminder();
+        }
+
+        document.getElementById('notifyBtn').addEventListener('click', toggleNotifications);
+        updateNotifyButton();
+
+        // Catches the day rolling over while the tab stays open.
+        setInterval(() => {
+            void maybeSendDailyReminder();
+        }, 30000);
+
+        if (window.BroteinExercises) {
+            window.BroteinExercises.ready()
+                .then(renderWeekFromState)
+                .catch((error) => console.error('Could not load exercise photos for the calendar:', error));
+        }
+        loadPlans();
+    </script>
+    <script src="rail.js?v=25"></script>
+    <script src="ui.js?v=10"></script>
+</body>
+</html>

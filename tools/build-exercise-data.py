@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds exercise-index.json and exercise-steps-<lang>.json (the search
-index and the step-by-step files) in data/ from
+index and the step-by-step files) in the site root from
 two public datasets. Run from the site root:
 
     python3 tools/build-exercise-data.py <exercises-dataset.json> <free-exercise-db.json>
@@ -23,7 +23,9 @@ import hashlib, json, os, re, sys
 FREE_DB_COMMIT = 'f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5'
 PHOTO_BASE = f'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@{FREE_DB_COMMIT}/exercises/'
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', 'data')
+# Written to the site root, not a folder: the site's upload has dropped
+# subfolders before (icons/ on 2026-10-07, exercise-data/ on 2026-10-11).
+OUT = os.path.join(HERE, '..')
 INDEX_FILE = 'exercise-index.json'
 STEPS_FILE = 'exercise-steps-{}.json'
 LANGS = ['en', 'es', 'fr']
@@ -152,7 +154,7 @@ def bump_version():
     record = json.load(open(record_path)) if os.path.exists(record_path) else {'version': 1, 'hash': ''}
     if record['hash'] == digest.hexdigest():
         return
-    library = os.path.join(HERE, '..', 'js', 'exercise-library.js')
+    library = os.path.join(HERE, '..', 'exercise-library.js')
     text = open(library, encoding='utf-8').read()
     current = int(re.search(r'const VERSION = (\d+);', text).group(1))
     version = max(current, record['version']) + (1 if record['hash'] else 0)
