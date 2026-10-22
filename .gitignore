@@ -10,3 +10,5 @@ node_modules/
 
 # Written by the Supabase CLI when the project is linked; local only.
 supabase/.temp/
+
+dist/
