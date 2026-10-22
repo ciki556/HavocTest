@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds the food plan's recipe data (recipe-index.json, recipe-text-<lang>.json
-and recipe-licence.txt) in the site root from our recipe files in tools/recipes/.
+and recipe-licence.txt) in data/ from our recipe files in tools/recipes/.
 Run from the site root with python3 -I (stdlib only):
 
     python3 -I tools/build-recipe-data.py --unitools <recipes.json> --sr <sr csv dir or zip> [--ciqual <dir>]
@@ -81,9 +81,7 @@ from UniTools.
 import csv, datetime, hashlib, io, json, os, re, sys, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# Written to the site root, not a folder: the site's upload has dropped
-# subfolders before (icons/ on 2026-10-07, exercise-data/ on 2026-10-11).
-OUT = os.path.join(HERE, '..')
+OUT = os.path.join(HERE, '..', 'data')
 RECIPES = os.path.join(HERE, 'recipes')
 # extras: simple recipes of our own added at the merge where a diet had too few.
 GROUPS = ['mains-a', 'mains-b', 'breakfasts', 'snacks', 'extras']
@@ -768,7 +766,7 @@ def bump_version(index, text_en, langs):
     record = load_json(record_path, {})
     if record.get('hash') == digest:
         return record['version']
-    engine = os.path.join(OUT, 'food-plan-engine.js')
+    engine = os.path.join(HERE, '..', 'js', 'food-plan-engine.js')
     current = record.get('version', 1)
     text = open(engine, encoding='utf-8').read() if os.path.exists(engine) else ''
     found = re.search(r'const DATA_VERSION = (\d+);', text)
@@ -779,7 +777,7 @@ def bump_version(index, text_en, langs):
         open(engine, 'w', encoding='utf-8').write(re.sub(r'const DATA_VERSION = \d+;', f'const DATA_VERSION = {version};', text, count=1))
     else:
         print('note: food-plan-engine.js has no "const DATA_VERSION = N;" line yet; set it to', version)
-    credits = os.path.join(OUT, 'credits.html')
+    credits = os.path.join(HERE, '..', 'html', 'credits.html')
     if os.path.exists(credits):
         page = open(credits, encoding='utf-8').read()
         open(credits, 'w', encoding='utf-8').write(re.sub(r'data-version="\d+"', f'data-version="{version}"', page, count=1))

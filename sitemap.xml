@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url><loc>https://brotein.net/</loc></url>
-    <url><loc>https://brotein.net/pricing.html</loc></url>
-    <url><loc>https://brotein.net/collaborations.html</loc></url>
-    <url><loc>https://brotein.net/upgrade.html</loc></url>
-    <url><loc>https://brotein.net/privacy.html</loc></url>
-    <url><loc>https://brotein.net/tos.html</loc></url>
+    <url><loc>https://brotein.net/html/pricing.html</loc></url>
+    <url><loc>https://brotein.net/html/collaborations.html</loc></url>
+    <url><loc>https://brotein.net/html/upgrade.html</loc></url>
+    <url><loc>https://brotein.net/html/privacy.html</loc></url>
+    <url><loc>https://brotein.net/html/tos.html</loc></url>
 </urlset>

@@ -5,9 +5,9 @@ every page. Run from the site root: python3 tools/stamp-shared.py [files...]"""
 import re, sys, glob
 
 HEAD = """<!-- head -->
-    <link rel="icon" type="image/x-icon" href="broteinico.ico">
-    <link rel="manifest" href="manifest.json?v=5">
-    <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/broteinico-apple-180.png?v=2">
+    <link rel="icon" type="image/x-icon" href="/photos/broteinico.ico">
+    <link rel="manifest" href="/manifest.json?v=5">
+    <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/photos/broteinico-apple-180.png?v=2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Brotein">
@@ -17,48 +17,48 @@ HEAD = """<!-- head -->
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="brotein.css?v=106">
-    <link rel="stylesheet" href="page-transition.css?v=14">
-    <script src="appearance.js?v=11"></script>
-    <script src="page-transition.js?v=19"></script>
-    <script src="i18n.js?v=25" defer></script>
-    <script src="gate.js?v=8"></script>
-    <script type="module" src="avatars.js?v=3"></script>
-    <script src="icons.js?v=2" defer></script>
+    <link rel="stylesheet" href="/css/brotein.css?v=106">
+    <link rel="stylesheet" href="/css/page-transition.css?v=14">
+    <script src="/js/appearance.js?v=11"></script>
+    <script src="/js/page-transition.js?v=19"></script>
+    <script src="/js/i18n.js?v=25" defer></script>
+    <script src="/js/gate.js?v=8"></script>
+    <script type="module" src="/js/avatars.js?v=3"></script>
+    <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->"""
 
 RAIL = """<!-- rail -->
         <aside class="rail" aria-label="Menu">
-            <a class="logo" href="home.html"><img src="broteinlogo.png?v=1" alt="Brotein" loading="lazy" decoding="async"></a>
+            <a class="logo" href="/html/home.html"><img src="/photos/broteinlogo.png?v=1" alt="Brotein" loading="lazy" decoding="async"></a>
             <span class="rail-cap">Do</span>
-            <a href="workout.html" data-tab="today"><i class="ph ph-play"></i> Today</a>
-            <a href="calendar.html" data-tool data-note="Your week, weigh-ins and moved sessions"><i class="ph ph-calendar-blank"></i> Calendar</a>
-            <a href="exercises.html" data-tool data-note="How to do every exercise, with photos"><i class="ph ph-book-open-text"></i> Exercise forms</a>
+            <a href="/html/workout.html" data-tab="today"><i class="ph ph-play"></i> Today</a>
+            <a href="/html/calendar.html" data-tool data-note="Your week, weigh-ins and moved sessions"><i class="ph ph-calendar-blank"></i> Calendar</a>
+            <a href="/html/exercises.html" data-tool data-note="How to do every exercise, with photos"><i class="ph ph-book-open-text"></i> Exercise forms</a>
             <span class="rail-cap">People</span>
-            <a href="home.html" data-tab="home"><i class="ph ph-house"></i> Home</a>
-            <a href="social.html#messages" id="messagesLink" data-tab="chats"><i class="ph ph-chats"></i> Chats</a>
-            <a href="dashboard.html" data-tab="profile"><i class="ph ph-user"></i> Profile</a>
+            <a href="/html/home.html" data-tab="home"><i class="ph ph-house"></i> Home</a>
+            <a href="/html/social.html#messages" id="messagesLink" data-tab="chats"><i class="ph ph-chats"></i> Chats</a>
+            <a href="/html/dashboard.html" data-tab="profile"><i class="ph ph-user"></i> Profile</a>
             <span class="rail-cap">Set up</span>
-            <a href="plan.html" data-tool data-note="The training week built around you"><i class="ph ph-barbell"></i> Workout plan</a>
-            <a href="food-plan.html" data-tool data-note="Daily targets and meals"><i class="ph ph-fork-knife"></i> Food plan</a>
-            <a href="gym-finder.html" data-tool data-note="Gyms near you and their hours today"><i class="ph ph-map-pin"></i> Gym finder</a>
-            <a href="calculators.html" data-tool data-note="BMI, calories and eating for a goal"><i class="ph ph-calculator"></i> Calculators</a>
-            <a href="shop.html" class="phone-only"><i class="ph ph-storefront"></i> XP shop</a>
+            <a href="/html/plan.html" data-tool data-note="The training week built around you"><i class="ph ph-barbell"></i> Workout plan</a>
+            <a href="/html/food-plan.html" data-tool data-note="Daily targets and meals"><i class="ph ph-fork-knife"></i> Food plan</a>
+            <a href="/html/gym-finder.html" data-tool data-note="Gyms near you and their hours today"><i class="ph ph-map-pin"></i> Gym finder</a>
+            <a href="/html/calculators.html" data-tool data-note="BMI, calories and eating for a goal"><i class="ph ph-calculator"></i> Calculators</a>
+            <a href="/html/shop.html" class="phone-only"><i class="ph ph-storefront"></i> XP shop</a>
             <div class="grow"></div>
-            <a href="upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
-            <a href="admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
-            <a href="settings.html"><i class="ph ph-gear"></i> Settings</a>
+            <a href="/html/upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
+            <a href="/html/admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
+            <a href="/html/settings.html"><i class="ph ph-gear"></i> Settings</a>
             <button type="button" id="logoutBtn" class="item"><i class="ph ph-sign-out"></i> Log out</button>
         </aside>
         <nav class="tabbar" aria-label="Menu">
             <div class="tabbar-side">
-                <a href="home.html" data-tab="home"><i class="ph ph-house"></i><span>Home</span></a>
+                <a href="/html/home.html" data-tab="home"><i class="ph ph-house"></i><span>Home</span></a>
                 <button type="button" data-tab="tools" aria-haspopup="dialog" aria-expanded="false" aria-controls="toolsMenu"><i class="ph ph-toolbox" aria-hidden="true"></i><span>Tools</span></button>
             </div>
-            <a href="workout.html" data-tab="today" class="is-today"><i class="ph ph-barbell"></i><span>Today</span></a>
+            <a href="/html/workout.html" data-tab="today" class="is-today"><i class="ph ph-barbell"></i><span>Today</span></a>
             <div class="tabbar-side">
-                <a href="social.html#messages" data-tab="chats"><i class="ph ph-chats"></i><span>Chats</span></a>
-                <a href="dashboard.html" data-tab="profile"><i class="ph ph-user"></i><span>Profile</span></a>
+                <a href="/html/social.html#messages" data-tab="chats"><i class="ph ph-chats"></i><span>Chats</span></a>
+                <a href="/html/dashboard.html" data-tab="profile"><i class="ph ph-user"></i><span>Profile</span></a>
             </div>
         </nav>
         <!-- /rail -->"""
@@ -66,16 +66,16 @@ RAIL = """<!-- rail -->
 HEADER = """<!-- header -->
     <header class="wrap">
         <nav class="nav" aria-label="Main">
-            <a class="logo" href="index.html"><img src="broteinlogo.png" alt="Brotein"></a>
+            <a class="logo" href="/index.html"><img src="/photos/broteinlogo.png" alt="Brotein"></a>
             <div class="links">
-                <a href="pricing.html">Pricing</a>
-                <a href="collaborations.html">Collaborations</a>
+                <a href="/html/pricing.html">Pricing</a>
+                <a href="/html/collaborations.html">Collaborations</a>
                 <a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Contact</a>
             </div>
             <div class="acts">
-                <a class="btn quiet sm guest-only" href="login.html">Log in</a>
-                <a class="btn accent sm guest-only" href="index.html">Build my plan</a>
-                <a class="btn accent sm member-only" href="home.html">Open Brotein <i class="ph ph-arrow-right"></i></a>
+                <a class="btn quiet sm guest-only" href="/html/login.html">Log in</a>
+                <a class="btn accent sm guest-only" href="/index.html">Build my plan</a>
+                <a class="btn accent sm member-only" href="/html/home.html">Open Brotein <i class="ph ph-arrow-right"></i></a>
             </div>
         </nav>
     </header>
@@ -83,8 +83,8 @@ HEADER = """<!-- header -->
 
 FOOT = """<!-- foot -->
     <footer class="wrap foot">
-        <a class="logo" href="index.html"><img src="broteinlogo.png" alt="Brotein"></a>
-        <nav aria-label="Footer"><a href="collaborations.html">Collaborations</a><a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Contact</a><a href="credits.html">Credits</a><a href="privacy.html">Privacy</a><a href="tos.html">Terms</a></nav>
+        <a class="logo" href="/index.html"><img src="/photos/broteinlogo.png" alt="Brotein"></a>
+        <nav aria-label="Footer"><a href="/html/collaborations.html">Collaborations</a><a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Contact</a><a href="/html/credits.html">Credits</a><a href="/html/privacy.html">Privacy</a><a href="/html/tos.html">Terms</a></nav>
         <div class="theme-seg" role="group" aria-label="Appearance">
             <button type="button" data-theme-pick="light">Light</button>
             <button type="button" data-theme-pick="dark">Dark</button>
@@ -122,7 +122,7 @@ def stamp(path):
         open(path, 'w').write(out)
     return out != s, drift
 
-files = args or [f for f in glob.glob('*.html') if not f.startswith('zz-')]
+files = args or [f for f in glob.glob('*.html') + glob.glob('html/*.html') if not f.startswith('zz-')]
 for f in files:
     changed, drift = stamp(f)
     note = ('  (own ' + ', '.join(drift) + ')') if drift else ''
