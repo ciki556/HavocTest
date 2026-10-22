@@ -16,15 +16,15 @@
 // stylesheet it asks for is stored too. If one is missing (new versions, or a
 // page never opened since the worker was installed) the page comes from the
 // network instead, so a page never runs with scripts it was not built for.
-const ASSETS = 'brotein-assets-v5';
-const PAGES = 'brotein-pages-v2';
-const OFFLINE = '/offline';
-const OFFLINE_ICON = 'broteinico-192.png?v=1';
+const ASSETS = 'brotein-assets-v6';
+const PAGES = 'brotein-pages-v3';
+const OFFLINE = '/html/offline';
+const OFFLINE_ICON = '/photos/broteinico-192.png?v=1';
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
 // The intro a new person starts on, then the tab pages and the Tools pages,
 // ready before their first tap.
-const SHELLS = ['index.html', 'home.html', 'workout.html', 'social.html', 'dashboard.html', 'calendar.html',
-    'plan.html', 'food-plan.html', 'gym-finder.html', 'calculators.html', 'exercises.html'];
+const SHELLS = ['/index.html', '/html/home.html', '/html/workout.html', '/html/social.html', '/html/dashboard.html', '/html/calendar.html',
+    '/html/plan.html', '/html/food-plan.html', '/html/gym-finder.html', '/html/calculators.html', '/html/exercises.html'];
 // Never treated as pages.
 const SKIP = /^\/(models|supabase|tools)\//;
 
@@ -170,16 +170,22 @@ self.addEventListener('push', (event) => {
     try { message = event.data ? event.data.json() : {}; } catch (error) { /* fall back to the defaults */ }
     event.waitUntil(self.registration.showNotification(message.title || 'Brotein', {
         body: message.body || '',
-        icon: 'broteinico-192.png?v=1',
-        badge: 'broteinico-192.png?v=1',
+        icon: '/photos/broteinico-192.png?v=1',
+        badge: '/photos/broteinico-192.png?v=1',
         tag: message.tag || 'brotein',
-        data: { url: message.url || 'home.html' }
+        data: { url: pagePath(message.url) }
     }));
 });
 
+// Notifications name a page as 'calendar.html'; the pages live in /html/.
+function pagePath(url) {
+    if (!url) return '/html/home.html';
+    return /^[a-z0-9-]+\.html([?#]|$)/i.test(url) && !/^index\.html/i.test(url) ? '/html/' + url : url;
+}
+
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
-    const target = new URL((event.notification.data && event.notification.data.url) || 'home.html', self.location.origin).href;
+    const target = new URL(pagePath(event.notification.data && event.notification.data.url), self.location.origin).href;
     event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
         for (const client of windows) {
             if ('focus' in client) return client.navigate(target).then((c) => (c || client).focus()).catch(() => client.focus());
