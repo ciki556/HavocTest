@@ -28,10 +28,15 @@
     <!-- /head -->
     <style>
         .referral-card { display: grid; gap: 18px; }
-        .referral-code { display: flex; align-items: center; gap: 10px; }
-        .referral-code .inp { min-width: 0; font-family: ui-monospace, monospace; }
-        .referral-link-input { font-size: .8rem; }
+        /* The code and its two copy buttons on one row, all 40px tall. */
+        .referral-code { display: flex; align-items: center; gap: 8px; }
+        .referral-code .inp { flex: 1; min-width: 0; height: 40px; font-family: ui-monospace, monospace; }
+        .referral-code .btn { flex: none; height: 40px; padding: 0 14px; gap: 6px; }
         .referral-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+        .referral-form label { display: block; margin-bottom: 8px; font-weight: 600; }
+        /* An empty status line takes no room; a long one (a link) wraps. */
+        .referral-card .status { margin: 0; overflow-wrap: anywhere; }
+        .referral-card .status:empty { display: none; }
         .referral-list { display: grid; gap: 8px; }
         .referral-person { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; background: var(--surface-2); }
         .referral-person b { overflow-wrap: anywhere; }
@@ -40,8 +45,10 @@
         .referral-reward { border-color: var(--accent-strong); }
         .referral-reward h2 { margin: 0; }
         @media (max-width: 480px) {
-            .referral-code, .referral-form { grid-template-columns: 1fr; }
-            .referral-code { display: grid; }
+            .referral-form { grid-template-columns: 1fr; }
+            /* The code on its own row, the two buttons side by side under it. */
+            .referral-code { display: grid; grid-template-columns: 1fr 1fr; }
+            .referral-code .inp { grid-column: 1 / -1; }
             .referral-form .btn { width: 100%; }
             .referral-person { align-items: flex-start; flex-direction: column; }
         }
@@ -144,7 +151,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=12"></script>
     <script src="/js/xp-system.js?v=9"></script>
-    <script src="/js/referrals.js?v=5"></script>
+    <script src="/js/referrals.js?v=6"></script>
     <script src="/js/rail.js?v=25"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>

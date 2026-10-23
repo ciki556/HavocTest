@@ -62,7 +62,7 @@
     // switches the translations) runs after this one: redraw once it has.
     document.addEventListener('languagechange', () => setTimeout(() => {
         if (lastTraining) renderTraining(...lastTraining);
-        if (lastStreak !== undefined) window.BroteinStreak.renderChain($('streakCard'), lastStreak, { sheet: true });
+        if (lastStreak !== undefined) drawStreakBadge();
         drawHello();
     }));
 
@@ -402,26 +402,43 @@
         renderTraining(planRow, overrides, doneDays, movesRes.data || []);
     }
 
-    // The streak as a chain of the last ten days, above today's tasks, with
-    // what to do about it today. Worked out on the server, so this only draws
-    // the answer. The card opens a sheet that says what each day was.
+    // The streak, worked out on the server, on today's training card
+    // (tasks.js draws it): the flame, the count and the savers, with what to
+    // do about today as its tooltip. Tapping it opens the sheet that says
+    // what each day was.
     async function renderStreak() {
         if (!window.BroteinStreak) return;
         const streak = await window.BroteinStreak.mine();
-        // The weekday letters and the numbers in the text need i18n.js.
+        // The numbers in the text need i18n.js.
         await ready;
         lastStreak = streak;
-        window.BroteinStreak.renderChain($('streakCard'), streak, { sheet: true });
+        drawStreakBadge();
         drawStreakChip();
-        if (!streak) return;
-
-        const risk = window.BroteinStreak.riskText(streak);
-        const line = $('streakRisk');
-        if (line && risk && (streak.today === 'pending' || streak.today === 'holiday')) {
-            line.textContent = risk;
-            line.hidden = false;
-        }
     }
+
+    function drawStreakBadge() {
+        if (!window.BroteinTasks || !window.BroteinTasks.setStreak) return;
+        const s = lastStreak;
+        const open = s && (s.today === 'pending' || s.today === 'holiday');
+        window.BroteinTasks.setStreak(s ? {
+            current: Number(s.current) || 0,
+            savers: (Number(s.shields) || 0) + (Number(s.savers) || 0),
+            atRisk: s.today === 'pending' && Boolean(s.at_risk),
+            risk: open ? window.BroteinStreak.riskText(s) : ''
+        } : null);
+    }
+
+    // The streak on the training card opens the streak sheet, not the workout
+    // the card links to. On the document in the capture phase, added before
+    // page-transition.js adds its own there (on DOMContentLoaded), so it runs
+    // first and that one never starts the move to the workout.
+    document.addEventListener('click', (event) => {
+        const mark = event.target.closest('#tasks [data-streak-open]');
+        if (!mark) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (lastStreak) window.BroteinStreak.openSheet(lastStreak, $('trainingTask'));
+    }, true);
 
     start();
 })();

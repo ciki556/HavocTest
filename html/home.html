@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/brotein.css?v=106">
+    <link rel="stylesheet" href="/css/brotein.css?v=114">
     <link rel="stylesheet" href="/css/page-transition.css?v=14">
     <script src="/js/appearance.js?v=11"></script>
     <script src="/js/page-transition.js?v=19"></script>
@@ -91,7 +91,7 @@
                         <div class="friends-row" id="friendsRow"><span class="sub">Loading your friends</span></div>
                     </section>
                     <section class="card find-card" id="findCard" hidden aria-label="Find people">
-                        <h3 class="find-people-heading"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Find people</h3>
+                        <h2 class="h2 find-people-heading"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Find people</h2>
                         <p class="sub">By username or name. Friends you add show up here.</p>
                         <label class="hide" for="search">Find people</label>
                         <input class="inp" id="search" type="search" placeholder="@username" autocomplete="off" />
@@ -99,7 +99,7 @@
                     </section>
 
                     <div class="requests" id="requestsCard" hidden>
-                        <h4 id="requestsTitle">Friend request</h4>
+                        <h3 id="requestsTitle">Friend request</h3>
                         <div id="requests"></div>
                     </div>
 <form class="card compose" id="postForm" autocomplete="off" aria-label="Write a post">
@@ -134,10 +134,6 @@
                 <aside class="col-side">
                     <!-- Today's tasks: drawn by tasks.js, today's training from home.js. -->
                     <section class="tasks" id="tasks" aria-label="Today's tasks">
-                        <div class="card tasks-streak">
-                            <div id="streakCard"><p class="sub">Loading your streak</p></div>
-                            <p class="tasks-risk" id="streakRisk" hidden></p>
-                        </div>
                         <div id="tasksBody">
                             <div class="task-list todo-list">
                                 <a class="task-card is-training is-loading" id="trainingTask"><div class="task-art" aria-hidden="true"></div><span class="task-open"><span class="task-meta">Loading your training</span></span></a>
@@ -153,16 +149,53 @@
         <form id="progressStoryForm">
             <div class="progress-story-compose__head">
                 <div>
-                    <h2 id="progressStoryComposeTitle"><i class="ph ph-plus" aria-hidden="true"></i> Post a Progress Pic</h2>
+                    <h2 id="progressStoryComposeTitle">Post a Progress Pic</h2>
                     <p class="sub">Share a vertical progress photo with your friends. Stories are deleted after 24 hours.</p>
                 </div>
                 <button type="button" class="btn quiet xs" data-story-compose-cancel aria-label="Close" title="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
             <input class="hide" id="progressStoryFile" type="file" accept="image/jpeg,image/png,image/webp">
-            <label class="progress-story-preview" for="progressStoryFile">
-                <img id="progressStoryPreview" alt="Preview of your 9 by 16 progress photo" hidden>
-                <span id="progressStoryChoose"><i class="ph ph-image" aria-hidden="true"></i> Choose a photo</span>
-            </label>
+            <div class="story-editor__stage" id="progressStoryStage">
+                <img class="story-editor__photo" id="progressStoryPreview" alt="Preview of your 9 by 16 progress photo" hidden>
+                <label class="story-editor__choose" id="progressStoryChoose" for="progressStoryFile">
+                    <i class="ph ph-image" aria-hidden="true"></i>
+                    <b>Choose a photo</b>
+                    <span>JPEG, PNG or WebP</span>
+                </label>
+                <div class="story-text" id="progressStoryTextLayer" role="button" tabindex="0" aria-label="Your text. Drag to move, use the arrow keys to nudge, plus and minus to resize, Enter to edit." data-no-translate hidden></div>
+                <div class="story-editor__edit" id="progressStoryEditLayer" hidden>
+                    <div class="story-text story-text--edit" id="progressStoryEditBox" data-no-translate data-value="">
+                        <textarea id="progressStoryText" cols="1" maxlength="120" rows="1" autocapitalize="sentences" aria-label="Text on your photo"></textarea>
+                    </div>
+                    <button type="button" class="story-editor__done" id="progressStoryTextDone">Done</button>
+                </div>
+                <button type="button" class="story-editor__tool is-change" id="progressStoryChange" aria-label="Change photo" title="Change photo" hidden><i class="ph ph-image" aria-hidden="true"></i></button>
+                <button type="button" class="story-editor__tool is-text" id="progressStoryTextButton" aria-label="Add text" title="Add text" hidden><span aria-hidden="true">Aa</span></button>
+            </div>
+            <div class="story-controls" id="progressStoryTextControls" hidden>
+                <div class="story-swatches" role="group" aria-label="Text color">
+                    <button type="button" class="story-swatch" data-story-color="#ffffff" style="--swatch:#ffffff" aria-label="White" aria-pressed="true"></button>
+                    <button type="button" class="story-swatch" data-story-color="#000000" style="--swatch:#000000" aria-label="Black" aria-pressed="false"></button>
+                    <button type="button" class="story-swatch" data-story-color="#ff3b30" style="--swatch:#ff3b30" aria-label="Red" aria-pressed="false"></button>
+                    <button type="button" class="story-swatch" data-story-color="#ff9500" style="--swatch:#ff9500" aria-label="Orange" aria-pressed="false"></button>
+                    <button type="button" class="story-swatch" data-story-color="#ffd60a" style="--swatch:#ffd60a" aria-label="Yellow" aria-pressed="false"></button>
+                    <button type="button" class="story-swatch" data-story-color="#34c759" style="--swatch:#34c759" aria-label="Green" aria-pressed="false"></button>
+                    <button type="button" class="story-swatch" data-story-color="#0a84ff" style="--swatch:#0a84ff" aria-label="Blue" aria-pressed="false"></button>
+                    <button type="button" class="story-swatch" data-story-color="#ff2d92" style="--swatch:#ff2d92" aria-label="Pink" aria-pressed="false"></button>
+                    <label class="story-swatch is-custom" id="progressStoryCustomColor" title="Custom color">
+                        <input type="color" id="progressStoryTextColor" value="#ffffff" aria-label="Custom text color">
+                    </label>
+                </div>
+                <div class="story-controls__row">
+                    <button type="button" class="story-bg-toggle" id="progressStoryTextBackground" aria-pressed="false" aria-label="Black background behind the text" title="Black background"><span aria-hidden="true">A</span></button>
+                    <div class="story-size">
+                        <span class="story-size__small" aria-hidden="true">A</span>
+                        <input type="range" id="progressStorySize" min="0.04" max="0.16" step="0.002" value="0.07" aria-label="Text size">
+                        <span class="story-size__big" aria-hidden="true">A</span>
+                    </div>
+                    <button type="button" class="story-remove" id="progressStoryTextRemove" aria-label="Remove text" title="Remove text"><i class="ph ph-trash" aria-hidden="true"></i></button>
+                </div>
+            </div>
             <p class="progress-story-status" id="progressStoryStatus" role="status" aria-live="polite"></p>
             <div class="progress-story-compose__actions">
                 <button type="button" class="btn quiet" data-story-compose-cancel>Cancel</button>
@@ -238,9 +271,9 @@
     <script src="/js/plan-engine.js?v=16"></script>
     <script src="/js/xp-system.js?v=9"></script>
     <script src="/js/streak.js?v=19"></script>
-    <script src="/js/tasks.js?v=9"></script>
-    <script src="/js/home.js?v=22"></script>
-    <script src="/js/social-feed.js?v=90"></script>
+    <script src="/js/tasks.js?v=10"></script>
+    <script src="/js/home.js?v=24"></script>
+    <script src="/js/social-feed.js?v=93"></script>
     <script src="/js/rail.js?v=25"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>

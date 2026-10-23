@@ -31,14 +31,13 @@
             // account is made at the end of it.
             const registrationUrl = new URL('/index.html', location.href);
             registrationUrl.searchParams.set('ref', referralCode);
+            // The code and its two copy buttons on one row; the link itself
+            // isn't shown, its button copies it.
             codeContent.innerHTML = `<div class="referral-code">
                 <input class="inp" id="myReferralCode" type="text" value="${referralCode}" aria-label="Your referral code" readonly>
-                <button class="btn quiet" id="copyCode" type="button"><i class="ph ph-copy"></i> Copy code</button>
+                <button class="btn quiet sm" id="copyCode" type="button" aria-label="Copy referral code" title="Copy referral code"><i class="ph ph-copy" aria-hidden="true"></i> Copy</button>
+                <button class="btn quiet sm" id="copyReferralLink" type="button" aria-label="Copy registration link" title="Copy registration link"><i class="ph ph-link" aria-hidden="true"></i> Copy link</button>
             </div>`;
-            codeContent.insertAdjacentHTML('beforeend', `<div class="referral-code referral-link">
-                <input class="inp referral-link-input" id="myReferralLink" type="url" value="${registrationUrl.href}" aria-label="Registration link" readonly>
-                <button class="btn quiet" id="copyReferralLink" type="button" aria-label="Copy registration link" title="Copy registration link"><i class="ph ph-copy"></i> Copy link</button>
-            </div>`);
             $('copyCode').addEventListener('click', async () => {
                 try {
                     await navigator.clipboard.writeText(referralCode);
@@ -54,9 +53,8 @@
                     await navigator.clipboard.writeText(registrationUrl.href);
                     setStatus('Registration link copied.', true);
                 } catch (error) {
-                    $('myReferralLink').focus();
-                    $('myReferralLink').select();
-                    setStatus('Could not copy automatically. Select and copy the registration link.', false);
+                    // No box to select it in now, so the link is shown to copy by hand.
+                    setStatus(`Could not copy automatically. Copy this link: ${registrationUrl.href}`, false);
                 }
             });
             return;

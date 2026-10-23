@@ -1,0 +1,30 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-10-23T02:43:55.584Z",
+        "reason": "Claude: Geist + Archivo is the site's existing brand type pairing (--font-ui/--font-display in css/brotein.css)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-10-23T02:43:55.749Z",
+        "reason": "Claude: Arial only used deliberately for story-overlay text and the Google 'G' sign-in mark (css/brotein.css)"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "html/home.html",
+          "html/social.html"
+        ],
+        "createdAt": "2026-10-23T02:43:56.073Z",
+        "reason": "Claude: these <img> tags are previews/viewers whose src is set by JavaScript at runtime"
+      }
+    ]
+  }
+}

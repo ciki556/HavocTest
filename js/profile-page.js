@@ -24,7 +24,7 @@
     let model = null;
     // What the page shows right now: your preview's view, the lift comparison,
     // the full list of lifts, your own lifts once loaded, the More menu's step.
-    const ui = { as: 'friends', compare: false, expanded: false, mine: null, step: 'menu' };
+    const ui = { as: 'friends', compare: false, expanded: false, mine: null, step: 'menu', planToCopy: false, copying: false };
 
     // The badge each trophy wears, by achievement key.
     const MEDALS = {
@@ -120,6 +120,198 @@
 
     function toast(text, options) {
         if (window.BroteinToast) window.BroteinToast.show(text, options);
+    }
+
+    // ---- copying a friend's workout plan ------------------------------------
+    // Friends only (friend_has_workout_plan / friend_workout_plan in
+    // supabase/plan-copy-migration.sql). The copy becomes your own plan, saved
+    // the way workout-builder.js saves a hand-picked one, with your own name
+    // and stats; your old plan is deleted first, after you say you are sure.
+
+    // A friend's plan (friend_workout_plan) as builder days, the way they
+    // train it now: their swaps and the exercises they added or removed in
+    // the calendar included. Body stats don't change which exercises a plan
+    // has, so stand-ins fill the ones the friend's answer leaves out. The
+    // dataset ids come from the engine's own days where the names match.
+    function copiedDays(shared) {
+        const row = { ...shared, name: '', age: 30, weight_kg: 70, height_cm: 175 };
+        const base = customDaysFromRow(row);
+        return sessionsFromRow(row).map((session, index) => {
+            const ids = new Map(((base[index] && base[index].exercises) || []).map((exercise) => [exercise.name, exercise.id]));
+            return {
+                title: session.title,
+                exercises: session.exercises.map((line) => {
+                    const exercise = parseExerciseLine(line);
+                    return { name: exercise.name, id: ids.get(exercise.name) || null, sets: exercise.sets, reps: exercise.target };
+                })
+            };
+        }).filter((day) => day.exercises.length);
+    }
+
+    // The copy as your own hand-picked plan, with your own name and stats,
+    // stored like workout-builder.js stores one (answers.kind 'custom').
+    function copyAnswers(days, me) {
+        const weight = Number(me.weight);
+        const custom = days.map((day) => ({
+            title: String(day.title || 'Workout').slice(0, 60),
+            exercises: day.exercises.map(({ name, id, sets, reps }) => ({ name, id, sets, reps }))
+        }));
+        return {
+            kind: 'custom',
+            goal: 'custom',
+            days: custom.length,
+            sessionMinutes: Math.max(...custom.map((day) => day.exercises.reduce((total, exercise) => total + (Number(exercise.sets) || 0) * 2, 0) + 8)),
+            name: me.name || 'Athlete',
+            gender: me.gender,
+            weight: Number((me.weight_unit === 'lbs' ? weight / 2.20462 : weight).toFixed(1)),
+            height: Number(me.height),
+            age: Number(me.age),
+            custom
+        };
+    }
+
+    // Whether this friend has a plan to copy; the row shows once they do.
+    async function checkPlanToCopy() {
+        if (!model || model.relation !== 'friend') return;
+        const { data, error } = await call('friend_has_workout_plan', { p_username: model.username });
+        if (error || data !== true || !model || model.relation !== 'friend') return;
+        ui.planToCopy = true;
+        draw();
+    }
+
+    function setCopying(copying) {
+        ui.copying = copying;
+        const row = document.querySelector('#profileView [data-act="copy-plan"]');
+        if (!row) return;
+        row.disabled = copying;
+        if (copying) row.setAttribute('aria-busy', 'true');
+        else row.removeAttribute('aria-busy');
+    }
+
+    async function copyPlan() {
+        if (ui.copying || !model || model.relation !== 'friend') return;
+        if (typeof sessionsFromRow !== 'function' || typeof planToRow !== 'function') {
+            toast('Refresh the page and try again.', { tone: 'error' });
+            return;
+        }
+        setCopying(true);
+        try {
+            await copyPlanNow();
+        } catch (error) {
+            console.error('Copying the plan failed:', error);
+            toast('Something went wrong. Please try again.', { tone: 'error' });
+        } finally {
+            setCopying(false);
+        }
+    }
+
+    async function copyPlanNow() {
+        const { data: { session } } = await db.auth.getSession();
+        if (!session) {
+            toast('Log in with your account to save a plan.', { tone: 'error' });
+            return;
+        }
+        const userId = session.user.id;
+        const [profileRes, planRes, sharedRes] = await Promise.all([
+            db.from('profiles').select('name, weight, weight_unit, height, age, gender, package, premium_expires_at').eq('id', userId).maybeSingle(),
+            db.from('workout_plans').select('*').eq('user_id', userId).maybeSingle(),
+            call('friend_workout_plan', { p_username: model.username })
+        ]);
+        if (profileRes.error || planRes.error) {
+            toast('Couldn’t load your plan. Check your signal and try again.', { tone: 'error' });
+            return;
+        }
+        if (sharedRes.error) {
+            const update = sharedRes.error.code === 'PGRST202';
+            toast(update ? 'Copying plans needs the latest database update.' : 'Couldn’t load their plan. Check your signal and try again.', { tone: 'error' });
+            return;
+        }
+        if (!sharedRes.data) {
+            ui.planToCopy = false;
+            draw();
+            toast(fill('{name} has no workout plan to copy.', { name: model.first }));
+            return;
+        }
+
+        const me = profileRes.data || {};
+        if (!window.BroteinPremium || !window.BroteinPremium.isActive(me)) {
+            toast('Copying a plan needs Premium.', { tone: 'error', action: 'Go Premium', onAction: () => { location.href = '/html/upgrade.html'; } });
+            return;
+        }
+        if (!(Number(me.weight) > 0 && Number(me.height) > 0 && Number(me.age) > 0 && ['male', 'female'].includes(me.gender))) {
+            toast('Your plan needs your age, height, weight and gender. Add them in the workout builder first.', { tone: 'error', action: 'Open builder', onAction: () => { location.href = '/html/workout-builder.html'; } });
+            return;
+        }
+
+        const days = copiedDays(sharedRes.data);
+        if (!days.length) {
+            toast('Couldn’t copy that plan. Please try again.', { tone: 'error' });
+            return;
+        }
+        const answers = copyAnswers(days, me);
+        // Fails here, before anything is deleted, if the engine can't read it.
+        buildWorkoutPlan(answers);
+
+        // Always asked, since your own plan goes.
+        const existing = planRes.data;
+        const named = model.first;
+        const ask = existing
+            ? fill('Are you sure? Your current workout plan will be deleted and replaced with {name}’s.', { name: named })
+            : fill('Are you sure? {name}’s plan will become your workout plan.', { name: named });
+        const title = fill('Copy {name}’s plan', { name: named });
+        const ok = window.BroteinUI
+            ? await window.BroteinUI.confirm(ask, { title, confirmLabel: 'Copy plan', danger: Boolean(existing) })
+            : window.confirm(ask);
+        if (!ok) return;
+
+        // Checked again now, on the server, before anything is deleted: Premium
+        // may have run out while the box was open (or this device's clock is
+        // off), and then neither the copy nor your old plan could be saved
+        // back. Your plan is read again too, so a change made meanwhile (a swap
+        // in another tab) is what goes back if the copy fails.
+        const [premiumRes, currentRes] = await Promise.all([
+            call('has_premium', { p_user_id: userId }),
+            db.from('workout_plans').select('*').eq('user_id', userId).maybeSingle()
+        ]);
+        if (premiumRes.error || currentRes.error) {
+            toast('Couldn’t load your plan. Check your signal and try again.', { tone: 'error' });
+            return;
+        }
+        if (premiumRes.data !== true) {
+            toast('Copying a plan needs Premium.', { tone: 'error', action: 'Go Premium', onAction: () => { location.href = '/html/upgrade.html'; } });
+            return;
+        }
+        const current = currentRes.data;
+
+        if (current) {
+            const { error } = await db.from('workout_plans').delete().eq('user_id', userId);
+            if (error) {
+                toast('Couldn’t delete your current plan, so nothing was copied. Please try again.', { tone: 'error' });
+                return;
+            }
+        }
+        const { error: insertError } = await db.from('workout_plans').insert(planToRow(answers, userId));
+        if (insertError) {
+            // The old plan goes back, so a failed copy never leaves you with none.
+            if (current) {
+                const { error: restoreError } = await db.from('workout_plans').insert(current);
+                if (restoreError) {
+                    console.error('Could not put your old plan back:', restoreError.message, current);
+                    toast('The copy failed and your old plan couldn’t be put back. Keep this page open and try copying again.', { tone: 'error', ms: 12000 });
+                    return;
+                }
+            }
+            if (insertError.code === '42501') toast('Copying a plan needs Premium.', { tone: 'error' });
+            else if (insertError.code === '23514' && /goal/i.test(insertError.message || '')) toast('Copying plans needs the latest database update.', { tone: 'error' });
+            else toast('Couldn’t copy the plan. Please try again.', { tone: 'error' });
+            return;
+        }
+
+        // Swapped training days belonged to the old plan, as in workout-builder.js.
+        const { error: overridesError } = await db.from('profiles').update({ training_day_overrides: null }).eq('id', userId);
+        if (overridesError) console.error('Could not reset swapped days:', overridesError.message);
+        if (window.BroteinXP) window.BroteinXP.claim().catch(() => {});
+        toast(fill('Copied. {name}’s plan is your workout plan now.', { name: named }), { action: 'See plan', onAction: () => { location.href = '/html/my-plans.html'; } });
     }
 
     // ---- the answer, in one shape -------------------------------------------
@@ -299,6 +491,9 @@
         if (model.friendsSince && !self) {
             const since = dateText(model.friendsSince, { month: 'long', year: 'numeric' });
             if (since) facts.push(`<div class="pp-fact"><i class="ph ph-users" aria-hidden="true"></i><span>${escapeHtml(fill('Friends since {date}', { date: since }))}</span></div>`);
+        }
+        if (model.relation === 'friend' && ui.planToCopy) {
+            facts.push(`<button type="button" class="pp-fact pp-copy-plan" data-act="copy-plan"${ui.copying ? ' disabled aria-busy="true"' : ''}><i class="ph ph-copy" aria-hidden="true"></i><span>${fillHtml('Copy {name}’s workout plan', { name: `<span data-no-translate>${escapeHtml(model.first)}</span>` })}</span><i class="ph ph-caret-right pp-go" aria-hidden="true"></i></button>`);
         }
 
         return `<section class="card pp-week" aria-labelledby="ppWeekTitle">
@@ -785,6 +980,7 @@
         else if (act === 'more') openMore();
         else if (act === 'add' || act === 'accept') friendAction(target);
         else if (act === 'compare') toggleCompare(target);
+        else if (act === 'copy-plan') copyPlan();
         else if (act === 'lifts') {
             ui.expanded = !ui.expanded;
             redrawRecords();
@@ -836,6 +1032,7 @@
         if (window.BroteinStreak) window.BroteinStreak.know(model.username, model.streakCurrent, model.isAdmin);
         show('profileView');
         draw();
+        checkPlanToCopy();
     }
 
     start();

@@ -706,21 +706,69 @@ a.notification-item:hover .notification-copy > span, a.notification-item:active 
 .fr:hover { color: var(--ink); }
 .fr.add .av { background: var(--bg-2); color: var(--ink-2); font-size: 1.4rem; font-weight: 400; }
 
-.progress-story-compose { width: min(92vw, 440px); max-width: 440px; padding: 22px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.progress-story-compose { width: min(92vw, 440px); max-width: 440px; max-height: calc(100dvh - 24px); padding: 22px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .progress-story-compose::backdrop { background: rgb(0 0 0 / 68%); backdrop-filter: blur(4px); }
 .progress-story-compose form { display: grid; gap: 14px; }
 .progress-story-compose__head { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
-.progress-story-compose__head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.1rem; }
-.progress-story-compose__head h2 i { color: var(--accent-text); }
+.progress-story-compose__head h2 { margin: 0; font-size: 1.15rem; letter-spacing: -0.01em; }
 .progress-story-compose__head .sub { margin: 6px 0 0; font-size: 0.85rem; }
-.progress-story-preview { display: grid; place-items: center; width: min(100%, 225px); aspect-ratio: 9 / 16; justify-self: center; overflow: hidden; border: 1px dashed var(--line-2); border-radius: 16px; background: var(--bg-2); color: var(--ink-2); cursor: pointer; }
-.progress-story-preview > span { display: grid; justify-items: center; gap: 8px; font-size: 0.9rem; }
-.progress-story-preview > span[hidden] { display: none; }
-.progress-story-preview > span i { color: var(--accent-text); font-size: 1.7rem; }
-.progress-story-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.progress-story-preview img[hidden] { display: none; }
-.progress-story-status { min-height: 1.3em; margin: 0; color: var(--danger, #e85d5d); font-size: 0.84rem; }
-.progress-story-compose__actions { display: flex; justify-content: end; gap: 8px; }
+
+/* The photo being posted: text goes straight onto it. --story-px is the stage's
+   width (social-feed.js keeps it current), so type sizes are a share of the photo. */
+.story-editor__stage { --story-px: 240px; position: relative; width: min(100%, 270px, max(160px, calc((100dvh - 380px) * 0.5625))); aspect-ratio: 9 / 16; justify-self: center; overflow: hidden; border-radius: 18px; background: var(--bg-2); isolation: isolate; }
+.story-editor__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.story-editor__choose { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 16px; border: 1.5px dashed var(--line-2); border-radius: inherit; color: var(--ink-2); text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.story-editor__choose:hover, .progress-story-compose:has(#progressStoryFile:focus-visible) .story-editor__choose { border-color: var(--accent); background: var(--accent-soft); }
+.story-editor__choose i { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 6px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font-size: 1.6rem; }
+.story-editor__choose b { color: var(--ink); font-size: 0.95rem; font-weight: 600; }
+.story-editor__choose span { color: var(--ink-3); font-size: 0.78rem; }
+.story-editor__tool { position: absolute; top: 10px; z-index: 4; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: rgb(0 0 0 / 48%); color: #fff; font: inherit; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); -webkit-tap-highlight-color: transparent; transition: background 0.15s, transform 0.15s; }
+.story-editor__tool:hover { background: rgb(0 0 0 / 68%); }
+.story-editor__tool:active { transform: scale(0.94); }
+.story-editor__tool:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.story-editor__tool:disabled { opacity: 0.4; pointer-events: none; }
+.story-editor__tool.is-change { left: 10px; font-size: 1.2rem; }
+.story-editor__tool.is-text { right: 10px; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
+.story-editor__edit { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 56px 10px 16px; background: rgb(0 0 0 / 58%); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.story-editor__done { position: absolute; top: 10px; right: 10px; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #000; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.story-editor__done:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The words on the photo. Sizes are in em so the preview and the canvas that
+   makes the real image (cropProgressPhoto) lay out the same way. */
+.story-text { --story-text-size: 0.07; padding: 0.25em 0.5em; border-radius: 0.3em; color: #fff; font-family: Arial, "Helvetica Neue", Helvetica, sans-serif; font-size: calc(var(--story-text-size) * var(--story-px)); font-weight: 700; line-height: 1.25; text-align: center; text-shadow: 0 0.04em 0.12em rgb(0 0 0 / 55%); }
+.story-text.has-background { background: #000; text-shadow: none; }
+.story-text:not(.story-text--edit) { position: absolute; top: 50%; left: 50%; z-index: 3; width: max-content; transform: translate(-50%, -50%); white-space: pre; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.story-text:not(.story-text--edit).is-dragging { cursor: grabbing; }
+.story-text:not(.story-text--edit):focus-visible, .story-text:not(.story-text--edit).is-dragging { outline: 2px dashed rgb(255 255 255 / 90%); outline-offset: 4px; }
+.story-text--edit { display: inline-grid; min-width: 2.5em; max-width: 100%; }
+.story-text--edit::after { content: attr(data-value) " "; grid-area: 1 / 1 / 2 / 2; visibility: hidden; overflow-wrap: anywhere; white-space: pre-wrap; pointer-events: none; }
+.story-text--edit textarea { grid-area: 1 / 1 / 2 / 2; width: 100%; min-width: 0; margin: 0; padding: 0; overflow: hidden; border: 0; outline: 0; resize: none; background: transparent; caret-color: currentColor; color: inherit; font: inherit; letter-spacing: inherit; line-height: inherit; overflow-wrap: anywhere; text-align: center; text-shadow: inherit; white-space: pre-wrap; }
+
+.story-controls { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-2); }
+.story-swatches { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.story-swatch { position: relative; box-sizing: border-box; flex: none; width: 25px; height: 25px; padding: 0; border: 2px solid var(--surface); border-radius: 50%; background: var(--swatch, #fff); box-shadow: 0 0 0 1px var(--line-2); cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; }
+.story-swatch:hover { transform: scale(1.1); }
+.story-swatch[aria-pressed="true"], .story-swatch.is-active { box-shadow: 0 0 0 2px var(--ink); transform: scale(1.1); }
+.story-swatch:focus-visible, .story-swatch:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.story-swatch.is-custom { background: conic-gradient(#ff3b30, #ffd60a, #34c759, #0a84ff, #ff2d92, #ff3b30); }
+.story-swatch.is-custom.is-active { background: var(--swatch); }
+.story-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.story-controls__row { display: flex; align-items: center; gap: 10px; }
+.story-bg-toggle, .story-remove { box-sizing: border-box; flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1.5px solid var(--line-2); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 1.15rem; cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s; }
+.story-bg-toggle { font-family: Arial, "Helvetica Neue", Helvetica, sans-serif; font-weight: 700; }
+.story-bg-toggle:hover, .story-remove:hover { border-color: var(--ink); }
+.story-bg-toggle[aria-pressed="true"] { border-color: var(--accent); background: #000; color: #fff; }
+.story-remove { color: var(--ink-2); }
+.story-remove:hover { border-color: #e85d5d; color: #e85d5d; }
+.story-bg-toggle:focus-visible, .story-remove:focus-visible, .story-size input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.story-size { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; color: var(--ink-3); font-weight: 700; }
+.story-size__small { font-size: 0.75rem; }
+.story-size__big { font-size: 1.25rem; }
+.story-size input { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.progress-story-status { min-height: 1.3em; margin: 0; color: var(--ink-3); font-size: 0.84rem; text-align: center; }
+.progress-story-status.is-error { color: var(--danger, #e85d5d); }
+.progress-story-compose__actions { display: flex; gap: 10px; }
+.progress-story-compose__actions .btn { flex: 1; }
 
 .progress-story-viewer { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; background: #111; color: #fff; }
 .progress-story-viewer::backdrop { background: #111; }
@@ -796,7 +844,7 @@ a.notification-item:hover .notification-copy > span, a.notification-item:active 
 .prompt .sub { margin: 3px 0 0; }
 
 .requests { padding: 14px 16px; border-radius: var(--r-card); background: var(--accent-soft); }
-.requests h4 { margin: 0 0 4px; font-size: 0.9rem; font-weight: 600; }
+.requests h2, .requests h3 { margin: 0 0 4px; font-family: inherit; font-stretch: normal; font-size: 0.9rem; font-weight: 600; letter-spacing: normal; }
 .req, .res { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .req:last-child, .res:last-child { border-bottom: 0; }
 .req { transition: opacity 220ms ease, transform 220ms ease; }
@@ -1456,8 +1504,19 @@ a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
 .hello-small { grid-column: 1; grid-row: 1; margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.25; color: var(--ink-2); }
 .hello-name-row { display: flex; grid-column: 1; grid-row: 2; align-items: center; gap: 12px; min-width: 0; }
 .hello-big { min-width: 0; max-width: calc(100% - 56px); min-height: 0.95em; margin: 2px 0 0; font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 3.1rem; letter-spacing: -0.04em; line-height: 0.95; white-space: nowrap; color: var(--ink); }
-.hello-story-add { display: grid; flex: 0 0 42px; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink, #000); font: inherit; font-size: 1.25rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.hello-story-add:hover { filter: brightness(1.1); }
+/* Post a story: a small accent button in a thin ring, like a story ring
+   waiting to be filled. 34 px, with a 44 px tap box around it. */
+.hello-story-add { position: relative; display: grid; flex: 0 0 34px; place-items: center; width: 34px; height: 34px; margin-top: 4px; padding: 0; border: 0; border-radius: 50%; outline: 1.5px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 3px; background: var(--accent); color: var(--accent-ink, #000); font: inherit; cursor: pointer; transition: transform 0.18s cubic-bezier(0.3, 1.5, 0.5, 1), outline-color 0.18s ease; -webkit-tap-highlight-color: transparent; }
+.hello-story-add::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
+.hello-story-add i { font-size: 1.05rem; -webkit-text-stroke: 0.9px currentColor; transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.hello-story-add:hover { outline-color: var(--accent); }
+.hello-story-add:hover i { transform: rotate(90deg); }
+.hello-story-add:active { transform: scale(0.9); }
+.hello-story-add:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+    .hello-story-add, .hello-story-add i { transition: none; }
+    .hello-story-add:hover i { transform: none; }
+}
 /* A long name steps down a size, then two (home.js measures it). */
 .hello-big.is-long { font-size: 2.35rem; }
 .hello-big.is-longer { font-size: 1.8rem; white-space: normal; overflow-wrap: anywhere; }
@@ -1742,19 +1801,30 @@ i.has-ico:not([style]) { display: inline-grid; place-items: center; width: 1em; 
    side column scrolls with the page instead of sticking. */
 @media (min-width: 1181px) and (max-height: 760px) { .social.hub .col-side { position: static; } }
 
-.tasks-streak { position: relative; padding: 14px 16px; --chain-lead: 16px; }
-.tasks-streak .streak-chain { gap: 14px; }
-.tasks-streak .streak-top { gap: 10px; }
-.tasks-streak .streak-flame { width: 34px; height: 34px; border-radius: 10px; font-size: 1.45rem; }
+.tasks-streak { position: relative; padding: 12px 14px; --chain-lead: 14px; --chain-mark: 22px; }
+.tasks-streak .streak-chain { gap: 12px; }
+.tasks-streak .streak-top { gap: 8px; }
+.tasks-streak .streak-flame { width: 32px; height: 32px; border-radius: 8px; font-size: 1.2rem; }
+/* The flame picture sized to its box, so it no longer spills onto the chain. */
+.tasks-streak .streak-flame img { width: 32px; height: 32px; transform: scale(1.25); }
+/* The chain a size down on Home, so the card reads as one tight strip. */
+.tasks-streak .chain-day { gap: 5px; }
+.tasks-streak .chain-slot { height: 24px; }
+.tasks-streak .chain-mark { font-size: 11px; }
+.tasks-streak .chain-mark.rest { width: 8px; height: 8px; }
+.tasks-streak .chain-mark.none { width: 6px; height: 6px; }
+.tasks-streak .chain-flame { font-size: 0.7rem; }
+.tasks-streak .chain-dl { font-size: 0.66rem; }
 /* "day streak" goes under the number when a long word ("jours consécutifs")
    would push the chevron off the card, as in the sheet. */
 .tasks-streak .streak-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; min-width: 0; }
-.tasks-streak .streak-count b { font-size: 1.6rem; }
-.tasks-streak .streak-count span { margin: 0; }
-.tasks-risk { margin: 10px 0 0; font-size: 0.86rem; font-weight: 600; color: var(--ink-2); }
+.tasks-streak .streak-count b { font-size: 1.35rem; }
+.tasks-streak .streak-count span { margin: 0; font-size: 0.76rem; }
+.tasks-risk { margin: 8px 0 0; font-size: 0.8rem; font-weight: 600; color: var(--ink-2); }
 /* The whole streak card is one button (streak.js lays it over the card)
    that opens the streak sheet; the chevron says so. */
-.tasks-streak .streak-savers { gap: 5px; padding: 6px 11px 6px 9px; font-size: 0.84rem; }
+.tasks-streak .streak-savers { gap: 4px; padding: 3px 9px 3px 7px; font-size: 0.76rem; }
+.tasks-streak .streak-savers i { font-size: 0.92rem; }
 .streak-go { margin: 0 -4px 0 auto; color: var(--ink-3); font-size: 1.15rem; }
 .streak-savers + .streak-go { margin-left: 2px; }
 .streak-open { position: absolute; inset: 0; z-index: 2; width: 100%; padding: 0; border: 0; border-radius: var(--r-card); background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -1834,6 +1904,29 @@ i.has-ico:not([style]) { display: inline-grid; place-items: center; width: 1em; 
 .task-card.has-week { min-height: 214px; }
 .task-card.has-week .task-go { top: 14px; right: 14px; }
 .task-card.has-week .task-open { padding-right: 0; }
+/* Your streak in the training card's top corner, across from the arrow and
+   as tall, in the same frosted frame (tasks.js). It sits on the photo, so
+   the card keeps its size. */
+.task-streak { position: absolute; z-index: 2; top: 14px; left: 14px; display: inline-flex; align-items: center; gap: 5px; max-width: calc(100% - 86px); height: 44px; padding: 0 12px 0 7px; border: 1.5px solid rgba(255, 255, 255, 0.85); border-radius: 12px; background: rgba(0, 0, 0, 0.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; cursor: pointer; }
+.task-streak:hover { background: rgba(0, 0, 0, 0.7); }
+/* Room above the title for it, so a title that wraps never slides under it;
+   inside the card's usual height, which only grows for the tallest content. */
+.task-streak ~ .task-open { margin-top: 48px; }
+.task-streak-flame { display: grid; flex: none; width: 26px; height: 26px; }
+.task-streak-flame .flame { width: 100%; height: 100%; margin: 0; vertical-align: 0; }
+.task-streak b { font-family: var(--font-display); font-stretch: 108%; font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+.task-streak small { overflow: hidden; font-size: 0.74rem; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; color: #fff; }
+.task-streak-savers { display: inline-flex; flex: none; align-items: center; gap: 3px; margin-left: 4px; padding-left: 9px; border-left: 1px solid rgba(255, 255, 255, 0.45); font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.task-streak-savers i { font-size: 0.95rem; color: var(--accent); }
+/* Once the workout is done: a small flame and count in the row's line. */
+.task-streak.is-small { position: static; gap: 2px; max-width: none; height: auto; padding: 0; border: 0; border-radius: 0; background: none; color: var(--accent-text); }
+.task-streak.is-small .task-streak-flame { width: 16px; height: 16px; }
+.task-streak.is-small b { font-family: inherit; font-stretch: normal; font-size: inherit; font-weight: 700; letter-spacing: normal; }
+/* Every task done: the streak pops (tasks.js celebrate). */
+.task-streak.is-cheer .task-streak-flame { animation: task-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 2; }
+@media (prefers-reduced-motion: reduce) {
+    .task-streak.is-cheer .task-streak-flame { animation: none; }
+}
 .task-week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.16); }
 /* A flex column, so a word wider than its day ("Aujourd'hui") stays centred
    and spills evenly into the days beside it. */
@@ -2662,6 +2755,20 @@ i.has-ico:not([style]) { display: inline-grid; place-items: center; width: 1em; 
 .pp-fact > i { font-size: 1.35rem; color: var(--ink-2); }
 .pp-fact > span { min-width: 0; overflow-wrap: anywhere; }
 .pp-fact b { font-weight: 600; color: var(--ink); }
+/* "Copy <name>'s workout plan": a fact row that is a button (profile-page.js). */
+/* The icon sits in a small accent tile, so the one thing to do stands out
+   from the facts above it without a big button. */
+.pp-copy-plan { -webkit-appearance: none; appearance: none; width: 100%; margin: 0; border: 0; border-radius: 0; background: transparent; font: inherit; font-size: 0.9rem; line-height: 1.35; text-align: left; color: var(--ink); cursor: pointer; transition: background-color 0.15s ease; -webkit-tap-highlight-color: transparent; }
+.pp-copy-plan > i:first-child { display: grid; place-items: center; width: 30px; height: 30px; margin-left: -3px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-text); font-size: 1.05rem; }
+.pp-copy-plan > span { font-weight: 600; color: var(--ink); }
+.pp-copy-plan .pp-go { font-size: 1.05rem; color: var(--ink-3); transition: transform 0.15s ease, color 0.15s ease; }
+.pp-copy-plan:hover { background: var(--bg-2); }
+.pp-copy-plan:hover .pp-go { color: var(--ink); transform: translateX(2px); }
+.pp-copy-plan:active { background: var(--line); }
+.pp-copy-plan:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pp-copy-plan:disabled { cursor: progress; opacity: 0.55; }
+.pp-facts > .pp-copy-plan:last-child { border-radius: 0 0 var(--r-card) var(--r-card); }
+@media (prefers-reduced-motion: reduce) { .pp-copy-plan, .pp-copy-plan .pp-go { transition: none; } .pp-copy-plan:hover .pp-go { transform: none; } }
 .pp-chip { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-text); font-size: 0.76rem; font-weight: 600; white-space: nowrap; }
 /* Personal records: the lift on the left, the best set big on the right. */
 .pp-rec-list { margin: 4px -8px 0; padding: 0; list-style: none; }

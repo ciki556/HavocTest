@@ -353,6 +353,7 @@
                         <input class="wb-range" type="text" value="${escapeHtml(target.range)}" maxlength="9" autocomplete="off" enterkeyhint="done" aria-label="${target.unit === 'sec' ? 'Seconds' : 'Reps'} per set" data-act="range">
                         <button type="button" class="wb-unit" data-act="unit" title="Switch between reps and seconds" aria-label="Counted in ${target.unit === 'sec' ? 'seconds' : 'reps'}. Switch">${unitHtml(target.unit)}</button>
                     </div>
+                    <button type="button" class="wb-swap" data-act="swap" aria-label="Swap exercise" title="Swap exercise"><i class="ph ph-arrows-left-right" aria-hidden="true"></i></button>
                     <button type="button" class="wb-remove" data-act="remove" aria-label="Remove exercise" title="Remove exercise"><i class="ph ph-x" aria-hidden="true"></i></button>
                 </div>
             </li>`;
@@ -468,6 +469,16 @@
 
     // ---- actions ----
 
+    // What the picker leaves out for a day. A plan's own name ("Lat Pulldown")
+    // can stand for a dataset entry with another name, so both are left out:
+    // one movement once a day.
+    function namesIn(day) {
+        return day.exercises.flatMap((exercise) => {
+            const item = itemFor(exercise);
+            return item ? [exercise.name, item.name] : [exercise.name];
+        });
+    }
+
     function openPicker(dayIndex) {
         const lib = library();
         if (!lib) {
@@ -476,12 +487,7 @@
         }
         lib.openPicker({
             title: 'Add exercise',
-            // A plan's own name ("Lat Pulldown") can stand for a dataset entry with
-            // another name, so both are left out: one movement once a day.
-            exclude: state.days[dayIndex].exercises.flatMap((exercise) => {
-                const item = itemFor(exercise);
-                return item ? [exercise.name, item.name] : [exercise.name];
-            }),
+            exclude: namesIn(state.days[dayIndex]),
             onPick(item) {
                 // The picker only lists exercises once the data is in; if it
                 // wasn't at load, every day's title and details can show now.
@@ -502,6 +508,45 @@
                 setTimeout(() => {
                     const card = $('wbDayList').querySelector(`[data-day="${dayIndex}"]`);
                     const target = card && (card.querySelector('[data-act="add"]') || card.querySelector('[data-act="remove"]'));
+                    if (target) target.focus();
+                }, 0);
+            }
+        });
+    }
+
+    // Another exercise in this one's place, as on the Today page. Its sets and
+    // target stay, unless it goes from reps to time or back.
+    function openSwap(dayIndex, exIndex) {
+        const lib = library();
+        if (!lib) {
+            setStatus("Couldn't load the exercise list. Check your connection and try again.", 'bad');
+            return;
+        }
+        const day = state.days[dayIndex];
+        const current = day.exercises[exIndex];
+        lib.openPicker({
+            // Translated on its own: the whole title, with the name in it, is in no dictionary.
+            title: (window.BroteinI18n ? window.BroteinI18n.t('Swap') : 'Swap') + ' ' + current.name,
+            exclude: namesIn(day),
+            onPick(item) {
+                const wasReady = libraryReady;
+                libraryReady = true;
+                // The page may have moved on while the picker was open.
+                if (state.days[dayIndex] !== day || day.exercises[exIndex] !== current || state.saving || state.leaving) return;
+                const timed = looksTimed(item);
+                const wasTimed = splitTarget(current.reps).unit === 'sec';
+                day.exercises[exIndex] = {
+                    name: item.name,
+                    id: item.id || null,
+                    sets: current.sets,
+                    reps: timed === wasTimed ? current.reps : (timed ? TIMED_REPS : DEFAULT_REPS)
+                };
+                changed();
+                if (wasReady) renderDay(dayIndex);
+                else renderDays();
+                // After the picker has closed, so its own focus handling can't undo this.
+                setTimeout(() => {
+                    const target = $('wbDayList').querySelector(`[data-day="${dayIndex}"] [data-ex="${exIndex}"] [data-act="swap"]`);
                     if (target) target.focus();
                 }, 0);
             }
@@ -643,6 +688,7 @@
             case 'less': changeSets(dayIndex, exIndex, -1, row); break;
             case 'more': changeSets(dayIndex, exIndex, 1, row); break;
             case 'unit': switchUnit(dayIndex, exIndex, row); break;
+            case 'swap': openSwap(dayIndex, exIndex); break;
             case 'remove': removeExercise(dayIndex, exIndex); break;
             default: break;
         }

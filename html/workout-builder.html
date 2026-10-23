@@ -73,7 +73,9 @@
         .wb-range { width: calc(6ch + 18px); height: 100%; padding: 0 4px 0 14px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; outline: none; }
         .wb-unit { height: 100%; min-width: 52px; padding: 0 12px; border: 0; border-left: 1.5px solid var(--line-2); border-radius: 0 var(--r-pill) var(--r-pill) 0; background: none; color: var(--accent-text); font-size: 0.86rem; font-weight: 600; cursor: pointer; }
         .wb-unit:hover { background: var(--bg-2); }
-        .wb-remove { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-3); cursor: pointer; }
+        .wb-swap, .wb-remove { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-3); cursor: pointer; }
+        .wb-swap { margin-right: -8px; }
+        .wb-swap:hover { background: var(--bg-2); color: var(--ink); }
         .wb-remove:hover { background: var(--bad-soft); color: var(--bad); }
 
         .wb-none { margin: 0 0 14px; padding: 18px; border: 1.5px dashed var(--line-2); border-radius: 12px; font-size: 0.9rem; color: var(--ink-2); text-align: center; }
@@ -88,9 +90,9 @@
 
         @media (max-width: 640px) {
             .wb-ex { grid-template-columns: minmax(0, 1fr); }
-            /* Narrow phones (and longer translated labels) wrap the remove button under the rest. */
+            /* Narrow phones (and longer translated labels) wrap the swap and remove buttons under the rest. */
             .wb-ctl { flex-wrap: wrap; }
-            .wb-remove { margin-left: auto; }
+            .wb-swap { margin-left: auto; }
             .wb-days .seg { flex-basis: 100%; }
             .wb-save { justify-items: stretch; }
         }
@@ -204,7 +206,7 @@
     <script src="/js/plan-builder.js?v=5"></script>
     <script src="/js/plan-engine.js?v=16"></script>
     <script src="/js/exercise-library.js?v=8"></script>
-    <script src="/js/workout-builder.js?v=5"></script>
+    <script src="/js/workout-builder.js?v=6"></script>
     <script src="/js/rail.js?v=25"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>

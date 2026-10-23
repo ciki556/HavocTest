@@ -117,9 +117,33 @@
         ).join('');
     }
 
-    function chatReactionHtml(count, reacted) {
+    // The 💪 just given, so a redraw of the thread while its chip is still
+    // popping carries the pop on from where it was instead of starting again.
+    let reactionPop = null;   // { id, at }
+    const REACTION_POP_MS = 450;
+    function reactionPopAttrs(messageId) {
+        if (!reactionPop || reactionPop.id !== String(messageId)) return '';
+        const elapsed = Date.now() - reactionPop.at;
+        return elapsed < REACTION_POP_MS ? ' is-pop" style="animation-delay: -' + elapsed + 'ms' : '';
+    }
+
+    // A small 💪 rising from where the message was double-clicked, with a ring
+    // of sparks. On the page, not the bubble, so a redraw can't cut it short.
+    function reactionBurst(x, y) {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const burst = document.createElement('span');
+        burst.className = 'reaction-burst';
+        burst.setAttribute('aria-hidden', 'true');
+        burst.style.left = x + 'px';
+        burst.style.top = y + 'px';
+        burst.innerHTML = '<b>💪</b>' + '<i></i>'.repeat(6);
+        document.body.appendChild(burst);
+        setTimeout(() => burst.remove(), 700);
+    }
+
+    function chatReactionHtml(count, reacted, messageId) {
         if (!count) return '';
-        return '<span class="chat-reaction' + (reacted ? ' is-reacted' : '') +
+        return '<span class="chat-reaction' + (reacted ? ' is-reacted' : '') + (reacted ? reactionPopAttrs(messageId) : '') +
             '" role="img" aria-label="' + count + ' bicep reaction' + (count === 1 ? '' : 's') +
             '" title="Double-click a message to react with 💪">💪' +
             (count > 1 ? '<span>' + count + '</span>' : '') + '</span>';
@@ -1270,8 +1294,9 @@
     function showProgressStoryComposer() {
         const dialog = $('progressStoryCompose');
         if (!dialog || dialog.open) return;
-        $('progressStoryStatus').textContent = '';
+        setStoryStatus('');
         dialog.showModal();
+        syncStoryStageSize();
     }
 
     $('progressStoryTopAdd')?.addEventListener('click', showProgressStoryComposer);
@@ -1282,11 +1307,336 @@
         storyUploadFile = null;
         $('progressStoryForm')?.reset();
         $('progressStoryPreview').removeAttribute('src');
-        $('progressStoryPreview').hidden = true;
-        $('progressStoryChoose').hidden = false;
+        resetStoryText();
+        syncStoryEditor();
         $('progressStoryUpload').disabled = true;
-        $('progressStoryStatus').textContent = '';
+        setStoryStatus('');
     }
+
+    // Text on the photo. x and y are where the middle of the text sits, as a share
+    // of the photo; size is the height of the type as a share of its width. The
+    // preview and cropProgressPhoto both draw from these, so they match.
+    const STORY_WIDTH = 1080;
+    const STORY_HEIGHT = 1920;
+    const STORY_FONT = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
+    const STORY_TEXT_MIN_SIZE = 0.04;
+    const STORY_TEXT_MAX_SIZE = 0.16;
+    const STORY_TEXT_DEFAULTS = { x: 0.5, y: 0.5, size: 0.07, color: '#ffffff', background: false };
+    const storyText = { text: '', editing: false, ...STORY_TEXT_DEFAULTS };
+    const storyTextPointers = new Map();
+    let storyTextGesture = null;
+    let storyMeasureContext = null;
+
+    function clampNumber(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+    }
+
+    function setStoryStatus(message, isError) {
+        const status = $('progressStoryStatus');
+        status.textContent = message || '';
+        status.classList.toggle('is-error', Boolean(message && isError));
+    }
+
+    function syncStoryStageSize(width) {
+        const stage = $('progressStoryStage');
+        const size = width || stage?.offsetWidth;
+        if (size) stage.style.setProperty('--story-px', size + 'px');
+    }
+
+    if (window.ResizeObserver && $('progressStoryStage')) {
+        new ResizeObserver((entries) => syncStoryStageSize(entries[0].contentRect.width))
+            .observe($('progressStoryStage'));
+    }
+
+    function resetStoryText() {
+        Object.assign(storyText, { text: '', editing: false }, STORY_TEXT_DEFAULTS);
+        $('progressStoryText').value = '';
+        $('progressStoryEditBox').dataset.value = '';
+        $('progressStoryTextLayer').classList.remove('is-dragging');
+        storyTextPointers.clear();
+        storyTextGesture = null;
+    }
+
+    // Breaks the text into the lines it is drawn in, at the size of the finished
+    // 1080-wide image. The preview prints these same lines without wrapping.
+    function layoutStoryText(text, size) {
+        if (!storyMeasureContext) storyMeasureContext = document.createElement('canvas').getContext('2d');
+        const context = storyMeasureContext;
+        if (!context) throw new Error('Your browser could not prepare the photo.');
+        const fontPx = size * STORY_WIDTH;
+        context.font = '700 ' + fontPx + 'px ' + STORY_FONT;
+        const maxWidth = STORY_WIDTH * 0.9 - fontPx;
+        const lines = [];
+        String(text).replace(/\r\n?/g, '\n').split('\n').forEach((paragraph) => {
+            let line = '';
+            paragraph.split(/\s+/).filter(Boolean).forEach((word) => {
+                const candidate = line ? line + ' ' + word : word;
+                if (context.measureText(candidate).width <= maxWidth) {
+                    line = candidate;
+                    return;
+                }
+                if (line) {
+                    lines.push(line);
+                    line = '';
+                }
+                if (context.measureText(word).width <= maxWidth) {
+                    line = word;
+                    return;
+                }
+                // One word wider than the photo: split it wherever it fits.
+                Array.from(word).forEach((character) => {
+                    if (line && context.measureText(line + character).width > maxWidth) {
+                        lines.push(line);
+                        line = character;
+                    } else {
+                        line += character;
+                    }
+                });
+            });
+            lines.push(line);
+        });
+        const textWidth = Math.max(0, ...lines.map((line) => context.measureText(line).width));
+        return { lines, fontPx, textWidth };
+    }
+
+    function applyStoryTextStyle(element) {
+        element.style.setProperty('--story-text-size', String(storyText.size));
+        element.style.color = storyText.color;
+        element.classList.toggle('has-background', storyText.background);
+    }
+
+    function positionStoryText() {
+        const layer = $('progressStoryTextLayer');
+        layer.style.left = storyText.x * 100 + '%';
+        layer.style.top = storyText.y * 100 + '%';
+    }
+
+    // Moves the text's middle to x, y but keeps its whole box on the photo.
+    function placeStoryText(x, y) {
+        let halfWidth = 0;
+        let halfHeight = 0;
+        if (storyText.text) {
+            const { lines, fontPx, textWidth } = layoutStoryText(storyText.text, storyText.size);
+            halfWidth = Math.min(0.5, (textWidth + fontPx) / STORY_WIDTH / 2);
+            halfHeight = Math.min(0.5, (lines.length * fontPx * 1.25 + fontPx * 0.5) / STORY_HEIGHT / 2);
+        }
+        storyText.x = clampNumber(x, halfWidth, 1 - halfWidth);
+        storyText.y = clampNumber(y, halfHeight, 1 - halfHeight);
+    }
+
+    function renderStoryText() {
+        const layer = $('progressStoryTextLayer');
+        const visible = Boolean(storyUploadFile && storyText.text && !storyText.editing);
+        layer.hidden = !visible;
+        applyStoryTextStyle($('progressStoryEditBox'));
+        if (!visible) return;
+        applyStoryTextStyle(layer);
+        layer.textContent = layoutStoryText(storyText.text, storyText.size).lines.join('\n');
+        positionStoryText();
+    }
+
+    // Shows what the editor can do right now: before a photo there is only the
+    // picker, then the Aa button, and the color, background and size controls
+    // once there is text to style.
+    function syncStoryEditor() {
+        const hasPhoto = Boolean(storyUploadFile);
+        const editing = storyText.editing;
+        $('progressStoryChoose').hidden = hasPhoto;
+        $('progressStoryPreview').hidden = !hasPhoto;
+        $('progressStoryChange').hidden = !hasPhoto || editing;
+        $('progressStoryTextButton').hidden = !hasPhoto || editing;
+        $('progressStoryEditLayer').hidden = !editing;
+        $('progressStoryTextControls').hidden = !hasPhoto || !(editing || storyText.text);
+        $('progressStoryTextButton').setAttribute('aria-label', storyText.text ? 'Edit text' : 'Add text');
+        $('progressStoryTextButton').title = storyText.text ? 'Edit text' : 'Add text';
+        const color = storyText.color.toLowerCase();
+        let presetColor = false;
+        document.querySelectorAll('[data-story-color]').forEach((button) => {
+            const selected = button.dataset.storyColor === color;
+            presetColor = presetColor || selected;
+            button.setAttribute('aria-pressed', String(selected));
+        });
+        $('progressStoryCustomColor').classList.toggle('is-active', !presetColor);
+        $('progressStoryCustomColor').style.setProperty('--swatch', color);
+        $('progressStoryTextColor').value = color;
+        $('progressStoryTextBackground').setAttribute('aria-pressed', String(storyText.background));
+        $('progressStorySize').value = String(storyText.size);
+        const locked = storyUploadBusy;
+        $('progressStoryChange').disabled = locked;
+        $('progressStoryTextButton').disabled = locked;
+        $('progressStoryTextDone').disabled = locked;
+        $('progressStoryTextControls').querySelectorAll('button, input').forEach((control) => { control.disabled = locked; });
+        renderStoryText();
+    }
+
+    function startStoryTextEdit() {
+        if (!storyUploadFile || storyUploadBusy || storyText.editing) return;
+        const field = $('progressStoryText');
+        storyText.editing = true;
+        field.value = storyText.text;
+        $('progressStoryEditBox').dataset.value = field.value;
+        setStoryStatus('');
+        syncStoryEditor();
+        field.focus({ preventScroll: true });
+        field.setSelectionRange(field.value.length, field.value.length);
+    }
+
+    function finishStoryTextEdit() {
+        if (!storyText.editing) return;
+        storyText.text = $('progressStoryText').value.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+        storyText.editing = false;
+        placeStoryText(storyText.x, storyText.y);
+        syncStoryEditor();
+        setStoryStatus(storyText.text ? 'Drag to move. Pinch or use the slider to resize.' : '');
+        if (!$('progressStoryTextButton').hidden) $('progressStoryTextButton').focus({ preventScroll: true });
+    }
+
+    function removeStoryText() {
+        storyText.text = '';
+        storyText.editing = false;
+        storyText.x = STORY_TEXT_DEFAULTS.x;
+        storyText.y = STORY_TEXT_DEFAULTS.y;
+        $('progressStoryText').value = '';
+        $('progressStoryEditBox').dataset.value = '';
+        setStoryStatus('');
+        syncStoryEditor();
+    }
+
+    function setStoryTextSize(size) {
+        storyText.size = clampNumber(size, STORY_TEXT_MIN_SIZE, STORY_TEXT_MAX_SIZE);
+        placeStoryText(storyText.x, storyText.y);
+        syncStoryEditor();
+    }
+
+    $('progressStoryTextButton')?.addEventListener('click', startStoryTextEdit);
+    $('progressStoryTextDone')?.addEventListener('click', finishStoryTextEdit);
+    $('progressStoryTextRemove')?.addEventListener('click', removeStoryText);
+    $('progressStoryChange')?.addEventListener('click', () => {
+        if (!storyUploadBusy) $('progressStoryFile').click();
+    });
+    $('progressStoryEditLayer')?.addEventListener('click', (event) => {
+        if (event.target === event.currentTarget) finishStoryTextEdit();
+    });
+    $('progressStoryText')?.addEventListener('input', (event) => {
+        $('progressStoryEditBox').dataset.value = event.target.value;
+    });
+    $('progressStoryText')?.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        finishStoryTextEdit();
+    });
+    document.querySelectorAll('[data-story-color]').forEach((button) => {
+        button.addEventListener('click', () => {
+            storyText.color = button.dataset.storyColor;
+            syncStoryEditor();
+        });
+    });
+    $('progressStoryTextColor')?.addEventListener('input', (event) => {
+        storyText.color = event.target.value;
+        syncStoryEditor();
+    });
+    $('progressStoryTextBackground')?.addEventListener('click', () => {
+        storyText.background = !storyText.background;
+        syncStoryEditor();
+    });
+    $('progressStorySize')?.addEventListener('input', (event) => {
+        const size = parseFloat(event.target.value);
+        if (Number.isFinite(size)) setStoryTextSize(size);
+    });
+
+    // Drag the text with one finger or the mouse, pinch with two to resize.
+    // Tapping it without moving opens it for editing.
+    function beginStoryTextGesture() {
+        const points = [...storyTextPointers.values()];
+        storyTextGesture = {
+            x: storyText.x,
+            y: storyText.y,
+            size: storyText.size,
+            origin: points[0] || null,
+            distance: points.length > 1 ? Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) : 0,
+            moved: storyTextGesture ? storyTextGesture.moved : false,
+            startedAt: storyTextGesture ? storyTextGesture.startedAt : Date.now()
+        };
+    }
+
+    $('progressStoryTextLayer')?.addEventListener('pointerdown', (event) => {
+        if (storyUploadBusy || storyText.editing || storyTextPointers.size >= 2) return;
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        event.preventDefault();
+        const layer = event.currentTarget;
+        try { layer.setPointerCapture(event.pointerId); } catch (error) {}
+        layer.focus({ preventScroll: true });
+        layer.classList.add('is-dragging');
+        storyTextPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        beginStoryTextGesture();
+    });
+
+    $('progressStoryTextLayer')?.addEventListener('pointermove', (event) => {
+        if (!storyTextGesture || !storyTextPointers.has(event.pointerId)) return;
+        storyTextPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        const rect = $('progressStoryStage').getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const points = [...storyTextPointers.values()];
+        if (points.length > 1 && storyTextGesture.distance > 0) {
+            const distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+            storyTextGesture.moved = true;
+            setStoryTextSize(storyTextGesture.size * distance / storyTextGesture.distance);
+        } else if (storyTextGesture.origin) {
+            const dx = event.clientX - storyTextGesture.origin.x;
+            const dy = event.clientY - storyTextGesture.origin.y;
+            if (Math.hypot(dx, dy) > 4) storyTextGesture.moved = true;
+            if (!storyTextGesture.moved) return;
+            placeStoryText(storyTextGesture.x + dx / rect.width, storyTextGesture.y + dy / rect.height);
+            positionStoryText();
+        }
+    });
+
+    function endStoryTextPointer(event) {
+        if (!storyTextPointers.has(event.pointerId)) return;
+        storyTextPointers.delete(event.pointerId);
+        const layer = event.currentTarget;
+        try { layer.releasePointerCapture(event.pointerId); } catch (error) {}
+        if (storyTextPointers.size) {
+            beginStoryTextGesture();
+            return;
+        }
+        const gesture = storyTextGesture;
+        storyTextGesture = null;
+        layer.classList.remove('is-dragging');
+        if (event.type === 'pointerup' && gesture && !gesture.moved && Date.now() - gesture.startedAt < 500) {
+            startStoryTextEdit();
+        }
+    }
+
+    $('progressStoryTextLayer')?.addEventListener('pointerup', endStoryTextPointer);
+    $('progressStoryTextLayer')?.addEventListener('pointercancel', endStoryTextPointer);
+
+    $('progressStoryTextLayer')?.addEventListener('wheel', (event) => {
+        if (storyUploadBusy) return;
+        event.preventDefault();
+        setStoryTextSize(storyText.size * (event.deltaY < 0 ? 1.06 : 1 / 1.06));
+    }, { passive: false });
+
+    $('progressStoryTextLayer')?.addEventListener('keydown', (event) => {
+        if (storyUploadBusy) return;
+        const step = event.shiftKey ? 0.05 : 0.01;
+        const nudges = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+        if (nudges[event.key]) {
+            event.preventDefault();
+            placeStoryText(storyText.x + nudges[event.key][0], storyText.y + nudges[event.key][1]);
+            positionStoryText();
+        } else if (event.key === '+' || event.key === '=') {
+            event.preventDefault();
+            setStoryTextSize(storyText.size * 1.08);
+        } else if (event.key === '-' || event.key === '_') {
+            event.preventDefault();
+            setStoryTextSize(storyText.size / 1.08);
+        } else if (event.key === 'Enter') {
+            event.preventDefault();
+            startStoryTextEdit();
+        }
+    });
 
     $('friendsRow')?.addEventListener('click', (event) => {
         const ownStory = event.target.closest('[data-own-story]');
@@ -1311,7 +1661,7 @@
         if (!supported.includes(file.type)) {
             storyUploadFile = null;
             clearProgressPhotoPreview();
-            $('progressStoryStatus').textContent = 'Choose a JPEG, PNG or WebP photo.';
+            setStoryStatus('Choose a JPEG, PNG or WebP photo.', true);
             event.target.value = '';
             $('progressStoryUpload').disabled = true;
             return;
@@ -1319,7 +1669,7 @@
         if (file.size > 15 * 1024 * 1024) {
             storyUploadFile = null;
             clearProgressPhotoPreview();
-            $('progressStoryStatus').textContent = 'Choose a photo smaller than 15 MB.';
+            setStoryStatus('Choose a photo smaller than 15 MB.', true);
             event.target.value = '';
             $('progressStoryUpload').disabled = true;
             return;
@@ -1328,18 +1678,17 @@
         storyUploadFile = file;
         storyPreviewUrl = URL.createObjectURL(file);
         $('progressStoryPreview').src = storyPreviewUrl;
-        $('progressStoryPreview').hidden = false;
-        $('progressStoryChoose').hidden = true;
-        $('progressStoryStatus').textContent = 'Your photo will be cropped to 9:16.';
+        setStoryStatus('Your photo will be cropped to 9:16. Tap Aa to add text.');
         $('progressStoryUpload').disabled = false;
+        syncStoryEditor();
     });
 
     function clearProgressPhotoPreview() {
         if (storyPreviewUrl) URL.revokeObjectURL(storyPreviewUrl);
         storyPreviewUrl = '';
         $('progressStoryPreview').removeAttribute('src');
-        $('progressStoryPreview').hidden = true;
-        $('progressStoryChoose').hidden = false;
+        resetStoryText();
+        syncStoryEditor();
     }
 
     function loadStoryImage(file) {
@@ -1358,7 +1707,49 @@
         });
     }
 
-    async function cropProgressPhoto(file) {
+    function fillRoundedRect(context, x, y, width, height, radius) {
+        const corner = Math.min(radius, width / 2, height / 2);
+        context.beginPath();
+        context.moveTo(x + corner, y);
+        context.arcTo(x + width, y, x + width, y + height, corner);
+        context.arcTo(x + width, y + height, x, y + height, corner);
+        context.arcTo(x, y + height, x, y, corner);
+        context.arcTo(x, y, x + width, y, corner);
+        context.closePath();
+        context.fill();
+    }
+
+    // Paints the text into the photo with the same box the preview shows: padding
+    // of 0.5em by 0.25em, 1.25em lines, centered on x and y.
+    function drawStoryText(context, overlay) {
+        const { lines, fontPx, textWidth } = layoutStoryText(overlay.text, overlay.size);
+        const lineHeight = fontPx * 1.25;
+        const padX = fontPx * 0.5;
+        const padY = fontPx * 0.25;
+        const boxWidth = textWidth + padX * 2;
+        const boxHeight = lines.length * lineHeight + padY * 2;
+        const left = overlay.x * STORY_WIDTH - boxWidth / 2;
+        const top = overlay.y * STORY_HEIGHT - boxHeight / 2;
+        context.save();
+        context.font = '700 ' + fontPx + 'px ' + STORY_FONT;
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        if (overlay.background) {
+            context.fillStyle = '#000000';
+            fillRoundedRect(context, left, top, boxWidth, boxHeight, fontPx * 0.3);
+        } else {
+            context.shadowColor = 'rgba(0, 0, 0, 0.55)';
+            context.shadowBlur = fontPx * 0.12;
+            context.shadowOffsetY = fontPx * 0.04;
+        }
+        context.fillStyle = overlay.color;
+        lines.forEach((line, index) => {
+            context.fillText(line, left + boxWidth / 2, top + padY + lineHeight * (index + 0.5));
+        });
+        context.restore();
+    }
+
+    async function cropProgressPhoto(file, overlay) {
         const image = await loadStoryImage(file);
         const targetRatio = 9 / 16;
         const sourceRatio = image.naturalWidth / image.naturalHeight;
@@ -1375,11 +1766,13 @@
         }
 
         const canvas = document.createElement('canvas');
-        canvas.width = 1080;
-        canvas.height = 1920;
+        canvas.width = STORY_WIDTH;
+        canvas.height = STORY_HEIGHT;
         const context = canvas.getContext('2d');
         if (!context) throw new Error('Your browser could not prepare the photo.');
         context.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+        if (overlay?.text) drawStoryText(context, overlay);
 
         const encode = (quality) => new Promise((resolve, reject) => {
             canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Your browser could not encode the photo.')), 'image/jpeg', quality);
@@ -1393,15 +1786,18 @@
     $('progressStoryForm')?.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (!storyUploadFile || !me?.id || storyUploadBusy) return;
+        finishStoryTextEdit();
+        const overlay = storyText.text ? { ...storyText } : null;
         storyUploadBusy = true;
         $('progressStoryUpload').disabled = true;
         $('progressStoryFile').disabled = true;
-        $('progressStoryStatus').textContent = 'Preparing your 9:16 photo…';
+        syncStoryEditor();
+        setStoryStatus('Preparing your 9:16 photo…');
         let imagePath = '';
         try {
-            const photo = await cropProgressPhoto(storyUploadFile);
+            const photo = await cropProgressPhoto(storyUploadFile, overlay);
             imagePath = me.id + '/' + crypto.randomUUID() + '.jpg';
-            $('progressStoryStatus').textContent = 'Uploading your photo…';
+            setStoryStatus('Uploading your photo…');
             const { error: uploadError } = await db.storage.from('progress-stories').upload(imagePath, photo, {
                 contentType: 'image/jpeg',
                 cacheControl: '3600',
@@ -1419,11 +1815,12 @@
             $('progressStoryCompose').close();
             await loadProgressStories();
         } catch (error) {
-            $('progressStoryStatus').textContent = 'Could not upload your progress photo: ' + String(error?.message || error);
+            setStoryStatus('Could not upload your progress photo: ' + String(error?.message || error), true);
         } finally {
             storyUploadBusy = false;
             $('progressStoryFile').disabled = false;
             $('progressStoryUpload').disabled = !storyUploadFile;
+            syncStoryEditor();
         }
     });
 
@@ -1434,7 +1831,12 @@
             $('progressStoryCompose').close();
         });
     });
-    $('progressStoryCompose')?.addEventListener('cancel', () => {
+    $('progressStoryCompose')?.addEventListener('cancel', (event) => {
+        if (storyText.editing) {
+            event.preventDefault();
+            finishStoryTextEdit();
+            return;
+        }
         if (!storyUploadBusy) resetProgressStoryComposer();
     });
 
@@ -2006,7 +2408,7 @@
                 storyReplyHtml(row) +
                 chatBodyHtml(row.body) +
                 '<span class="t"><time>' + clock.time(at) + '</time>' + receipt + '</span>' +
-                chatReactionHtml(reactionCount, reacted) + '</div>';
+                chatReactionHtml(reactionCount, reacted, row.id) + '</div>';
         }).join('') + pending.map((p) => dayLine(p.at) + pendingHtml(p, clock)).join('') +
             (typingNow ? '<div class="typing-indicator" aria-label="' + escapeHtml(openWith) + ' is typing"><i></i><i></i><i></i></div>' : '');
         box.innerHTML = rows.length || pending.length || typingNow ? html : NO_MESSAGES;
@@ -2226,6 +2628,8 @@
 
         const wasReacted = bubble.dataset.reacted === 'true';
         bubble.dataset.reactionPending = 'true';
+        // Giving one plays at once; taking one back is quiet.
+        if (!wasReacted) reactionBurst(event.clientX, event.clientY);
         try {
             const { data, error } = await db.rpc('toggle_message_reaction', {
                 p_message_id: Number(bubble.dataset.messageId)
@@ -2247,7 +2651,8 @@
             bubble.dataset.reactionCount = String(count);
             delete bubble.dataset.reactionPending;
             bubble.querySelector('.chat-reaction')?.remove();
-            bubble.insertAdjacentHTML('beforeend', chatReactionHtml(count, reacted));
+            reactionPop = reacted && !wasReacted ? { id: bubble.dataset.messageId, at: Date.now() } : null;
+            bubble.insertAdjacentHTML('beforeend', chatReactionHtml(count, reacted, bubble.dataset.messageId));
             bubble.title = reacted
                 ? 'Double-click to remove your 💪 reaction'
                 : 'Double-click to react with 💪';

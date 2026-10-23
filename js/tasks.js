@@ -49,7 +49,8 @@
     let celebrated = false;    // the "every task done" moment, once a day
     let online = false;        // the server answered, so ticks are saved there and pay XP
     let training = { kind: 'loading' };
-    let bump = false;          // the count's newest bar pops on the next render
+    let streak = null;         // from home.js: { current, savers, atRisk, risk }
+    let bump = false;         // the count's newest bar pops on the next render
     // Tasks playing their finish animation: task -> { from, perfect }. They
     // are already saved as done; until the tick has played they stay drawn
     // as the card they were.
@@ -231,6 +232,21 @@
             + (spoken.length ? `<span class="hide" data-no-translate>${escapeHtml(`${t('This week')}: ${spoken.join('. ')}.`)}</span>` : '');
     }
 
+    // Your streak on the training card: in its top corner across from the
+    // arrow (the flame, the count and any savers), or as a small flame and
+    // count in the row once the workout is done. Nothing without a streak.
+    // Tapping it opens the streak sheet (home.js), not the workout.
+    function streakHtml(small) {
+        const n = Number(streak && streak.current) || 0;
+        if (!n || !window.BroteinStreak) return '';
+        const flame = `<span class="task-streak-flame">${window.BroteinStreak.tierIcon(n)}</span>`;
+        if (small) return `<span class="task-streak is-small" data-streak-open>${flame}<b>${n}</b></span>`;
+        const savers = Number(streak.savers) || 0;
+        return `<span class="task-streak${streak.atRisk ? ' is-risk' : ''}" data-streak-open${streak.risk ? ` title="${escapeHtml(t(streak.risk))}"` : ''}>${flame}<b>${n}</b><small>day streak</small>`
+            + (savers ? `<span class="task-streak-savers" title="${escapeHtml(t('A saver covers a missed training day by itself.'))}"><i class="ph ph-shield-check" aria-hidden="true"></i>${savers}</span>` : '')
+            + '</span>';
+    }
+
     // Prefer the first pictured exercise of the day, then a related muscle-group photo.
     let libraryReady = false;
     function trainingPhoto(exercises) {
@@ -272,7 +288,7 @@
                 <span class="task-row-art is-photo" aria-hidden="true">${image('', 160, 160, '')}</span>
                 <span class="task-open">
                     ${title}
-                    <span class="task-meta"><span>${escapeHtml(training.detail)}</span></span>
+                    <span class="task-meta"><span>${escapeHtml(training.detail)}</span>${streakHtml(true)}</span>
                 </span>
                 <span class="task-check" aria-hidden="true">${TICK}</span>`;
             return node;
@@ -283,6 +299,7 @@
         node.innerHTML = `
                 <div class="task-art" aria-hidden="true">${image('task-photo', 720, 320, 'loading="lazy" ')}</div>
                 <span class="task-check task-go" aria-hidden="true"><i class="ph ph-arrow-right"></i></span>
+                ${streakHtml(false)}
                 <span class="task-open">
                     ${title}
                     <span class="task-meta">${meta.map((part) => `<span>${escapeHtml(part)}</span>`).join('')}</span>
@@ -581,12 +598,12 @@
             ], { duration: 1600 + Math.random() * 1200, delay: Math.random() * 300, easing: 'cubic-bezier(0.25, 0.55, 0.45, 1)', fill: 'backwards' })
                 .finished.then(() => piece.remove(), () => piece.remove());
         }
-        const streak = root.querySelector('.tasks-streak');
-        if (streak) {
-            streak.classList.remove('is-cheer');
-            void streak.offsetWidth;
-            streak.classList.add('is-cheer');
-            setTimeout(() => streak.classList.remove('is-cheer'), 1600);
+        const mark = root.querySelector('.task-streak');
+        if (mark) {
+            mark.classList.remove('is-cheer');
+            void mark.offsetWidth;
+            mark.classList.add('is-cheer');
+            setTimeout(() => mark.classList.remove('is-cheer'), 1600);
         }
     }
 
@@ -691,6 +708,11 @@
         // for each day (see weekOf in home.js).
         setTraining(info) {
             training = { ...info };
+            render();
+        },
+        // From home.js: { current, savers, atRisk, risk }, or null.
+        setStreak(info) {
+            streak = info ? { ...info } : null;
             render();
         }
     };
