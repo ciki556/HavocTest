@@ -64,6 +64,7 @@
         if (lastTraining) renderTraining(...lastTraining);
         if (lastStreak !== undefined) drawStreakBadge();
         drawHello();
+        drawCrew();
     }));
 
     // This week, Monday to Sunday, as the plan lays it out after any moves in
@@ -366,6 +367,77 @@
     // i18n.js is deferred: once it has run, the bits drawn with t() again.
     ready.then(drawHello);
 
+    // ---- friends who trained today (top bar) --------------------------------
+    // Their faces and a count beside the bell, from friends_trained_today
+    // (supabase/friends-trained-migration.sql). Nothing shows until one has
+    // trained, or before that update. Tapping it opens a sheet naming them.
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const firstName = (person) => String(person.name || '').trim().split(/\s+/)[0] || person.username;
+    const initialsOf = (person) => {
+        const parts = String(person.name || person.username || '').trim().split(/\s+/).filter(Boolean);
+        return parts.length ? (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase() : '?';
+    };
+    const crewFace = (person) => `<span class="av" data-avatar="${escapeHtml(person.username)}" data-avatar-url="${escapeHtml(person.avatar_url || '')}" aria-hidden="true">${escapeHtml(initialsOf(person))}</span>`;
+    let crew = [];
+
+    async function loadCrew() {
+        const { data, error } = await db.rpc('friends_trained_today', { p_today: dayKey(new Date()) });
+        if (error) {
+            if (error.code !== 'PGRST202') console.warn('Could not load who trained today:', error.message);
+            return;
+        }
+        crew = Array.isArray(data) ? data : [];
+        drawCrew();
+    }
+
+    function drawCrew() {
+        const chip = $('helloCrew');
+        if (!chip) return;
+        chip.hidden = !crew.length;
+        $('hello').classList.toggle('has-crew', crew.length > 0);
+        if (!crew.length) return;
+        const said = crew.length === 1
+            ? fill('{name} trained today', { name: firstName(crew[0]) })
+            : fill('{n} friends trained today', { n: crew.length });
+        const [lead, ...rest] = said.split(' ');
+        chip.innerHTML = `<span class="crew-faces">${crew.slice(0, 3).map(crewFace).join('')}</span><span data-no-translate><b>${escapeHtml(lead)}${crew.length > 1 ? ' ' + escapeHtml(rest.shift()) : ''}</b> ${escapeHtml(rest.join(' '))}</span>`;
+        chip.setAttribute('aria-label', said);
+    }
+
+    let crewSheet = null;
+    let crewOpener = null;
+    function closeCrew() {
+        if (!crewSheet || !crewSheet.classList.contains('is-open')) return;
+        crewSheet.classList.remove('is-open');
+        if (crewOpener && crewOpener.isConnected) crewOpener.focus();
+        crewOpener = null;
+    }
+    function openCrew(opener) {
+        if (!crewSheet) {
+            crewSheet = document.createElement('div');
+            crewSheet.className = 'sheet crew-sheet';
+            crewSheet.setAttribute('role', 'dialog');
+            crewSheet.setAttribute('aria-modal', 'true');
+            crewSheet.setAttribute('aria-labelledby', 'crewTitle');
+            crewSheet.innerHTML = '<div class="sheet-card" tabindex="-1"></div>';
+            document.body.appendChild(crewSheet);
+            // ui.js's drag down closes it the same way.
+            crewSheet.querySelector('.sheet-card')._sheetDismiss = closeCrew;
+            crewSheet.addEventListener('click', (event) => {
+                if (event.target === crewSheet || event.target.closest('[data-sheet="close"]')) closeCrew();
+            });
+            document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeCrew(); });
+        }
+        const rows = crew.map((person) => `<li><a href="/html/profile.html?u=${encodeURIComponent(person.username)}">${crewFace(person)}<span><b data-no-translate>${escapeHtml(person.name || person.username)}</b><small data-no-translate>@${escapeHtml(person.username)}</small></span><i class="ph ph-caret-right" aria-hidden="true"></i></a></li>`).join('');
+        const card = crewSheet.querySelector('.sheet-card');
+        card.innerHTML = `<h2 id="crewTitle">Trained today</h2><p class="sub">Friends with a workout logged today.</p><ul class="crew-list">${rows}</ul><button type="button" class="btn quiet wide" data-sheet="close">Close</button>`;
+        crewOpener = opener;
+        crewSheet.classList.add('is-open');
+        card.scrollTop = 0;
+        card.focus({ preventScroll: true });
+    }
+    $('helloCrew').addEventListener('click', (event) => openCrew(event.currentTarget));
+
     async function start() {
         if (!db) return;
         const { data: { session } } = await db.auth.getSession();
@@ -374,6 +446,7 @@
         seenKey = `brotein-bell-seen:${user.id}`;
         drawDot();
         renderStreak();   // needs nothing below; asked for alongside it
+        ready.then(loadCrew);   // the words need i18n.js
 
         const monday = mondayOf(new Date());
         const sunday = new Date(monday);

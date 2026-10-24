@@ -727,9 +727,11 @@
         updateGifAttachment();
     });
 
+    // The box's smallest height comes from the stylesheet (one line, which is
+    // taller in the phone layout's big type); this only lets it grow.
     function grow() {
         postText.style.height = 'auto';
-        postText.style.height = Math.max(48, postText.scrollHeight) + 'px';
+        postText.style.height = postText.scrollHeight + 'px';
     }
 
     function updatePostButton() {
@@ -1201,14 +1203,24 @@
         const selfHasStory = ownStories.length > 0;
         const selfHasUnseenStory = ownStories.some((story) => !story.viewed_by_me);
         const selfHasSeenStory = selfHasStory && !selfHasUnseenStory;
-        const ownStory = !selfHasStory ? '' : '<div class="fr story-self">' +
-            '<button type="button" class="story-self__avatar' + (selfHasStory ? ' has-story' : '') +
-            (selfHasSeenStory ? ' is-seen' : '') +
-            '" data-own-story data-has-story="' + selfHasStory + '" aria-label="' +
-            (selfHasStory ? 'View your progress story' : 'Post a Progress Pic') + '">' +
-            '<span class="av" data-avatar="' + selfAvatar + '" data-avatar-url="' + escapeHtml(me?.avatar_url || '') + '">' +
-            escapeHtml(initials(me?.name, me?.username || 'You')) + '</span></button>' +
-            '<div class="story-self__label"><b>' + selfName + '</b></div></div>';
+        // Your story leads the row, split from your friends by a line: an
+        // accent tile that posts one, or once you have one, your face with
+        // its ring (tap to watch) and a small + on it to post another.
+        const storyNew = (cls, icon) => '<button type="button" class="' + cls + '" data-story-new aria-label="Post a Progress Pic" title="Post a Progress Pic" aria-haspopup="dialog" aria-controls="progressStoryCompose">' + icon + '</button>';
+        const plusIcon = '<i class="ph ph-plus" aria-hidden="true"></i>';
+        // Two progress pics fanned out, a + on the top one.
+        const stackIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.2" y="6.2" width="11.5" height="14" rx="2" transform="rotate(-8 9 13)" opacity="0.6"/><rect x="8.5" y="3.5" width="12" height="15" rx="2" transform="rotate(6 14.5 11)"/><path d="M14.6 8.4v5M12.1 10.9h5" transform="rotate(6 14.5 11)"/></svg>';
+        const ownStory = (selfHasStory
+            ? '<div class="fr story-self"><div class="story-self__pic">' +
+                '<button type="button" class="story-self__avatar has-story' + (selfHasSeenStory ? ' is-seen' : '') +
+                '" data-own-story data-has-story="true" aria-label="View your progress story">' +
+                '<span class="av" data-avatar="' + selfAvatar + '" data-avatar-url="' + escapeHtml(me?.avatar_url || '') + '">' +
+                escapeHtml(initials(me?.name, me?.username || 'You')) + '</span></button>' +
+                storyNew('story-self__add', plusIcon) + '</div>' +
+                '<div class="story-self__label"><b>' + selfName + '</b></div></div>'
+            : '<div class="fr story-self">' + storyNew('story-new', stackIcon) +
+                '<div class="story-self__label"><b>Your story</b></div></div>') +
+            '<span class="fr-split" aria-hidden="true"></span>';
         const hasUnseenStory = (friend) => (progressStoriesByUsername[String(friend.username).toLowerCase()] || [])
             .some((story) => !story.viewed_by_me);
         const orderedFriends = friends
@@ -1299,7 +1311,6 @@
         syncStoryStageSize();
     }
 
-    $('progressStoryTopAdd')?.addEventListener('click', showProgressStoryComposer);
 
     function resetProgressStoryComposer() {
         if (storyPreviewUrl) URL.revokeObjectURL(storyPreviewUrl);
@@ -1639,6 +1650,10 @@
     });
 
     $('friendsRow')?.addEventListener('click', (event) => {
+        if (event.target.closest('[data-story-new]')) {
+            showProgressStoryComposer();
+            return;
+        }
         const ownStory = event.target.closest('[data-own-story]');
         if (ownStory) {
             if (ownStory.dataset.hasStory === 'true') openProgressStory(me?.username);
@@ -2785,6 +2800,7 @@
             $('composeAvatar').dataset.avatar = me.username || session.user.id;
             $('composeAvatar').dataset.avatarUrl = me.avatar_url || '';
         }
+        if ($('composeName')) $('composeName').textContent = String(me.name || '').trim().split(/\s+/)[0] || me.username || '';
         renderFriendsRow();
         applyPresence(Object.values(presenceByUsername));
         if ($('friendsRow')) {
@@ -2813,11 +2829,16 @@
             if (hash.startsWith('messages')) show('messages', hash.split('/')[1] || '');
             else if (hash === 'people' && $('viewPeople')) show('people');
             else show('messages');
-            // A link to another view on this page (Find people, Back to chats)
+            // A link to another view on this page (Find people, Back)
             // only changes the hash. show() uses replaceState, so this can't loop.
             window.addEventListener('hashchange', () => {
                 const next = decodeURIComponent(location.hash.slice(1));
-                if (next === 'people' && $('viewPeople')) show('people');
+                if (next === 'people' && $('viewPeople')) {
+                    // Opened from Chats (its Find people), so Back returns
+                    // there; arriving from anywhere else, Back goes Home.
+                    if ($('peopleBack')) $('peopleBack').href = '/html/social.html#messages';
+                    show('people');
+                }
                 else if (next.startsWith('messages')) show('messages', next.split('/')[1] || '');
             });
         }

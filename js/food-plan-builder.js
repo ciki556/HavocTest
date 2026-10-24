@@ -388,24 +388,6 @@ function getFoodPlanSummary(plan) {
     };
 }
 
-function foodPlanToRow(plan, userId) {
-    const summary = getFoodPlanSummary(plan);
-    return {
-        user_id: userId,
-        name: plan.name,
-        gender: plan.gender,
-        weight_kg: Number(plan.weight.toFixed(1)),
-        height_cm: plan.height,
-        age: plan.age,
-        days: plan.days,
-        goal: plan.goal,
-        maintenance_calories: Math.round(summary.maintenance),
-        daily_target_calories: summary.dailyTarget,
-        weekly_target_calories: summary.weeklyTotal,
-        protein_target_g: summary.proteinTarget
-    };
-}
-
 function rowToFoodPlan(row) {
     return {
         name: row.name || '',
