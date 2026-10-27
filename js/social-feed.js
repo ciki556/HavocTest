@@ -368,8 +368,16 @@
         // The same face as on a post, just smaller, and without the online dot.
         const face = '<a class="av" data-avatar="' + escapeHtml(reply.username) + '" data-avatar-url="' + escapeHtml(reply.avatar_url || '') + '" href="/html/profile.html?u=' + encodeURIComponent(reply.username) + '" tabindex="-1">' +
             escapeHtml(initials(reply.name, reply.username)) + '</a>';
-        return '<div class="post-reply">' + face + '<div><div class="post-reply-head">' + profileLink(reply) +
-            '<span>' + escapeHtml(ago(reply.created_at)) + '</span></div><p>' + escapeHtml(reply.body) + '</p></div></div>';
+        // The heart only once the database gives replies their ids
+        // (supabase/reply-likes-migration.sql).
+        const hasId = reply.id != null;
+        const liked = Boolean(reply.liked_by_me);
+        const heart = hasId
+            ? '<button type="button" class="reply-like' + (liked ? ' is-liked' : '') + '" data-reply-like="' + Number(reply.id) + '" aria-pressed="' + liked + '" aria-label="' + (liked ? 'Liked' : 'Like') + '" title="' + (liked ? 'Liked' : 'Like') + '">' +
+                '<i class="ph ph-heart" aria-hidden="true"></i><span data-reply-like-count>' + (Number(reply.like_count) || 0) + '</span></button>'
+            : '';
+        return '<div class="post-reply"' + (hasId ? ' data-reply="' + Number(reply.id) + '"' : '') + '>' + face + '<div><div class="post-reply-head">' + profileLink(reply) +
+            '<span>' + escapeHtml(ago(reply.created_at)) + '</span>' + heart + '</div><p>' + escapeHtml(reply.body) + '</p></div></div>';
     }
 
     async function loadReplies(postId, postElement) {
@@ -805,28 +813,84 @@
         loadFeed();
     });
 
+    // A heart, on a post or a reply: the database flips it and says which way
+    // it went. onlyLike (a double tap) never takes a like back.
+    async function toggleLike(button, rpc, args, countSelector, onlyLike) {
+        if (button.disabled) return;
+        const wasLiked = button.getAttribute('aria-pressed') === 'true';
+        if (onlyLike && wasLiked) return;
+        button.disabled = true;
+        const { data, error } = await db.rpc(rpc, args);
+        button.disabled = false;
+        if (error) {
+            const message = error.code === 'PGRST202'
+                ? (rpc === 'toggle_post_like'
+                    ? 'Likes are not enabled in the database yet. Run supabase/post-likes-migration.sql in Supabase SQL Editor, then retry.'
+                    : 'Liking replies needs the latest database update (supabase/reply-likes-migration.sql).')
+                : 'Could not update the like: ' + error.message;
+            window.alert(message);
+            return;
+        }
+        const isLiked = Boolean(data);
+        const count = button.querySelector(countSelector);
+        count.textContent = Math.max(0, (Number(count.textContent) || 0) + (isLiked === wasLiked ? 0 : isLiked ? 1 : -1));
+        button.setAttribute('aria-pressed', String(isLiked));
+        button.classList.toggle('is-liked', isLiked);
+        button.setAttribute('aria-label', isLiked ? 'Liked' : 'Like');
+        button.title = isLiked ? 'Liked' : 'Like';
+    }
+    const likePost = (button, onlyLike) => toggleLike(button, 'toggle_post_like', { p_post_id: Number(button.dataset.like) }, '[data-like-count]', onlyLike);
+    const likeReply = (button, onlyLike) => toggleLike(button, 'toggle_reply_like', { p_reply_id: Number(button.dataset.replyLike) }, '[data-reply-like-count]', onlyLike);
+
+    // A heart that pops where you double-tapped; nothing with reduced motion.
+    function likeBurst(x, y, small) {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const heart = document.createElement('span');
+        heart.className = 'like-burst' + (small ? ' is-small' : '');
+        heart.setAttribute('aria-hidden', 'true');
+        heart.style.left = x + 'px';
+        heart.style.top = y + 'px';
+        heart.innerHTML = '<i class="ph ph-heart"></i>';
+        document.body.appendChild(heart);
+        setTimeout(() => heart.remove(), 750);
+    }
+
+    // Double tap (or double click) a post or a reply to like it. Taps on
+    // buttons, links, names and the reply box are left alone; a tap in the
+    // replies panel that isn't on a reply does nothing.
+    let lastTap = null;
+    document.addEventListener('click', (event) => {
+        const target = event.target;
+        const reply = target.closest('.feed [data-reply]');
+        const post = target.closest('.feed [data-post]');
+        const ignored = target.closest('a, button, input, textarea, select, label, form') ||
+            (!reply && target.closest('[data-reply-panel]'));
+        const spot = ignored ? null : (reply || post);
+        if (!spot) { lastTap = null; return; }
+        const now = Date.now();
+        if (lastTap && lastTap.spot === spot && now - lastTap.at < 350 &&
+            Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 40) {
+            lastTap = null;
+            if (window.getSelection) window.getSelection().removeAllRanges();
+            const button = reply ? reply.querySelector('[data-reply-like]') : post.querySelector('[data-like]');
+            if (!button) return;
+            likeBurst(event.clientX, event.clientY, Boolean(reply));
+            if (reply) likeReply(button, true);
+            else likePost(button, true);
+            return;
+        }
+        lastTap = { spot, at: now, x: event.clientX, y: event.clientY };
+    });
+
     document.addEventListener('click', async (event) => {
         const like = event.target.closest('[data-like]');
         if (like) {
-            const wasLiked = like.getAttribute('aria-pressed') === 'true';
-            like.disabled = true;
-            const { data, error } = await db.rpc('toggle_post_like', { p_post_id: Number(like.dataset.like) });
-            if (error) {
-                like.disabled = false;
-                const message = error.code === 'PGRST202'
-                    ? 'Likes are not enabled in the database yet. Run supabase/post-likes-migration.sql in Supabase SQL Editor, then retry.'
-                    : 'Could not update the like: ' + error.message;
-                window.alert(message);
-                return;
-            }
-            const isLiked = Boolean(data);
-            const count = like.querySelector('[data-like-count]');
-            count.textContent = Math.max(0, (Number(count.textContent) || 0) + (isLiked === wasLiked ? 0 : isLiked ? 1 : -1));
-            like.setAttribute('aria-pressed', String(isLiked));
-            like.classList.toggle('is-liked', isLiked);
-            like.setAttribute('aria-label', isLiked ? 'Liked' : 'Like');
-            like.title = isLiked ? 'Liked' : 'Like';
-            like.disabled = false;
+            await likePost(like, false);
+            return;
+        }
+        const replyLike = event.target.closest('[data-reply-like]');
+        if (replyLike) {
+            await likeReply(replyLike, false);
             return;
         }
 

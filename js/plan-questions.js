@@ -146,6 +146,8 @@
         const saved = clean(withDefaults(answers));
         const plan = buildWorkoutPlan(saved);
         const { error } = await db.from('workout_plans').insert(planToRow(saved, userId));
+        // The menu's Workout plan now opens this plan (rail.js).
+        if (!error && window.BroteinNav && window.BroteinNav.setHasPlan) window.BroteinNav.setHasPlan(true);
         return { plan, saved, error: error || null };
     }
 

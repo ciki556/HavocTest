@@ -178,7 +178,9 @@ h3, .h2 { font-family: var(--font-display); font-stretch: 105%; font-weight: 700
 .btn.quiet:hover, .btn.edge:hover, .pill.edge:hover, .quiz-btn.ghost:hover, .mini-btn:hover { border-color: var(--ink); }
 .btn.white, .generate-button { background: var(--ink); color: var(--bg); }
 .btn.danger, .quiz-btn.danger, .mini-btn.danger { background: transparent; border-color: var(--bad); color: var(--bad); }
-.btn.danger:hover, .quiz-btn.danger:hover, .mini-btn.danger:hover { background: var(--bad); color: #fff; }
+/* The page's own background colour on the red: dark on the light red of the
+   dark theme, light on the deeper red of the light theme, readable in both. */
+.btn.danger:hover, .quiz-btn.danger:hover, .mini-btn.danger:hover { background: var(--bad); color: var(--bg); }
 .btn.sm, .pill.sm, .mini-btn { height: 38px; padding: 0 16px; font-size: 0.86rem; }
 .btn.xs { height: 32px; padding: 0 12px; font-size: 0.8rem; gap: 6px; }
 .btn.wide { width: 100%; }
@@ -1288,6 +1290,64 @@ button.wbar-in:active .wbar-skip { background: var(--bg-2); }
 .compose .status:empty { display: none; }
 .post .body { margin: 6px 0 0; font-size: 1rem; line-height: 1.5; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .post .handle { font-size: 0.84rem; color: var(--ink-3); }
+
+/* ---- The feed, full-bleed (Home and Chats' feed) ----
+   A post is one card with no inner padding: a slim header (face, name and
+   flame, the time under it), the text, the GIF running edge to edge, then
+   big borderless like and reply buttons with report pushed to the far end.
+   The content wrapper falls away (display: contents) so every part sits on
+   the card's own grid. An activity (no data-post) is one compact line. */
+.feed .post[data-post] { grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; padding: 0; overflow: hidden; border-radius: 18px; }
+.feed .post[data-post] > .presence-avatar { grid-column: 1; grid-row: 1; align-self: center; margin: 12px 0 12px 14px; }
+.feed .post[data-post] .av { width: 34px; height: 34px; border-radius: 10px; font-size: 0.72rem; }
+.feed .post[data-post] > div { display: contents; }
+.feed .post[data-post] .who { grid-column: 2; grid-row: 1; align-self: center; display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; min-width: 0; padding: 12px 14px 12px 0; line-height: 1.25; }
+.feed .post[data-post]:has(.post-delete) .who { padding-right: 56px; }
+.feed .post[data-post] .who .post-time { flex-basis: 100%; font-size: 0.8rem; }
+.feed .post[data-post] .who .post-time::before { content: none; }
+.feed .post[data-post] .post-delete { top: 12px; right: 12px; }
+.feed .post[data-post] .body { grid-column: 1 / -1; margin: 0; padding: 0 14px 12px; }
+.feed .post[data-post] .body + .post-foot { margin-top: -6px; }
+.feed .post[data-post] .post-gif { grid-column: 1 / -1; width: 100%; height: auto; max-height: min(70vh, 560px); aspect-ratio: auto; margin: 0; border-radius: 0; object-fit: cover; object-position: center; background: var(--bg-2); }
+.feed .post[data-post] .post-foot { grid-column: 1 / -1; margin: 0; padding: 6px 8px 8px; }
+.feed .post[data-post] .post-actions { flex: 1; gap: 2px; }
+.feed .post[data-post] .post-action { min-height: 40px; min-width: 40px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--ink-2); font-size: 0.9rem; font-weight: 600; }
+.feed .post[data-post] .post-action:hover:not(:disabled) { background: var(--bg-2); color: var(--ink); }
+.feed .post[data-post] .post-action.like-action i, .feed .post[data-post] .post-action.reply-action i { font-size: 1.35rem; }
+.feed .post[data-post] .post-action.is-liked { color: var(--bad); }
+.feed .post[data-post] .post-action.is-liked i { font-family: "Phosphor-Fill" !important; }
+.feed .post[data-post] .post-action.report-action { margin-left: auto; color: var(--ink-3); }
+.feed .post[data-post] .post-action.report-action i { font-size: 1.05rem; }
+.feed .post[data-post] .post-replies { grid-column: 1 / -1; margin: 0 14px 14px; }
+/* Double tap to like (social-feed.js): no double-tap zoom on posts, and the
+   heart that pops where you tapped. */
+.feed .post, .feed .post-reply { touch-action: manipulation; }
+.like-burst { position: fixed; z-index: 60; width: 0; height: 0; pointer-events: none; }
+.like-burst i { position: absolute; left: 0; top: 0; font-family: "Phosphor-Fill" !important; font-size: 84px; line-height: 1; color: var(--bad); filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.35)); transform: translate(-50%, -50%) scale(0.2); opacity: 0; animation: like-burst 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards; }
+.like-burst.is-small i { font-size: 36px; }
+@keyframes like-burst {
+    0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0; }
+    25% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+    45% { transform: translate(-50%, -50%) scale(0.95); opacity: 1; }
+    75% { transform: translate(-50%, -60%) scale(1); opacity: 1; }
+    100% { transform: translate(-50%, -85%) scale(0.9); opacity: 0; }
+}
+/* A reply's heart, at the end of its name line. */
+.reply-like { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 2px 4px; border: 0; border-radius: 6px; background: none; color: var(--ink-3); font: inherit; font-size: 0.76rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.reply-like i { font-size: 0.95rem; }
+.reply-like:hover { color: var(--ink); }
+.reply-like.is-liked { color: var(--bad); }
+.reply-like.is-liked i { font-family: "Phosphor-Fill" !important; }
+.reply-like:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.feed .post:not([data-post]) { grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; }
+.feed .post:not([data-post]) .av { width: 28px; height: 28px; border-radius: 8px; font-size: 0.6rem; }
+.feed .post:not([data-post]) > .presence-avatar { align-self: center; }
+.feed .post:not([data-post]) > div { display: flex; align-items: baseline; gap: 0 6px; font-size: 0.9rem; line-height: 1.4; }
+.feed .post:not([data-post]) .who { display: contents; }
+.feed .post:not([data-post]) .who > * { flex: none; }
+.feed .post:not([data-post]) .who .post-time { order: 2; font-size: 0.8rem; white-space: nowrap; }
+.feed .post:not([data-post]) p { order: 1; flex: 0 1 auto; min-width: 0; margin: 0; font-size: 0.9rem; }
+.feed .post:not([data-post]) .who .flame { width: 1.4em; height: 1.4em; }
 .feed-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .scope { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: var(--bg-2); }
 .scope button { height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink-2); font: inherit; font-size: 0.84rem; font-weight: 500; cursor: pointer; }

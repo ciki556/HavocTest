@@ -91,7 +91,21 @@
         if (Number.isFinite(nav.badge)) setBadge($('messagesLink'), nav.badge);
         if (nav.photos) photosLive();
         paintFace(nav.face);
+        paintPlanLinks(nav.hasPlan);
         trialOverOnce(nav);
+    }
+
+    // The menu's Workout plan goes straight to the plan you have (My plans,
+    // where it can be edited or deleted), or to the questions while you have
+    // none. Unknown (not asked yet): the link stays as written.
+    function paintPlanLinks(hasPlan) {
+        if (typeof hasPlan !== 'boolean') return;
+        document.querySelectorAll('a[data-tool][href="/html/plan.html"], #toolsMenu a[href="/html/plan.html"]').forEach((link) => {
+            link.dataset.workoutPlan = '';
+        });
+        document.querySelectorAll('a[data-workout-plan]').forEach((link) => {
+            link.setAttribute('href', hasPlan ? '/html/my-plans.html' : '/html/plan.html');
+        });
     }
 
     // Only photos in the shape the database allows count (avatars.js checks
@@ -257,6 +271,12 @@
             writeNav({ premium: Boolean(premium) });
             if ($('upgradeLink')) $('upgradeLink').hidden = Boolean(premium);
         },
+        // Pages that make or delete a workout plan say so, so the menu's
+        // Workout plan link is right on the next page too.
+        setHasPlan: (hasPlan) => {
+            writeNav({ hasPlan: Boolean(hasPlan) });
+            paintPlanLinks(Boolean(hasPlan));
+        },
         forget: forgetNav,
         logOut
     };
@@ -364,6 +384,8 @@
                 }).join('') +
                 '</div>';
             document.body.appendChild(pop);
+            const navNow = readNav();
+            if (navNow) paintPlanLinks(navNow.hasPlan);
 
             const isOpen = () => pop.classList.contains('is-open');
             const setOpen = (open) => {
@@ -487,11 +509,17 @@
         const none = Promise.resolve({ data: null, error: null });
         // Every column, so the trial's columns are read once the database has
         // them and nothing breaks before it does.
-        const [me, requests, messageThreads] = await Promise.all([
+        const [me, requests, messageThreads, plan] = await Promise.all([
             db.from('profiles').select('*').eq('id', session.user.id).maybeSingle(),
             hasRequestPanel ? none : db.rpc('my_friend_requests'),
-            hasRequestPanel ? none : db.rpc('my_friends')
+            hasRequestPanel ? none : db.rpc('my_friends'),
+            // Whether Workout plan opens your plan or the questions.
+            db.from('workout_plans').select('id').eq('user_id', session.user.id).maybeSingle()
         ]);
+        if (!plan.error) {
+            writeNav({ hasPlan: Boolean(plan.data) });
+            paintPlanLinks(Boolean(plan.data));
+        }
         if (me.error) console.warn('Could not load the navigation profile:', me.error.message);
         if (requests.error) console.warn('Could not load friend-request notifications:', requests.error.message);
         if (messageThreads.error) console.warn('Could not load message notifications:', messageThreads.error.message);

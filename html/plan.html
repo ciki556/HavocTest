@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/brotein.css?v=120">
+    <link rel="stylesheet" href="/css/brotein.css?v=124">
     <link rel="stylesheet" href="/css/page-transition.css?v=14">
     <script src="/js/appearance.js?v=11"></script>
     <script src="/js/page-transition.js?v=19"></script>
@@ -184,7 +184,7 @@
     <script src="/js/xp-system.js?v=9"></script>
     <script src="/js/questionnaire.js?v=3"></script>
     <script src="/js/plan-engine.js?v=16"></script>
-    <script src="/js/plan-questions.js?v=1"></script>
+    <script src="/js/plan-questions.js?v=2"></script>
     <script>
         // ---- Questionnaire ----
         // The nine plan questions are shared with the intro (plan-questions.js),
@@ -590,7 +590,11 @@
             const session = db ? (await db.auth.getSession()).data.session : null;
             if (!session) return;
             const { data } = await db.from('workout_plans').select('id').eq('user_id', session.user.id).maybeSingle();
-            if (data) showExistingPlanNotice();
+            // Already have one: Workout plan (the menu, the rail) shows it in
+            // My plans, where it can be edited or deleted to start a new one.
+            // replace(), so Back doesn't land here again. A plan saved from
+            // another device while the questions are open still gets the notice.
+            if (data) window.location.replace('/html/my-plans.html');
         }
 
         function getCurrentUser() {
@@ -608,7 +612,7 @@
         });
         checkSavedPlan();
     </script>
-    <script src="/js/rail.js?v=25"></script>
+    <script src="/js/rail.js?v=26"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

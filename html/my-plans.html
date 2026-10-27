@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/brotein.css?v=120">
+    <link rel="stylesheet" href="/css/brotein.css?v=124">
     <link rel="stylesheet" href="/css/page-transition.css?v=14">
     <script src="/js/appearance.js?v=11"></script>
     <script src="/js/page-transition.js?v=19"></script>
@@ -167,7 +167,7 @@
                             <div class="plan-actions">
                                 <button type="button" id="downloadPlanButton" class="btn sm"><i class="ph ph-download-simple"></i> Download PDF</button>
                                 <a id="editPlanLink" href="/html/workout-builder.html?edit=1" class="btn quiet sm"><i class="ph ph-pencil-simple"></i> Edit exercises</a>
-                                <button type="button" id="deletePlanButton" class="btn quiet sm">Delete plan</button>
+                                <button type="button" id="deletePlanButton" class="btn danger sm">Delete plan</button>
                             </div>
                             <a id="openPdfFallback" href="#" target="_blank" rel="noreferrer">Can't download? Open the PDF</a>
                         </div>
@@ -195,7 +195,7 @@
                             <div class="plan-actions">
                                 <a id="foodFinishLink" href="/html/food-plan.html" class="btn accent sm" hidden>Finish your new food plan</a>
                                 <button type="button" id="downloadFoodButton" class="btn sm"><i class="ph ph-download-simple"></i> Download PDF</button>
-                                <button type="button" id="deleteFoodButton" class="btn quiet sm">Delete food plan</button>
+                                <button type="button" id="deleteFoodButton" class="btn danger sm">Delete food plan</button>
                             </div>
                         </div>
 
@@ -953,6 +953,8 @@ async function loadFavoritesForProfile() {
             }
 
             savedPlan = null;
+            // The menu's Workout plan goes back to the questions (rail.js).
+            if (window.BroteinNav && window.BroteinNav.setHasPlan) window.BroteinNav.setHasPlan(false);
             document.getElementById('openPdfFallback').style.display = 'none';
             const { data: profile } = await db.from('profiles').select('package, premium_expires_at').eq('id', (await db.auth.getSession()).data.session.user.id).maybeSingle();
             renderPlan(profile);
@@ -965,7 +967,7 @@ async function loadFavoritesForProfile() {
         syncCurrentUserFromProfile();
         loadProfile();
     </script>
-    <script src="/js/rail.js?v=25"></script>
+    <script src="/js/rail.js?v=26"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

@@ -944,6 +944,8 @@
 
             state.leaving = true;
             clearDraft();
+            // The menu's Workout plan now opens this plan (rail.js).
+            if (window.BroteinNav && window.BroteinNav.setHasPlan) window.BroteinNav.setHasPlan(true);
             // Swapped days belonged to the old plan; the new one starts from its own layout.
             const { error: overridesError } = await db.from('profiles').update({ training_day_overrides: null }).eq('id', session.user.id);
             if (overridesError) console.error('Could not reset swapped days:', overridesError.message);

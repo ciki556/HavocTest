@@ -13,3 +13,6 @@ supabase/.temp/
 
 dist/
 upload/
+
+# The copy of the site repo tools/publish.js keeps; never part of this project.
+.site-publish/

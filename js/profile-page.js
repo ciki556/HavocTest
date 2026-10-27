@@ -311,6 +311,8 @@
         const { error: overridesError } = await db.from('profiles').update({ training_day_overrides: null }).eq('id', userId);
         if (overridesError) console.error('Could not reset swapped days:', overridesError.message);
         if (window.BroteinXP) window.BroteinXP.claim().catch(() => {});
+        // The menu's Workout plan now opens this plan (rail.js).
+        if (window.BroteinNav && window.BroteinNav.setHasPlan) window.BroteinNav.setHasPlan(true);
         toast(fill('Copied. {name}’s plan is your workout plan now.', { name: named }), { action: 'See plan', onAction: () => { location.href = '/html/my-plans.html'; } });
     }
 
