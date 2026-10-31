@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#221f1e",
+  "theme_color": "#36312e",
   "icons": [
     { "src": "/photos/broteinico-apple-180.png?v=2", "sizes": "180x180", "type": "image/png", "purpose": "any" },
     { "src": "/photos/broteinico-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

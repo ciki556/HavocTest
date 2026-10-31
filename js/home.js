@@ -185,10 +185,15 @@
 
     function drawDate() {
         const now = new Date();
-        const long = now.toLocaleDateString(locale(), { weekday: 'long', month: 'long', day: 'numeric' });
+        const long = `${now.toLocaleDateString(locale(), { weekday: 'long' })} ${dayMonth(now)}`;
         $('helloDateText').textContent = long;
         $('helloDate').setAttribute('aria-label', `${long}. ${t('Open the calendar')}`);
-        $('barDate').textContent = now.toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric' });
+        $('barDate').textContent = `${now.toLocaleDateString(locale(), { weekday: 'short' })} ${dayMonth(now)}`;
+    }
+
+    // Dates read day/month everywhere: 27/10.
+    function dayMonth(date) {
+        return String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0');
     }
 
     // Your streak in the compact bar, the flame and the count, from the same

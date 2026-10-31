@@ -7,22 +7,23 @@
     <meta name="description" content="Every gym near you, open ones first, with today's hours and directions." />
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="/photos/broteinico.ico">
-    <link rel="manifest" href="/manifest.json?v=5">
+    <link rel="manifest" href="/manifest.json?v=6">
     <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/photos/broteinico-apple-180.png?v=2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Brotein">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f3ef">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#36312e">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#36312e">
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/brotein.css?v=124">
+    <link rel="stylesheet" href="/css/brotein.css?v=125">
+    <link rel="stylesheet" href="/css/violet.css?v=1">
     <link rel="stylesheet" href="/css/page-transition.css?v=14">
-    <script src="/js/appearance.js?v=11"></script>
+    <script src="/js/appearance.js?v=12"></script>
     <script src="/js/page-transition.js?v=19"></script>
-    <script src="/js/i18n.js?v=25" defer></script>
+    <script src="/js/i18n.js?v=26" defer></script>
     <script src="/js/gate.js?v=8"></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
@@ -237,6 +238,7 @@
                         <button type="button" id="gymLocateButton" class="btn quiet gym-locate"><i class="ph ph-crosshair"></i> Use my location</button>
                         <div class="gym-search-wrap">
                             <form id="gymSearchForm" class="gym-search" role="search" autocomplete="off">
+                                <i class="ph ph-magnifying-glass v-only" aria-hidden="true" hidden></i>
                                 <input id="gymSearchInput" type="text" aria-label="City or address" placeholder="City or address, e.g. Belgrade" autocomplete="off" />
                                 <button type="submit">Search</button>
                             </form>
@@ -250,12 +252,12 @@
             <div class="three">
                 <aside class="card filters" aria-label="Saved gyms and search options">
                     <details id="gymFavorites" class="finder-menu" hidden>
-                        <summary>Saved Gyms</summary>
+                        <summary><i class="v-tile v-only ph ph-star" aria-hidden="true" hidden></i>Saved Gyms</summary>
                         <ul id="gymFavoritesList" class="gym-favorites-list"></ul>
                     </details>
 
                     <details class="finder-menu">
-                        <summary>Search Options</summary>
+                        <summary><i class="v-tile v-only ph ph-sliders-horizontal" aria-hidden="true" hidden></i>Search Options</summary>
                         <div class="finder-menu-content">
                             <p class="filters-label">Sort</p>
                             <div class="toggle" id="gymSortToggle">
@@ -304,6 +306,8 @@
                         </div>
                     </section>
                     <section class="card gym-start" aria-hidden="true">
+                        <!-- Violet look: a gym from the exercise library's photos behind the words (drawn by css/violet.css, so the default look never loads it). -->
+                        <span class="v-photo v-only" hidden></span>
                         <div><i class="ph ph-map-pin"></i>
                             <h2>Where are you training?</h2>
                             <p>Search a city or address, or use your location. Gyms show up here with today's hours, and on the map beside them.</p>
@@ -415,7 +419,7 @@
 
         syncCurrentUserFromProfile().finally(() => updateAccountMenu());
     </script>
-    <script src="/js/gym-finder.js?v=19"></script>
+    <script src="/js/gym-finder.js?v=20"></script>
     <script src="/js/rail.js?v=26"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>

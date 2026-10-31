@@ -5,6 +5,8 @@
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
+    // The violet look (prototype) writes dates as DD/MM, as Home and Workout do.
+    const VIOLET = document.documentElement.dataset.look === 'violet';
 
     let state = null;
     let length = 7;
@@ -23,12 +25,20 @@
         return dayKey(date);
     }
 
+    // "26/10".
+    function dayMonth(key) {
+        const date = parseDay(key);
+        return String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0');
+    }
+
     function niceDay(key) {
+        if (VIOLET) return dayMonth(key);
         return parseDay(key).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
     }
 
     // "6 Oct to 12 Oct", in the reader's own date order.
     function range(from, to) {
+        if (VIOLET) return dayMonth(from) + ' to ' + dayMonth(to);
         const short = (key) => parseDay(key).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
         return short(from) + ' to ' + short(to);
     }
@@ -111,8 +121,9 @@
         const price = Number((state.prices.holiday || {})[length]) || 0;
         const input = $('holidayStart');
         const start = input.value || state.today;
-        $('holidayStartDisplay').textContent = parseDay(start)
-            .toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        $('holidayStartDisplay').textContent = VIOLET
+            ? parseDay(start).toLocaleDateString(undefined, { weekday: 'long' }) + ' ' + dayMonth(start)
+            : parseDay(start).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
         const end = addDays(start, length - 1);
         const balance = Number(state.balance) || 0;
         // A typed date can be outside what the picker allows.

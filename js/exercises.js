@@ -8,6 +8,7 @@
     const PAGE = 30;            // rows drawn at a time: never the whole library
     const DEBOUNCE = 120;
     const phone = window.matchMedia('(max-width: 1080px)');
+    const VIOLET = document.documentElement.dataset.look === 'violet';
 
     const input = $('exSearch');
     const chips = $('exParts');
@@ -55,6 +56,7 @@
 
     // A small copy of the start photo; the sheet shows the full pair.
     function rowHtml(item) {
+        if (VIOLET) return violetRowHtml(item);
         const small = lib.thumb ? lib.thumb(item) : null;
         const thumb = small
             ? `<span class="ex-thumb"><img src="${escapeHtml(small)}" alt="" width="56" height="38" loading="lazy" decoding="async"></span>`
@@ -63,6 +65,19 @@
         return `<li><button type="button" class="ex-row" data-id="${escapeHtml(item.id)}">${thumb}` +
             `<span class="ex-row-text" data-no-translate><b>${escapeHtml(lib.title(item))}</b><small>${escapeHtml(muted)}</small></span>` +
             '<i class="ph ph-caret-right" aria-hidden="true"></i></button></li>';
+    }
+
+    // The violet look's row: a card with a square photo (a plain tile without
+    // one), the name and the muscle, and a round chevron.
+    function violetRowHtml(item) {
+        const small = lib.thumb ? lib.thumb(item) : null;
+        const thumb = small
+            ? `<span class="ex-thumb"><img src="${escapeHtml(small)}" alt="" width="64" height="64" loading="lazy" decoding="async"></span>`
+            : '<span class="ex-thumb" aria-hidden="true"><i class="ph ph-barbell"></i></span>';
+        const muted = [cap(item.target), item.equip].filter(Boolean).join(' · ');
+        return `<li><button type="button" class="ex-row" data-id="${escapeHtml(item.id)}">${thumb}` +
+            `<span class="ex-row-text" data-no-translate><b>${escapeHtml(lib.title(item))}</b><small>${escapeHtml(muted)}</small></span>` +
+            '<span class="v-chev" aria-hidden="true"></span></button></li>';
     }
 
     function drawPage() {

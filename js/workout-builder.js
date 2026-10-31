@@ -5,6 +5,7 @@
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
+    const VIOLET = document.documentElement.dataset.look === 'violet';
 
     const CURRENT_USER_KEY = 'brotein_current_user';
     const DRAFT_PREFIX = 'brotein_builder_draft:';
@@ -359,6 +360,49 @@
             </li>`;
     }
 
+    // The violet look's exercise: Workout's card. The form photo with its
+    // number, the name with the muscle and the kit, How to do it and Swap as
+    // round buttons on the right; the sets and the target along the bottom,
+    // Remove a quiet round x at the end of them. The same controls and
+    // data-act names as the usual row, so everything else works the same.
+    function violetRow(exercise, index, dayIndex) {
+        const item = itemFor(exercise);
+        const target = splitTarget(exercise.reps);
+        const meta = item ? [cap(item.target), item.equip].filter(Boolean).join(' · ') : '';
+        const small = item && library() && library().thumb ? library().thumb(item) : null;
+        const photo = small ? `<img src="${escapeHtml(small)}" alt="" loading="lazy" decoding="async">` : '<i class="ph ph-barbell"></i>';
+        const label = `wbEx${dayIndex}-${index}`;
+        return `
+            <li class="wb-ex vx-card vt-ex vt-wb-ex" data-ex="${index}">
+                <span class="vx-th" aria-hidden="true">${photo}<span class="no">${index + 1}</span></span>
+                <div class="vt-ex-body">
+                    <h3 id="${label}" data-no-translate>${escapeHtml(exercise.name)}</h3>
+                    ${meta ? `<p class="ex-target" data-no-translate>${escapeHtml(meta)}</p>` : ''}
+                </div>
+                <div class="ex-icons">
+                    <button type="button" class="ex-icon" data-act="form" aria-label="How to do it" aria-describedby="${label}"><i class="ph ph-book-open-text" aria-hidden="true"></i></button>
+                    <button type="button" class="ex-icon" data-act="swap" aria-label="Swap exercise" aria-describedby="${label}"><i class="ph ph-arrows-left-right" aria-hidden="true"></i></button>
+                </div>
+                <div class="wb-ctl">
+                    <div class="wb-step" role="group" aria-label="Sets">
+                        <button type="button" data-act="less" aria-label="One set fewer" aria-disabled="${exercise.sets <= MIN_SETS}"><i class="ph ph-minus" aria-hidden="true"></i></button>
+                        <span class="wb-sets" aria-live="polite">${setsHtml(exercise.sets)}</span>
+                        <button type="button" data-act="more" aria-label="One set more" aria-disabled="${exercise.sets >= MAX_SETS}"><i class="ph ph-plus" aria-hidden="true"></i></button>
+                    </div>
+                    <div class="wb-target">
+                        <input class="wb-range" type="text" value="${escapeHtml(target.range)}" maxlength="9" autocomplete="off" enterkeyhint="done" aria-label="${target.unit === 'sec' ? 'Seconds' : 'Reps'} per set" data-act="range">
+                        <button type="button" class="wb-unit" data-act="unit" title="Switch between reps and seconds" aria-label="Counted in ${target.unit === 'sec' ? 'seconds' : 'reps'}. Switch">${unitHtml(target.unit)}</button>
+                    </div>
+                    <button type="button" class="vt-ex-x" data-act="remove" aria-label="Remove exercise" aria-describedby="${label}"><i class="ph ph-x" aria-hidden="true"></i></button>
+                </div>
+            </li>`;
+    }
+
+    function cap(text) {
+        const s = String(text ?? '');
+        return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+    }
+
     // A menu that fills the day; it goes back to its prompt once used, so the
     // same preset can be picked again later.
     function presetMenuHtml(dayIndex) {
@@ -377,6 +421,7 @@
     }
 
     function dayInner(dayIndex) {
+        if (VIOLET) return violetDayInner(dayIndex);
         const day = state.days[dayIndex];
         const exercises = day.exercises;
         const list = exercises.length
@@ -393,6 +438,45 @@
             </div>
             ${list}
             ${add}`;
+    }
+
+    // The violet look's day: "Day 1" over the day's title, the preset menu on
+    // the right, then a card per exercise and Add exercise as a full-width button.
+    function violetDayInner(dayIndex) {
+        const day = state.days[dayIndex];
+        const exercises = day.exercises;
+        const title = titleOf(day);
+        const list = exercises.length
+            ? `<ol class="wb-list">${exercises.map((exercise, i) => violetRow(exercise, i, dayIndex)).join('')}</ol>`
+            : '<p class="wb-none"><i class="ph ph-barbell" aria-hidden="true"></i><span>No exercises yet. Add one, or start from a preset.</span></p>';
+        const add = exercises.length < MAX_EXERCISES
+            ? '<button type="button" class="btn quiet vt-wb-add" data-act="add"><i class="ph ph-plus" aria-hidden="true"></i> Add exercise</button>'
+            : '<p class="wb-note">10 exercises is the most for one day.</p>';
+        const count = exercises.length ? `<span class="vt-wb-count">${escapeHtml(countText(exercises))}</span>` : '';
+        return `
+            <div class="wb-day-head">
+                <div class="vt-wb-day">
+                    <h2 class="wb-h" id="wbDay${dayIndex}"><span>Day</span> ${dayIndex + 1}</h2>
+                    ${title ? `<span class="wb-day-title" data-no-translate>${escapeHtml(title)}</span>` : ''}
+                    ${count}
+                </div>
+                ${presetMenuHtml(dayIndex)}
+            </div>
+            ${list}
+            ${add}`;
+    }
+
+    // "6 exercises, about 36 min": the day's line under its title. Redrawn by
+    // changeSets too, since the minutes follow the sets.
+    function countText(exercises) {
+        const n = exercises.length;
+        const m = dayMinutes(exercises);
+        return n === 1 ? fill('1 exercise, about {m} min', { m }) : fill('{n} exercises, about {m} min', { n, m });
+    }
+
+    function fill(template, values) {
+        const text = window.BroteinI18n ? window.BroteinI18n.t(template) : template;
+        return text.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
     }
 
     function renderWeekMenu() {
@@ -571,6 +655,11 @@
         row.querySelector('.wb-sets').innerHTML = setsHtml(sets);
         row.querySelector('[data-act="less"]').setAttribute('aria-disabled', String(sets <= MIN_SETS));
         row.querySelector('[data-act="more"]').setAttribute('aria-disabled', String(sets >= MAX_SETS));
+        // The violet look's day line counts the minutes, which follow the sets.
+        if (VIOLET) {
+            const line = row.closest('[data-day]')?.querySelector('.vt-wb-count');
+            if (line) line.textContent = countText(state.days[dayIndex].exercises);
+        }
         changed();
     }
 
@@ -1054,6 +1143,12 @@
         state.loaded = true;
         renderDays();
         if (state.premium === false) showPremiumNeeded('');
+    }
+
+    // The violet look: one quiet line under the title.
+    if (VIOLET) {
+        const sub = document.querySelector('.page-head .sub');
+        if (sub) sub.textContent = fill('Pick the exercises for each training day.');
     }
 
     load().catch((error) => {

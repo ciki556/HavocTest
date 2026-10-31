@@ -102,7 +102,7 @@
                 const key = dayKey(date);
                 const state = date > last ? 'future' : (byDay[key] || 'none');
                 const label = STATE_LABEL[state];
-                const title = label ? `${date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}: ${label}` : '';
+                const title = label ? `${date.toLocaleDateString(undefined, { weekday: 'short' })} ${dayMonth(date)}: ${label}` : '';
                 cells.push(`<i class="${state}"${title ? ` title="${escapeHtml(title)}"` : ''}></i>`);
             }
         }
@@ -128,7 +128,12 @@
 
     function holidayEnd(s) {
         if (!s.holiday || !s.holiday.to) return '';
-        return parseDay(s.holiday.to).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+        return dayMonth(parseDay(s.holiday.to));
+    }
+
+    // Dates read day/month everywhere: 27/10.
+    function dayMonth(date) {
+        return String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0');
     }
 
     // One line under the number: your best, and how far the next milestone is.
@@ -276,7 +281,7 @@
                 : `<span class="chain-dl" aria-hidden="true" data-no-translate>${escapeHtml(day.date.toLocaleDateString(lang, { weekday: 'narrow' }))}</span>`;
             const when = today
                 ? '<span>Today</span>'
-                : `<span data-no-translate>${escapeHtml(day.date.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }))}</span>`;
+                : `<span data-no-translate>${escapeHtml(`${day.date.toLocaleDateString(lang, { weekday: 'long' })} ${dayMonth(day.date)}`)}</span>`;
             return `<li class="${classes.join(' ')}"><span class="chain-slot" aria-hidden="true">${linkHtml(day.state)}</span>${letter}<span class="hide">${when}: <span>${DAY_WORDS[day.state]}</span></span></li>`;
         });
         // A long word for "Today" (French) takes the place of the letter before it.

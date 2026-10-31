@@ -6,22 +6,23 @@
     <title>Brotein | Referrals</title>
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="/photos/broteinico.ico">
-    <link rel="manifest" href="/manifest.json?v=5">
+    <link rel="manifest" href="/manifest.json?v=6">
     <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/photos/broteinico-apple-180.png?v=2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Brotein">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f3ef">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#36312e">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#36312e">
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/brotein.css?v=124">
+    <link rel="stylesheet" href="/css/brotein.css?v=125">
+    <link rel="stylesheet" href="/css/violet.css?v=1">
     <link rel="stylesheet" href="/css/page-transition.css?v=14">
-    <script src="/js/appearance.js?v=11"></script>
+    <script src="/js/appearance.js?v=12"></script>
     <script src="/js/page-transition.js?v=19"></script>
-    <script src="/js/i18n.js?v=25" defer></script>
+    <script src="/js/i18n.js?v=26" defer></script>
     <script src="/js/gate.js?v=8"></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
@@ -93,7 +94,7 @@
         </nav>
         <!-- /rail -->
 
-        <main class="main narrow" id="main">
+        <main class="main narrow referrals-page" id="main">
             <div class="page-head">
                 <div>
                     <h1>Referrals</h1>
@@ -102,29 +103,32 @@
                 <a class="btn quiet sm" href="/html/dashboard.html"><i class="ph ph-arrow-left"></i> Profile</a>
             </div>
 
-            <section class="card referral-card" aria-labelledby="yourCodeTitle">
+            <section class="card referral-card referral-mine" aria-labelledby="yourCodeTitle">
                 <div>
                     <h2 id="yourCodeTitle">Your referral code</h2>
                     <p class="sub">Level 4 and above can create one code. Your code can be used by multiple people.</p>
                 </div>
                 <div id="codeContent"></div>
                 <p class="status" id="referralStatus" role="status" aria-live="polite"></p>
+                <!-- The violet look: how many friends joined with your code (referrals.js). -->
+                <div class="ref-progress v-only" id="referralProgress" hidden></div>
             </section>
 
             <section class="card referral-card referral-reward" id="rewardCard" aria-labelledby="rewardTitle" style="margin-top:16px;" hidden>
                 <div>
+                    <p class="v-label v-only" hidden>Reward</p>
                     <h2 id="rewardTitle">30 referrals reached</h2>
                     <p class="sub" id="rewardDescription">Claim your 30-day Premium reward.</p>
                 </div>
                 <p class="referral-note" id="premiumAlreadyNotice" hidden>You are already on premium.</p>
                 <p class="referral-note" id="rewardCountdown"></p>
                 <p class="referral-note" id="rewardMessage" role="status" aria-live="polite"></p>
-                <button class="btn accent" id="claimRewardButton" type="button">Claim your 30 Day premium for Free</button>
+                <button class="btn accent" id="claimRewardButton" type="button"><span class="v-hide">Claim your 30 Day premium for Free</span><span class="v-only" hidden>Claim 30 days of Premium</span></button>
             </section>
 
-            <section class="card referral-card" aria-labelledby="useCodeTitle" style="margin-top:16px;">
+            <section class="card referral-card referral-use" aria-labelledby="useCodeTitle" style="margin-top:16px;">
                 <div>
-                    <h2 id="useCodeTitle">Refer a friend</h2>
+                    <h2 id="useCodeTitle"><span class="v-hide">Refer a friend</span><span class="v-only" hidden>Got a friend's code?</span></h2>
                     <p class="sub">Enter a friend's code. You can only use one referral code, and you cannot use your own.</p>
                 </div>
                 <form class="referral-form" id="redeemForm">
@@ -135,10 +139,10 @@
                     <button class="btn accent" id="redeemButton" type="submit">Use code</button>
                 </form>
                 <p class="status" id="redeemStatus" role="status" aria-live="polite"></p>
-                <p class="referral-note">Invite 30 people with your code to unlock 30 days of Premium. Claim the reward within 14 days.</p>
+                <p class="referral-note v-hide">Invite 30 people with your code to unlock 30 days of Premium. Claim the reward within 14 days.</p>
             </section>
 
-            <section class="card referral-card" aria-labelledby="peopleTitle" style="margin-top:16px;">
+            <section class="card referral-card referral-history" aria-labelledby="peopleTitle" style="margin-top:16px;">
                 <div>
                     <h2 id="peopleTitle">People who used your code</h2>
                     <p class="sub">Your referral history is private to you.</p>
@@ -151,7 +155,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=12"></script>
     <script src="/js/xp-system.js?v=9"></script>
-    <script src="/js/referrals.js?v=6"></script>
+    <script src="/js/referrals.js?v=7"></script>
     <script src="/js/rail.js?v=26"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>

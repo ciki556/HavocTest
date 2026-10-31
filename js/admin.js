@@ -3,6 +3,8 @@
 // is_admin() again on the server, so nothing depends on the browser being honest.
 (function () {
     const db = window.broteinSupabase;
+    // The violet look writes dates as DD/MM and no dashes in the copy.
+    const VIOLET = document.documentElement.dataset.look === 'violet';
 
     const PAGE_SIZE = 25;
     // What one Premium account is worth per month. Change this if the price does.
@@ -24,16 +26,24 @@
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    // 26/10, or 26/10/2026 with the year.
+    function dayMonth(date, withYear) {
+        const day = String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0');
+        return withYear ? day + '/' + date.getFullYear() : day;
+    }
+
     function formatDate(value) {
         if (!value) return 'Unknown';
         const date = new Date(value);
         if (Number.isNaN(date.getTime())) return 'Unknown';
+        if (VIOLET) return dayMonth(date, true);
         return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
     }
 
     function formatWhen(value) {
         const date = new Date(value);
         if (Number.isNaN(date.getTime())) return '';
+        if (VIOLET) return dayMonth(date) + ', ' + String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
         return date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     }
 
@@ -145,12 +155,12 @@
             const w = Math.max(0.6, barWidth - gap).toFixed(2);
             const y = (height - h).toFixed(2);
             const day = new Date(start.getTime() + i * 86400000);
-            return `<rect x="${x}" y="${y}" width="${w}" height="${h.toFixed(2)}"><title>${day.toDateString()}: ${count}</title></rect>`;
+            return `<rect x="${x}" y="${y}" width="${w}" height="${h.toFixed(2)}"><title>${VIOLET ? dayMonth(day, true) : day.toDateString()}: ${count}</title></rect>`;
         }).join('');
 
         svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
         svg.innerHTML = bars + `<line class="base" x1="0" y1="${height}" x2="${width}" y2="${height}" />`;
-        $('chartFrom').textContent = start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        $('chartFrom').textContent = VIOLET ? dayMonth(start) : start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
         $('chartTo').textContent = `today · peak ${peak} in a day`;
     }
 
@@ -218,7 +228,7 @@
 
         $('usersEmpty').style.display = list.length ? 'none' : '';
         $('pagerLabel').textContent = list.length
-            ? `${page * PAGE_SIZE + 1}–${Math.min(list.length, (page + 1) * PAGE_SIZE)} of ${list.length}`
+            ? `${page * PAGE_SIZE + 1}${VIOLET ? ' to ' : '–'}${Math.min(list.length, (page + 1) * PAGE_SIZE)} of ${list.length}`
             : '';
         $('prevPage').disabled = page === 0;
         $('nextPage').disabled = page >= pages - 1;
@@ -255,7 +265,7 @@
             ${row('Package', p.package || 'FREE')}
             ${row('Admin', p.is_admin ? 'yes' : 'no')}
             ${row('Joined', formatDate(p.created_at))}
-            ${row('Body stats', [p.weight && p.weight + (p.weight_unit || 'kg'), p.height && p.height + 'cm', p.age && p.age + 'y', p.gender].filter(Boolean).join(' · ') || '—')}
+            ${row('Body stats', [p.weight && p.weight + (p.weight_unit || 'kg'), p.height && p.height + 'cm', p.age && p.age + 'y', p.gender].filter(Boolean).join(' · ') || (VIOLET ? 'None' : '—'))}
             ${row('Workout plan', data.has_workout_plan ? 'yes' : 'no')}
             ${row('Food plan', data.has_food_plan ? 'yes' : 'no')}
             ${row('Workouts logged', data.workouts_logged)}

@@ -20,6 +20,9 @@
     const DRAFT_KEY = 'brotein_food_q';
     const DRAFT_MS = 7 * 864e5;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // The violet look (prototype): a strip of recipe photos over each question,
+    // as the intro has. The default look is untouched.
+    const VIOLET = document.documentElement.dataset.look === 'violet';
 
     const t = (text) => (window.BroteinI18n ? window.BroteinI18n.t(text) : text);
     const language = () => (window.BroteinI18n ? window.BroteinI18n.getLanguage() : document.documentElement.lang || 'en');
@@ -557,6 +560,8 @@
             + `<div class="intro-body intro-col">${screen.body}</div>`
             + (screen.bar ? `<div class="intro-bar"><div class="intro-bar-in">${screen.bar}</div></div>` : '');
 
+        if (VIOLET && step.indexOf('q-') === 0) main.querySelector('.intro-body').insertAdjacentHTML('beforebegin', collage(step));
+
         const backButton = main.querySelector('.intro-back');
         if (backButton) backButton.addEventListener('click', back);
         if (screen.wire) screen.wire();
@@ -577,6 +582,23 @@
         if (fill !== null) lastFill = fill;
     }
 
+    // ---- the violet look: the photo strip ---------------------------------------------
+    // A few recipes, tilted and fading into the page, a different one in the middle
+    // on each question; the plain violet light until the recipes have loaded.
+    const PHOTOS = ['u-lomo-saltado', 'u-souvlaki', 'u-palak-paneer', 'u-nasi-goreng', 'u-sate-ayam', 'u-dal-tadka', 'u-adobo'];
+    const DECK = [3, 2, 4, 1, 5, 0, 6];
+    function collage(step) {
+        const food = engine();
+        const urls = engineReady && food
+            ? PHOTOS.map((id) => food.recipe(id)).filter((recipe) => recipe && recipe.photo && recipe.photo.thumb).map((recipe) => food.photo(recipe, 280, 350))
+            : [];
+        const shift = Math.max(0, FLOW().indexOf(step));
+        const cards = Array(7).fill('');
+        urls.forEach((url, i) => { cards[DECK[i]] = urls[(i + shift) % urls.length]; });
+        return `<div class="vf-collage fq-collage" aria-hidden="true"><div class="vf-deck">${cards.map((url, i) =>
+            `<span${i === 3 ? ' class="is-focus"' : ''}>${url ? `<img src="${escapeHtml(url)}" alt="" decoding="async">` : ''}</span>`).join('')}</div></div>`;
+    }
+
     // ---- the bars ---------------------------------------------------------------------
     function questionNumber(step) {
         if (editing) return null;
@@ -593,6 +615,14 @@
         return step === 'check' ? 1 : null;
     }
 
+    // The violet look: the intro's progress, one segment a question, the ones
+    // done light violet and this one violet (all of them done on the check screen).
+    function segments(numberNow, total) {
+        const at = numberNow ? numberNow - 1 : total;
+        return `<div class="intro-progress fq-segs" role="progressbar" aria-label="${escapeHtml(t('Progress'))}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${numberNow || total}">${
+            Array.from({ length: total }, (_, i) => `<i${i < at ? ' class="is-done"' : i === at ? ' class="is-now"' : ''}></i>`).join('')}</div>`;
+    }
+
     function topBar(step) {
         const numberNow = questionNumber(step);
         const total = flow.length;
@@ -601,7 +631,7 @@
         const label = first ? 'Close' : 'Back';
         return `<header class="intro-top"><div class="intro-top-in">
             <button type="button" class="intro-back" aria-label="${escapeHtml(t(label))}"><i class="ph ${first ? 'ph-x' : 'ph-arrow-left'}" aria-hidden="true"></i></button>
-            ${fill === null ? '' : `<div class="intro-progress" role="progressbar" aria-label="${escapeHtml(t('Progress'))}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${numberNow || total}"><span style="--p:${lastFill}"></span></div>`}
+            ${fill === null ? '' : VIOLET ? segments(numberNow, total) : `<div class="intro-progress" role="progressbar" aria-label="${escapeHtml(t('Progress'))}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${numberNow || total}"><span style="--p:${lastFill}"></span></div>`}
             ${numberNow ? `<span class="intro-step">${say('{n} of {total}', { n: numberNow, total })}</span>` : ''}
         </div></header>`;
     }
@@ -1267,6 +1297,9 @@
             console.warn('The recipes did not load for the questions:', error);
         }).then(() => {
             if (isOpenNow && opts === session && current === 'check') show('check', null);
+            // The violet look's strip: the photos, now the recipes are here.
+            const strip = VIOLET && isOpenNow && opts === session && main && main.querySelector('.fq-collage');
+            if (strip && engineReady) strip.outerHTML = collage(current);
         });
         show(start, null);
     }

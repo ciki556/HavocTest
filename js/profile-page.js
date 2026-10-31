@@ -17,6 +17,10 @@
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
+    // The violet look (css/violet.css, section 7): the nameplate on a photo
+    // header, the lifts as photo tiles, the trophies as chips on a photo.
+    // Off, the page is as it was.
+    const VIOLET = document.documentElement.dataset.look === 'violet';
 
     const wanted = (new URLSearchParams(location.search).get('u') || '')
         .trim().replace(/^@/, '');
@@ -38,7 +42,6 @@
         comeback: 'arrow-counter-clockwise', shield_saved: 'shield-check'
     };
     const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7.5"/></svg>';
-    const SHORT = { month: 'short', day: 'numeric' };
 
     function escapeHtml(value) {
         return String(value ?? '')
@@ -84,6 +87,12 @@
     function dateText(value, options) {
         const date = toDate(value);
         return date ? date.toLocaleDateString(lang(), options) : '';
+    }
+
+    // Dates read day/month everywhere: 27/10.
+    function dayMonthText(value) {
+        const date = toDate(value);
+        return date ? String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0') : '';
     }
 
     function daysAgo(value) {
@@ -447,6 +456,28 @@
         const level = window.BroteinXP ? window.BroteinXP.levelInfo(model.xp).level : 1;
         const flame = window.BroteinStreak ? window.BroteinStreak.badge(model.username, { large: true }) : '';
         const shown = model.name || '@' + model.username;
+        if (VIOLET) {
+            // The top bar, face, name and level on a photo of a lift this
+            // viewer can see (plain violet without one); the rest under it.
+            const photo = shownPhotos()[0] || '';
+            return `<section class="pp-plate vp-hero${photo ? '' : ' is-plain'}" aria-labelledby="ppName">
+                ${photoHtml(photo)}
+                ${topBar()}
+                <div class="pp-plate-head">
+                    ${face(model, 'pp-face')}
+                    <div class="pp-who">
+                        <h1 class="pp-name" id="ppName"><span data-no-translate>${escapeHtml(shown)}</span>${flame}</h1>
+                        <p class="pp-handle"><span class="pp-at" data-no-translate>@${escapeHtml(model.username)}</span> · <span>${escapeHtml(fill('Level {n}', { n: level }))}</span></p>
+                    </div>
+                </div>
+            </section>
+            ${model.relation === 'self' ? previewBanner() : ''}
+            <div class="vp-plate-rest">
+                ${model.bio ? `<p class="pp-bio" data-no-translate>${escapeHtml(model.bio)}</p>` : ''}
+                ${model.relation === 'self' ? '' : mutualLine()}
+                ${actionButton()}
+            </div>`;
+        }
         return `<section class="card pp-plate" aria-labelledby="ppName">
             <div class="pp-plate-head">
                 ${face(model, 'pp-face')}
@@ -514,6 +545,26 @@
         return number(weight) + ' kg' + (reps ? ' × ' + number(reps) : '');
     }
 
+    // Big lifts first: squat, bench, deadlift, overhead press, barbell row and
+    // pull-ups in that order, then other compound moves, then accessories.
+    // The server's order holds inside each group.
+    const BIG_LIFTS = [
+        /squat/i, /bench press/i, /deadlift/i, /(overhead|military|shoulder) press/i,
+        /(barbell|bent[- ]over|pendlay).*\brow\b/i, /(pull|chin)[- ]?ups?\b/i
+    ];
+    const NOT_BIG = /split|goblet|jump|sissy|hack|bulgarian/i;
+    const COMPOUND = /press|\brow\b|dip|lunge|thrust|clean|snatch|step[- ]?up|push[- ]?up|pulldown/i;
+
+    function liftRank(name) {
+        const big = NOT_BIG.test(name) ? -1 : BIG_LIFTS.findIndex((re) => re.test(name));
+        if (big !== -1) return big;
+        return COMPOUND.test(name) ? BIG_LIFTS.length : BIG_LIFTS.length + 1;
+    }
+
+    function bigLiftsFirst(rows) {
+        return rows.slice().sort((a, b) => liftRank(String(a.exercise || '')) - liftRank(String(b.exercise || '')));
+    }
+
     // Personal records: the best set for each lift, when they share them.
     function recordsCard() {
         const self = model.relation === 'self';
@@ -530,7 +581,7 @@
             </section>`;
         }
 
-        const list = model.records || [];
+        const list = bigLiftsFirst(model.records || []);
         if (!list.length) {
             return `<section class="card pp-recs" id="ppRecs" aria-labelledby="ppRecTitle">${head()}
                 <p class="pp-sub">No lifts with a weight logged yet.</p>
@@ -548,9 +599,17 @@
 
         const rows = (ui.expanded ? list : list.slice(0, 4)).map((row) => {
             const fresh = daysAgo(row.achieved_on) < 7 ? ' <span class="pp-new">New</span>' : '';
-            const when = dateText(row.achieved_on, SHORT);
+            const when = dayMonthText(row.achieved_on);
             const yours = comparing ? mine.get(String(row.exercise || '').trim().toLowerCase()) : null;
             const you = yours ? `<span class="pp-you">${fillHtml('You {set}', { set: `<b>${escapeHtml(setText(yours.weight_kg, yours.reps))}</b>` })}</span>` : '';
+            if (VIOLET) {
+                // A tile: the lift's photo, the set, then its name and day.
+                return `<li class="pp-rec vp-rec">
+                    ${photoHtml(photos.get(row.exercise))}
+                    <span class="pp-rec-v"><span><strong>${escapeHtml(number(row.weight_kg))}</strong><em>kg</em>${row.reps ? `<em class="vp-reps">× ${escapeHtml(number(row.reps))}</em>` : ''}</span></span>
+                    <span class="pp-rec-l"><b><span data-no-translate>${escapeHtml(row.exercise)}</span>${fresh}</b>${when ? `<small>${escapeHtml(when)}</small>` : ''}${you}</span>
+                </li>`;
+            }
             return `<li class="pp-rec">
                 <span class="pp-rec-l"><b><span data-no-translate>${escapeHtml(row.exercise)}</span>${fresh}</b>${when ? `<small>${escapeHtml(when)}</small>` : ''}</span>
                 <span class="pp-rec-v"><span><strong>${escapeHtml(number(row.weight_kg))}</strong><em>kg${row.reps ? ' × ' + escapeHtml(number(row.reps)) : ''}</em></span>${you}</span>
@@ -572,20 +631,22 @@
         const b = model.bests;
         if (!b) return '';
         const has = (value) => value !== null && value !== undefined && value !== '';
-        const tile = (value, unit, label, small) => `<div>
+        // The violet look gives each tile a round icon.
+        const tile = (value, unit, label, small, icon) => `<div>
+                ${VIOLET ? `<span class="vp-disc" aria-hidden="true"><i class="ph ph-${icon}"></i></span>` : ''}
                 <b>${escapeHtml(number(value))}${unit ? `<small>${unit}</small>` : ''}</b>
                 <span>${label}</span>${small ? `<em>${escapeHtml(small)}</em>` : ''}
             </div>`;
         const tiles = [];
-        if (has(b.longest_streak)) tiles.push(tile(b.longest_streak, Number(b.longest_streak) === 1 ? 'day' : 'days', 'Longest streak', ''));
+        if (has(b.longest_streak)) tiles.push(tile(b.longest_streak, Number(b.longest_streak) === 1 ? 'day' : 'days', 'Longest streak', '', 'fire'));
         if (has(b.best_week)) {
-            const of = b.best_week_of ? dateText(b.best_week_of, SHORT) : '';
-            tiles.push(tile(b.best_week, Number(b.best_week) === 1 ? 'session' : 'sessions', 'Best week', of ? fill('Week of {date}', { date: of }) : ''));
+            const of = b.best_week_of ? dayMonthText(b.best_week_of) : '';
+            tiles.push(tile(b.best_week, Number(b.best_week) === 1 ? 'session' : 'sessions', 'Best week', of ? fill('Week of {date}', { date: of }) : '', 'calendar-check'));
         }
-        if (has(b.full_weeks)) tiles.push(tile(b.full_weeks, '', 'Full weeks', t('Every planned session done')));
+        if (has(b.full_weeks)) tiles.push(tile(b.full_weeks, '', 'Full weeks', t('Every planned session done'), 'check-circle'));
         if (has(b.sessions)) {
-            const since = b.first_session ? dateText(b.first_session, { month: 'long', day: 'numeric' }) : '';
-            tiles.push(tile(b.sessions, '', 'Sessions logged', since ? fill('Since {date}', { date: since }) : ''));
+            const since = b.first_session ? dayMonthText(b.first_session) : '';
+            tiles.push(tile(b.sessions, '', 'Sessions logged', since ? fill('Since {date}', { date: since }) : '', 'barbell'));
         }
         if (!tiles.length) return '';
         // Nothing logged yet: one kind line, not a grid of zeros.
@@ -617,9 +678,21 @@
         let body;
         if (!earned.length) {
             body = '<p class="pp-sub pp-none">No trophies yet.</p>';
+        } else if (VIOLET) {
+            // The four newest as chips on a photo of another lift this viewer
+            // can see (plain violet without one).
+            const photo = shownPhotos()[1] || '';
+            const chips = earned.slice(0, 4).map((item) => {
+                const when = item.at ? dayMonthText(item.at) : '';
+                return `<a class="vp-chip" href="${link}">
+                    <span class="vp-medal"><i class="ph ph-${MEDALS[item.key] || 'trophy'}" aria-hidden="true"></i></span>
+                    <span><b>${escapeHtml(item.title)}</b>${when ? `<small>${escapeHtml(when)}</small>` : ''}</span>
+                </a>`;
+            }).join('');
+            body = `<div class="vp-shelf${photo ? '' : ' is-plain'}">${photoHtml(photo)}${chips}</div>`;
         } else {
             const shelf = earned.slice(0, 4).map((item) => {
-                const when = item.at ? dateText(item.at, SHORT) : '';
+                const when = item.at ? dayMonthText(item.at) : '';
                 return `<a class="pp-trophy" href="${link}">
                     <span class="pp-medal"><i class="ph ph-${MEDALS[item.key] || 'trophy'}" aria-hidden="true"></i></span>
                     <b>${escapeHtml(item.title)}</b><small>${escapeHtml(when)}</small>
@@ -651,7 +724,7 @@
         }
 
         const see = earned.length
-            ? `<div class="pp-seeall"><a class="pp-link" href="${link}"><span>${self
+            ? `<div class="pp-seeall"><a class="pp-link" href="${link}">${VIOLET ? '<span class="vp-ic" aria-hidden="true"><i class="ph ph-trophy"></i></span>' : ''}<span>${self
                 ? escapeHtml(fill('See your {n}', { n: number(earned.length) }))
                 : fillHtml('See {name}’s {n}', { name: `<span data-no-translate>${escapeHtml(model.first)}</span>`, n: escapeHtml(number(earned.length)) })}</span><i class="ph ph-caret-right" aria-hidden="true"></i></a></div>`
             : '';
@@ -687,7 +760,8 @@
         const as = seenAs();
         const left = [];
         const right = [];
-        if (model.relation === 'self') left.push(previewBanner());
+        // The violet look puts the top bar and your preview's banner in the plate.
+        if (model.relation === 'self' && !VIOLET) left.push(previewBanner());
         left.push(plate());
 
         if (as === 'friend') {
@@ -709,7 +783,7 @@
             if (!kept.has(k)) kept.set(k, []);
             kept.get(k).push(el);
         });
-        view.innerHTML = topBar() +
+        view.innerHTML = (VIOLET ? '' : topBar()) +
             `<div class="pp-col pp-left">${left.join('')}</div>` +
             `<div class="pp-col pp-right">${right.filter(Boolean).join('')}</div>`;
         view.querySelectorAll('[data-avatar]').forEach((el) => {
@@ -717,6 +791,66 @@
             if (old) el.replaceWith(old);
         });
         if ($('ppMore') && $('ppMore').classList.contains('is-open')) drawMore();
+        if (VIOLET) needPhotos();
+    }
+
+    // ---- the violet look: photos of the lifts this viewer can see -----------------
+    // Exercise form photos from the library (exercise-library.js, loaded here
+    // only for the look), by exercise name. Only lifts this view shows give
+    // photos: a private profile or "Everyone else" stays plain violet.
+    const photos = new Map();   // exercise name -> photo address, '' for none
+    let library = null;
+
+    function withLibrary() {
+        if (!library) {
+            library = new Promise((resolve) => {
+                if (window.BroteinExercises) return resolve();
+                const script = document.createElement('script');
+                script.src = '/js/exercise-library.js?v=9';
+                script.onload = resolve;
+                script.onerror = resolve;
+                document.head.appendChild(script);
+            }).then(() => (window.BroteinExercises
+                ? window.BroteinExercises.ready().then(() => window.BroteinExercises, () => null)
+                : null));
+        }
+        return library;
+    }
+
+    // The library's own name for it, else its best match that has every
+    // word of the name ("Squat" finds a squat, never a lunge).
+    function photoFor(lib, name) {
+        const words = String(name).toLowerCase().split(/\s+/).filter(Boolean);
+        const hit = lib.search(name)[0];
+        const item = lib.find(name) || (hit && words.every((w) => hit.name.toLowerCase().includes(w)) ? hit : null);
+        const pair = item ? lib.photos(item) : null;
+        return pair ? pair[0] : '';
+    }
+
+    function photoHtml(url) {
+        return `<span class="vp-photo" aria-hidden="true">${url ? `<img src="${escapeHtml(url)}" alt="" decoding="async">` : ''}</span>`;
+    }
+
+    function shownRecords() {
+        return seenAs() === 'friend' && liftsShown() ? bigLiftsFirst(model.records || []) : [];
+    }
+
+    // Each photo once, big lifts first: the header takes the first, the
+    // trophy case the second.
+    function shownPhotos() {
+        return [...new Set(shownRecords().map((row) => photos.get(row.exercise)).filter(Boolean))];
+    }
+
+    // Asked once per name; drawn again when any photo turns up.
+    function needPhotos() {
+        const names = shownRecords().map((row) => row.exercise).filter((name) => name && !photos.has(name));
+        if (!names.length) return;
+        names.forEach((name) => photos.set(name, ''));
+        withLibrary().then((lib) => {
+            if (!lib || !model) return;
+            names.forEach((name) => photos.set(name, photoFor(lib, name)));
+            if (names.some((name) => photos.get(name))) draw();
+        });
     }
 
     // Only the records card, for Compare and Show all (the faces stay put).

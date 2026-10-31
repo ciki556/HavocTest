@@ -3,6 +3,21 @@
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
+    const VIOLET = document.documentElement.dataset.look === 'violet';
+
+    // The violet look's medals, by achievement key: the badges the profile's
+    // trophy case wears (profile-page.js), so a trophy looks the same on both.
+    const MEDALS = {
+        streak_7: 'fire', streak_30: 'fire', streak_100: 'fire', streak_365: 'fire',
+        workouts_10: 'barbell', workouts_100: 'trophy',
+        two_full_weeks: 'calendar-check', perfect_month: 'calendar-check',
+        first_workout_plan: 'sparkle', first_food_plan: 'fork-knife', both_plans: 'fork-knife',
+        first_weight: 'scales', weight_4_weeks: 'scales', meals_tracked: 'bowl-food',
+        rated_5_gyms: 'star', favourite_gym: 'map-pin', variety_3_goals: 'shuffle',
+        profile_complete: 'user-circle', supporter: 'heart', one_year: 'cake',
+        comeback: 'arrow-counter-clockwise', shield_saved: 'shield-check'
+    };
+    const REPEAT_ICONS = ['barbell', 'calendar-check', 'check-circle'];
 
     // The handle in the address bar, if there is one.
     const wanted = (new URLSearchParams(location.search).get('u') || '')
@@ -26,7 +41,10 @@
 
     function whenLabel(date) {
         if (!date) return '';
-        return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+        const dayMonth = String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0');
+        // The violet look writes this year's dates as the profile does (05/10), older ones with the year.
+        if (VIOLET && date.getFullYear() === new Date().getFullYear()) return dayMonth;
+        return dayMonth + '/' + date.getFullYear();
     }
 
     function earnedCard(item) {
@@ -59,6 +77,48 @@
             <span class="ach-note">${escapeHtml(item.note)} &middot; ${escapeHtml(item.every)}</span>
             <span class="ach-xp">+${item.xp} XP</span>
         </div>`;
+    }
+
+    // ---- the violet look ----
+    // Earned: a tile each, the medal in violet, the day it was won and its XP.
+    // Still to earn and Earn again: a row each, the medal on a quiet tile.
+    function medalHtml(icon, kind) {
+        return `<span class="vt-medal${kind ? ` is-${kind}` : ''}" aria-hidden="true"><i class="ph ph-${icon}"></i>${kind === 'locked' ? LOCK : ''}</span>`;
+    }
+
+    function violetEarned(item) {
+        return `<div class="ach vt-ach is-earned">
+            ${medalHtml(MEDALS[item.key] || 'trophy', 'earned')}
+            <b>${escapeHtml(item.title)}</b>
+            <span class="ach-note">${escapeHtml(item.note)}</span>
+            <span class="vt-ach-foot">${item.at ? `<span class="ach-when">${escapeHtml(whenLabel(item.at))}</span>` : ''}<span class="vx-pill is-xp">+${item.xp} XP</span></span>
+        </div>`;
+    }
+
+    function violetRow(item, icon, kind, note) {
+        return `<div class="ach vt-ach-row is-${kind}">
+            ${medalHtml(icon, kind)}
+            <span class="vt-ach-t"><b>${escapeHtml(item.title)}</b><small>${note}</small></span>
+            <em>+${item.xp} XP</em>
+        </div>`;
+    }
+
+    function violetLists(earned, locked) {
+        $('earnedGrid').innerHTML = earned.map(violetEarned).join('');
+        $('lockedGrid').innerHTML = locked.map((item) => violetRow(item, MEDALS[item.key] || 'trophy', 'locked', escapeHtml(item.note))).join('');
+        $('repeatGrid').innerHTML = catalogue('REPEATABLE').map((item, i) =>
+            violetRow(item, REPEAT_ICONS[i] || 'lightning', 'repeat', `${escapeHtml(item.note)}. <span class="vt-every">${escapeHtml(cap(item.every))}</span>`)).join('');
+        // The count beside each heading.
+        [['earnedHeading', earned.length], ['lockedHeading', locked.length]].forEach(([id, n]) => {
+            const heading = $(id);
+            heading.querySelector('.vt-count')?.remove();
+            if (n) heading.insertAdjacentHTML('beforeend', `<small class="vt-count" data-no-translate>${n}</small>`);
+        });
+    }
+
+    function cap(text) {
+        const s = String(text ?? '');
+        return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
     }
 
     // `person` is null when it is your own list.
@@ -105,6 +165,20 @@
         $('lockedGrid').style.display = locked.length ? '' : 'none';
 
         $('repeatGrid').innerHTML = catalogue('REPEATABLE').map(repeatCard).join('');
+
+        if (VIOLET) {
+            // The tally: the count large beside a violet trophy, the XP under the bar.
+            // "of {n}" is translated as a whole (i18n.js matches whole strings);
+            // i18n.js is deferred, so a list drawn before it ran is redrawn once it has.
+            const tally = () => {
+                const ofTotal = window.BroteinI18n ? window.BroteinI18n.t('of {n}') : 'of {n}';
+                $('tallyCount').innerHTML = `${earned.length}<small> ${escapeHtml(ofTotal.replace('{n}', all.length))}</small>`;
+            };
+            tally();
+            if (!window.BroteinI18n) document.addEventListener('DOMContentLoaded', tally, { once: true });
+            if (!document.querySelector('.tally .vt-medal')) $('tallyCount').parentElement.insertAdjacentHTML('beforebegin', medalHtml('trophy', 'earned'));
+            violetLists(earned, locked);
+        }
 
         show('listCard');
     }

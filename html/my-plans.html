@@ -6,22 +6,23 @@
     <title>Brotein | My plans</title>
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="/photos/broteinico.ico">
-    <link rel="manifest" href="/manifest.json?v=5">
+    <link rel="manifest" href="/manifest.json?v=6">
     <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/photos/broteinico-apple-180.png?v=2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Brotein">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f3ef">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#36312e">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#36312e">
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/brotein.css?v=124">
+    <link rel="stylesheet" href="/css/brotein.css?v=125">
+    <link rel="stylesheet" href="/css/violet.css?v=1">
     <link rel="stylesheet" href="/css/page-transition.css?v=14">
-    <script src="/js/appearance.js?v=11"></script>
+    <script src="/js/appearance.js?v=12"></script>
     <script src="/js/page-transition.js?v=19"></script>
-    <script src="/js/i18n.js?v=25" defer></script>
+    <script src="/js/i18n.js?v=26" defer></script>
     <script src="/js/gate.js?v=8"></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
@@ -210,7 +211,7 @@
                         <ul id="profileFavoritesList"></ul>
                     </section>
 
-                    <section class="card">
+                    <section class="card vt-stats">
                         <h3>Your body stats</h3>
                         <p class="sub">Weight, height, age and gender feed every plan and calculator.</p>
                         <a class="btn quiet sm" href="/html/settings.html#account">Edit in Settings</a>
@@ -222,7 +223,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=12"></script>
-    <script src="/js/exercise-library.js?v=8"></script>
+    <script src="/js/exercise-library.js?v=9"></script>
     <script src="/js/xp-system.js?v=9"></script>
     <script src="/js/questionnaire.js?v=3"></script>
     <script src="/js/plan-builder.js?v=5"></script>
@@ -232,6 +233,7 @@
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
+        const VIOLET = document.documentElement.dataset.look === 'violet';
         let savedPlan = null;
         let savedFoodPlan = null;
 
@@ -338,8 +340,13 @@
                 `${plan.height} cm`,
                 `Age ${plan.age}`,
                 `BMI ${getPlanBmi(plan).toFixed(1)}`,
-                `Created ${new Date(savedPlan.created_at).toLocaleDateString()}`
+                `Created ${VIOLET ? dayMonthYear(new Date(savedPlan.created_at)) : new Date(savedPlan.created_at).toLocaleDateString()}`
             ].map((item) => `<span>${escapeHtml(item)}</span>`).join('');
+            if (VIOLET) {
+                violetSummary('planSummary', [['ph-target', goalPlan.label], ['ph-calendar-blank', `${plan.days} days / week`]],
+                    [plan.gender === 'female' ? 'Female' : 'Male', `${plan.weight.toFixed(1)} kg`, `${plan.height} cm`, `Age ${plan.age}`,
+                        `BMI ${getPlanBmi(plan).toFixed(1)}`, `Created ${dayMonthYear(new Date(savedPlan.created_at))}`]);
+            }
 
             document.getElementById('planFocus').textContent = goalPlan.focus;
             document.getElementById('planWeekly').textContent = goalPlan.weekly;
@@ -359,9 +366,109 @@
             return `<button type="button" class="btn quiet xs" data-form="${escapeHtml(name)}"><i class="ph ph-info" aria-hidden="true"></i> Form<span class="hide" data-no-translate>: ${escapeHtml(name)}</span></button>`;
         }
 
+        // "01/09/2026": the violet look's dates.
+        function dayMonthYear(date) {
+            return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+        }
+
+        // Words through i18n.js, with {name} filled in.
+        function say(text, values = {}) {
+            const words = window.BroteinI18n ? window.BroteinI18n.t(text) : text;
+            return words.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+        }
+
+        // "2 sets, 6 to 8 reps": a plan line's sets and target in Workout's
+        // words (workout.js targetText). Anything else is shown as it is.
+        function setWords(line) {
+            if (!String(line).split(' — ')[1]) return '';
+            const parsed = parseExerciseLine(line);
+            const sets = say(parsed.sets === 1 ? '1 set' : '{n} sets', { n: parsed.sets });
+            const m = parsed.target.match(/^(\d+)(?:\s*[–-]\s*(\d+))?\s*(s|sec|secs|seconds|reps?)?$/i);
+            if (!m) return parsed.target ? `${sets}, ${parsed.target.replace(/\s*–\s*/g, ' to ')}` : sets;
+            const timed = /^s/i.test(m[3] || '');
+            const amount = m[2]
+                ? say(timed ? '{a} to {b} seconds' : '{a} to {b} reps', { a: m[1], b: m[2] })
+                : say(timed ? '{a} seconds' : (m[1] === '1' ? '1 rep' : '{a} reps'), { a: m[1] });
+            return `${sets}, ${amount}`;
+        }
+
+        // The violet look's plan head: three chips with icons, the rest of the
+        // plan's facts as one quiet line under them.
+        function violetSummary(id, chips, rest) {
+            const icons = ['ph-target', 'ph-calendar-blank', 'ph-timer'];
+            document.getElementById(id).innerHTML = `<div class="v-chips">${chips.filter(Boolean).map(([icon, text]) =>
+                `<span class="v-chip"><i class="ph ${icon || icons[0]}" aria-hidden="true"></i>${escapeHtml(text)}</span>`).join('')}</div>` +
+                (rest.filter(Boolean).length ? `<p class="v-caption vt-plan-more">${escapeHtml(rest.filter(Boolean).join(' · '))}</p>` : '');
+        }
+
+        // The violet look's week: a card per training day with the form photo
+        // of its first exercise, "Day 1" over the title, opening onto the
+        // exercises with a round How to do it each; a rest day is a slim row.
+        function violetWeekRows() {
+            document.getElementById('planSessions').innerHTML = weeklyScheduleFromRow(savedPlan).map((entry) => {
+                if (entry.type === 'rest') {
+                    return `
+                        <div class="day-row rest-row vt-rest">
+                            <span class="vt-rest-ic" aria-hidden="true"><i class="ph ph-moon"></i></span>
+                            <span class="day-tag">Rest</span>
+                            <span class="day-meta">Recovery day</span>
+                        </div>
+                    `;
+                }
+                const session = entry.session;
+                const names = session.exercises.map((exercise) => parseExerciseLine(exercise).name);
+                return `
+                    <details class="day-row vt-day">
+                        <summary>
+                            <span class="vx-th" aria-hidden="true" data-day-photo="${escapeHtml(JSON.stringify(names))}"><i class="ph ph-barbell"></i></span>
+                            <span class="vt-day-t">
+                                <span class="day-tag">Day ${entry.dayNumber}</span>
+                                <span class="day-title" data-no-translate>${escapeHtml(session.title)}</span>
+                                <span class="day-meta" data-no-translate>${escapeHtml(session.minutes ? say('{n} exercises, about {m} min', { n: session.exercises.length, m: session.minutes }) : say('{n} exercises', { n: session.exercises.length }))}</span>
+                            </span>
+                            <span class="vt-turn" aria-hidden="true"></span>
+                        </summary>
+                        <ul class="day-list ex-list">${session.exercises.map((exercise, i) => {
+                            const name = String(exercise).split(' — ')[0];
+                            const formName = parseExerciseLine(exercise).name;
+                            const label = `planEx${entry.dayNumber}-${i}`;
+                            const how = window.BroteinExercises && formName
+                                ? `<button type="button" class="v-icon-btn vt-how" data-form="${escapeHtml(formName)}" aria-label="How to do it" aria-describedby="${label}"><i class="ph ph-book-open-text" aria-hidden="true"></i></button>`
+                                : '';
+                            return `<li><span class="vt-ex-th" aria-hidden="true" data-ex-photo="${escapeHtml(formName)}"><i class="ph ph-barbell"></i></span>` +
+                                `<span class="vt-ex-t"><b id="${label}" data-no-translate>${escapeHtml(name)}</b><span class="v" data-no-translate>${escapeHtml(setWords(exercise))}</span></span>${how}</li>`;
+                        }).join('')}</ul>
+                    </details>
+                `;
+            }).join('');
+            paintDayPhotos();
+        }
+
+        // Each day's photo: the first of its exercises with one, once the
+        // exercise list has loaded (exercise-library.js).
+        function paintDayPhotos() {
+            const lib = window.BroteinExercises;
+            if (!lib) return;
+            lib.ready().then(() => {
+                document.querySelectorAll('#planSessions [data-day-photo]').forEach((box) => {
+                    let names = [];
+                    try { names = JSON.parse(box.dataset.dayPhoto); } catch (error) { names = []; }
+                    const item = names.map((name) => lib.find(name)).find((found) => found && lib.thumb(found));
+                    const url = item ? lib.thumb(item) : lib.photoForDay(names);
+                    if (url) box.innerHTML = `<img src="${escapeHtml(url)}" alt="" loading="lazy" decoding="async">`;
+                });
+                document.querySelectorAll('#planSessions [data-ex-photo]').forEach((box) => {
+                    const item = lib.find(box.dataset.exPhoto);
+                    const url = item && lib.thumb(item);
+                    if (url) box.innerHTML = `<img src="${escapeHtml(url)}" alt="" loading="lazy" decoding="async">`;
+                });
+            }).catch(() => {});
+        }
+
         // Training days with rest days between them; works for every plan format.
         // Swaps saved from the Today page are already applied by plan-engine.js.
         function renderWeekRows() {
+            if (VIOLET) return violetWeekRows();
             // Day titles stay English: some ('Legs', 'Arms', 'Back') match words
             // i18n.js translates elsewhere, and a half-translated week reads worse.
             const titleAttr = ' data-no-translate';
@@ -579,8 +686,15 @@ async function loadFavoritesForProfile() {
         // weekly sets and progression.
         function renderEnginePlan(plan) {
             document.getElementById('planSummary').innerHTML = planSummaryChips(plan)
-                .concat(`Created ${new Date(savedPlan.created_at).toLocaleDateString()}`)
+                .concat(`Created ${VIOLET ? dayMonthYear(new Date(savedPlan.created_at)) : new Date(savedPlan.created_at).toLocaleDateString()}`)
                 .map((chip) => `<span>${escapeHtml(chip)}</span>`).join('');
+            if (VIOLET) {
+                const chips = planSummaryChips(plan);
+                const custom = plan.answers.kind === 'custom';
+                const created = `Created ${dayMonthYear(new Date(savedPlan.created_at))}`;
+                violetSummary('planSummary', [['ph-target', chips[0]], ['ph-calendar-blank', custom ? chips[1] : chips[2]], ['ph-timer', custom ? chips[2] : chips[3]]],
+                    (custom ? chips.slice(3) : [chips[1], chips[4]].concat(chips.slice(5))).concat(created));
+            }
 
             // A hand-picked plan may have no muscle totals or progression note; leave those lines empty.
             const weekly = Object.entries(plan.weeklySets || {}).sort((a, b) => b[1] - a[1]);
@@ -592,6 +706,11 @@ async function loadFavoritesForProfile() {
             document.getElementById('planNutrition').innerHTML = progress
                 ? '<strong>How to progress:</strong> ' + escapeHtml(progress)
                 : '';
+            // The violet look writes the range in words, as Workout does: "2.5 to 5 kg".
+            if (VIOLET && progress) {
+                document.getElementById('planNutrition').innerHTML = '<strong>How to progress:</strong> <span data-no-translate>' +
+                    escapeHtml(say(progress).replace(/(\d)\s*–\s*(\d)/g, (all, a, b) => say('{a} to {b}', { a, b }))) + '</span>';
+            }
 
             renderWeekRows();
         }
@@ -660,7 +779,8 @@ async function loadFavoritesForProfile() {
             foodDrawnIn = foodLanguage();
             const engine = window.BroteinFoodEngine;
             const row = savedFoodPlan;
-            const created = row.created_at ? new Intl.DateTimeFormat(foodLocale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(row.created_at)) : '';
+            let created = row.created_at ? new Intl.DateTimeFormat(foodLocale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(row.created_at)) : '';
+            if (VIOLET && row.created_at) created = dayMonthYear(new Date(row.created_at));
             document.getElementById('foodSummary').innerHTML = [
                 foodT(engine.labels.goal[row.goal] || ''),
                 foodSay('{kcal} kcal a day', { kcal: foodNumber(Number(row.daily_target_calories) || 0) }),
@@ -668,6 +788,13 @@ async function loadFavoritesForProfile() {
                 foodT(engine.labels.diet[fresh.answers.diet] || ''),
                 created ? foodSay('Created {date}', { date: created }) : ''
             ].filter(Boolean).map((item) => `<span>${escapeHtml(item)}</span>`).join('');
+            if (VIOLET) {
+                violetSummary('foodSummary', [['ph-target', foodT(engine.labels.goal[row.goal] || '')],
+                    ['ph-flame', foodSay('{kcal} kcal a day', { kcal: foodNumber(Number(row.daily_target_calories) || 0) })],
+                    ['ph-egg', foodSay('{p} g protein a day', { p: foodNumber(Number(row.protein_target_g) || 0) })]].filter(([, text]) => text),
+                    [foodT(engine.labels.diet[fresh.answers.diet] || ''), created ? foodSay('Created {date}', { date: created }) : '']);
+                document.getElementById('foodSummary').querySelectorAll('.v-chip, .v-caption').forEach((el) => el.setAttribute('data-no-translate', ''));
+            }
             const days = document.getElementById('foodDays');
             days.innerHTML = '';
             foodWeekOf(row, fresh).then((week) => {
@@ -755,7 +882,7 @@ async function loadFavoritesForProfile() {
                 `${formatCalories(Math.round(summary.maintenance))} estimated maintenance`,
                 `${summary.proteinTarget}g protein target`,
                 `${plan.days} training days`,
-                `Created ${new Date(savedFoodPlan.created_at).toLocaleDateString()}`
+                `Created ${VIOLET ? dayMonthYear(new Date(savedFoodPlan.created_at)) : new Date(savedFoodPlan.created_at).toLocaleDateString()}`
             ].map((item) => `<span>${escapeHtml(item)}</span>`).join('');
 
             document.getElementById('foodDays').innerHTML = summary.days.map((day) => `
@@ -879,6 +1006,20 @@ async function loadFavoritesForProfile() {
             savedPlan = plan || null;
             renderPlan(profile);
             await loadFavoritesForProfile();
+        }
+
+        // The violet look: Your body stats is one row with an icon tile that
+        // opens Settings (the whole card is the link), and the week comes
+        // straight after the plan's chips, its notes under it.
+        if (VIOLET) {
+            const stats = document.querySelector('.vt-stats');
+            if (stats) stats.insertAdjacentHTML('afterbegin', '<span class="v-tile" aria-hidden="true"><i class="ph ph-scales"></i></span>');
+            document.getElementById('planDetails').insertBefore(document.getElementById('planSessions'), document.getElementById('planFocus'));
+            // The plan's three notes as one card of divided rows.
+            const notes = document.createElement('div');
+            notes.className = 'vt-notes';
+            document.getElementById('planFocus').before(notes);
+            notes.append(document.getElementById('planFocus'), document.getElementById('planWeekly'), document.getElementById('planNutrition'));
         }
 
         document.getElementById('downloadPlanButton').addEventListener('click', async function () {

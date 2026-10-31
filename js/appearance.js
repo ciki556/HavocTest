@@ -17,6 +17,13 @@
     var ACCENTS = ['lime', 'orange', 'cobalt', 'pink', 'custom'];
     var LANGUAGES = ['auto', 'en', 'es', 'fr', 'de'];
     var DEFAULT_CUSTOM_ACCENT = '#b7d83a';
+    // The look every page wears: data-look on <html>, styled by css/violet.css
+    // and read by the page scripts as they load. It is always dark with its
+    // own violet accent, so the theme and accent picked in Settings stay saved
+    // for the default look but are not painted. '' brings the default look back.
+    var LOOK = 'violet';
+    // The fade's top colour (--strip in violet.css), behind the clock in the home-screen app.
+    var LOOK_STRIP = '#36312e';
 
     function validHex(value) {
         return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
@@ -126,7 +133,7 @@
 
     function paintCustomAccent() {
         var properties = ['--accent', '--accent-strong', '--accent-ink', '--accent-text', '--accent-soft'];
-        if (state.accent !== 'custom') {
+        if (state.accent !== 'custom' || LOOK) {
             properties.forEach(function (property) { root.style.removeProperty(property); });
             return;
         }
@@ -147,14 +154,21 @@
     }
 
     function paint() {
-        if (state.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', state.theme);
-        if (state.accent === 'orange') root.removeAttribute('data-accent'); else root.setAttribute('data-accent', state.accent);
+        if (LOOK) {
+            root.setAttribute('data-look', LOOK);
+            root.setAttribute('data-theme', 'dark');
+            root.removeAttribute('data-accent');
+        } else {
+            if (state.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', state.theme);
+            if (state.accent === 'orange') root.removeAttribute('data-accent'); else root.setAttribute('data-accent', state.accent);
+        }
         paintCustomAccent();
         root.lang = resolvedLanguage();
         // Both theme-color tags (one per system scheme) follow the theme you picked.
         var dark = state.theme === 'dark' || (state.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var themeColor = LOOK ? LOOK_STRIP : (dark ? '#000000' : '#f3f3ef');
         Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (meta) {
-            meta.setAttribute('content', dark ? '#000000' : '#f3f3ef');
+            meta.setAttribute('content', themeColor);
         });
         document.dispatchEvent(new CustomEvent('themechange', { detail: { theme: state.theme, accent: state.accent } }));
         document.dispatchEvent(new CustomEvent('languagechange', { detail: { preference: state.language, language: resolvedLanguage() } }));

@@ -32,6 +32,9 @@
     const CURRENT_USER_KEY = 'brotein_current_user';
     const TRIAL_DAYS = 7;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // The violet look draws the screens with intro-violet.js (VIEW, near the
+    // end): the same steps, answers, plan and saving as below, new markup.
+    const VIOLET = document.documentElement.dataset.look === 'violet';
 
     const t = (text) => (window.BroteinI18n ? window.BroteinI18n.t(text) : text);
     const language = () => (window.BroteinI18n ? window.BroteinI18n.getLanguage() : document.documentElement.lang || 'en');
@@ -356,10 +359,10 @@
             saveDraft();
         }
 
-        const screen = SCREENS[step]();
+        const screen = (VIEW && VIEW.screens[step] ? VIEW.screens[step] : SCREENS[step])();
         const fill = topFill(step);
         main.className = `intro intro-at-${step}`;
-        main.innerHTML = (screen.top ? topBar(step) : '')
+        main.innerHTML = (screen.top ? (VIEW ? VIEW.topBar(step) : topBar(step)) : '')
             + `<div class="intro-body${screen.wide ? '' : ' intro-col'}">${screen.body}</div>`
             + (screen.bar ? `<div class="intro-bar"><div class="intro-bar-in">${screen.bar}</div></div>` : '');
 
@@ -367,6 +370,7 @@
         if (backButton) backButton.addEventListener('click', back);
         if (screen.wire) screen.wire();
         watchBar();
+        if (VIEW) VIEW.shown(step, screen);
 
         // At the top at once: brotein.css makes the page scroll smoothly.
         try {
@@ -1220,13 +1224,14 @@
     // exercise-index.json itself.
     function exerciseLib() {
         const ready = () => window.BroteinExercises.ready();
-        return window.BroteinExercises ? ready() : loadScript('/js/exercise-library.js?v=8').then(ready);
+        return window.BroteinExercises ? ready() : loadScript('/js/exercise-library.js?v=9').then(ready);
     }
 
     // The photo sizes, about twice the size they show at: the preview's pair,
-    // its small one, and the tour's library photos.
-    const HERO = [320, 240];
-    const THUMB = [112, 84];
+    // its small one, and the tour's library photos. The violet preview shows
+    // them taller.
+    const HERO = VIOLET ? [400, 440] : [320, 240];
+    const THUMB = VIOLET ? [112, 132] : [112, 84];
     const LIBRARY = [344, 256];
 
     // Day 1's first two exercises as the library has them (null where there
@@ -1262,6 +1267,17 @@
         const image = new Image();
         image.src = url;
         return image.decode();
+    }
+
+    // The photos the preview opens with, fetched while the plan builds: the
+    // first frame, or in the violet look both frames and the small photo
+    // beside each open exercise.
+    function heroPhotos(found, shown) {
+        if (!VIOLET) return preload(liftUrl(shown.item.photo, 0, ...HERO));
+        found.items.forEach((item) => {
+            if (item) preload(liftUrl(item.photo, 0, ...THUMB)).catch(() => {});
+        });
+        return Promise.all([0, 1].map((frame) => preload(liftUrl(shown.item.photo, frame, ...HERO))));
     }
 
     // As food-plan-menu.js (GOAL_FROM_WORKOUT) maps a workout goal.
@@ -1381,7 +1397,7 @@
                 detail: null,
                 wait: firstPhotos(plan).then((found) => {
                     const shown = heroLift(plan, found);
-                    return shown ? preload(liftUrl(shown.item.photo, 0, ...HERO)).then(() => say('{name}, start and end of the move', { name: shown.name })) : '';
+                    return shown ? heroPhotos(found, shown).then(() => say('{name}, start and end of the move', { name: shown.name })) : '';
                 }),
                 failed: say('Form photos will load later')
             },
@@ -2097,6 +2113,42 @@
         save: saveScreen
     };
 
+    // ---- the violet look ----------------------------------------------------------
+    // intro-violet.js draws every screen in the violet look. It decides
+    // nothing: the answers, the draft, Back, the build, the trial and the
+    // account all stay here, and its screens reuse these screens' wiring
+    // (SCREENS) wherever they do the same thing. The default look never
+    // gets a VIEW. index.html asks for the two files with the page, so the
+    // first screen doesn't wait for them and the service worker stores them
+    // with the intro; loadView() fetches them only if they aren't there yet.
+    // If they cannot load, the screens above are drawn.
+    let VIEW = null;
+    const VIEW_SCRIPTS = ['/js/intro-photos.js?v=2', '/js/intro-violet.js?v=2'];
+    function loadView() {
+        const loaded = window.BroteinIntroPhotos && window.BroteinIntroViolet;
+        return (loaded ? Promise.resolve() : Promise.all(VIEW_SCRIPTS.map(loadScript))).then(() => {
+            VIEW = makeView();
+        }).catch((error) => console.error('The violet intro could not load:', error));
+    }
+    const makeView = () => window.BroteinIntroViolet({
+        main, Q, t, say, escapeHtml, $, reduced, language,
+        draft: () => draft, saveDraft, go, swap, show, back, later,
+        current: () => current,
+        moving: (value) => {
+            if (typeof value === 'boolean') moving = value;
+            return moving;
+        },
+        trialEndsAt: () => trialEndsAt,
+        SCREENS, QUESTION_STEPS, questionFor, labelFor, nextOf, setStatus,
+        bodyValues, engineAnswers, usesImperial, memberName, homeScreenCard, openHomeScreenSheet,
+        weekdayNames, number, listOf, injuriesOf, areasOf,
+        currentPlan, setPlan: (plan) => { builtPlan = plan; }, exerciseCount, buildSteps,
+        firstPhotos, knownPhotos: (plan) => photosKnown.get(plan) || null, heroLift, liftUrl, preload, HERO, THUMB,
+        foodTargets, knownTargets, dishUrl: (key, size) => dishUrl(DISHES[key], size),
+        veil, setsOf, dropBrokenPhotos, price,
+        timing: { BUILD_STEP_MS, BUILD_WAIT_MS, READY_MS, READY_AGAIN_MS, TRIAL_DAYS }
+    });
+
     // ---- where the intro starts ---------------------------------------------------
     async function start() {
         const params = new URLSearchParams(location.search);
@@ -2159,6 +2211,7 @@
             open('welcome');
         });
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin);
-    else begin();
+    const run = VIOLET ? () => loadView().then(begin) : begin;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+    else run();
 })();

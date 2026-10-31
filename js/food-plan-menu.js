@@ -14,6 +14,9 @@
     const $ = (id) => document.getElementById(id);
     const E = () => window.BroteinFoodEngine;
     const db = () => window.broteinSupabase;
+    // The violet look (prototype): its own markup for the meals and the photo
+    // strip at the top, and dates as DD/MM. The default look is untouched.
+    const VIOLET = document.documentElement.dataset.look === 'violet';
 
     const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'];
     const CACHE_KEY = 'brotein_food_plan';      // { v: 2, uid, row }: the plan shows before the server answers
@@ -129,10 +132,16 @@
     // A heading starts with a capital, also in Spanish and French ("lunes" becomes "Lunes").
     const cap = (text) => text.charAt(0).toLocaleUpperCase(language()) + text.slice(1);
     const weekdayShort = (day) => fmt(day, { weekday: 'short' });
-    const dayMonth = (day) => fmt(day, { day: 'numeric', month: 'long' });
-    const fullDate = (day) => fmt(day, { weekday: 'long', day: 'numeric', month: 'long' });
+    // The violet look writes every date as DD/MM ("26/10"), as Home and Workout do.
+    function ddmm(day) {
+        const d = asDate(day);
+        return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+    const dayMonth = (day) => (VIOLET ? ddmm(day) : fmt(day, { day: 'numeric', month: 'long' }));
+    const fullDate = (day) => (VIOLET ? weekdayName(day) + ' ' + ddmm(day) : fmt(day, { weekday: 'long', day: 'numeric', month: 'long' }));
     // "19 to 25 October", "26 October to 1 November": the month written once when it can be.
     function rangeText(from, to) {
+        if (VIOLET) return fill('{a} to {b}', { a: ddmm(from), b: ddmm(to) });
         const sameMonth = asDate(from).getMonth() === asDate(to).getMonth();
         return fill('{a} to {b}', { a: sameMonth ? dayOnly(from) : dayMonth(from), b: dayMonth(to) });
     }
@@ -696,11 +705,48 @@
             (url ? '<img src="' + escapeHtml(url) + '" alt="" decoding="async" loading="lazy">' : '') + '</span>';
     }
     document.addEventListener('error', (event) => {
-        if (event.target.matches && event.target.matches('.fp-pic img')) event.target.remove();
+        if (event.target.matches && event.target.matches('.fp-pic img, .vf-deck img')) event.target.remove();
     }, true);
+
+    // ---- the violet look: a strip of photos at the top ---------------------
+    // The meals from today on, tilted like Workout's and the profile's strips and
+    // fading into the page; a few of the recipes before there is a plan. No strip
+    // without at least three photos.
+    const SAMPLE = ['u-lomo-saltado', 'u-souvlaki', 'u-palak-paneer', 'u-nasi-goreng', 'u-sate-ayam', 'u-dal-tadka', 'u-adobo'];
+    const DECK = [3, 2, 4, 1, 5, 0, 6];
+    let collageKey = null;
+    function drawCollage() {
+        const box = $('vfCollage');
+        if (!box) return;
+        const ids = [];
+        const add = (id) => {
+            const recipe = id && E().recipe(id);
+            if (recipe && recipe.photo && recipe.photo.thumb && !ids.includes(id)) ids.push(id);
+        };
+        if (S.engine === 'ready') {
+            if (S.week && !$('fpPlan').hidden) {
+                const from = todayIndex();
+                for (let k = 0; k < 7 && ids.length < 7; k++) S.week.days[(from + k) % 7].meals.forEach((m) => add(m.id));
+            }
+            if (ids.length < 3) SAMPLE.forEach(add);
+        }
+        const urls = ids.slice(0, 7).map((id) => E().photo(E().recipe(id), 280, 350));
+        const key = urls.join('|');
+        if (key === collageKey) return;
+        collageKey = key;
+        box.hidden = urls.length < 3;
+        $('fp').classList.toggle('has-collage', !box.hidden);
+        const cards = Array(7).fill('');
+        urls.forEach((url, i) => { cards[DECK[i]] = url; });
+        box.innerHTML = '<div class="vf-deck">' + cards.map((url, i) => '<span' + (i === 3 ? ' class="is-focus"' : '') + '>' +
+            (url ? '<img src="' + escapeHtml(url) + '" alt="" decoding="async">' : '') + '</span>').join('') + '</div>';
+    }
+    if (VIOLET) $('fp').insertAdjacentHTML('afterbegin', '<div class="vf-collage" id="vfCollage" aria-hidden="true" hidden></div>');
 
     // ---- drawing: which state ----------------------------------------------
     function render() {
+        // The violet look's strip follows the state drawn below.
+        if (VIOLET) queueMicrotask(drawCollage);
         const sub = $('fpSub');
         const answersBtn = $('fpAnswers');
         const plan = $('fpPlan');
@@ -914,6 +960,8 @@
 
     // ---- Day ---------------------------------------------------------------
     function drawDay() {
+        // A swap, an undo or a saved pick changes the meals: the violet strip follows them.
+        if (VIOLET) queueMicrotask(drawCollage);
         const week = S.week;
         const tIdx = todayIndex();
         if (S.day < 0 || S.day > 6) S.day = tIdx;
@@ -921,10 +969,12 @@
 
         const strip = '<div class="fp-strip" role="group" data-no-translate aria-label="' + escapeHtml(t('Pick a day')) + '">' + week.days.map((d, i) => {
             const isToday = i === tIdx;
+            // The violet look names today in the strip, as Workout's does.
+            const label = VIOLET && isToday ? t('Today') : weekdayShort(d.date);
             return '<button type="button" data-fp-day="' + i + '" class="' + (i === S.day ? 'is-on' : '') + (isToday ? ' is-today' : '') + '"' +
                 ' aria-pressed="' + (i === S.day) + '"' + (isToday ? ' aria-current="date"' : '') +
                 ' aria-label="' + escapeHtml(fullDate(d.date) + ', ' + nf(d.kcal) + ' ' + t('kcal')) + '">' +
-                '<span class="fp-strip-d">' + escapeHtml(weekdayShort(d.date)) + '</span>' +
+                '<span class="fp-strip-d">' + escapeHtml(label) + '</span>' +
                 '<span class="fp-strip-n">' + escapeHtml(fmt(d.date, { day: 'numeric' }).replace(/\.$/, '')) + '</span>' +
                 '<span class="fp-strip-k">' + nf(d.kcal) + '</span></button>';
         }).join('') + '</div>';
@@ -944,6 +994,16 @@
         // One answer behind every short slot is said once, after them all.
         const causes = notes.filter((n) => n.cause && n.kind !== 'protein').map((n) => n.cause.kind + ':' + n.cause.value);
         const shared = causes.length > 1 && causes.every((c) => c === causes[0]) && causes.length === notes.filter((n) => n.kind !== 'protein').length;
+        if (VIOLET && notes.length > 1) {
+            // The violet look: the first note (and the shared cause), the rest folded
+            // away, so the notice never pushes the meals off the first screen.
+            const first = '<p>' + noteText(notes[0], !shared) + '</p>' +
+                (shared ? '<p>' + say('Most are left out by: {cause}.', { cause: causeLabel(notes.find((n) => n.cause).cause) }) + '</p>' : '');
+            const rest = notes.slice(1).map((n) => '<p>' + noteText(n, !shared) + '</p>').join('');
+            return '<section class="fp-card fp-notes" aria-label="' + escapeHtml(t('About your answers')) + '"><i class="ph ph-info" aria-hidden="true"></i><div>' + first +
+                '<details class="fp-notes-more"><summary>' + say('Show {n} more', { n: notes.length - 1 }) + '</summary>' + rest + '</details>' +
+                (isPremium() ? '<button type="button" class="link" data-fp="questions-edit">' + escapeHtml(t('Change answers')) + '</button>' : '') + '</div></section>';
+        }
         const lines = notes.map((n) => '<p>' + noteText(n, !shared) + '</p>').join('') +
             (shared ? '<p>' + say('Most are left out by: {cause}.', { cause: causeLabel(notes.find((n) => n.cause).cause) }) + '</p>' : '');
         return '<section class="fp-card fp-notes" aria-label="' + escapeHtml(t('About your answers')) + '"><i class="ph ph-info" aria-hidden="true"></i><div>' + lines +
@@ -1007,6 +1067,22 @@
 
         const cook = day.cookMin && !day.before ? '<p class="fp-cookmin"><i class="ph ph-cooking-pot" aria-hidden="true"></i>' + say('About {n} min of cooking', { n: nf(day.cookMin) }) + '</p>' : '';
         const rows = meals.map((m) => mealRow(day, m)).join('');
+        if (VIOLET) {
+            // The violet look: one short card (the date as a kicker, the cooking time as
+            // Workout's chip, the four numbers in a row), so the meals start high on the
+            // screen. The line under it shows only when it says more than the numbers.
+            const chip = day.cookMin && !day.before
+                ? '<span class="v-chip fp-cookchip" title="' + escapeHtml(fill('About {n} min of cooking', { n: nf(day.cookMin) })) + '"><i class="ph ph-cooking-pot" aria-hidden="true"></i>' +
+                    '<span aria-hidden="true">' + say('{n} min', { n: nf(day.cookMin) }) + '</span><span class="hide">' + say('About {n} min of cooking', { n: nf(day.cookMin) }) + '</span></span>'
+                : '';
+            const line = dayLine(day, true);
+            return '<article class="fp-card fp-menu">' +
+                '<div class="fp-menu-top">' +
+                '<div class="fp-menu-title"><h2 class="v-kick" data-no-translate>' + escapeHtml(cap(weekdayName(day.date))) + ' ' + escapeHtml(dayMonth(day.date)) + '</h2>' + chip + '</div>' +
+                stats + '</div>' +
+                (line ? '<p class="v-caption fp-dayline"><i class="ph ph-info" aria-hidden="true"></i><span>' + line + '</span></p>' : '') +
+                '<div class="fp-meals">' + rows + '</div></article>';
+        }
         return '<article class="fp-card fp-menu">' +
             '<div class="fp-menu-top">' +
             '<div class="fp-menu-title"><h2 data-no-translate>' + escapeHtml(cap(weekdayName(day.date))) + ' <span>' + escapeHtml(dayMonth(day.date)) + '</span></h2>' +
@@ -1016,8 +1092,9 @@
             '</div><div class="fp-meals">' + rows + '</div></article>';
     }
 
-    // One sentence about the day: what is left to eat, or how it went.
-    function dayLine(day) {
+    // One sentence about the day: what is left to eat, or how it went. onlyNews
+    // (the violet look) leaves out the lines that only repeat the numbers above them.
+    function dayLine(day, onlyNews) {
         const tIdx = todayIndex();
         const meals = day.meals.filter((m) => m.id);
         const n = meals.length;
@@ -1028,7 +1105,7 @@
             const count = meals.filter((m) => eaten.includes(m.slot)).length;
             return say('{eaten} of {n} meals eaten on {weekday}.', { eaten: count, n, weekday: weekdayName(day.date) });
         }
-        if (day.index > tIdx) return say('These {n} meals add up to {kcal} kcal and {p} g protein.', { n, kcal: nf(day.kcal), p: nf(day.p) });
+        if (day.index > tIdx) return onlyNews ? '' : say('These {n} meals add up to {kcal} kcal and {p} g protein.', { n, kcal: nf(day.kcal), p: nf(day.p) });
         const left = meals.filter((m) => !eaten.includes(m.slot));
         const hit = dayHit(day);
         if (!left.length) {
@@ -1036,6 +1113,7 @@
                 : say('All {n} meals eaten: {kcal} kcal and {p} g protein.', { n, kcal: nf(day.kcal), p: nf(day.p) });
         }
         const words = listOf(left.map((m) => slotLower(m.slot)));
+        if (onlyNews && hit) return '';
         return hit ? say('Eat your {meals} to hit both.', { meals: words })
             : say('Eat your {meals} to reach {kcal} kcal and {p} g protein.', { meals: words, kcal: nf(day.kcal), p: nf(day.p) });
     }
@@ -1063,6 +1141,20 @@
             tick = '<span class="fp-tick is-on is-still" role="img" aria-label="' + escapeHtml(fill('{Slot} eaten', { Slot: slotName(m.slot), slot: slotLower(m.slot) })) + '"><span>' + TICK + '</span></span>';
         }
         const swap = showSwap ? '<button type="button" class="fp-swapbtn" data-fp-swap="' + day.index + ':' + m.slot + '" aria-label="' + escapeHtml(fill('Swap {slot}', { slot: slotLower(m.slot), Slot: slotName(m.slot) })) + '"><i class="ph ph-swap" aria-hidden="true"></i></button>' : '';
+        if (VIOLET) {
+            // The meal as a card of its own, like Workout's exercise cards: the photo, the meal
+            // as a small label over the name, the numbers, then the time; the tick over the swap.
+            const time = m.leftover
+                ? '<i class="ph ph-repeat" aria-hidden="true"></i>' + say('Left over from {weekday}', { weekday: weekdayName(S.week.days[m.leftover.from].date) })
+                : '<i class="ph ph-timer" aria-hidden="true"></i>' + say('{n} min', { n: nf(m.minutes ? m.minutes.total : recipe.total) });
+            return '<div class="fp-meal' + (eaten ? ' is-eaten' : '') + (tick || swap ? '' : ' is-still') + '">' +
+                '<button type="button" class="fp-meal-open" data-fp-open="' + day.index + ':' + m.slot + '" aria-label="' + escapeHtml(slotName(m.slot) + ': ' + name + ', ' + nf(m.kcal) + ' ' + t('kcal') + ', ' + fill('{n} g protein', { n: nf(m.p) })) + '">' +
+                pic(recipe, 152, 192, 'fp-pic-sq') +
+                '<span class="fp-meal-txt"><span class="fp-slot">' + escapeHtml(slotName(m.slot)) + '</span><b class="is-clamp" data-no-translate>' + escapeHtml(name) + '</b>' +
+                '<span class="fp-mac"><em>' + nf(m.kcal) + '\u00a0' + escapeHtml(t('kcal')) + '</em> · <strong>' + say('{n} g protein', { n: nf(m.p) }) + '</strong></span>' +
+                '<span class="fp-when">' + time + '</span></span></button>' +
+                (tick || swap ? '<span class="fp-meal-acts">' + tick + swap + '</span>' : '') + '</div>';
+        }
         return '<div class="fp-meal' + (eaten ? ' is-eaten' : '') + '">' +
             '<button type="button" class="fp-meal-open" data-fp-open="' + day.index + ':' + m.slot + '" aria-label="' + escapeHtml(slotName(m.slot) + ': ' + name + ', ' + nf(m.kcal) + ' ' + t('kcal') + ', ' + fill('{n} g protein', { n: nf(m.p) })) + '">' +
             pic(recipe, 112, 112, 'fp-pic-sq') +
@@ -1115,6 +1207,22 @@
                 }).join('') + '</div>';
         }).join('');
         const hitLine = hitDays >= 7 ? say('Every day hits your protein.') : say('{n} of 7 days hit your protein.', { n: hitDays });
+        if (VIOLET) {
+            // The violet look: the dates, then the average day on a line of its own, how
+            // many days hit protein as a caption; the leftover key goes under the grid.
+            queueMicrotask(drawCollage);
+            const leftovers = week.days.some((d) => d.meals.some((m) => m.leftover));
+            $('fpWeek').innerHTML =
+                '<div class="fp-wk-sum"><b data-no-translate>' + escapeHtml(rangeText(week.days[0].date, week.days[6].date)) + '</b>' +
+                '<p class="fp-wk-avg">' + escapeHtml(t('An average day')) + ' <span>' + nf(avg.kcal) + ' ' + escapeHtml(t('kcal')) + ' · <strong>' + say('{n} g protein', { n: nf(avg.p) }) + '</strong></span></p></div>' +
+                '<p class="v-caption fp-wk-hit"><i class="ph ' + (hitDays >= 7 ? 'ph-check-circle' : 'ph-target') + '" aria-hidden="true"></i><span>' + hitLine + '</span></p>' +
+                '<div class="fp-wk-grid">' + head + rows + '</div>' +
+                (leftovers ? '<p class="v-caption fp-wk-key"><span class="fp-lo" aria-hidden="true"><i class="ph ph-repeat"></i></span><span>' + escapeHtml(t('Left over from dinner')) + '</span></p>' : '') +
+                (lapsed() ? '' : nextCard()) +
+                '<button type="button" class="btn quiet wide fp-pdf" data-fp="pdf"><i class="ph ph-download-simple" aria-hidden="true"></i> ' + escapeHtml(t('Download the week as a PDF')) + '</button>' +
+                '<p class="fp-credits-link"><a href="/html/credits.html#photos">' + escapeHtml(t('Photo credits')) + '</a></p>';
+            return;
+        }
         $('fpWeek').innerHTML =
             '<div class="fp-wk-sum"><div><b data-no-translate>' + escapeHtml(rangeText(week.days[0].date, week.days[6].date)) + '</b>' +
             (week.days.some((d) => d.meals.some((m) => m.leftover)) ? '<small class="fp-wk-key"><span class="fp-lo" aria-hidden="true"><i class="ph ph-repeat"></i></span>' + escapeHtml(t('Left over from dinner')) + '</small>' : '') + '</div>' +
@@ -1261,7 +1369,9 @@
                     amountHtml(it.amount) + '</label>';
             }).join('');
             const spices = key === 'pantry' && list.spices && list.spices.length ? spiceBlock(list.spices) : '';
-            return '<section class="fp-card fp-aisle" aria-label="' + escapeHtml(title) + '"><div class="fp-aisle-h"><h3>' + escapeHtml(title) + '</h3><span>' + say('{n} items', { n: aisle.items.length }) + '</span></div>' + rows + spices + '</section>';
+            // The violet look counts an aisle as a section heading does (a bare number), so one is never "1 items".
+            const count = VIOLET ? nf(aisle.items.length) : say('{n} items', { n: aisle.items.length });
+            return '<section class="fp-card fp-aisle" aria-label="' + escapeHtml(title) + '"><div class="fp-aisle-h"><h3>' + escapeHtml(title) + '</h3><span>' + count + '</span></div>' + rows + spices + '</section>';
         }).join('');
         const all = items.length;
         const progress = all && done === all ? say('All in the basket.') : say('{n} of {m} in the basket', { n: done, m: all }, {});
@@ -1558,9 +1668,11 @@
         if (!all.length) note = '<p class="fp-empty">' + say('No other {slot} fits your answers yet.', { slot: slotLower(slot) }) + '</p>';
         else if (!list.length) note = '<p class="fp-empty">' + escapeHtml(t('Nothing here yet. Try All.')) + '</p>';
         else if (all.length < 5 && filter === 'all') note = '<p class="fp-empty">' + say('Only {n} other recipes fit your answers for {slot}.', { n: all.length, slot: slotLower(slot) }) + '</p>';
+        const title = '<h2 class="fp-sh-title" id="fpSwapTitle">' + say('Swap {slot}', { slot: slotLower(slot), Slot: slotName(slot) }) + '</h2>';
+        const date = '<p class="fp-sh-date" data-no-translate>' + escapeHtml(cap(fullDate(day.date))) + '</p>';
         $('fpSwapBody').innerHTML =
-            '<h2 class="fp-sh-title" id="fpSwapTitle">' + say('Swap {slot}', { slot: slotLower(slot), Slot: slotName(slot) }) + '</h2>' +
-            '<p class="fp-sh-date" data-no-translate>' + escapeHtml(cap(fullDate(day.date))) + '</p>' +
+            // The violet look puts the date over the title, as every kicker in the look sits.
+            (VIOLET ? date + title : title + date) +
             '<p class="fp-sh-sub">' + say('Every option is sized to the same {kcal} kcal. Tap one to swap.', { kcal: nf(now.kcal) }) + '</p>' +
             (now.id ? '<div class="fp-sw-now">' + pic(nowRecipe, 104, 104, 'fp-pic-sq is-52') + '<span class="fp-meal-txt"><b class="is-clamp" data-no-translate>' + escapeHtml(recipeName(now.id)) + '</b>' +
                 '<small>' + say('{n} g protein', { n: nf(now.p) }) + ' · ' + say('{n} min', { n: nf(nowMin) }) + '</small></span><span class="fp-tag-now">' + escapeHtml(t('Now')) + '</span></div>' : '') +

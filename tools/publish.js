@@ -75,6 +75,8 @@ function listFiles(base) {
             const full = path.join(base, rel);
             if (!fs.existsSync(full)) return;
             for (const entry of fs.readdirSync(full, { withFileTypes: true })) {
+                // zz- files are git-ignored mockups and prototype pages, never part of the site.
+                if (entry.name.startsWith('zz-')) continue;
                 const child = rel + '/' + entry.name;
                 if (entry.isDirectory()) walk(child);
                 else out.push(child);

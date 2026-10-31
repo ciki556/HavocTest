@@ -7,22 +7,23 @@
     <meta name="description" content="Your week at a glance. Tick off sessions and keep the streak going." />
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="/photos/broteinico.ico">
-    <link rel="manifest" href="/manifest.json?v=5">
+    <link rel="manifest" href="/manifest.json?v=6">
     <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/photos/broteinico-apple-180.png?v=2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Brotein">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f3ef">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#36312e">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#36312e">
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/brotein.css?v=124">
+    <link rel="stylesheet" href="/css/brotein.css?v=125">
+    <link rel="stylesheet" href="/css/violet.css?v=1">
     <link rel="stylesheet" href="/css/page-transition.css?v=14">
-    <script src="/js/appearance.js?v=11"></script>
+    <script src="/js/appearance.js?v=12"></script>
     <script src="/js/page-transition.js?v=19"></script>
-    <script src="/js/i18n.js?v=25" defer></script>
+    <script src="/js/i18n.js?v=26" defer></script>
     <script src="/js/gate.js?v=8"></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
@@ -515,14 +516,15 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=12"></script>
-    <script src="/js/exercise-library.js?v=8"></script>
+    <script src="/js/exercise-library.js?v=9"></script>
     <script src="/js/xp-system.js?v=9"></script>
-    <script src="/js/streak.js?v=19"></script>
+    <script src="/js/streak.js?v=20"></script>
     <script src="/js/questionnaire.js?v=3"></script>
     <script src="/js/plan-builder.js?v=5"></script>
     <script src="/js/plan-engine.js?v=16"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
+        const VIOLET = document.documentElement.dataset.look === 'violet';
         const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
         const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
         const NOTIFY_ENABLED_KEY = 'brotein_notifications_enabled';
@@ -694,7 +696,63 @@
             return `<button type="button" class="day-swap-btn day-remove-btn" data-remove-ex="${position}" aria-label="Remove exercise" title="Remove exercise"><i class="ph ph-x" aria-hidden="true"></i></button>`;
         }
 
+        // "26/10": the violet look's dates (with the year when asked).
+        function dayMonth(date, withYear) {
+            const text = `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`;
+            return withYear ? `${text}/${date.getFullYear()}` : text;
+        }
+
+        // "2 sets, 6 to 8 reps": a plan line's sets and target in Workout's words
+        // (workout.js targetText). A target that isn't a plain number or range
+        // is shown as it is.
+        function setWords(line) {
+            const right = String(line).split(' — ')[1];
+            if (!right) return '';
+            const parsed = parseExerciseLine(line);
+            const sets = fillIn(parsed.sets === 1 ? '1 set' : '{n} sets', { n: parsed.sets });
+            const m = parsed.target.match(/^(\d+)(?:\s*[–-]\s*(\d+))?\s*(s|sec|secs|seconds|reps?)?$/i);
+            if (!m) return parsed.target ? `${sets}, ${parsed.target.replace(/\s*–\s*/g, ' to ')}` : sets;
+            const timed = /^s/i.test(m[3] || '');
+            const amount = m[2]
+                ? fillIn(timed ? '{a} to {b} seconds' : '{a} to {b} reps', { a: m[1], b: m[2] })
+                : fillIn(timed ? '{a} seconds' : (m[1] === '1' ? '1 rep' : '{a} reps'), { a: m[1] });
+            return `${sets}, ${amount}`;
+        }
+
+        // The violet look's exercise card, Workout's: the form photo with its
+        // number, the name and its sets in words, How to do it and Swap as round
+        // buttons on the right, Remove as a quiet word under the sets. Logged
+        // sets land under the sets too (showLoggedSets, or `logged`). Without a
+        // position (sets logged under a name the plan no longer shows: "x0",
+        // "x1") it has no number, Swap or Remove.
+        function violetDayExerciseItem(line, position, logged = '') {
+            const parsed = parseExerciseLine(line);
+            const lib = window.BroteinExercises;
+            const item = lib && parsed.name ? lib.find(parsed.name) : null;
+            const small = item && lib.thumb ? lib.thumb(item) : null;
+            const photo = small ? `<img src="${escapeHtml(small)}" alt="" loading="lazy" decoding="async">` : '<i class="ph ph-barbell"></i>';
+            const numbered = typeof position === 'number';
+            const label = `dayEx${position}`;
+            const words = setWords(line);
+            const how = lib && parsed.name
+                ? `<button type="button" class="ex-icon" data-form="${escapeHtml(parsed.name)}" aria-label="How to do it" aria-describedby="${label}"><i class="ph ph-book-open-text" aria-hidden="true"></i></button>`
+                : '';
+            const swap = numbered && daySwapButton(position)
+                ? `<button type="button" class="ex-icon" data-swap-ex="${position}" aria-label="Swap exercise" aria-describedby="${label}"><i class="ph ph-arrows-left-right" aria-hidden="true"></i></button>`
+                : '';
+            const remove = numbered && dayRemoveButton(position)
+                ? `<button type="button" class="vt-ex-rm" data-remove-ex="${position}" aria-label="Remove exercise" aria-describedby="${label}"><i class="ph ph-x" aria-hidden="true"></i>Remove</button>`
+                : '';
+            return `<li class="vx-card vt-ex vt-day-ex" data-ex="${escapeHtml(parsed.name)}"${parsed.timed ? ' data-timed' : ''}>` +
+                `<span class="vx-th" aria-hidden="true">${photo}${numbered ? `<span class="no">${position + 1}</span>` : ''}</span>` +
+                `<div class="vt-ex-body"><h5 id="${label}" data-no-translate>${escapeHtml(parsed.name)}</h5>` +
+                (words ? `<p class="ex-target" data-no-translate>${escapeHtml(words)}</p>` : '') +
+                (parsed.alternates.length ? `<p class="ex-alt">or <span data-no-translate>${parsed.alternates.map(escapeHtml).join(' / ')}</span></p>` : '') +
+                `${logged}${remove}</div>${how || swap ? `<div class="ex-icons">${how}${swap}</div>` : ''}</li>`;
+        }
+
         function dayExerciseItem(line, position) {
+            if (VIOLET) return violetDayExerciseItem(line, position);
             const parsed = parseExerciseLine(line);
             const [left, right = ''] = String(line).split(' — ');
             return `<li data-ex="${escapeHtml(parsed.name)}"${parsed.timed ? ' data-timed' : ''}><div class="ex-line">` +
@@ -893,6 +951,11 @@
 
             document.getElementById('weekRange').textContent =
                 `${weekDates[0].toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${weekDates[6].toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+            if (VIOLET) document.getElementById('weekRange').textContent = fillIn('{a} to {b}', { a: dayMonth(weekDates[0]), b: dayMonth(weekDates[6]) });
+            // The violet look puts the keyboard back on the card it was on, since
+            // the cards are drawn again (picking a session while changing days).
+            const focusedCard = VIOLET && document.activeElement && document.activeElement.closest ? document.activeElement.closest('#weekGrid .day-card') : null;
+            const focusIndex = focusedCard ? focusedCard.dataset.index : null;
 
             grid.innerHTML = weekDates.map((date, index) => {
                 const isToday = weekOffset === 0 && index === currentIndex;
@@ -968,14 +1031,51 @@
                     if (editMode) { if (weekOffset === 0) handleSwapClick(index); }
                     else openDayModal(index);
                 });
+                // The violet look: each card is a button for the keyboard too.
+                if (VIOLET) {
+                    card.setAttribute('role', 'button');
+                    card.tabIndex = 0;
+                    card.addEventListener('keydown', (event) => {
+                        if (event.key !== 'Enter' && event.key !== ' ') return;
+                        event.preventDefault();
+                        card.click();
+                        // An open day takes the keyboard to its round back button.
+                        if (!editMode && card.classList.contains('is-open')) document.getElementById('dayModalClose').focus({ preventScroll: true });
+                    });
+                }
             });
+            if (focusIndex !== null) grid.querySelector(`.day-card[data-index="${focusIndex}"]`)?.focus({ preventScroll: true });
 
             document.getElementById('emptyWorkoutCard').style.display = workoutPlan ? 'none' : 'flex';
             document.getElementById('emptyPlans').style.display = workoutPlan ? 'none' : 'grid';
+            if (VIOLET) violetNoPlan(Boolean(workoutPlan));
 
             renderSummary(weekDates, workoutByDay);
             renderHeatmap();
             renderWeekRing();
+        }
+
+        // The violet look without a plan: the way to make one comes first, as
+        // a card above the week; the days are slim rows (still open for a
+        // weigh-in) and Change days goes, since there is nothing to move.
+        function violetNoPlan(hasPlan) {
+            document.getElementById('weekGrid').classList.toggle('vt-no-plan', !hasPlan);
+            document.getElementById('editScheduleBtn').hidden = !hasPlan;
+            let card = document.getElementById('vtNoPlan');
+            if (hasPlan || !currentUserId) {
+                if (card) card.hidden = true;
+                return;
+            }
+            if (!card) {
+                document.getElementById('weekGrid').insertAdjacentHTML('beforebegin', `<div class="v-empty vt-no-plan-card" id="vtNoPlan">
+                    <i class="ph ph-barbell" aria-hidden="true"></i>
+                    <b>No workout plan yet</b>
+                    <p>Make one and your training days show up here.</p>
+                    <a class="btn accent" href="/html/plan.html">Generate a plan</a>
+                </div>`);
+                card = document.getElementById('vtNoPlan');
+            }
+            card.hidden = false;
         }
 
         // ---- Changing training days ----
@@ -1173,6 +1273,7 @@
         }
 
         function formatRescheduleDate(date) {
+            if (VIOLET) return `${date.toLocaleDateString(undefined, { weekday: 'short' })} ${dayMonth(date)}`;
             return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
         }
 
@@ -1312,6 +1413,7 @@
 
             document.getElementById('dayModalTitle').textContent =
                 `${dayName}, ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+            if (VIOLET) document.getElementById('dayModalTitle').textContent = `${dayName} ${dayMonth(date)}`;
 
             let html = '';
 
@@ -1354,13 +1456,13 @@
                     html += `
                         <div class="modal-done-toggle${isToday ? ' has-start' : ''}">
                             ${startLink}
-                            <span>${isToday && !log.workout_done ? 'or just mark it done' : 'Workout completed'}</span>
+                            ${VIOLET && (isToday || isMissed) ? '' : `<span>${isToday && !log.workout_done ? 'or just mark it done' : 'Workout completed'}</span>`}
                             <button type="button" id="modalDoneBtn" class="${log.workout_done ? 'is-done' : ''}" ${disabledAttrs}>${isFuture ? 'Not yet' : (log.workout_done ? 'Done ✓' : (isBeforeRegistration ? 'Unavailable' : (isMissed ? 'Missed' : 'Mark done')))}</button>
                         </div>
                     `;
 
                     if (isBeforeRegistration) {
-                        const regText = userRegistrationDate ? new Date(userRegistrationDate).toLocaleDateString() : 'your registration';
+                        const regText = userRegistrationDate ? (VIOLET ? dayMonth(new Date(userRegistrationDate), true) : new Date(userRegistrationDate).toLocaleDateString()) : 'your registration';
                         html += `<div style="margin-top:8px;color:var(--bad);font-size:0.9rem;">Cannot mark workouts before account registration (${escapeHtml(regText)}).</div>`;
                     }
                     if (isMissed) {
@@ -1386,7 +1488,7 @@
             if (currentUserId) {
                 html += `
                     <div class="day-modal-section modal-weight-section">
-                        <h4>Bodyweight check-in</h4>
+                        <h4>${VIOLET ? 'Weigh-in' : 'Bodyweight check-in'}</h4>
                         <div class="modal-weight-field">
                             <input type="number" min="20" max="400" step="0.1" id="modalWeightInput" value="${log.weight_kg ?? ''}" placeholder="${currentWeightKg == null ? 'Weight' : escapeHtml(String(Math.round(currentWeightKg * 10) / 10))}" aria-label="Bodyweight in kilograms" />
                             <p class="reschedule-status" id="modalWeightStatus" role="status"></p>
@@ -1462,6 +1564,12 @@
                 : `${row.weight_kg == null ? 'BW' : Number(row.weight_kg)} × ${row.reps}`).join(' · ');
         }
 
+        // The violet look's logged sets: each set held together, so a long line
+        // wraps between sets, never inside one.
+        function loggedSetsHtml(sets, timed) {
+            return loggedSetsText(sets, timed).split(' · ').map((set) => escapeHtml(set).replace(/ /g, '&nbsp;')).join(' · ');
+        }
+
         // Whether sets logged under a name with no plan line were held for time:
         // a swap that gave it a timed target says so, otherwise the name does.
         function loggedAsTimed(name) {
@@ -1487,6 +1595,14 @@
             items.forEach((li) => {
                 const sets = data.filter((row) => row.exercise === li.dataset.ex);
                 if (!sets.length || li.querySelector('.logged')) return;
+                // The violet look writes them under the sets, as Workout writes last time's.
+                if (VIOLET) {
+                    const rm = li.querySelector('.vt-ex-rm');
+                    const html = `<p class="vx-last logged"><span>Logged</span><b data-no-translate>${loggedSetsHtml(sets, li.hasAttribute('data-timed'))}</b></p>`;
+                    if (rm) rm.insertAdjacentHTML('beforebegin', html);
+                    else li.querySelector('.vt-ex-body').insertAdjacentHTML('beforeend', html);
+                    return;
+                }
                 li.insertAdjacentHTML('beforeend', `<span class="logged">${escapeHtml(loggedSetsText(sets, li.hasAttribute('data-timed')))}</span>`);
             });
 
@@ -1498,6 +1614,14 @@
                 if (!planned.has(row.exercise) && !extra.includes(row.exercise)) extra.push(row.exercise);
             });
             if (!extra.length) return;
+            // The violet look: the same card as the plan's exercises, without a number, Swap or Remove.
+            if (VIOLET) {
+                list.insertAdjacentHTML('afterend', `<p class="extra-cap">Also logged</p><ul class="modal-exercise-list logged-extra">${extra.map((name, i) => {
+                    const sets = data.filter((row) => row.exercise === name);
+                    return violetDayExerciseItem(name, 'x' + i, `<p class="vx-last logged"><span>Logged</span><b data-no-translate>${loggedSetsHtml(sets, loggedAsTimed(name))}</b></p>`);
+                }).join('')}</ul>`);
+                return;
+            }
             list.insertAdjacentHTML('afterend', `<p class="extra-cap">Also logged</p><ul class="modal-exercise-list logged-extra">${extra.map((name) => {
                 const sets = data.filter((row) => row.exercise === name);
                 return `<li data-ex="${escapeHtml(name)}"><div class="ex-line"><span class="ex-name" data-no-translate>${escapeHtml(name)}</span><span class="ex-sets"></span>${dayFormButton(name)}</div>` +
@@ -1506,8 +1630,12 @@
         }
 
         function closeDayModal() {
-            document.getElementById('dayModalBackdrop').classList.remove('is-open');
+            // The violet look hands the keyboard back to the day's card.
+            const backdrop = document.getElementById('dayModalBackdrop');
+            const card = VIOLET && backdrop.contains(document.activeElement) ? document.querySelector('#weekGrid .day-card.is-open') : null;
+            backdrop.classList.remove('is-open');
             markOpenDay(null);
+            if (card) card.focus({ preventScroll: true });
         }
 
         // Awards the +10xp "completed week" bonus once every scheduled training day
@@ -1551,6 +1679,11 @@
             let cols = '';
             // One formatter for all 371 labels; toLocaleDateString builds a new one per call.
             const heatFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+            const weekdayFmt = VIOLET ? new Intl.DateTimeFormat(undefined, { weekday: 'long' }) : null;
+            // The violet look on a phone draws the last 20 weeks, big enough to
+            // see; the sessions still count the whole year.
+            const shown = VIOLET && heatPhone.matches ? 20 : 53;
+            const monthAt = [];
 
             for (let w = 52; w >= 0; w--) {
                 let cells = '';
@@ -1562,14 +1695,34 @@
                     const log = calendarLogsByDate[key];
                     const level = log && log.workout_done ? 'l4' : (log && log.weight_kg != null ? 'l1' : '');
                     if (log && log.workout_done) sessions += 1;
-                    const label = heatFmt.format(day) +
+                    const label = (VIOLET ? weekdayFmt.format(day) + ' ' + dayMonth(day, true) : heatFmt.format(day)) +
                                   (log && log.workout_done ? ', workout done' : '');
                     cells += '<button type="button" class="' + level + (key === todayKey ? ' today' : '') + '" data-date="' + key +
                              '" aria-label="' + label + '" title="' + label + '"></button>';
                 }
-                cols += '<div class="hw">' + cells + '</div>';
+                if (w < shown) {
+                    cols += '<div class="hw">' + cells + '</div>';
+                    // The violet look's month labels sit over the week a month starts in.
+                    const sunday = new Date(thisMonday);
+                    sunday.setDate(thisMonday.getDate() - w * 7 + 6);
+                    if (sunday.getDate() <= 7) monthAt.push([shown - w, sunday]);
+                }
             }
             heat.innerHTML = cols;
+            if (VIOLET) {
+                heat.style.setProperty('--weeks', String(shown));
+                const months = document.getElementById('heatMonths');
+                months.style.setProperty('--weeks', String(shown));
+                months.innerHTML = monthAt.map(([col, day]) => '<span style="grid-column:' + col + ' / span ' + Math.min(3, shown - col + 1) + '">' +
+                    day.toLocaleDateString(undefined, { month: 'short' }) + '</span>').join('');
+                document.getElementById('yearTitle').textContent = currentUserId
+                    ? 'A year of training · ' + sessions + ' session' + (sessions === 1 ? '' : 's')
+                    : 'A year of training';
+                document.getElementById('heatNote').textContent = !currentUserId
+                    ? 'Log in and every workout you tick off fills in a square.'
+                    : (shown < 53 ? fillIn('Your last {n} weeks. Tap a day to open it.', { n: shown }) : 'Tap any day to open it.');
+                return;
+            }
 
             // A month label at each column where a new month starts.
             const labels = [];
@@ -1585,6 +1738,10 @@
                 ? 'Tap any day to open it.'
                 : 'Log in and every workout you tick off fills in a square.';
         }
+
+        // The violet look draws fewer weeks on a phone; turning the screen redraws them.
+        const heatPhone = window.matchMedia('(max-width: 760px)');
+        if (VIOLET) heatPhone.addEventListener('change', renderHeatmap);
 
         document.getElementById('heat').addEventListener('click', (event) => {
             const cell = event.target.closest('[data-date]');
@@ -1604,6 +1761,16 @@
             const planned = match ? Number(match[2]) : 0;
             document.getElementById('ringNum').textContent = planned ? done + ' / ' + planned : '0';
             document.getElementById('ringArc').setAttribute('stroke-dasharray', (planned ? Math.min(done / planned, 1) * 439.8 : 0) + ' 440');
+            // The violet look's phone row says it beside a small ring: "0 of 4" over "sessions this week".
+            if (VIOLET) {
+                const ring = document.querySelector('.week-ring .ring-num');
+                let line = document.querySelector('.week-ring .vt-ring-t');
+                if (!line) {
+                    ring.insertAdjacentHTML('afterend', '<span class="vt-ring-t"><b data-no-translate></b><span>sessions this week</span></span>');
+                    line = document.querySelector('.week-ring .vt-ring-t');
+                }
+                line.querySelector('b').textContent = planned ? fillIn('{done} of {total}', { done, total: planned }) : '0';
+            }
             paintStreakLabels();
         }
 
@@ -2059,6 +2226,9 @@
         setInterval(() => {
             void maybeSendDailyReminder();
         }, 30000);
+
+        // The violet look: one quiet line under the title.
+        if (VIOLET) document.querySelector('.page-head .sub').textContent = fillIn('Your week at a glance.', {});
 
         if (window.BroteinExercises) {
             window.BroteinExercises.ready()

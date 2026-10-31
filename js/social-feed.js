@@ -10,6 +10,8 @@
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
+    // The violet look (css/violet.css, section 8): the chat list's rows, dates as day/month.
+    const VIOLET = document.documentElement.dataset.look === 'violet';
 
     const FEED_LIMIT = 10;
     const POST_CHARACTER_LIMIT = 500;
@@ -156,7 +158,9 @@
 
     function messageReplyHtml(reply) {
         if (!reply) return '';
-        const author = reply.mine ? 'You' : openWith;
+        // The violet look names them as the chat's head does.
+        const them = VIOLET ? friends.find((f) => f.username === openWith) : null;
+        const author = reply.mine ? 'You' : (them && them.name) || openWith;
         const preview = chatMessagePreview(reply.body) || 'Message';
         return '<div class="message-reply"><span class="message-reply__author">' + escapeHtml(author) +
             '</span><span class="message-reply__text">' + escapeHtml(preview) + '</span></div>';
@@ -221,6 +225,30 @@
     // whoever it names, the same way avatars.js fills in faces.
     function tierBadge(username) {
         return window.BroteinStreak ? window.BroteinStreak.badge(username) : '';
+    }
+
+    // Violet look only. Dates read day/month everywhere: 27/10.
+    function dayMonth(date) {
+        return String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0');
+    }
+
+    function lang() {
+        return window.BroteinI18n ? window.BroteinI18n.getLanguage() : undefined;
+    }
+
+    // Violet look only: when a chat's last message came, for its row in the
+    // list. The time today, then Yesterday, the weekday within the week,
+    // then the date.
+    function chatWhen(value) {
+        const date = new Date(value);
+        if (!value || Number.isNaN(date.getTime())) return '';
+        const now = new Date();
+        const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) -
+            new Date(date.getFullYear(), date.getMonth(), date.getDate())) / 864e5);
+        if (days <= 0) return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date);
+        if (days === 1) return 'Yesterday';
+        if (days < 7) return date.toLocaleDateString(lang(), { weekday: 'short' });
+        return dayMonth(date);
     }
 
     function ago(value) {
@@ -1179,6 +1207,8 @@
                     count.textContent = unread;
                     count.hidden = unread === 0;
                 }
+                // Violet look: the ring and the bold preview follow the count.
+                if (VIOLET) button.classList.toggle('has-unread', unread > 0);
             } else {
                 button.classList.toggle('has-new', unread > 0);
             }
@@ -1225,7 +1255,9 @@
                 (Number(friend.unread) || 0) > (previousUnread.get(String(friend.username || '').toLowerCase()) || 0));
             friends = updatedFriends;
             updateUnreadUi(friends);
-            if (onSocialPage && !$('viewMessages').hidden && !openWith) {
+            // The violet look keeps the list beside an open chat on a computer,
+            // so it is redrawn then too (the new message, its time, the ring).
+            if (onSocialPage && !$('viewMessages').hidden && (!openWith || VIOLET)) {
                 renderThreadList();
                 applyPresence(Object.values(presenceByUsername));
             }
@@ -1252,9 +1284,12 @@
     function friendStreakHtml(username) {
         const s = streakByUsername[String(username || '').toLowerCase()];
         if (!s || !(Number(s.current) > 0)) return '';
-        const icon = window.BroteinStreak ? window.BroteinStreak.tier(Number(s.current)).icon : 'ph-fire';
+        // The streak's own flame picture (tiers carry a picture now, not an icon name).
+        const mark = window.BroteinStreak && window.BroteinStreak.tierIcon
+            ? window.BroteinStreak.tierIcon(Number(s.current))
+            : '<i class="ph ph-fire" aria-hidden="true"></i>';
         return '<span class="fr-streak' + (s.at_risk ? ' is-risk' : '') + '" title="' + Number(s.current) + '-day streak' + (s.at_risk ? ', not trained yet today' : '') + '">' +
-            '<i class="ph ' + icon + '" aria-hidden="true"></i>' + Number(s.current) + '</span>';
+            mark + Number(s.current) + '</span>';
     }
 
     function renderFriendsRow() {
@@ -1270,7 +1305,9 @@
         // Your story leads the row, split from your friends by a line: an
         // accent tile that posts one, or once you have one, your face with
         // its ring (tap to watch) and a small + on it to post another.
-        const storyNew = (cls, icon) => '<button type="button" class="' + cls + '" data-story-new aria-label="Post a Progress Pic" title="Post a Progress Pic" aria-haspopup="dialog" aria-controls="progressStoryCompose">' + icon + '</button>';
+        // The violet look writes popup titles in sentence case.
+        const storyNewLabel = VIOLET ? 'Post a progress pic' : 'Post a Progress Pic';
+        const storyNew = (cls, icon) => '<button type="button" class="' + cls + '" data-story-new aria-label="' + storyNewLabel + '" title="' + storyNewLabel + '" aria-haspopup="dialog" aria-controls="progressStoryCompose">' + icon + '</button>';
         const plusIcon = '<i class="ph ph-plus" aria-hidden="true"></i>';
         // Two progress pics fanned out, a + on the top one.
         const stackIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.2" y="6.2" width="11.5" height="14" rx="2" transform="rotate(-8 9 13)" opacity="0.6"/><rect x="8.5" y="3.5" width="12" height="15" rx="2" transform="rotate(6 14.5 11)"/><path d="M14.6 8.4v5M12.1 10.9h5" transform="rotate(6 14.5 11)"/></svg>';
@@ -1370,6 +1407,8 @@
     function showProgressStoryComposer() {
         const dialog = $('progressStoryCompose');
         if (!dialog || dialog.open) return;
+        // The violet look writes popup titles in sentence case, like its other sheets.
+        if (VIOLET && $('progressStoryComposeTitle')) $('progressStoryComposeTitle').textContent = 'Post a progress pic';
         setStoryStatus('');
         dialog.showModal();
         syncStoryStageSize();
@@ -2240,6 +2279,16 @@
         const query = ($('threadSearch')?.value || '').trim().toLowerCase();
         const visibleFriends = friends.filter((f) =>
             [f.name, f.username].some((value) => String(value || '').toLowerCase().includes(query)));
+        if (VIOLET) {
+            threadList.innerHTML = visibleFriends.length
+                ? visibleFriends.map(violetThreadRow).join('')
+                : friends.length
+                    ? '<p class="sub">No friends match that search.</p>'
+                    : '<div class="v-empty"><i class="ph ph-chats-circle" aria-hidden="true"></i><b>No chats yet</b>' +
+                        '<p>Add a friend and your chats with them show up here.</p>' +
+                        '<a class="btn accent sm" href="/html/social.html#people">Find people</a></div>';
+            return;
+        }
         threadList.innerHTML = visibleFriends.length
             ? visibleFriends.map((f) => {
                 const u = escapeHtml(f.username);
@@ -2258,6 +2307,26 @@
             : friends.length
                 ? '<p class="sub" style="padding:10px">No friends match that search.</p>'
                 : '<p class="sub" style="padding:10px">No friends yet. Find people on the Home page.</p>';
+    }
+
+    // Violet look: one chat's row. The face (ringed while something is new),
+    // the name with when the last message came, then that message after its
+    // tick, and the count of new ones.
+    function violetThreadRow(f) {
+        const u = escapeHtml(f.username);
+        const receiptStatus = f.last_seen ? 'Seen' : 'Delivered';
+        const receipt = f.last_message && f.last_mine
+            ? '<span class="ci-receipt' + (f.last_seen ? ' is-seen' : '') + '" role="img" aria-label="' + receiptStatus + '" title="' + receiptStatus + '"><i class="ph ph-' + (f.last_seen ? 'checks' : 'check') + '" aria-hidden="true"></i></span>'
+            : '';
+        const unread = Number(f.unread) > 0;
+        const messagePreview = chatMessagePreview(f.last_message);
+        const when = f.last_message ? chatWhen(f.last_at) : '';
+        return '<button type="button" class="ci' + (f.username === openWith ? ' on' : '') + (unread ? ' has-unread' : '') + '" data-open="' + u + '">' +
+            '<span class="presence-avatar" data-presence="' + u + '"><span class="av" data-avatar="' + u + '" data-avatar-url="' + escapeHtml(f.avatar_url || '') + '">' + escapeHtml(initials(f.name, f.username)) + '</span></span>' +
+            '<span class="ci-main"><span class="ci-top"><b>' + escapeHtml(f.name || f.username) + '</b>' +
+            (when ? '<time class="ci-time" datetime="' + escapeHtml(f.last_at) + '">' + escapeHtml(when) + '</time>' : '') + '</span>' +
+            '<span class="ci-preview"><span class="ci-preview-text">' + (messagePreview ? escapeHtml(messagePreview) : '@' + u) + '</span>' + receipt + '</span></span>' +
+            (unread ? '<i class="ci-unread">' + Number(f.unread) + '</i>' : '') + '</button>';
     }
 
     async function loadFriends() {
@@ -2350,9 +2419,11 @@
                 const key = date.toDateString();
                 if (key !== lastKey) {
                     lastKey = key;
+                    // The violet look writes older days as the weekday and day/month.
                     lastLabel = key === todayKey ? 'Today'
                         : key === yesterdayKey ? 'Yesterday'
-                            : dateFormat.format(date);
+                            : VIOLET ? date.toLocaleDateString(lang(), { weekday: 'long' }) + ' ' + dayMonth(date)
+                                : dateFormat.format(date);
                 }
                 return lastLabel;
             }
@@ -2629,7 +2700,7 @@
         $('head').innerHTML = '<button type="button" class="chat-back" data-chat-back aria-label="Back to chats" title="Back to chats"><i class="ph ph-arrow-left" aria-hidden="true"></i></button>' +
             avatar(person) + '<div class="chat-who"><span class="chat-name">' + profileLink(person) + '</span>' +
             '<span class="sub">@' + escapeHtml(person.username) +
-            (person.level ? ', level ' + Number(person.level) : '') + '</span></div>' +
+            (person.level ? (VIOLET ? ' · Level ' : ', level ') + Number(person.level) : '') + '</span></div>' +
             '<button type="button" class="report-chat-btn" data-report-chat aria-label="Report this chat" title="Report this chat">' +
             '<i class="ph ph-flag" aria-hidden="true"></i></button>';
         if (onSocialPage) history.replaceState(null, '', '#messages/' + encodeURIComponent(openWith));
