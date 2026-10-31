@@ -30,12 +30,15 @@ function put(file, from) {
     else fs.copyFileSync(file, target);
 }
 
+// zz- files are git-ignored mockups and prototype pages, never part of the site.
+const isMockup = (name) => name.startsWith('zz-');
+
 for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
-    if (SKIP.has(entry.name)) continue;
+    if (SKIP.has(entry.name) || isMockup(entry.name)) continue;
     if (entry.isFile()) put(path.join(root, entry.name), 'root');
     else if (FOLDERS.includes(entry.name)) {
         for (const f of fs.readdirSync(path.join(root, entry.name), { withFileTypes: true })) {
-            if (f.isFile()) put(path.join(root, entry.name, f.name), entry.name);
+            if (f.isFile() && !isMockup(f.name)) put(path.join(root, entry.name, f.name), entry.name);
         }
     }
 }

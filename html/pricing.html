@@ -7,22 +7,23 @@
     <meta name="description" content="Free calculators, gym finder, calendar and friends. Premium adds workout and food plans built around you for USD 7.99 a month or USD 59.99 a year." />
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="/photos/broteinico.ico">
-    <link rel="manifest" href="/manifest.json?v=5">
+    <link rel="manifest" href="/manifest.json?v=6">
     <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/photos/broteinico-apple-180.png?v=2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Brotein">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f3ef">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#36312e">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#36312e">
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/brotein.css?v=124">
+    <link rel="stylesheet" href="/css/brotein.css?v=125">
+    <link rel="stylesheet" href="/css/violet.css?v=1">
     <link rel="stylesheet" href="/css/page-transition.css?v=14">
-    <script src="/js/appearance.js?v=11"></script>
+    <script src="/js/appearance.js?v=12"></script>
     <script src="/js/page-transition.js?v=19"></script>
-    <script src="/js/i18n.js?v=25" defer></script>
+    <script src="/js/i18n.js?v=26" defer></script>
     <script src="/js/gate.js?v=8"></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
@@ -87,6 +88,17 @@
                 <p class="sub">Your own training and food plan, built around your body.</p>
                 <div class="price num"><span data-local-price data-usd-price="7.99">$7.99</span><small>a month</small></div>
                 <p class="price-alt">or <span data-local-price data-usd-price="59.99">$59.99</span> a year, about <span data-local-price data-usd-price="5">$5.00</span> a month</p>
+                <!-- The violet look: the two prices as a plain list (information here; the plan is picked on Upgrade). -->
+                <div class="vu-prices v-only" hidden>
+                    <div class="vu-price">
+                        <span class="vu-price-l"><b>Yearly</b><span class="vu-best">Save 37%</span><small class="vu-price-note" data-no-translate>About <span data-local-price data-usd-price="5">$5.00</span> a month</small></span>
+                        <span class="vu-price-r"><b><span data-local-price data-usd-price="59.99">$59.99</span></b> a year</span>
+                    </div>
+                    <div class="vu-price">
+                        <span class="vu-price-l"><b>Monthly</b></span>
+                        <span class="vu-price-r"><b><span data-local-price data-usd-price="7.99">$7.99</span></b> a month</span>
+                    </div>
+                </div>
                 <ul>
                     <li><i class="ph ph-check"></i>Everything in Free</li>
                     <li><i class="ph ph-check"></i>Workout plans around your week</li>
@@ -134,6 +146,44 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=12"></script>
     <script>
+        // The violet look (prototype): the paywall's photo band under the bar,
+        // the exercise library's form photos and the food plan's recipe photos
+        // (both credited on the credits page). The default look is untouched.
+        (function () {
+            if (document.documentElement.dataset.look !== 'violet') return;
+            const exercise = (name) => 'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/' + name;
+            const recipe = (path, x, y) => 'https://wsrv.nl/?url=' + encodeURIComponent('thumb.wikimedia.org/wikipedia/commons/thumb/' + path + '/960px-' + path.split('/').pop())
+                + '&w=280&h=350&fit=cover&a=focal&fpx=' + x + '&fpy=' + y + '&output=webp&q=72&v=1';
+            const photos = [
+                recipe('8/88/Nasi_Goreng_Ayam_in_Bali.jpg', 0.52, 0.45),
+                exercise('Dumbbell_Bicep_Curl/0.jpg'),
+                recipe('1/15/Sate_ayam_Jalan_Sabang.JPG', 0.48, 0.52),
+                exercise('Barbell_Full_Squat/1.jpg'),
+                recipe('f/f0/Dal_Tadka-Delhi.jpg', 0.5, 0.5),
+                exercise('Pushups/0.jpg'),
+                recipe('6/63/Baked_trout.jpg', 0.5, 0.45)
+            ];
+            const deck = [3, 2, 4, 1, 5, 0, 6];
+            const cards = Array(7).fill('');
+            photos.forEach((url, i) => { cards[deck[i]] = url; });
+            const hero = document.querySelector('#main > .center');
+            hero.insertAdjacentHTML('beforebegin', '<div class="vf-collage vu-band" aria-hidden="true"><div class="vf-deck">' + cards.map((url, i) =>
+                '<span' + (i === 3 ? ' class="is-focus"' : '') + '><img src="' + url + '" alt="" decoding="async"></span>').join('') + '</div></div>');
+            document.addEventListener('error', (event) => {
+                if (event.target.matches && event.target.matches('.vu-band img')) event.target.remove();
+            }, true);
+            // "About" on its own is the profile's About in i18n.js, so the yearly
+            // note is translated as one sentence (as upgrade.html does), once
+            // i18n.js has run (it is deferred).
+            document.addEventListener('DOMContentLoaded', () => {
+                const note = document.querySelector('.vu-prices .vu-price-note');
+                const text = window.BroteinI18n ? window.BroteinI18n.t('About {price} a month') : 'About {price} a month';
+                note.innerHTML = text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+                    .replace('{price}', '<span data-local-price data-usd-price="5">$5.00</span>');
+                window.BroteinPrice?.refresh();
+            });
+        })();
+
         // Show which package the signed-in member already has.
         (function () {
             let user = null;

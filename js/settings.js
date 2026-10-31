@@ -4,9 +4,14 @@
 // saves the rest.
 (function () {
     const db = window.broteinSupabase;
+    // The violet look writes dates as DD/MM and puts Appearance (only the
+    // language works there) after the subscription; the default look keeps its own.
+    const VIOLET = document.documentElement.dataset.look === 'violet';
 
     // The same list registration uses (login.html), as whole words.
     const $ = (id) => document.getElementById(id);
+    // Moved in the page, not only on screen, so Tab follows what is seen.
+    if (VIOLET && $('appearance') && $('subscription')) $('subscription').after($('appearance'));
     const CURRENT_USER_KEY = 'brotein_current_user';
 
     let user = null;
@@ -41,7 +46,14 @@
         return String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     }
 
+    // 26/10, or 26/10/2026 with the year.
+    function dayMonth(date, withYear) {
+        const day = String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0');
+        return withYear ? day + '/' + date.getFullYear() : day;
+    }
+
     function shortDate(value) {
+        if (VIOLET) return dayMonth(new Date(value));
         return new Date(value).toLocaleDateString(window.BroteinI18n?.getLanguage() || 'en', { month: 'short', day: 'numeric' });
     }
 
@@ -167,7 +179,7 @@
         const unlocks = usernameUnlocksAt();
         $('accountUsername').textContent = profile.username ? '@' + profile.username : 'No username yet';
         $('usernameNote').textContent = unlocks
-            ? 'You can change it again on ' + unlocks.toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) + '.'
+            ? 'You can change it again on ' + (VIOLET ? dayMonth(unlocks) : unlocks.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })) + '.'
             : (profile.username ? 'This is how people find you.' : 'Pick one so people can find you.');
         $('usernameEdit').disabled = Boolean(unlocks);
         $('usernameEdit').textContent = profile.username ? 'Change' : 'Choose one';
@@ -227,7 +239,7 @@
         }
         renderUsername();
         $('accountSince').textContent = profile.created_at
-            ? new Date(profile.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+            ? (VIOLET ? dayMonth(new Date(profile.created_at), true) : new Date(profile.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }))
             : 'Unknown';
 
         $('statWeight').value = profile.weight ?? '';
@@ -289,7 +301,7 @@
                 ? referralRewardPending
                     ? 'Your current Premium is active. Your claimed 30-day referral reward will start when you end this Premium access.'
                     : expiry
-                        ? `Workout plans, food plans and PDFs are on. Premium access ends ${expiry.toLocaleDateString()}.`
+                        ? `Workout plans, food plans and PDFs are on. Premium access ends ${VIOLET ? dayMonth(expiry, true) : expiry.toLocaleDateString()}.`
                         : 'Workout plans, food plans and PDFs are on. Local price is an estimate; all transactions are processed in USD. Cancel any time.'
                 : 'Everything you need to start. Premium adds a workout plan and a food plan built for you. All transactions are processed in USD.';
         }

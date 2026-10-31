@@ -32,7 +32,11 @@
     const STEPS_URL = (lang) => `/data/exercise-steps-${lang}.json`;
     // List thumbnails: the start photo, shrunk by wsrv.nl (a free image proxy
     // that caches for a year), so a list of 30 doesn't fetch 30 full photos.
-    const THUMB_URL = (photo) => `https://wsrv.nl/?url=${encodeURIComponent(photo.replace(/^https?:\/\//, ''))}&w=112&h=74&fit=cover&q=60`;
+    // The violet look draws them as squares, so it asks for a square copy.
+    const VIOLET = document.documentElement.dataset.look === 'violet';
+    const THUMB_URL = VIOLET
+        ? (photo) => `https://wsrv.nl/?url=${encodeURIComponent(photo.replace(/^https?:\/\//, ''))}&w=144&h=144&fit=cover&q=60`
+        : (photo) => `https://wsrv.nl/?url=${encodeURIComponent(photo.replace(/^https?:\/\//, ''))}&w=112&h=74&fit=cover&q=60`;
     const VERSION = 4;   // set by tools/build-exercise-data.py whenever the data changes
     const PAGE = 30;            // rows drawn at a time: never the whole library
     const DEBOUNCE = 120;
@@ -503,6 +507,11 @@
         form.meta.innerHTML = item
             ? [cap(item.target), cap(item.equip)].filter(Boolean).map((text) => `<span class="tag">${escapeHtml(text)}</span>`).join('')
             : '';
+        // The violet look marks each chip like Workout's: the muscle, then the kit.
+        if (VIOLET && item) {
+            form.meta.innerHTML = [['ph-target', cap(item.target)], [equipIcon(item.equip), cap(item.equip)]].filter(([, text]) => text)
+                .map(([icon, text]) => `<span class="tag">${icon ? `<i class="ph ${icon}" aria-hidden="true"></i>` : ''}${escapeHtml(text)}</span>`).join('');
+        }
         const also = item ? item.also.filter(Boolean) : [];
         form.also.hidden = !also.length;
         form.also.querySelector('span').textContent = also.join(', ');
@@ -614,6 +623,13 @@
             const row = event.target.closest('[data-ex-pick]');
             if (row) choose(ids.get(row.dataset.exPick));
         });
+        // The violet look's rows carry a photo: one that isn't there becomes the plain tile.
+        if (VIOLET) {
+            pick.list.addEventListener('error', (event) => {
+                const img = event.target;
+                if (img && img.tagName === 'IMG' && img.parentElement) img.parentElement.innerHTML = '<i class="ph ph-barbell"></i>';
+            }, true);
+        }
         pick.more.querySelector('button').addEventListener('click', () => {
             const first = pick.shown;
             drawPage();
@@ -641,8 +657,29 @@
         });
     }
 
+    // The violet look's kit chip icon: a dumbbell for free weights, a figure
+    // for body weight, a cable, a machine or a ball; none for the rest.
+    function equipIcon(equip) {
+        const kit = String(equip || '');
+        if (/\b(body weight|assisted)\b/.test(kit)) return 'ph-person-simple';
+        if (/\b(cable|rope)\b/.test(kit)) return 'ph-link-simple';
+        if (/\b(machine|bike|ergometer)\b/.test(kit)) return 'ph-gear-six';
+        if (/\bball\b/.test(kit)) return 'ph-circle';
+        if (/\b(barbell|dumbbell|kettlebell|trap bar|weighted)\b/.test(kit)) return 'ph-barbell';
+        return '';
+    }
+
     function rowHtml(item) {
         const label = `exk-${escapeHtml(item.id)}`;
+        if (VIOLET) {
+            // A card per exercise: the start photo, the name, and How to do it as a round button.
+            const small = thumb(item);
+            const photo = small ? `<img src="${escapeHtml(small)}" alt="" width="56" height="56" loading="lazy" decoding="async">` : '<i class="ph ph-barbell"></i>';
+            return `<li class="ex-item">
+            <button type="button" class="ex-item-name" data-ex-pick="${escapeHtml(item.id)}"><span class="ex-thumb" aria-hidden="true">${photo}</span><span data-no-translate><b id="${label}">${escapeHtml(item.name)}</b><small>${escapeHtml(line(item))}</small></span></button>
+            <button type="button" class="v-icon-btn ex-item-form" data-ex-form="${escapeHtml(item.id)}" aria-label="How to do it" aria-describedby="${label}"><i class="ph ph-book-open-text" aria-hidden="true"></i></button>
+        </li>`;
+        }
         return `<li class="ex-item">
             <button type="button" class="ex-item-name" data-ex-pick="${escapeHtml(item.id)}"><span data-no-translate><b id="${label}">${escapeHtml(item.name)}</b><small>${escapeHtml(line(item))}</small></span></button>
             <button type="button" class="btn quiet xs" data-ex-form="${escapeHtml(item.id)}" aria-describedby="${label}"><i class="ph ph-info" aria-hidden="true"></i> Form</button>

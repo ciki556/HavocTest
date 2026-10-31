@@ -4,6 +4,9 @@
 // dish names in the reader's language when that text file exists.
 (function () {
     const $ = (id) => document.getElementById(id);
+    // The violet look's sign-up intro uses photos of its own (intro-photos.js):
+    // in that look they are credited here too, after the food photos.
+    const VIOLET = document.documentElement.dataset.look === 'violet';
     // The build writes the data version here, so the files come from the same
     // cache entry as the food plan's.
     const version = ($('main') && $('main').dataset.version) || '1';
@@ -124,6 +127,37 @@
         ]).then(([index, en, translated]) => draw(index, { lang, en, local: translated })).catch(failed);
     }
 
+    // The sign-up photos (the violet look): each one's subject, its
+    // photographer, its licence and its page, from the intro's own list.
+    function introPhotos() {
+        const after = $('photos');
+        if (!after || $('crIntro')) return;
+        const draw = () => {
+            const list = window.BroteinIntroPhotos ? window.BroteinIntroPhotos.list : [];
+            if (!list.length || $('crIntro')) return;
+            const rows = list.slice().sort((a, b) => a.subject.localeCompare(b.subject)).map((photo) => `<li class="cr-row">
+                <b data-no-translate>${escapeHtml(photo.subject)}</b>
+                <span class="cr-note"><span data-no-translate>${escapeHtml(photo.by)}, ${escapeHtml(photo.source)}</span><span class="cr-dot" aria-hidden="true">·</span><span data-no-translate>${link(photo.licenceUrl, photo.licence)}</span><span class="cr-dot" aria-hidden="true">·</span>${link(photo.page, t('Photo page'))}</span>
+            </li>`).join('');
+            const section = document.createElement('section');
+            section.className = 'card cr-card';
+            section.id = 'crIntro';
+            section.setAttribute('aria-labelledby', 'crIntroTitle');
+            section.innerHTML = `<h2 id="crIntroTitle">${escapeHtml(t('Sign-up photos'))}</h2>
+                <p>${escapeHtml(t('The photos on the sign-up screens come from Unsplash and Pexels, used under their licences. Credit is not required; it is given here anyway.'))}</p>
+                <ul class="cr-rows">${rows}</ul>`;
+            after.insertAdjacentElement('afterend', section);
+        };
+        if (window.BroteinIntroPhotos) {
+            draw();
+            return;
+        }
+        const script = document.createElement('script');
+        script.src = '/js/intro-photos.js?v=2';
+        script.onload = draw;
+        document.head.appendChild(script);
+    }
+
     // i18n.js is deferred, so the first language is known once the page has parsed.
     let shown = null;
     function loadFor() {
@@ -134,4 +168,5 @@
     document.addEventListener('languagechange', loadFor);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadFor);
     else loadFor();
+    if (VIOLET) introPhotos();
 })();

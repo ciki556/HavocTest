@@ -9,22 +9,23 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- head -->
     <link rel="icon" type="image/x-icon" href="/photos/broteinico.ico">
-    <link rel="manifest" href="/manifest.json?v=5">
+    <link rel="manifest" href="/manifest.json?v=6">
     <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/photos/broteinico-apple-180.png?v=2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Brotein">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f3ef">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#36312e">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#36312e">
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/brotein.css?v=124">
+    <link rel="stylesheet" href="/css/brotein.css?v=125">
+    <link rel="stylesheet" href="/css/violet.css?v=1">
     <link rel="stylesheet" href="/css/page-transition.css?v=14">
-    <script src="/js/appearance.js?v=11"></script>
+    <script src="/js/appearance.js?v=12"></script>
     <script src="/js/page-transition.js?v=19"></script>
-    <script src="/js/i18n.js?v=25" defer></script>
+    <script src="/js/i18n.js?v=26" defer></script>
     <script src="/js/gate.js?v=8"></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
@@ -257,12 +258,28 @@
             // (loaded first, so nothing blank shows). Paused while the page is
             // in the background; one photo and no rotation with reduced motion.
             (function () {
+                // The violet look shows the photos as a tilted strip of cards,
+                // like Workout's Start page and the intro, instead of one photo.
+                var VIOLET = document.documentElement.dataset.look === 'violet';
                 var PHOTOS = ['Barbell_Full_Squat', 'Barbell_Deadlift', 'Barbell_Bench_Press_-_Medium_Grip', 'Wide-Grip_Lat_Pulldown', 'Pullups', 'Standing_Military_Press'];
                 var layers = document.querySelectorAll('.auth-photos i');
                 if (layers.length < 2) return;
                 var tall = window.matchMedia('(min-width: 960px)');
                 function url(name) {
                     return 'https://wsrv.nl/?url=' + encodeURIComponent('cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/' + name + '/0.jpg') + (tall.matches ? '&w=900&h=1200' : '&w=900&h=600') + '&fit=cover&q=60';
+                }
+                if (VIOLET) {
+                    // Seven cards: both frames of the lifts, the bench press in
+                    // the middle, raised. Still photos, nothing rotates.
+                    var CARDS = [[4, 1], [0, 0], [3, 1], [2, 0], [1, 1], [5, 0], [0, 1]];
+                    var deck = document.createElement('div');
+                    deck.className = 'v-deck';
+                    deck.innerHTML = CARDS.map(function (card, i) {
+                        var src = 'https://wsrv.nl/?url=' + encodeURIComponent('cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/' + PHOTOS[card[0]] + '/' + card[1] + '.jpg') + '&w=360&h=450&fit=cover&q=60';
+                        return '<span' + (i === 3 ? ' class="is-focus"' : '') + '><img src="' + src + '" alt="" decoding="async"></span>';
+                    }).join('');
+                    layers[0].parentNode.appendChild(deck);
+                    return;
                 }
                 var current = Math.floor(Math.random() * PHOTOS.length);
                 var front = 0;
@@ -392,6 +409,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=12"></script>
     <script>
+        // The violet look asks for the access code the way the intro does (see the access code below).
+        const VIOLET = document.documentElement.dataset.look === 'violet';
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
         const TURNSTILE_SITE_KEY = '0x4AAAAAAFLki3DWljUtqRr_';
@@ -738,6 +757,61 @@
             hideAccessStep();
             showLogin();
         });
+
+        // The violet look: the intro's six boxes for the access code, drawn
+        // over the one real field (same id, name and limits, so everything
+        // above reads it as before). The step keeps its own heading and line,
+        // which the translations have.
+        if (VIOLET) {
+            const panel = document.getElementById('accessPanel');
+            const input = document.getElementById('accessCode');
+            const code = document.createElement('div');
+            code.className = 'v-code';
+            code.setAttribute('data-no-translate', '');
+            code.innerHTML = Array.from({ length: 6 }, () => '<span class="v-code-box" aria-hidden="true"></span>').join('');
+            input.before(code);
+            code.appendChild(input);
+            input.classList.add('v-code-in');
+            input.removeAttribute('placeholder');
+            const boxes = Array.from(code.querySelectorAll('.v-code-box'));
+            const paint = () => {
+                const value = input.value.replace(/\D/g, '').slice(0, 6);
+                if (value !== input.value) input.value = value;
+                const at = document.activeElement === input ? Math.min(value.length, 5) : -1;
+                boxes.forEach((box, index) => {
+                    box.textContent = value[index] || '';
+                    box.classList.toggle('is-at', index === at);
+                });
+            };
+            ['input', 'focus', 'blur'].forEach((type) => input.addEventListener(type, paint));
+            // A wrong code empties the field without an input event: paint once the form has looked.
+            document.getElementById('accessForm').addEventListener('submit', () => window.setTimeout(paint, 0));
+            paint();
+
+            // How it went sits right under the step's main button, where the
+            // eye is, instead of under Google at the foot of the card (below
+            // the photo strip that is off the screen on a phone). setStatus
+            // still finds it by its id wherever it is.
+            const card = document.querySelector('.auth-card');
+            const status = document.getElementById('authStatus');
+            const notice = document.getElementById('emailLinkNotice');
+            const codePanel = document.getElementById('codePanel');
+            const loginPanel = document.getElementById('loginPanel');
+            const placeStatus = () => {
+                const after = !panel.hidden ? panel.querySelector('.submit-btn')
+                    : !notice.hidden ? document.getElementById('resendEmailLinkBtn')
+                    : codePanel.classList.contains('active') ? document.getElementById('codeSubmit')
+                    : loginPanel.classList.contains('active') ? loginPanel.querySelector('.submit-btn')
+                    : null;
+                if (after && after.nextElementSibling !== status) after.after(status);
+                else if (!after && status.parentElement !== card) card.appendChild(status);
+            };
+            // A step shown or hidden: the status follows it, and the code
+            // boxes repaint (showAccessStep empties the field without an event).
+            const steps = new MutationObserver(() => { placeStatus(); paint(); });
+            [card, panel, notice, codePanel, loginPanel].forEach((step) => steps.observe(step, { attributes: true, attributeFilter: ['class', 'hidden'] }));
+            placeStatus();
+        }
 
         // Opened while already signed in (gate.js sends members here without
         // the code, with ?access=1): straight to the code step. An account

@@ -15,6 +15,10 @@ function themeColor(name, fallback) {
     let lastRequestAt = 0;
 
     const db = window.broteinSupabase;
+    // The violet look: dates as DD/MM/YYYY, an icon on each link of a gym card,
+    // sentence-case row names, and on a phone the map above the list, moved
+    // with two fingers so one finger still scrolls the page past it.
+    const VIOLET = document.documentElement.dataset.look === 'violet';
     const LAST_QUERY_KEY = 'brotein_last_gym_query';
     const UNIT_KEY = 'brotein_gym_unit';
 
@@ -45,6 +49,14 @@ function themeColor(name, fallback) {
     const activeFilters = new Set();
     let currentUserId = null;
     let favoriteIds = new Set();
+
+    // The violet look: row names in sentence case like every other row, and a
+    // placeholder short enough for a phone's search field.
+    if (VIOLET) {
+        favoritesSection.querySelector('summary').lastChild.nodeValue = 'Saved gyms';
+        filtersEl.closest('.finder-menu').querySelector('summary').lastChild.nodeValue = 'Search options';
+        searchInput.placeholder = 'City or address';
+    }
 
     function setStatus(message, type = '') {
         statusEl.textContent = message;
@@ -112,7 +124,8 @@ function themeColor(name, fallback) {
         }
         // Two taps can wait on the same load; only the first builds the map.
         if (map) return true;
-        map = L.map('gymMap', { scrollWheelZoom: false }).setView([50, 10], 4);
+        const mapFirst = VIOLET && L.Browser.mobile && window.matchMedia('(max-width: 1180px)').matches;
+        map = L.map('gymMap', { scrollWheelZoom: false, dragging: !mapFirst }).setView([50, 10], 4);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
@@ -411,7 +424,10 @@ function themeColor(name, fallback) {
         const gymId = escapeHtml(review.gym_osm_id);
         const rating = Number(review.rating) || 0;
         const stars = starSvg(13).repeat(Math.max(0, Math.min(5, rating)));
-        const date = new Date(review.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        const made = new Date(review.created_at);
+        const date = VIOLET
+            ? String(made.getDate()).padStart(2, '0') + '/' + String(made.getMonth() + 1).padStart(2, '0') + '/' + made.getFullYear()
+            : made.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
         return '<article class="gym-review" data-review-id="' + id + '">' +
             '<div class="gym-review-head"><div><a class="gym-review-gym" href="#gym-reviews-' + encodeURIComponent(review.gym_osm_id) + '" data-open-gym-reviews="' + gymId + '">' + escapeHtml(review.gym_name) + '</a>' +
             '<span class="gym-review-author">' + escapeHtml(review.name || review.username) + ' · ' + escapeHtml(date) + '</span></div>' +
@@ -921,10 +937,14 @@ async function fetchRatingsForGymIds(gymIds = []) {
                 state.textContent = gym.today.status === 'open' ? 'Open now' : 'Closed now';
                 side.appendChild(state);
             }
-            const today = document.createElement('span');
-            today.className = 'gym-today';
-            today.textContent = gym.today.text;
-            side.appendChild(today);
+            // The violet look leaves out "Hours not listed" when the hours are
+            // listed (the Hours line below) but could not be read.
+            if (!(VIOLET && gym.today.status === 'unknown' && gym.hours)) {
+                const today = document.createElement('span');
+                today.className = 'gym-today';
+                today.textContent = gym.today.text;
+                side.appendChild(today);
+            }
             head.append(nameRow, side);
             item.appendChild(head);
 
@@ -946,6 +966,7 @@ async function fetchRatingsForGymIds(gymIds = []) {
             directions.target = '_blank';
             directions.rel = 'noopener noreferrer';
             directions.textContent = 'Directions';
+            if (VIOLET) directions.insertAdjacentHTML('afterbegin', '<i class="ph ph-navigation-arrow" aria-hidden="true"></i>');
             links.appendChild(directions);
             if (gym.website) {
                 const site = document.createElement('a');
@@ -953,6 +974,7 @@ async function fetchRatingsForGymIds(gymIds = []) {
                 site.target = '_blank';
                 site.rel = 'noopener noreferrer';
                 site.textContent = 'Website';
+                if (VIOLET) site.insertAdjacentHTML('afterbegin', '<i class="ph ph-globe-simple" aria-hidden="true"></i>');
                 links.appendChild(site);
             }
             item.appendChild(links);
@@ -1190,7 +1212,9 @@ async function fetchRatingsForGymIds(gymIds = []) {
             applyFiltersAndSort();
             const openCount = gyms.filter((gym) => gym.today.status === 'open').length;
             const place = origin.isUser ? 'near you' : `near ${origin.label}`;
-            setStatus(`Showing gyms ${place}. ${openCount} open now (local time ${formatClock(now)}), shown first.`, 'success');
+            // The violet look only counts open gyms when some hours could be read.
+            if (VIOLET && !gyms.some((gym) => gym.today.status !== 'unknown')) setStatus(`Showing gyms ${place}.`, 'success');
+            else setStatus(`Showing gyms ${place}. ${openCount} open now (local time ${formatClock(now)}), shown first.`, 'success');
         } catch (error) {
             console.error('Gym search failed:', error);
             if (mapSkeletonEl) mapSkeletonEl.hidden = true;
@@ -1360,7 +1384,8 @@ async function fetchRatingsForGymIds(gymIds = []) {
         const body = input.value.trim();
         if (!body) return;
 
-        const card = form.closest('[data-review-id]');
+        // The form carries data-review-id too, so look for the review itself.
+        const card = form.closest('.gym-review');
         const status = card.querySelector('[data-review-reply-status]');
         const button = form.querySelector('button[type="submit"]');
         button.disabled = true;

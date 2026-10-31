@@ -1,11 +1,17 @@
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
+    // The violet look (css/violet.css, section 8): first letters on the people who joined,
+    // how far your code has got, dates as day/month.
+    const VIOLET = document.documentElement.dataset.look === 'violet';
+    // Thirty friends who join with your code unlock thirty days of Premium.
+    const REWARD_AT = 30;
     const codeContent = $('codeContent');
     const status = $('referralStatus');
     const redeemStatus = $('redeemStatus');
     const people = $('referralPeople');
     let referralCode = null;
+    let currentReward = { referral_count: 0 };   // the last reward status loaded (the progress bar redraws from it)
 
     function setStatus(message, ok, target = status) {
         target.textContent = message || '';
@@ -15,6 +21,16 @@
     function setBusy(button, busy) {
         button.disabled = busy;
         button.setAttribute('aria-busy', String(busy));
+    }
+
+    // Violet look only. Dates read day/month everywhere: 27/10.
+    function dayMonth(date) {
+        return String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0');
+    }
+
+    // The default look writes dates the browser's way; the violet look day/month.
+    function shortDate(date) {
+        return VIOLET ? dayMonth(date) : date.toLocaleDateString();
     }
 
     function escapeHtml(value) {
@@ -36,7 +52,7 @@
             codeContent.innerHTML = `<div class="referral-code">
                 <input class="inp" id="myReferralCode" type="text" value="${referralCode}" aria-label="Your referral code" readonly>
                 <button class="btn quiet sm" id="copyCode" type="button" aria-label="Copy referral code" title="Copy referral code"><i class="ph ph-copy" aria-hidden="true"></i> Copy</button>
-                <button class="btn quiet sm" id="copyReferralLink" type="button" aria-label="Copy registration link" title="Copy registration link"><i class="ph ph-link" aria-hidden="true"></i> Copy link</button>
+                <button class="btn ${VIOLET ? 'accent' : 'quiet'} sm" id="copyReferralLink" type="button" aria-label="Copy registration link" title="Copy registration link"><i class="ph ph-link" aria-hidden="true"></i> Copy link</button>
             </div>`;
             $('copyCode').addEventListener('click', async () => {
                 try {
@@ -75,7 +91,16 @@
                 const person = invite.invitee_username
                     ? '@' + invite.invitee_username
                     : invite.invitee_name || 'Former member';
-                const joined = new Date(invite.redeemed_at).toLocaleDateString();
+                const joined = shortDate(new Date(invite.redeemed_at));
+                if (VIOLET) {
+                    // Their first letter on a disc: the list has no photos, and a
+                    // drawn face could stand in for someone who has one.
+                    const initial = String(invite.invitee_username || invite.invitee_name || '?').charAt(0).toUpperCase();
+                    return `<div class="referral-person"><span class="ref-initial" aria-hidden="true">${escapeHtml(initial)}</span>
+                    <b>${escapeHtml(person)}</b>
+                    <span>Joined ${escapeHtml(joined)}</span>
+                </div>`;
+                }
                 return `<div class="referral-person">
                     <b>${escapeHtml(person)}</b>
                     <span>Joined ${escapeHtml(joined)}</span>
@@ -104,8 +129,8 @@
                 const startsAt = new Date(reward.reward_started_at);
                 const expiresAt = new Date(reward.reward_expires_at);
                 $('rewardMessage').textContent = startsAt > new Date()
-                    ? `Your free 30 days begin ${startsAt.toLocaleDateString()} and end ${expiresAt.toLocaleDateString()}.`
-                    : `Your free Premium is active until ${expiresAt.toLocaleDateString()}.`;
+                    ? `Your free 30 days begin ${shortDate(startsAt)} and end ${shortDate(expiresAt)}.`
+                    : `Your free Premium is active until ${shortDate(expiresAt)}.`;
             } else {
                 $('rewardMessage').textContent = 'Your referral reward has been claimed.';
             }
@@ -116,15 +141,39 @@
         if (!deadline || Number.isNaN(deadline.getTime()) || Date.now() >= deadline.getTime()) {
             button.hidden = true;
             $('rewardCountdown').textContent = deadline && !Number.isNaN(deadline.getTime())
-                ? `This reward expired on ${deadline.toLocaleDateString()}.`
+                ? `This reward expired on ${shortDate(deadline)}.`
                 : 'This reward offer has expired.';
             return;
         }
 
         button.hidden = false;
         const daysLeft = Math.ceil((deadline.getTime() - Date.now()) / 86400000);
-        $('rewardCountdown').textContent =
-            `Claim within ${daysLeft} day${daysLeft === 1 ? '' : 's'} — this offer expires ${deadline.toLocaleDateString()}.`;
+        // The violet look's copy: no dash, the date as day/month.
+        $('rewardCountdown').textContent = VIOLET
+            ? `Claim within ${daysLeft} day${daysLeft === 1 ? '' : 's'}. The offer ends ${dayMonth(deadline)}.`
+            : `Claim within ${daysLeft} day${daysLeft === 1 ? '' : 's'} — this offer expires ${deadline.toLocaleDateString()}.`;
+    }
+
+    // Violet look only: how many friends joined with your code, out of the
+    // thirty that unlock the reward, as a bar that fills violet into white.
+    // Shown once there is a code (or someone joined with an old one); left
+    // empty it isn't shown. The reward card under it owns the claim deadline.
+    function renderProgress(reward) {
+        const box = $('referralProgress');
+        if (!VIOLET || !box) return;
+        const joined = Math.max(0, Number(reward?.referral_count) || 0);
+        if (!referralCode && !joined) {
+            box.innerHTML = '';
+            return;
+        }
+        const shown = Math.min(joined, REWARD_AT);
+        const claimable = !$('rewardCard').hidden && !$('claimRewardButton').hidden;
+        const note = shown < REWARD_AT
+            ? `${REWARD_AT} friends unlock 30 days of Premium.`
+            : claimable ? `You reached ${REWARD_AT}. Claim your Premium below.` : `You reached ${REWARD_AT}.`;
+        box.innerHTML = `<div class="ref-progress-top"><b>Friends who joined</b><span>${shown} of ${REWARD_AT}</span></div>
+            <div class="ref-track" role="progressbar" aria-label="Friends who joined with your code" aria-valuemin="0" aria-valuemax="${REWARD_AT}" aria-valuenow="${shown}">${shown ? `<i style="width:${(shown / REWARD_AT) * 100}%"></i>` : ''}</div>
+            <p class="referral-note">${note}</p>`;
     }
 
     function savePremiumStatus(reward) {
@@ -163,6 +212,7 @@
         const updatedReward = (data || [])[0];
         if (updatedReward) {
             renderReward(updatedReward);
+            renderProgress(updatedReward);
             const cached = savePremiumStatus(updatedReward);
             setStatus(cached
                 ? 'Your referral reward has been claimed.'
@@ -187,6 +237,7 @@
             return;
         }
         renderCode(data, 4);
+        renderProgress(currentReward);
         setStatus('Your referral code is ready to share.', true);
     }
 
@@ -248,9 +299,12 @@
 
         const level = window.BroteinXP.levelInfo(profileResult.data.xp || 0).level;
         const rows = referralResult.data || [];
-        renderReward((rewardResult.data || [])[0] || { referral_count: 0 });
+        const reward = (rewardResult.data || [])[0] || { referral_count: 0 };
+        currentReward = reward;
+        renderReward(reward);
         const ownReferral = rows[0] || {};
         renderCode(ownReferral.referral_code, level);
+        renderProgress(reward);
         renderPeople(rows);
         if (rows.some((row) => row.used_code)) {
             $('referralInput').disabled = true;

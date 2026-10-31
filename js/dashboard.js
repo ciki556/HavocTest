@@ -9,6 +9,10 @@
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
     const DAY = 86400000;
+    // The violet look (css/violet.css, section 7): a strip of your own exercise
+    // photos over the header, Edit profile beside your face, the streak on a
+    // photo, each trend on a card of its own. Off, the page is as it was.
+    const VIOLET = document.documentElement.dataset.look === 'violet';
 
     let user = null;
     let profile = null;
@@ -50,6 +54,11 @@
 
     function lang() {
         return window.BroteinI18n ? window.BroteinI18n.getLanguage() : (document.documentElement.lang || undefined);
+    }
+
+    // Dates read day/month everywhere: 27/10.
+    function dayMonth(date) {
+        return String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0');
     }
 
     // 4.3, 82,4 or 80: as many decimals as needed, up to `digits`.
@@ -168,6 +177,7 @@
         $('xpTrack').setAttribute('aria-valuenow', String(info.percent));
         $('xpTrack').setAttribute('aria-label', fill('Progress to level {n}', { n: info.level + 1 }));
         $('xpMeta').textContent = fill('{n} of {m} XP', { n: info.xpIntoLevel, m: info.xpForNextLevel });
+        if ($('vpXpLabel')) $('vpXpLabel').textContent = fill('Progress to level {n}', { n: info.level + 1 });
     }
 
     // The picker (avatar-picker.js) saves, removes and puts back; this page
@@ -237,7 +247,8 @@
         if (unsaved()) {
             rows.push(`<a class="op-row is-save" href="/html/settings.html#save-account">${rowInner('ph-lock-key', 'Save your account', 'So your plan isn’t lost with this phone', '', '<span class="op-dot" aria-hidden="true"></span>')}</a>`);
         }
-        rows.push(`<button type="button" class="op-row" id="editBtn" aria-haspopup="dialog">${rowInner('ph-pencil-simple', 'Edit profile', 'Name, about line and favourite gym', '')}</button>`);
+        // The violet look has Edit profile beside your face instead.
+        if (!VIOLET) rows.push(`<button type="button" class="op-row" id="editBtn" aria-haspopup="dialog">${rowInner('ph-pencil-simple', 'Edit profile', 'Name, about line and favourite gym', '')}</button>`);
         rows.push(`<a class="op-row" href="/html/shop.html">${rowInner('ph-storefront', 'XP shop', '', saversText())}</a>`);
         rows.push(`<a class="op-row" href="/html/referrals.html">${rowInner('ph-users-three', 'Invite friends', '', '')}</a>`);
         // Needs the database update (profiles.show_records); hidden before it.
@@ -375,7 +386,7 @@
                 classes.push('is-rest'); said.push(words.rest); shown.add('rest');
             }
             if (key === days.todayKey) { classes.push('is-today'); said.unshift(words.today); }
-            const label = [date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })].concat(said).join(', ');
+            const label = [`${date.toLocaleDateString(locale, { weekday: 'long' })} ${dayMonth(date)}`].concat(said).join(', ');
             cells.push(button
                 ? `<button type="button" class="${classes.join(' ')}" data-day="${key}" aria-label="${escapeHtml(label)}" aria-haspopup="dialog"><b aria-hidden="true">${d}</b></button>`
                 : `<span class="${classes.join(' ')}" role="img" aria-label="${escapeHtml(label)}"><b aria-hidden="true">${d}</b></span>`);
@@ -553,7 +564,7 @@
     async function openDay(key, opener) {
         dayOpener = opener || null;
         dayAsked = key;
-        $('dayTitle').textContent = parseDay(key).toLocaleDateString(lang(), { weekday: 'long', day: 'numeric', month: 'long' });
+        $('dayTitle').textContent = `${parseDay(key).toLocaleDateString(lang(), { weekday: 'long' })} ${dayMonth(parseDay(key))}`;
         $('dayBody').innerHTML = `<p class="op-day-sub">${escapeHtml(t('Loading'))}</p>`;
         $('daySheet').classList.add('is-open');
         $('daySheet').querySelector('.sheet-card').focus({ preventScroll: true });
@@ -615,12 +626,14 @@
     }
 
     // One row. `href` makes it a link; `body` is the value line or the empty line.
-    function trendRow({ href, label, value, direction, line, sparkline, note, empty, emptyLink }) {
+    // `photo` (the violet look) lays the row on that exercise photo.
+    function trendRow({ href, label, value, direction, line, sparkline, note, empty, emptyLink, photo }) {
         const tag = href ? 'a' : 'div';
         const main = empty
             ? `<p class="op-trend-empty">${escapeHtml(t(empty))}${emptyLink || ''}</p>`
             : `<div class="op-trend-v"><b data-no-translate>${escapeHtml(value)}</b>${direction || ''}</div>${line ? `<p class="op-trend-line">${escapeHtml(line)}</p>` : ''}`;
-        return `<${tag} class="op-trend"${href ? ` href="${href}"` : ''}>
+        return `<${tag} class="op-trend${photo ? ' vp-on-photo' : ''}"${href ? ` href="${href}"` : ''}>
+            ${photo ? photoHtml(photo) : ''}
             <div class="op-trend-txt"><div class="op-trend-k">${label}</div>${main}</div>
             ${sparkline || ''}
             ${note ? `<p class="op-trend-note">${escapeHtml(t(note))}</p>` : ''}
@@ -733,11 +746,12 @@
             if (w > 0) perDay.set(s.log_date, Math.max(perDay.get(s.log_date) || 0, w));
         });
         const spk = spark([...perDay.keys()].sort().map((k) => perDay.get(k)), { step: true });
+        const photo = VIOLET ? photos.get(lift.exercise) : '';
         if (!now) {
-            return trendRow({ label, value: setText(lift.weight_kg, lift.reps, true), line: t('No sets in the last 4 weeks'), sparkline: spk });
+            return trendRow({ label, value: setText(lift.weight_kg, lift.reps, true), line: t('No sets in the last 4 weeks'), sparkline: spk, photo });
         }
         const value = setText(now.w, now.r, true);
-        if (!earlier) return trendRow({ label, value, sparkline: spk });
+        if (!earlier) return trendRow({ label, value, sparkline: spk, photo });
         const month = parseDay(earlier.d).toLocaleDateString(lang(), { month: 'long' });
         let direction;
         if (now.w > earlier.w) direction = dir('up', true, fill('up {d} kg since {month}', { d: num(now.w - earlier.w), month }));
@@ -745,7 +759,7 @@
         else if (now.r > earlier.r) direction = dir('up', true, fill('up {d} reps since {month}', { d: now.r - earlier.r, month }));
         else if (now.r < earlier.r) direction = dir('down', false, fill('down {d} reps since {month}', { d: earlier.r - now.r, month }));
         else direction = dir('flat', false, t('same as 4 weeks ago'));
-        return trendRow({ label, value, direction, sparkline: spk });
+        return trendRow({ label, value, direction, sparkline: spk, photo });
     }
 
     function drawTrends() {
@@ -781,7 +795,7 @@
         const newest = earned[0];
         let newestHtml;
         if (newest) {
-            const when = newest.at ? newest.at.toLocaleDateString(lang(), { day: 'numeric', month: 'short' }) : '';
+            const when = newest.at ? dayMonth(newest.at) : '';
             newestHtml = `<span>${escapeHtml(t('Newest:'))} <b data-no-translate>${escapeHtml(t(newest.title))}${when ? `<span class="op-when">, ${escapeHtml(when)}</span>` : ''}</b></span>
                 <span class="op-go">${escapeHtml(t('See all'))}<i class="ph ph-caret-right" aria-hidden="true"></i></span>`;
         } else {
@@ -917,6 +931,93 @@
         closeDay();
     });
 
+    // ---- the violet look: its frame and its photos -----------------------
+    // Exercise form photos from the library (exercise-library.js, loaded
+    // here only for the look), by exercise name: your lifts and your plan's
+    // exercises. A card without one stays a plain violet surface.
+    const photos = new Map();   // exercise name -> photo address, '' for none
+    let library = null;
+
+    function withLibrary() {
+        if (!library) {
+            library = new Promise((resolve) => {
+                if (window.BroteinExercises) return resolve();
+                const script = document.createElement('script');
+                script.src = '/js/exercise-library.js?v=9';
+                script.onload = resolve;
+                script.onerror = resolve;
+                document.head.appendChild(script);
+            }).then(() => (window.BroteinExercises
+                ? window.BroteinExercises.ready().then(() => window.BroteinExercises, () => null)
+                : null));
+        }
+        return library;
+    }
+
+    // The library's own name for it, else its best match that has every
+    // word of the name ("Squat" finds a squat, never a lunge).
+    function photoFor(lib, name) {
+        const words = String(name).toLowerCase().split(/\s+/).filter(Boolean);
+        const hit = lib.search(name)[0];
+        const item = lib.find(name) || (hit && words.every((w) => hit.name.toLowerCase().includes(w)) ? hit : null);
+        const pair = item ? lib.photos(item) : null;
+        return pair ? pair[0] : '';
+    }
+
+    function photoHtml(url) {
+        return `<span class="vp-photo" aria-hidden="true">${url ? `<img src="${escapeHtml(url)}" alt="" decoding="async">` : ''}</span>`;
+    }
+
+    // Your lifts, the most trained first, then the exercises in your plan.
+    function photoNames() {
+        const names = (records || []).map((r) => r.exercise);
+        if (planRow && typeof sessionsFromRow === 'function' && typeof parseExerciseLine === 'function') {
+            try {
+                sessionsFromRow(planRow).forEach((s) => s.exercises.forEach((line) => names.push(parseExerciseLine(line).name)));
+            } catch (error) { /* a plan the engine can't read gives no photos */ }
+        }
+        return [...new Set(names.filter(Boolean))];
+    }
+
+    // Seven tilted cards, the first photo raised in the middle; the cards
+    // without a photo stay plain.
+    const DECK = [3, 2, 4, 1, 5, 0, 6];
+    function drawCollage(urls) {
+        const cards = Array(7).fill('');
+        urls.slice(0, 7).forEach((url, i) => { cards[DECK[i]] = url; });
+        $('vpCollage').innerHTML = `<div class="vp-deck">${cards.map((url, i) =>
+            `<span${i === 3 ? ' class="is-focus"' : ''}>${url ? `<img src="${escapeHtml(url)}" alt="" decoding="async">` : ''}</span>`).join('')}</div>`;
+    }
+
+    function drawPhotos() {
+        withLibrary().then((lib) => {
+            if (!lib) return;
+            const names = photoNames();
+            names.forEach((name) => photos.set(name, photoFor(lib, name)));
+            const urls = [...new Set(names.map((name) => photos.get(name)).filter(Boolean))];
+            drawCollage(urls);
+            // The streak's photo: another one than the middle card's when there is one.
+            const streakPhoto = urls[1] || urls[0];
+            if (streakPhoto) $('vpStreakPhoto').innerHTML = `<img src="${escapeHtml(streakPhoto)}" alt="" decoding="async">`;
+            const lift = pickLift();
+            if (lift && photos.get(lift.exercise)) drawTrends();
+        });
+    }
+
+    // The look's own pieces around the page's: the photo strip, Edit profile
+    // beside the face (the same #editBtn the row was), the words over the XP
+    // bar, the streak's photo and a heading over the rows.
+    function violetFrame() {
+        document.querySelector('.op-side').insertAdjacentHTML('afterbegin', '<div class="vp-collage" id="vpCollage" aria-hidden="true"></div>');
+        drawCollage([]);
+        $('faceWrap').insertAdjacentHTML('afterend', `<button type="button" class="btn vp-edit" id="editBtn" aria-haspopup="dialog"><i class="ph ph-pencil-simple" aria-hidden="true"></i>${escapeHtml(t('Edit profile'))}</button>`);
+        $('editBtn').addEventListener('click', (event) => openEdit(event.currentTarget));
+        document.querySelector('.op-xp').insertAdjacentHTML('afterbegin', '<span class="vp-xp-label" id="vpXpLabel" aria-hidden="true"></span>');
+        document.querySelector('.op-streak').insertAdjacentHTML('afterbegin', '<span class="vp-photo" id="vpStreakPhoto" aria-hidden="true"></span>');
+        $('opRows').insertAdjacentHTML('beforebegin', `<h2 class="vp-more" id="vpMoreTitle">${escapeHtml(t('More'))}</h2>`);
+    }
+    if (VIOLET) violetFrame();
+
     // ---- a new language: everything with words filled in is drawn again --
     // i18n.js is deferred, so its own languagechange listener (the one that
     // switches the translations) runs after this one: redraw once it has.
@@ -999,6 +1100,7 @@
         drawCalendar();
         drawTrends();
         drawAchievements();
+        if (VIOLET) drawPhotos();
 
         // Catches anything earned without visiting a page that claims it
         // (the 'brotein:claimed' listener above redraws what it pays).

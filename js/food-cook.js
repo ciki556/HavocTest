@@ -19,6 +19,9 @@
     const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
     const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+    // The violet look (prototype): the timer's progress as Workout's rest line, a
+    // rounded track inset in the card. The default look is untouched.
+    const VIOLET = document.documentElement.dataset.look === 'violet';
 
     let cook = null;        // { options, step, timers: { [step]: { total, end, left, done } } }
     let clock = 0;
@@ -265,11 +268,15 @@
         if (timer) {
             const left = leftOf(timer);
             const on = running(timer);
-            timerHtml = '<div class="fp-timer' + (timer.done ? ' is-done' : '') + (on ? ' is-on' : '') + '">' +
+            // The violet look draws no line before the timer has run at all.
+            const idle = VIOLET && !on && !timer.done && left >= timer.total;
+            timerHtml = '<div class="fp-timer' + (timer.done ? ' is-done' : '') + (on ? ' is-on' : '') + (idle ? ' is-idle' : '') + '">' +
                 '<div><b class="fp-clock" id="fpCookClock">' + mmss(left) + '</b><small>' + escapeHtml(timerNote(step, timer)) + '</small></div>' +
                 '<button type="button" class="fp-plus" data-cook="plus">' + say('+1 min') + '</button>' +
                 '<button type="button" class="fp-play" data-cook="play" aria-label="' + escapeHtml(t(on ? 'Pause timer' : 'Start timer')) + '">' + (on ? PAUSE : PLAY) + '</button>' +
-                '<i class="fp-tbar" id="fpCookBar" style="width:' + Math.min(100, 100 * (1 - left / timer.total)) + '%"></i></div>';
+                (VIOLET
+                    ? '<span class="fp-tline" aria-hidden="true"><i class="fp-tbar" id="fpCookBar" style="width:' + Math.min(100, 100 * (1 - left / timer.total)) + '%"></i></span></div>'
+                    : '<i class="fp-tbar" id="fpCookBar" style="width:' + Math.min(100, 100 * (1 - left / timer.total)) + '%"></i></div>');
         }
 
         const lines = E().lines(meal, { batch: cook.options.batch }) || [];
