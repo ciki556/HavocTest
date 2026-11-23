@@ -768,13 +768,6 @@
             ${meal('oats', 42)}${meal('chicken', 54)}`;
     }
 
-    // Home's to-dos: today's session, then the habits everyone gets (tasks.js).
-    function featureTodos() {
-        return `<div class="feat-task is-training">${lift('Barbell_Full_Squat', 1, 320, 96)}<span class="feat-task-tag"><i class="ph ph-barbell" aria-hidden="true"></i>${say('Training')}</span><b data-no-translate>Legs</b></div>
-            <div class="feat-task is-done"><span><b>${say('Sleep 8 hours')}</b><small>${say('Every day')}</small></span><span class="feat-check">${TICK_SVG}</span></div>
-            <div class="feat-task"><span><b>${say('Drink 2L of water')}</b><small>${say('{n} of {goal} {unit}', { n: number(1.5, 1), goal: 2, unit: 'L' })}</small></span><span class="feat-check"></span>${meter(0.75)}</div>`;
-    }
-
     // The streak: the flame, a saver in hand and the last seven days as a
     // chain ending today (streak.js).
     function featureStreak() {
@@ -790,22 +783,16 @@
             <span class="feat-saver"><i class="ph ph-shield-check" aria-hidden="true"></i>${say('{n} saver', { n: 1 })}</span>`;
     }
 
-    // Levels from XP, and the achievements that pay it (xp-system.js).
+    // A rank from rank points (ranks.js) and the achievements, which are
+    // badges (xp-system.js). The sample is Gold with 1,140 RP: 660 to Platinum.
     function featureLevels() {
-        return `<div class="feat-level"><b>${say('Level {n}', { n: 4 })}</b><small>${say('{n} of {m} XP', { n: 120, m: 200 })}</small></div>
-            ${meter(0.6)}
-            <div class="feat-medal is-earned"><span class="feat-tile"><i class="ph ph-sparkle" aria-hidden="true"></i></span><span><b>${say('A new beginning')}</b><small data-no-translate>+20 XP</small></span></div>
+        return `<div class="feat-level"><b><img src="/photos/ranks/gold-sm.png?v=1" alt="" width="32" height="24" loading="lazy" decoding="async" style="display: inline-block; width: 1.3em; height: 0.98em; margin-right: 0.2em; object-fit: cover; vertical-align: -0.12em;">${say('Gold')}</b><small>${say('{n} RP to {rank}', { n: 660, rank: t('Platinum') })}</small></div>
+            ${meter(0.27)}
+            <div class="feat-medal is-earned"><span class="feat-tile"><i class="ph ph-sparkle" aria-hidden="true"></i></span><span><b>${say('A new beginning')}</b></span></div>
             <div class="feat-medal"><span class="feat-tile"><i class="ph ph-trophy" aria-hidden="true"></i></span><span><b>${say('Hundred days')}</b>${meter(0.31)}</span></div>`;
     }
 
-    // The XP shop: streak savers and holidays, paid for with XP (shop.html).
-    function featureShop() {
-        const item = (icon, name, price) => `<div class="feat-buy"><span class="feat-tile"><i class="ph ${icon}" aria-hidden="true"></i></span><b>${say(name)}</b><span class="feat-price" data-no-translate>${price} XP</span></div>`;
-        return `<div class="feat-wallet"><b data-no-translate>340</b><small>${say('XP to spend')}</small></div>
-            ${item('ph-shield-check', 'Streak saver', 50)}${item('ph-island', 'Holiday', 100)}`;
-    }
-
-    // The profile: the face, the level and the Month calendar's last three
+    // The profile: the face, the rank and the Month calendar's last three
     // weeks, this one at the bottom (dashboard.js, drawMonth()): days trained,
     // today, the sessions still to come and the rest days, each with its date.
     // The weekdays head it, not a month, as the weeks can start in the last one.
@@ -820,7 +807,7 @@
             return `<i class="is-${state}">${date.getDate()}</i>`;
         });
         const names = weekdayNames('narrow').map((name) => `<small>${escapeHtml(name)}</small>`).join('');
-        return `<div class="feat-me"><span class="av" data-avatar="sam"></span><span><b data-no-translate>Sam</b><small>@sam · ${say('Level {n}', { n: 4 })}</small>${meter(0.6)}</span></div>
+        return `<div class="feat-me"><span class="av" data-avatar="sam"></span><span><b data-no-translate>Sam</b><small><span data-no-translate>@sam</span> · ${say('Gold')}</small>${meter(0.27)}</span></div>
             <div class="feat-month" data-no-translate><span>${names}</span><span>${cells.join('')}</span></div>`;
     }
 
@@ -877,10 +864,8 @@
         { row: 'a', key: 'cook', title: 'Cook mode', draw: featureCook },
         { row: 'a', key: 'shopping', title: 'Shopping list', draw: featureShopping },
         { row: 'a', key: 'protein', title: 'Protein on target', draw: featureProtein },
-        { row: 'b', key: 'todos', title: 'Daily to-dos', draw: featureTodos },
         { row: 'b', key: 'streak', title: 'Keep your streak', draw: featureStreak },
-        { row: 'b', key: 'levels', title: 'XP and levels', draw: featureLevels },
-        { row: 'b', key: 'shop', title: 'XP shop', draw: featureShop },
+        { row: 'b', key: 'levels', title: 'Ranks and RP', draw: featureLevels },
         { row: 'b', key: 'profile', title: 'Your profile', draw: featureProfile },
         { row: 'b', key: 'chats', title: 'Friends and chats', draw: featureChats },
         { row: 'b', key: 'stories', title: 'Progress stories', draw: featureStories },
@@ -2009,8 +1994,8 @@
             const { error: planError } = await Q.save(db, userId, engineAnswers());
             if (planError && planError.code !== '23505') throw planError;
 
-            // 5. The copy of the member the other pages read, XP, and the friend
-            // who sent the link.
+            // 5. The copy of the member the other pages read, the achievements
+            // and the friend who sent the link.
             if (window.BroteinAccount) await window.BroteinAccount.mirror(session.user);
             window.BroteinXP?.recordPlanGoal(draft.answers.goal);
             window.BroteinXP?.claim();

@@ -6,6 +6,10 @@
     const VIOLET = document.documentElement.dataset.look === 'violet';
     // Thirty friends who join with your code unlock thirty days of Premium.
     const REWARD_AT = 30;
+    // Before ranks, level 4 opened a code: 150 XP. XP no longer grows, so
+    // that only lets in members who had it then; everyone else gets a rank
+    // this season (create_referral_code checks the same).
+    const OLD_XP_GATE = 150;
     const codeContent = $('codeContent');
     const status = $('referralStatus');
     const redeemStatus = $('redeemStatus');
@@ -40,7 +44,27 @@
             .replace(/'/g, '&#39;');
     }
 
-    function renderCode(code, level) {
+    // Text this script composes is translated through i18n.js (keyed by the
+    // English); text with numbers in it is translated as a whole, then filled.
+    const t = (text) => (window.BroteinI18n ? window.BroteinI18n.t(text) : text);
+    function fill(template, values) {
+        return t(template).replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+    }
+
+    // Why there is no code yet: the workouts still needed for a rank this
+    // season, or just that a rank opens it, when the rank is not known or
+    // Ranked is still locked (more workouts would not open it then).
+    function lockedText(rank) {
+        const state = rank && window.BroteinRanks ? window.BroteinRanks.status(rank) : null;
+        const waiting = !state || state.state === 'locked';
+        const needed = waiting ? 0 : Math.max(0, Math.round(Number(rank.workouts_needed) || 0));
+        if (!needed) return t('Get your first rank to create a code.');
+        if (needed === 1) return t('Finish 1 more workout this season to get your rank and create a code.');
+        return fill('Finish {n} more workouts this season to get your rank and create a code.',
+            { n: needed.toLocaleString(window.BroteinI18n ? window.BroteinI18n.getLanguage() : undefined) });
+    }
+
+    function renderCode(code, canCreate, rank) {
         referralCode = code || null;
         if (referralCode) {
             // New people start on the intro, which keeps the code until their
@@ -76,11 +100,11 @@
             return;
         }
 
-        if (level >= 4) {
+        if (canCreate) {
             codeContent.innerHTML = '<button class="btn accent" id="createCode" type="button">Create my code</button>';
             $('createCode').addEventListener('click', createCode);
         } else {
-            codeContent.innerHTML = `<p class="referral-empty">You are level ${level}. Reach level 4 to create a referral code.</p>`;
+            codeContent.innerHTML = `<p class="referral-empty">${escapeHtml(lockedText(rank))}</p>`;
         }
     }
 
@@ -236,7 +260,7 @@
             setStatus(error.message, false);
             return;
         }
-        renderCode(data, 4);
+        renderCode(data, true);
         renderProgress(currentReward);
         setStatus('Your referral code is ready to share.', true);
     }
@@ -277,10 +301,12 @@
             return;
         }
 
-        const [profileResult, referralResult, rewardResult] = await Promise.all([
+        const [profileResult, referralResult, rewardResult, rank] = await Promise.all([
             db.from('profiles').select('xp').eq('id', session.user.id).maybeSingle(),
             db.rpc('my_referral_info'),
-            db.rpc('my_referral_reward_status')
+            db.rpc('my_referral_reward_status'),
+            // An error (no ranks yet, offline) counts as no rank.
+            window.BroteinRanks ? window.BroteinRanks.myRank() : Promise.resolve(null)
         ]);
         if (profileResult.error || !profileResult.data) {
             setStatus('Could not load your profile: ' + (profileResult.error?.message || 'Profile not found'), false);
@@ -297,13 +323,13 @@
             return;
         }
 
-        const level = window.BroteinXP.levelInfo(profileResult.data.xp || 0).level;
+        const canCreate = (Number(profileResult.data.xp) || 0) >= OLD_XP_GATE || Boolean(rank && rank.placed === true);
         const rows = referralResult.data || [];
         const reward = (rewardResult.data || [])[0] || { referral_count: 0 };
         currentReward = reward;
         renderReward(reward);
         const ownReferral = rows[0] || {};
-        renderCode(ownReferral.referral_code, level);
+        renderCode(ownReferral.referral_code, canCreate, rank);
         renderProgress(reward);
         renderPeople(rows);
         if (rows.some((row) => row.used_code)) {

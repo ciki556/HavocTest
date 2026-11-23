@@ -34,7 +34,7 @@
         rest: 'Rest day',
         missed: 'Missed',
         shield: 'Saved by a streak saver',
-        holiday: 'On holiday',
+        holiday: 'Saved week',
         pending: 'Today, still open',
         none: ''
     };
@@ -57,8 +57,11 @@
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // Text with numbers in it, translated as a whole (i18n.js matches whole
-    // strings, so "2 savers" is built from "{n} savers").
+    // Text this script composes is translated through i18n.js (keyed by the
+    // English). Text with numbers in it is translated as a whole (i18n.js
+    // matches whole strings, so "2 savers" is built from "{n} savers").
+    const t = (text) => (window.BroteinI18n ? window.BroteinI18n.t(text) : text);
+
     function fill(template, values) {
         const text = window.BroteinI18n ? window.BroteinI18n.t(template) : template;
         return text.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
@@ -102,20 +105,20 @@
                 const key = dayKey(date);
                 const state = date > last ? 'future' : (byDay[key] || 'none');
                 const label = STATE_LABEL[state];
-                const title = label ? `${date.toLocaleDateString(undefined, { weekday: 'short' })} ${dayMonth(date)}: ${label}` : '';
+                const title = label ? `${date.toLocaleDateString(language(), { weekday: 'short' })} ${dayMonth(date)}: ${t(label)}` : '';
                 cells.push(`<i class="${state}"${title ? ` title="${escapeHtml(title)}"` : ''}></i>`);
             }
         }
         const holiday = (history || []).some((entry) => entry.s === 'holiday');
         return `<div class="streak-grid" role="img" aria-label="The last eight weeks, a column a week">${cells.join('')}</div>
             <ul class="streak-key" aria-hidden="true">
-                <li><i></i>Trained</li><li><i class="rest"></i>Rest day</li><li><i class="shield"></i>Saved</li><li><i class="missed"></i>Missed</li>${holiday ? '<li><i class="holiday"></i>Holiday</li>' : ''}
+                <li><i></i>Trained</li><li><i class="rest"></i>Rest day</li><li><i class="shield"></i>Saved</li><li><i class="missed"></i>Missed</li>${holiday ? '<li><i class="holiday"></i>Saved week</li>' : ''}
             </ul>`;
     }
 
     // Streak savers held: the free ones earned every ten sessions plus the
-    // ones bought in the shop, as "1 saver" or "2 savers". Nothing at all when
-    // there are none; your own count links to the shop.
+    // ones bought in the shop before 10/11/2026, as "1 saver" or "2 savers".
+    // Nothing at all when there are none; your own count links to the shop.
     function saversHtml(s, link) {
         const n = (Number(s.shields) || 0) + (Number(s.savers) || 0);
         if (!n) return '';
@@ -155,9 +158,14 @@
     function riskText(s) {
         // Sessions are ticked off against a plan, so without one there is
         // nothing to train "today" yet.
-        if (s.today === 'holiday') return holidayEnd(s) ? `On holiday until ${holidayEnd(s)}. Your streak waits for you.` : 'On holiday. Your streak waits for you.';
+        // A saved week (or a holiday booked before 10/11/2026) covers the
+        // streak and the rank's skipped days alike.
+        if (s.today === 'holiday') {
+            return holidayEnd(s) ? fill('Saved week until {date}. Your streak and rank wait for you.', { date: holidayEnd(s) })
+                : t('Saved week. Your streak and rank wait for you.');
+        }
         if (!s.has_plan) return 'Build a workout plan to start a streak.';
-        if (s.today === 'pending' && s.at_risk) return `Train today to keep your ${s.current}-day streak.`;
+        if (s.today === 'pending' && s.at_risk) return fill('Train today to keep your {n}-day streak.', { n: s.current });
         if (s.today === 'pending') return 'Train today to start a streak.';
         if (s.today === 'done') return 'Today is in the bag.';
         return '';
@@ -218,15 +226,15 @@
         rest: 'Rest day, counts',
         missed: 'Missed, no saver, the streak ended',
         shield: 'Missed, a saver covered it',
-        holiday: 'On holiday, the streak waits',
+        holiday: 'Saved week, the streak waits',
         pending: 'Still to do',
         none: 'No streak running'
     };
 
-    // What the marks mean, in the sheet. Holidays and days with no streak
+    // What the marks mean, in the sheet. Saved weeks and days with no streak
     // only join it when one of them is in the ten days.
     const LEGEND = [['done', 'Trained'], ['rest', 'Rest day'], ['shield', 'Saver used'], ['missed', 'Missed'], ['pending', 'Today']];
-    const LEGEND_SOMETIMES = [['holiday', 'Holiday'], ['none', 'No streak']];
+    const LEGEND_SOMETIMES = [['holiday', 'Saved week'], ['none', 'No streak']];
 
     // One link. The same marks are used in the chain, the legend and the list.
     function linkHtml(state) {
@@ -399,7 +407,7 @@
             <h4 class="streak-sheet-h">Last 10 days</h4>
             <ol class="streak-log">${rows}</ol>
             <div class="streak-sheet-acts">
-                <a class="btn quiet streak-shop" href="/html/shop.html"><i class="ph ph-storefront" aria-hidden="true"></i> Get savers in the XP shop</a>
+                <a class="btn quiet streak-shop" href="/html/shop.html"><i class="ph ph-storefront" aria-hidden="true"></i> Shop</a>
                 <button type="button" class="btn quiet streak-sheet-close" data-sheet="close">Close</button>
             </div>`;
     }
@@ -430,7 +438,7 @@
         const n = Number(current) || 0;
         if (n < 1) return '';
         const stage = tier(n);
-        return markHtml(stage, `${stage.name}: ${n}-day streak`, opts.large);
+        return markHtml(stage, fill('{tier}: {n}-day streak', { tier: t(stage.name), n }), opts.large);
     }
 
     // An empty slot for `username`; the observer below fills it in.
@@ -454,7 +462,7 @@
             el.hidden = true;
             el.innerHTML = '';
         } else {
-            const title = admin ? 'Admin' : `${stage.name}: ${n}-day streak`;
+            const title = admin ? t('Admin') : fill('{tier}: {n}-day streak', { tier: t(stage.name), n });
             el.className = `flame t${stage.level}${el.dataset.tierSize === 'large' ? ' is-large' : ''}`;
             el.innerHTML = pic(stage);
             el.setAttribute('role', 'img');

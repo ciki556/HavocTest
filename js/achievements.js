@@ -17,7 +17,6 @@
         profile_complete: 'user-circle', supporter: 'heart', one_year: 'cake',
         comeback: 'arrow-counter-clockwise', shield_saved: 'shield-check'
     };
-    const REPEAT_ICONS = ['barbell', 'calendar-check', 'check-circle'];
 
     // The handle in the address bar, if there is one.
     const wanted = (new URLSearchParams(location.search).get('u') || '')
@@ -52,7 +51,6 @@
             <span class="ach-icon">${item.icon}</span>
             <b>${escapeHtml(item.title)}</b>
             <span class="ach-note">${escapeHtml(item.note)}</span>
-            <span class="ach-xp">+${item.xp} XP</span>
             ${item.at ? `<span class="ach-when">${escapeHtml(whenLabel(item.at))}</span>` : ''}
         </div>`;
     }
@@ -66,22 +64,12 @@
             <span class="ach-icon">${item.icon}${LOCK}</span>
             <b>${escapeHtml(item.title)}</b>
             <span class="ach-note">${escapeHtml(item.note)}</span>
-            <span class="ach-xp">+${item.xp} XP</span>
-        </div>`;
-    }
-
-    function repeatCard(item) {
-        return `<div class="ach is-repeat">
-            <span class="ach-icon">${item.icon}</span>
-            <b>${escapeHtml(item.title)}</b>
-            <span class="ach-note">${escapeHtml(item.note)} &middot; ${escapeHtml(item.every)}</span>
-            <span class="ach-xp">+${item.xp} XP</span>
         </div>`;
     }
 
     // ---- the violet look ----
-    // Earned: a tile each, the medal in violet, the day it was won and its XP.
-    // Still to earn and Earn again: a row each, the medal on a quiet tile.
+    // Earned: a tile each, the medal in violet and the day it was won.
+    // Still to earn: a row each, the medal on a quiet tile.
     function medalHtml(icon, kind) {
         return `<span class="vt-medal${kind ? ` is-${kind}` : ''}" aria-hidden="true"><i class="ph ph-${icon}"></i>${kind === 'locked' ? LOCK : ''}</span>`;
     }
@@ -91,7 +79,7 @@
             ${medalHtml(MEDALS[item.key] || 'trophy', 'earned')}
             <b>${escapeHtml(item.title)}</b>
             <span class="ach-note">${escapeHtml(item.note)}</span>
-            <span class="vt-ach-foot">${item.at ? `<span class="ach-when">${escapeHtml(whenLabel(item.at))}</span>` : ''}<span class="vx-pill is-xp">+${item.xp} XP</span></span>
+            ${item.at ? `<span class="vt-ach-foot"><span class="ach-when">${escapeHtml(whenLabel(item.at))}</span></span>` : ''}
         </div>`;
     }
 
@@ -99,26 +87,18 @@
         return `<div class="ach vt-ach-row is-${kind}">
             ${medalHtml(icon, kind)}
             <span class="vt-ach-t"><b>${escapeHtml(item.title)}</b><small>${note}</small></span>
-            <em>+${item.xp} XP</em>
         </div>`;
     }
 
     function violetLists(earned, locked) {
         $('earnedGrid').innerHTML = earned.map(violetEarned).join('');
         $('lockedGrid').innerHTML = locked.map((item) => violetRow(item, MEDALS[item.key] || 'trophy', 'locked', escapeHtml(item.note))).join('');
-        $('repeatGrid').innerHTML = catalogue('REPEATABLE').map((item, i) =>
-            violetRow(item, REPEAT_ICONS[i] || 'lightning', 'repeat', `${escapeHtml(item.note)}. <span class="vt-every">${escapeHtml(cap(item.every))}</span>`)).join('');
         // The count beside each heading.
         [['earnedHeading', earned.length], ['lockedHeading', locked.length]].forEach(([id, n]) => {
             const heading = $(id);
             heading.querySelector('.vt-count')?.remove();
             if (n) heading.insertAdjacentHTML('beforeend', `<small class="vt-count" data-no-translate>${n}</small>`);
         });
-    }
-
-    function cap(text) {
-        const s = String(text ?? '');
-        return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
     }
 
     // `person` is null when it is your own list.
@@ -144,12 +124,9 @@
             $('backLink').textContent = 'Back to profile';
         }
 
-        const xpEarned = earned.reduce((total, item) => total + item.xp, 0);
-        const xpTotal = all.reduce((total, item) => total + item.xp, 0);
         const percent = all.length ? Math.round((earned.length / all.length) * 100) : 0;
 
         $('tallyCount').textContent = `${earned.length} of ${all.length}`;
-        $('tallyXp').textContent = `${xpEarned} of ${xpTotal} XP from achievements`;
         $('tallyFill').style.width = percent + '%';
         $('tallyTrack').setAttribute('aria-valuenow', String(percent));
 
@@ -164,10 +141,8 @@
         $('lockedHeading').style.display = locked.length ? '' : 'none';
         $('lockedGrid').style.display = locked.length ? '' : 'none';
 
-        $('repeatGrid').innerHTML = catalogue('REPEATABLE').map(repeatCard).join('');
-
         if (VIOLET) {
-            // The tally: the count large beside a violet trophy, the XP under the bar.
+            // The tally: the count large beside a violet trophy, the bar under it.
             // "of {n}" is translated as a whole (i18n.js matches whole strings);
             // i18n.js is deferred, so a list drawn before it ran is redrawn once it has.
             const tally = () => {
@@ -189,7 +164,7 @@
         const { data: { session } } = await db.auth.getSession();
         if (!session) return show('guestCard');
 
-        // Pay out anything newly earned (e.g. one_year) before showing the list.
+        // Stamp anything newly earned (e.g. one_year) before showing the list.
         if (!wanted) await window.BroteinXP?.claim();
 
         if (wanted) {

@@ -445,7 +445,16 @@
                     .reduce((sum, tab) => sum + tab.getBoundingClientRect().width, 0) > side.getBoundingClientRect().width + 0.5);
                 bar.classList.toggle('is-tight', tight);
             };
-            const watch = new ResizeObserver(fit);
+            // Measured in the next frame, not inside the observer's own call:
+            // the class it sets resizes the tabs it watches, which the browser
+            // reports as a loop ("ResizeObserver loop completed..."). Once now
+            // as well, so the first frame is already right.
+            let frame = 0;
+            const watch = new ResizeObserver(() => {
+                cancelAnimationFrame(frame);
+                frame = requestAnimationFrame(fit);
+            });
+            fit();
             sides.forEach((side) => {
                 watch.observe(side);
                 Array.from(side.children).forEach((tab) => watch.observe(tab));

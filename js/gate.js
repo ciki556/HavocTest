@@ -1,7 +1,7 @@
 // Who may see what. Signed-out visitors get the intro (index.html, where a
 // new person answers the plan questions and starts the free trial) and the
-// pages around it: pricing, collaborations, contact, the legal pages and log
-// in. Everything else sends them to the intro, or to log in when this device
+// pages around it: pricing, collaborations, contact, the legal pages, log
+// in, and the page Stripe's checkout returns to (payment.html). Everything else sends them to the intro, or to log in when this device
 // has had a saved account before, and brings them back afterwards.
 // Signed-in visitors skip the intro and land on their hub.
 //
@@ -9,7 +9,7 @@
 // paints. The class it sets on <html> lets the stylesheet hide the tools
 // menu and the Social link from people who can't use them yet.
 (function () {
-    var PUBLIC = ['index.html', 'login.html', 'pricing.html', 'collaborations.html', 'contact.html', 'privacy.html', 'tos.html', 'credits.html', 'upgrade.html'];
+    var PUBLIC = ['index.html', 'login.html', 'pricing.html', 'collaborations.html', 'contact.html', 'privacy.html', 'tos.html', 'credits.html', 'upgrade.html', 'payment.html'];
     var KEY = 'brotein_current_user';
     // The intro's answers while someone goes through it (intro.js).
     var INTRO_KEY = 'brotein_intro';
@@ -307,6 +307,11 @@
     // Everything a page checks before it shows: false when it sent the
     // visitor somewhere else.
     function route() {
+        // Stripe's return page: a member goes straight on to the shop, which confirms the payment.
+        if (page === 'payment.html' && (localMember() || hasSession())) {
+            location.replace('/html/shop.html' + location.search);
+            return false;
+        }
         if (!isPublic && !localMember() && !hasSession()) {
             toEntry();
             return false;

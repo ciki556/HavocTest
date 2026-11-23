@@ -136,7 +136,8 @@ const have = new Set(projectFiles);
 const missing = new Map();
 for (const rel of projectFiles.filter((f) => /\.(html|js|css|json)$/i.test(f))) {
     const text = fs.readFileSync(path.join(root, rel), 'utf8');
-    for (const m of text.matchAll(/["'`(=]\/((?:html|css|js|photos|data)\/[\w.\-]+\.(?:html|js|css|png|jpe?g|svg|ico|json|webp|gif|txt))(?=[?#"'`)\s]|$)/g)) {
+    // One subfolder is looked into too (photos/ranks/x.png).
+    for (const m of text.matchAll(/["'`(=]\/((?:html|css|js|photos|data)\/(?:[\w.\-]+\/)?[\w.\-]+\.(?:html|js|css|png|jpe?g|svg|ico|json|webp|gif|txt))(?=[?#"'`)\s]|$)/g)) {
         if (!have.has(m[1])) missing.set(m[1], rel);
     }
 }

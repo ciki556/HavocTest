@@ -453,11 +453,13 @@
     }
 
     function plate() {
-        const level = window.BroteinXP ? window.BroteinXP.levelInfo(model.xp).level : 1;
+        // Their rank after the handle, painted by ranks.js ([data-rank]); just
+        // the handle until it comes, or when ranks are not on.
+        const ranked = `<span data-rank="${escapeHtml(model.username)}" data-rank-sep=" · "></span>`;
         const flame = window.BroteinStreak ? window.BroteinStreak.badge(model.username, { large: true }) : '';
         const shown = model.name || '@' + model.username;
         if (VIOLET) {
-            // The top bar, face, name and level on a photo of a lift this
+            // The top bar, face, name and rank on a photo of a lift this
             // viewer can see (plain violet without one); the rest under it.
             const photo = shownPhotos()[0] || '';
             return `<section class="pp-plate vp-hero${photo ? '' : ' is-plain'}" aria-labelledby="ppName">
@@ -467,7 +469,7 @@
                     ${face(model, 'pp-face')}
                     <div class="pp-who">
                         <h1 class="pp-name" id="ppName"><span data-no-translate>${escapeHtml(shown)}</span>${flame}</h1>
-                        <p class="pp-handle"><span class="pp-at" data-no-translate>@${escapeHtml(model.username)}</span> · <span>${escapeHtml(fill('Level {n}', { n: level }))}</span></p>
+                        <p class="pp-handle"><span class="pp-at" data-no-translate>@${escapeHtml(model.username)}</span>${ranked}</p>
                     </div>
                 </div>
             </section>
@@ -483,7 +485,7 @@
                 ${face(model, 'pp-face')}
                 <div class="pp-who">
                     <h1 class="pp-name" id="ppName"><span data-no-translate>${escapeHtml(shown)}</span>${flame}</h1>
-                    <p class="pp-handle"><span class="pp-at" data-no-translate>@${escapeHtml(model.username)}</span> · <span>${escapeHtml(fill('Level {n}', { n: level }))}</span></p>
+                    <p class="pp-handle"><span class="pp-at" data-no-translate>@${escapeHtml(model.username)}</span>${ranked}</p>
                 </div>
             </div>
             ${model.bio ? `<p class="pp-bio" data-no-translate>${escapeHtml(model.bio)}</p>` : ''}

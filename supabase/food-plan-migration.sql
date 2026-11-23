@@ -23,9 +23,9 @@
 --
 -- Run once in the Supabase SQL editor (SQL Editor -> New query -> paste ->
 -- Run) on a database that has the rest of schema.sql. schema.sql has the same
--- at the end, and guard_calendar_log() there has the same body. Safe to run
--- twice. If you ever run streaks-migration.sql again, run this one after it:
--- that file has the older guard_calendar_log() without the meals check.
+-- at the end, and guard_calendar_log() there and in streaks-migration.sql has
+-- the same text (pinned to UTC, whatever time zone a request asks for). Safe
+-- to run twice, in any order with streaks-migration.sql.
 --
 -- Needs: food_plans, calendar_logs (with xp_awarded), has_premium().
 
@@ -90,6 +90,7 @@ create or replace function public.guard_calendar_log()
 returns trigger
 language plpgsql
 set search_path = ''
+set timezone = 'UTC'
 as $$
 begin
     if current_user in ('authenticated', 'anon') then

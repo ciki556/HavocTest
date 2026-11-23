@@ -1,5 +1,10 @@
 -- Referral tracking. Each user can create one code, codes can be used by
 -- multiple people, and each person can redeem at most one code.
+-- Needs ranked-migration.sql (ranked_is_placed).
+-- Run it once. On a database that ran intro-trial-migration.sql, running it
+-- again puts back older versions of upgrade_to_premium(),
+-- claim_referral_premium_reward(), my_referral_reward_status() and
+-- record_referral_reward_offer(): run intro-trial-migration.sql again after it.
 
 create table if not exists public.referral_codes (
     code text primary key,
@@ -62,8 +67,11 @@ begin
      where p.id = me
      for update;
     if not found then raise exception 'Your profile could not be found'; end if;
-    if public.xp_level_for(coalesce(my_xp, 0)) < 4 then
-        raise exception 'You must reach level 4 to create a referral code';
+    -- A rank this season (3 workouts), or 150 XP earned before ranks (what
+    -- level 4 took), opens a code.
+    if coalesce(my_xp, 0) < 150 and not coalesce(public.ranked_is_placed(me), false) then
+        raise exception 'Get your first rank to create a code. Finish % workouts this season.',
+            public.ranked_rules() ->> 'placement';
     end if;
     if my_username is null or my_username !~ '^[A-Za-z0-9_]{3,30}$' then
         raise exception 'Set a valid username before creating a referral code';

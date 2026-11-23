@@ -13,20 +13,43 @@
 (function () {
     const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7.5"/></svg>';
     const WARN = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.6M12 16.2v.01"/></svg>';
+    const VOICE_DELAY_MS = 60;   // after emptying the spoken line, so the same words twice are heard twice
     let box = null;
     let current = null;
+    let voice = null;
+    let voiceTimer = null;
 
     function escapeHtml(value) {
         return String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     }
 
-    // The one live region, made once so screen readers hear every message.
+    // What screen readers hear: one hidden line, there from the start (a region
+    // made together with its first message is not always read), apart from the
+    // toast so its button is not read as part of every message.
+    function makeVoice() {
+        if (voice && voice.isConnected) return voice;
+        voice = document.createElement('p');
+        voice.className = 'hide';
+        voice.setAttribute('role', 'status');
+        document.body.appendChild(voice);
+        return voice;
+    }
+    if (document.body) makeVoice();
+    else document.addEventListener('DOMContentLoaded', makeVoice, { once: true });
+
+    function say(text) {
+        if (!document.body) return;
+        const line = makeVoice();
+        clearTimeout(voiceTimer);
+        line.textContent = '';
+        voiceTimer = setTimeout(() => { line.textContent = text; }, VOICE_DELAY_MS);
+    }
+
+    // The toast itself, made once.
     function holder() {
         if (box && box.isConnected) return box;
         box = document.createElement('div');
         box.className = 'app-toast';
-        box.setAttribute('role', 'status');
-        box.setAttribute('aria-live', 'polite');
         document.body.appendChild(box);
         return box;
     }
@@ -46,6 +69,7 @@
         // From below the first time; a message that replaces one stays put.
         if (!showing) void el.offsetWidth;
         el.classList.add('is-on');
+        say(text);
 
         let done = false;
         let timer = null;

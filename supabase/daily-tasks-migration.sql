@@ -3,23 +3,22 @@
 -- Home lists today's training first, then the everyday habits every member
 -- gets: "Sleep 8 hours" (a tick) and "Drink 2L of water" (0 / 2 L, +250 ml a
 -- tap). Ticks are saved per day in daily_tasks, written only through
--- set_daily_task(), and finishing a task pays 2 XP once per task per day
--- (daily_task_awards keeps the record, so un-ticking and ticking again pays
--- nothing). The list, goals and XP live only in daily_task_list(). Needs the
--- streaks migration (caller_today) and the XP system (apply_xp), both already
--- run. Run once in the Supabase SQL editor; schema.sql has the same at the
--- end. Safe to run again.
+-- set_daily_task(). Tasks are habits and pay nothing (since 10/11/2026):
+-- finishing one is recorded once per task per day in daily_task_awards. The
+-- list and goals live only in daily_task_list(). Needs the streaks migration
+-- (caller_today), already run. Run once in the Supabase SQL editor;
+-- schema.sql has the same. Safe to run again.
 
 -- ==========================================================================
 -- Daily tasks (the list on Home)
 -- ==========================================================================
 -- Today's training comes from the plan and is ticked off as before. Under it,
--- every member gets the same everyday habits. Which tasks exist, their goals
--- and what they pay live only in daily_task_list(), so a page cannot invent a
--- task or an amount. Finishing a task pays its XP once per task per day:
--- un-ticking and ticking again pays nothing, because daily_task_awards keeps
--- the record apart from the member's own row (as xp_day_awards does for
--- sessions). "Today" is the page's date, trusted to within a day.
+-- every member gets the same everyday habits. Which tasks exist and their
+-- goals live only in daily_task_list(), so a page cannot invent a task. Tasks
+-- are habits and pay nothing (since 10/11/2026; xp is 0): finishing one is
+-- recorded once per task per day in daily_task_awards, apart from the
+-- member's own row (as xp_day_awards does for sessions). "Today" is the
+-- page's date, trusted to within a day.
 
 -- In the order the page shows them. goal and step are for counted tasks
 -- ("0 / 2 L", +0.25 a tap); a task without a goal is a plain tick.
@@ -30,8 +29,8 @@ immutable
 set search_path = ''
 as $$
     select '[
-        {"task": "sleep", "goal": null, "step": null, "xp": 2},
-        {"task": "water", "goal": 2, "step": 0.25, "xp": 2}
+        {"task": "sleep", "goal": null, "step": null, "xp": 0},
+        {"task": "water", "goal": 2, "step": 0.25, "xp": 0}
     ]'::jsonb;
 $$;
 
@@ -104,8 +103,8 @@ grant execute on function public.my_daily_tasks(date) to authenticated;
 
 -- Ticks, skips or un-ticks a task, or sets a counted task's amount. A counted
 -- task is kept in whole steps between 0 and its goal: done means full, and a
--- task that is not done never shows full. Returns what was saved and the XP
--- paid for it: {day, task, status, progress, xp}.
+-- task that is not done never shows full. Returns what was saved:
+-- {day, task, status, progress, xp}, xp always 0 (tasks pay nothing).
 create or replace function public.set_daily_task(
     p_task text,
     p_status text,
@@ -158,7 +157,6 @@ begin
         on conflict do nothing;
         if found then
             paid := (spec ->> 'xp')::integer;
-            perform public.apply_xp(me, paid);
         end if;
     end if;
 

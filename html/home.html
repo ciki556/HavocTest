@@ -17,17 +17,51 @@
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/brotein.css?v=125">
-    <link rel="stylesheet" href="/css/violet.css?v=1">
+    <link rel="stylesheet" href="/css/brotein.css?v=126">
+    <link rel="stylesheet" href="/css/violet.css?v=2">
     <link rel="stylesheet" href="/css/page-transition.css?v=14">
     <script src="/js/appearance.js?v=12"></script>
-    <script src="/js/page-transition.js?v=19"></script>
-    <script src="/js/i18n.js?v=26" defer></script>
-    <script src="/js/gate.js?v=8"></script>
+    <script src="/js/page-transition.js?v=20"></script>
+    <script src="/js/i18n.js?v=27" defer></script>
+    <script src="/js/gate.js?v=9"></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->
     <link rel="expect" href="#trainingTask" blocking="render">
+    <style>
+        /* The duel and friends' challenges (duels.js) in the default look:
+           brotein.css's own tokens, plain but usable. On a phone they follow
+           the To-dos and the events as in the violet look (css/violet.css,
+           section 13b). */
+        @media (max-width: 1180px) { :root:not([data-look="violet"]) .social.hub .zd-hub { order: 1; } }
+        :root:not([data-look="violet"]) .zd-hub > * + * { margin-top: 12px; }
+        :root:not([data-look="violet"]) .zd-home .todo-head { margin-bottom: 8px; }
+        :root:not([data-look="violet"]) .zd-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--ink); text-decoration: none; }
+        :root:not([data-look="violet"]) .zd-card.is-row { display: flex; }
+        :root:not([data-look="violet"]) :is(.zd-side, .zd-pair) { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        :root:not([data-look="violet"]) .zd-side.is-them { flex-direction: row-reverse; text-align: right; }
+        :root:not([data-look="violet"]) :is(.zd-who, .zd-row-t) { display: grid; flex: 1; min-width: 0; }
+        :root:not([data-look="violet"]) .zd-who b { font-size: 1.6rem; line-height: 1.1; }
+        :root:not([data-look="violet"]) :is(.zd-who small, .zd-row-t small) { color: var(--ink-2); }
+        :root:not([data-look="violet"]) .zd-bar { grid-column: 1 / -1; display: flex; gap: 3px; height: 8px; }
+        :root:not([data-look="violet"]) .zd-bar > i { flex: 0 0 calc(var(--me, 50%) - 1.5px); border-radius: var(--r-pill); background: var(--accent); }
+        :root:not([data-look="violet"]) .zd-bar > s { flex: 1 1 0; border-radius: var(--r-pill); background: var(--bg-2); }
+        :root:not([data-look="violet"]) .zd-foot { grid-column: 1 / -1; }
+        :root:not([data-look="violet"]) .zd-ask-acts { display: flex; gap: 8px; margin-top: 10px; }
+        :root:not([data-look="violet"]) .zd-ask .req-who span { overflow: visible; text-overflow: clip; white-space: normal; }
+        :root:not([data-look="violet"]) .zd-ask-acts > .btn { min-height: 44px; }
+        :root:not([data-look="violet"]) .zd-more { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
+        /* On a computer the side column is the right-hand one, although it
+           comes first in the page (for the keyboard and screen readers). */
+        @media (min-width: 1181px) {
+            .social.hub > .col-feed { grid-column: 1; grid-row: 1; }
+            .social.hub > .col-side { grid-column: 2; grid-row: 1; }
+        }
+        /* On a computer the side column sticks under the top bar. Taller than
+           the window (the To-dos, the events and the duel), it scrolls with
+           the page instead, so its end stays in reach (home.js marks it). */
+        @media (min-width: 1181px) { .social.hub .col-side.is-tall { position: static; } }
+    </style>
 </head>
 <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -42,13 +76,15 @@
             <span class="rail-cap">People</span>
             <a href="/html/home.html" data-tab="home"><i class="ph ph-house"></i> Home</a>
             <a href="/html/social.html#messages" id="messagesLink" data-tab="chats"><i class="ph ph-chats"></i> Chats</a>
+            <a href="/html/duels.html" data-tool data-note="One week against a friend"><i class="ph ph-sword"></i> Duels</a>
+            <a href="/html/ranked.html" data-tool data-note="Your rank this season and the top 100"><i class="ph ph-ranking"></i> Ranked</a>
             <a href="/html/dashboard.html" data-tab="profile"><i class="ph ph-user"></i> Profile</a>
             <span class="rail-cap">Set up</span>
             <a href="/html/plan.html" data-tool data-note="The training week built around you"><i class="ph ph-barbell"></i> Workout plan</a>
             <a href="/html/food-plan.html" data-tool data-note="Daily targets and meals"><i class="ph ph-fork-knife"></i> Food plan</a>
             <a href="/html/gym-finder.html" data-tool data-note="Gyms near you and their hours today"><i class="ph ph-map-pin"></i> Gym finder</a>
             <a href="/html/calculators.html" data-tool data-note="BMI, calories and eating for a goal"><i class="ph ph-calculator"></i> Calculators</a>
-            <a href="/html/shop.html" class="phone-only"><i class="ph ph-storefront"></i> XP shop</a>
+            <a href="/html/shop.html" class="phone-only"><i class="ph ph-storefront"></i> Shop</a>
             <div class="grow"></div>
             <a href="/html/upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
             <a href="/html/admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
@@ -69,16 +105,12 @@
         <!-- /rail -->
 
         <main class="main" id="main">
-            <!-- The top of Home: the greeting with your first name large, today's
-                 date (opens the Calendar), the bell and your face. home.js fills
-                 it in, and drops the compact bar (after </main>) in once the name
-                 has scrolled away. -->
+            <!-- The top of Home: your rank and RP on a pill that opens Ranked (home.js draws
+                 it from ranks.js), the bell and your face. Once it has scrolled away the
+                 compact bar (after </main>) drops in. -->
             <div class="hello" id="hello">
-                <p class="hello-small" id="helloSmall"></p>
-                <div class="hello-name-row">
-                    <h1 class="hello-big" id="helloName" data-no-translate></h1>
-                </div>
-                <a class="hello-pill" href="/html/calendar.html" id="helloDate" data-no-translate><i class="ph ph-calendar-blank" aria-hidden="true"></i><span id="helloDateText"></span></a>
+                <h1 class="hide">Home</h1>
+                <a class="hello-rank" id="helloRank" href="/html/ranked.html" data-no-translate hidden></a>
                 <!-- Friends who have trained today (home.js); shown once at least one has. -->
                 <button type="button" class="hello-crew" id="helloCrew" aria-haspopup="dialog" hidden></button>
                 <button type="button" class="hello-bell" aria-haspopup="dialog" aria-expanded="false" aria-controls="notificationPanel" aria-label="Notifications"><i class="ph ph-bell" aria-hidden="true"></i><span class="bell-dot" aria-hidden="true" hidden></span></button>
@@ -86,6 +118,36 @@
             </div>
 
             <div class="social hub">
+                <!-- The side column comes first, so the keyboard and screen readers
+                     reach the To-dos, the events and the duel first, in the order a
+                     phone shows them. On a computer it stays on the right (the style
+                     above). -->
+                <aside class="col-side">
+                    <!-- Today's tasks: today's training, drawn by tasks.js from what
+                         home.js works out. -->
+                    <section class="tasks" id="tasks" aria-label="Today's tasks">
+                        <div id="tasksBody">
+                            <div class="todo-head"><h2>To-dos</h2></div>
+                            <div class="task-list todo-list">
+                                <a class="task-card is-training is-loading" id="trainingTask"><div class="task-art" aria-hidden="true"></div><span class="task-open"><span class="task-meta">Loading your training</span></span></a>
+                            </div>
+                        </div>
+                    </section>
+                    <!-- Events: what is on (events.js). Nothing yet: the row below says so. -->
+                    <section class="events" id="events" aria-labelledby="eventsTitle">
+                        <div class="todo-head"><h2 id="eventsTitle">Events</h2></div>
+                        <ul class="events-list" role="list">
+                            <li data-events-none><div class="events-row is-none">
+                                <span class="events-art" aria-hidden="true"><i class="ph ph-calendar-star"></i></span>
+                                <span class="events-t"><b>No events right now</b><small>Challenges, competitions and news will show here.</small></span>
+                            </div></li>
+                        </ul>
+                    </section>
+                    <!-- Friends' challenges and this week's duel, after the events:
+                         drawn by duels.js (home.js asks), hidden with nothing to show. -->
+                    <div class="zd-hub" id="duelHome" hidden></div>
+                </aside>
+
                 <div class="col-feed">
                     <section class="card storyrow" aria-label="Your friends">
                         <div class="friends-row" id="friendsRow"><span class="sub">Loading your friends</span></div>
@@ -132,17 +194,6 @@
                     </div>
                                         <div class="feed" id="feedList" aria-live="polite"><p class="sub">Loading</p></div>
                 </div>
-
-                <aside class="col-side">
-                    <!-- Today's tasks: drawn by tasks.js, today's training from home.js. -->
-                    <section class="tasks" id="tasks" aria-label="Today's tasks">
-                        <div id="tasksBody">
-                            <div class="task-list todo-list">
-                                <a class="task-card is-training is-loading" id="trainingTask"><div class="task-art" aria-hidden="true"></div><span class="task-open"><span class="task-meta">Loading your training</span></span></a>
-                            </div>
-                        </div>
-                    </section>
-                </aside>
             </div>
         </main>
     </div>
@@ -246,10 +297,10 @@
         </div>
     </dialog>
 
-    <!-- Home's compact bar: drops in once your name has scrolled away (home.js). -->
+    <!-- Home's compact bar: drops in once the top has scrolled away (home.js). -->
     <div class="hello-bar is-instant" id="helloBar" aria-hidden="true">
         <div class="hello-bar-in">
-            <button type="button" class="hello-bar-title" id="helloTop" aria-label="Back to the top"><span><b id="barName" data-no-translate></b><small id="barDate" data-no-translate></small></span></button>
+            <a class="hello-rank" id="barRank" href="/html/ranked.html" data-no-translate hidden></a>
             <button type="button" class="hello-streak" id="barStreak" aria-haspopup="dialog" hidden><span class="hello-flame" id="barFlame"></span><b id="barCount"></b></button>
             <button type="button" class="hello-bell" aria-haspopup="dialog" aria-expanded="false" aria-controls="notificationPanel" aria-label="Notifications"><i class="ph ph-bell" aria-hidden="true"></i><span class="bell-dot" aria-hidden="true" hidden></span></button>
             <a class="hello-bar-face" href="/html/dashboard.html" aria-label="Your profile"><span class="avatar" id="barAvatar"></span></a>
@@ -268,15 +319,18 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=12"></script>
+    <script src="/js/ranks.js?v=1"></script>
     <script src="/js/exercise-library.js?v=9"></script>
     <script src="/js/plan-builder.js?v=5"></script>
     <script src="/js/plan-engine.js?v=16"></script>
-    <script src="/js/xp-system.js?v=9"></script>
-    <script src="/js/streak.js?v=20"></script>
-    <script src="/js/tasks.js?v=10"></script>
-    <script src="/js/home.js?v=26"></script>
-    <script src="/js/social-feed.js?v=99"></script>
-    <script src="/js/rail.js?v=26"></script>
+    <script src="/js/xp-system.js?v=10"></script>
+    <script src="/js/streak.js?v=21"></script>
+    <script src="/js/tasks.js?v=11"></script>
+    <script src="/js/events.js?v=1"></script>
+    <script src="/js/duels.js?v=1"></script>
+    <script src="/js/home.js?v=27"></script>
+    <script src="/js/social-feed.js?v=100"></script>
+    <script src="/js/rail.js?v=27"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

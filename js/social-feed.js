@@ -236,6 +236,22 @@
         return window.BroteinI18n ? window.BroteinI18n.getLanguage() : undefined;
     }
 
+    // Text this script composes, translated whole through i18n.js (keyed by
+    // the English), then filled in: "12-day streak" from "{n}-day streak".
+    function t(text) {
+        return window.BroteinI18n ? window.BroteinI18n.t(text) : text;
+    }
+    function fill(template, values) {
+        return t(template).replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+    }
+    // i18n.js is deferred and has run by DOMContentLoaded. The friends row and
+    // the feed wait for it before drawing, so lines built with fill() are not
+    // left in English when the data comes back first; the requests never wait.
+    const i18nReady = new Promise((resolve) => {
+        if (document.readyState !== 'loading') resolve();
+        else document.addEventListener('DOMContentLoaded', resolve, { once: true });
+    });
+
     // Violet look only: when a chat's last message came, for its row in the
     // list. The time today, then Yesterday, the weekday within the week,
     // then the date.
@@ -284,7 +300,7 @@
                 const todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
                 const isToday = event.detail === todayKey;
                 return isToday ? 'ticked off today&rsquo;s workout'
-                    : 'ticked off ' + day.toLocaleDateString(undefined, { weekday: 'long' }) + '&rsquo;s workout';
+                    : escapeHtml(fill('ticked off {weekday}’s workout', { weekday: day.toLocaleDateString(lang(), { weekday: 'long' }) }));
             }
             case 'achievement': {
                 const list = (window.BroteinXP && window.BroteinXP.ACHIEVEMENTS) || [];
@@ -300,7 +316,7 @@
             }
             case 'rating': {
                 const n = Number(event.detail) || 0;
-                return 'rated a gym ' + n + ' star' + (n === 1 ? '' : 's');
+                return escapeHtml(fill(n === 1 ? 'rated a gym 1 star' : 'rated a gym {n} stars', { n }));
             }
             default: return 'did something';
         }
@@ -432,7 +448,8 @@
         const [events, posts] = await Promise.all([
             db.rpc('friend_feed', { p_limit: FEED_LIMIT }),
             db.rpc('post_feed', { p_scope: scope, p_limit: FEED_LIMIT }),
-            ready   // the friends list, when the feed starts before it (empty-state wording)
+            ready,   // the friends list, when the feed starts before it (empty-state wording)
+            i18nReady
         ]);
         if (seq !== feedSeq) return;   // a newer load (scope switch, new post) took over
         if (events.error) console.error('friend_feed failed:', events.error.message);
@@ -1030,6 +1047,14 @@
         }).join('');
     }
 
+    // "Your duel with {name} is over": the name sits inside the sentence, so
+    // the row is put together from the translated sentence (name escaped).
+    function duelResultCopy(name) {
+        const sentence = window.BroteinI18n ? window.BroteinI18n.t('Your duel with {name} is over') : 'Your duel with {name} is over';
+        const [before, after = ''] = sentence.split('{name}');
+        return '<span data-no-translate>' + escapeHtml(before) + '<b>' + name + '</b>' + escapeHtml(after) + '</span>';
+    }
+
     async function loadNotifications() {
         const list = $('notificationsList');
         if (!list || !db || notificationPollInFlight) return;
@@ -1043,11 +1068,16 @@
                 list.innerHTML = '<p class="sub notification-empty">Notifications need the latest database update.</p>';
                 return;
             }
+            // i18n.js is deferred: wait for it, so a duel result's sentence is put together in your language.
+            if (document.readyState === 'loading') await new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
             const icons = {
                 like: ['heart', 'liked your post'],
                 reply: ['chat-circle-text', 'replied to your post'],
                 message: ['envelope-simple', 'sent you a message'],
-                friend_request: ['user-plus', 'sent you a friend request']
+                friend_request: ['user-plus', 'sent you a friend request'],
+                duel_challenge: ['sword', 'wants a duel next week'],
+                duel_accepted: ['sword', 'accepted your duel'],
+                duel_result: ['sword', '']
             };
             const rows = (data || []).slice(0, 5);
             if ($('inboxNote') && !document.querySelector('#inbox .inbox-row')) {
@@ -1070,10 +1100,11 @@
                         ? '/html/social.html#messages/' + encodeURIComponent(item.actor_username)
                         : item.notification_type === 'friend_request'
                             ? '/html/social.html#people'
-                            : '/html/home.html#feedList';
+                            : /^duel_/.test(String(item.notification_type)) ? '/html/duels.html' : '/html/home.html#feedList';
+                    const copy = item.notification_type === 'duel_result' ? duelResultCopy(name) : '<span><b>' + name + '</b> ' + description + '</span>';
                     return '<a class="notification-item" role="listitem" href="' + escapeHtml(href) + '">' +
                         '<span class="notification-icon" aria-hidden="true"><i class="ph ph-' + icon + '"></i></span>' +
-                        '<span class="notification-copy"><span><b>' + name + '</b> ' + description + '</span>' + when + '</span></a>';
+                        '<span class="notification-copy">' + copy + when + '</span></a>';
                 }).join('')
                 : ($('inbox') ? '' : '<p class="sub notification-empty">You are all caught up.</p>');
         } finally {
@@ -1288,7 +1319,7 @@
         const mark = window.BroteinStreak && window.BroteinStreak.tierIcon
             ? window.BroteinStreak.tierIcon(Number(s.current))
             : '<i class="ph ph-fire" aria-hidden="true"></i>';
-        return '<span class="fr-streak' + (s.at_risk ? ' is-risk' : '') + '" title="' + Number(s.current) + '-day streak' + (s.at_risk ? ', not trained yet today' : '') + '">' +
+        return '<span class="fr-streak' + (s.at_risk ? ' is-risk' : '') + '" title="' + escapeHtml(fill(s.at_risk ? '{n}-day streak, not trained yet today' : '{n}-day streak', { n: Number(s.current) })) + '">' +
             mark + Number(s.current) + '</span>';
     }
 
@@ -1338,7 +1369,7 @@
                 (hasStory ? ' has-story' : '') + (hasSeenStory ? ' is-seen' : '') +
                 '" data-open="' + username + '"' +
                 (hasStory ? ' data-story-open="true"' : '') +
-                ' title="' + (hasStory ? 'View ' + username + "'s progress story" : 'Message ' + username) + '">' +
+                ' title="' + escapeHtml(fill(hasStory ? "View {name}'s progress story" : 'Message {name}', { name: friend.username })) + '">' +
                 '<span class="presence-avatar" data-presence="' + username + '"><span class="av" data-avatar="' +
                 username + '" data-avatar-url="' + escapeHtml(friend.avatar_url || '') + '">' + escapeHtml(initials(friend.name, friend.username)) + '</span></span>' +
                 '<b>' + escapeHtml((friend.name || friend.username).split(' ')[0]) + '</b>' +
@@ -2342,6 +2373,7 @@
         updateUnreadUi(friends);
 
         // The home page's row of faces: tap one to open the chat.
+        await i18nReady;
         renderFriendsRow();
         // The hub: with nobody added yet the row of faces becomes a search box.
         if ($('findCard')) {
@@ -2699,8 +2731,10 @@
         }
         $('head').innerHTML = '<button type="button" class="chat-back" data-chat-back aria-label="Back to chats" title="Back to chats"><i class="ph ph-arrow-left" aria-hidden="true"></i></button>' +
             avatar(person) + '<div class="chat-who"><span class="chat-name">' + profileLink(person) + '</span>' +
-            '<span class="sub">@' + escapeHtml(person.username) +
-            (person.level ? (VIOLET ? ' · Level ' : ', level ') + Number(person.level) : '') + '</span></div>' +
+            '<span class="sub"><span class="chat-at" data-no-translate>@' + escapeHtml(person.username) + '</span>' +
+            // Their rank after the handle (ranks.js paints it; nothing until it comes).
+            // The handle is its own span, so a long one is cut short instead of the rank.
+            '<span data-rank="' + escapeHtml(person.username) + '" data-rank-sep="' + (VIOLET ? ' · ' : ', ') + '"></span></span></div>' +
             '<button type="button" class="report-chat-btn" data-report-chat aria-label="Report this chat" title="Report this chat">' +
             '<i class="ph ph-flag" aria-hidden="true"></i></button>';
         if (onSocialPage) history.replaceState(null, '', '#messages/' + encodeURIComponent(openWith));

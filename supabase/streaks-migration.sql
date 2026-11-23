@@ -1,12 +1,15 @@
--- Streaks: the streak itself, shields, the shop (streak savers and
--- holidays, paid for in XP), the streak bonus on session XP, the streak
+-- Streaks: the streak itself, shields, the shop (since 10/11/2026 it sells
+-- one thing for money, the saved week; savers and holidays bought with XP
+-- before then still count), the workout and full-week records, the streak
 -- achievements, the streak on public profiles, and the row guards that keep
--- the logs honest. Everything here is also in schema.sql; run this
--- on a database that already has the rest. Built by
+-- the logs honest. Everything here is also in schema.sql; run this on a
+-- database that already has the rest. Built by
 -- tools/build-streaks-migration.sh, so edit schema.sql and rebuild.
 --
 -- Needs: profiles, workout_plans, calendar_logs, calendar_reschedules,
--- set_logs, xp_week_awards, apply_xp(), award_achievement(), are_friends().
+-- set_logs, xp_week_awards, award_achievement(), are_friends(),
+-- ranked_settle() (ranked-migration.sql) and the saved-week objects
+-- (ranked-part2-migration.sql): run ranked-part2-migration.sql after it.
 
 -- Premium with an end date, which the shop and the streak read through
 -- has_premium(); here so this file runs on a database that predates it.
@@ -126,6 +129,7 @@ create or replace function public.record_training_layout(p_user uuid)
 returns void
 language plpgsql
 security definer set search_path = ''
+set timezone = 'UTC'
 as $$
 declare
     plan_days integer;
@@ -345,11 +349,14 @@ revoke execute on function public.member_today(uuid) from public, anon, authenti
 
 -- The day the caller means by "today": the date the page sends, trusted to
 -- within a day of the server's, or the member's own clock when there is none.
+-- The server's date is UTC's whatever time zone a request asks for
+-- (PostgREST sets one from a "Prefer: timezone" header).
 create or replace function public.caller_today(p_user uuid, p_today date)
 returns date
 language sql
 stable
 security definer set search_path = ''
+set timezone = 'UTC'
 as $$
     select case when p_today is null then public.member_today(p_user)
                 else least(greatest(p_today, current_date - 1), current_date + 1) end;
@@ -374,19 +381,12 @@ $$;
 -- ---------------------------------------------------------------------------
 -- The shop
 --
--- XP is spent, not lost: the level always follows every point ever earned
--- (profiles.xp), and what can still be spent is xp minus xp_spent. Two things
--- are for sale, both only to keep a streak going:
---   a streak saver  covers one missed training day, used automatically after
---                   the free ones earned every ten sessions. It also covers a
---                   miss from the day before it was bought, so a missed day
---                   can be rescued the next morning. Two bought ones at most.
---   a holiday       7, 10 or 30 days on which nothing is owed: the streak
---                   neither grows nor breaks (a session done anyway counts).
---                   Booked from today up to 60 days ahead; one that has not
---                   started can be cancelled for the full price back.
--- Prices live in shop_prices(); every purchase goes through the functions
--- below, which check the balance with the profile row locked.
+-- Points buy nothing (10/11/2026): rank points only set your rank. The shop
+-- sells one thing for money, a saved week (the Saved week section at the end
+-- of this file), stored here as a 7-day holiday row with its payment_id, so
+-- the streak and the rank read it as they read any holiday. Savers and
+-- holidays bought with XP before then count until used or over; the functions
+-- that sold them only say the shop has changed.
 -- ---------------------------------------------------------------------------
 alter table public.profiles add column if not exists xp_spent integer not null default 0 check (xp_spent >= 0);
 
@@ -636,6 +636,15 @@ begin
            and utc_offset_minutes is distinct from greatest(-720, least(840, p_utc_offset));
     end if;
 
+    -- Skipped days cost rank points. Every page that shows your streak asks
+    -- for it first (Home on every visit), so they are settled here. A
+    -- problem there must never take the streak down with it.
+    begin
+        perform public.ranked_settle(auth.uid(), public.caller_today(auth.uid(), p_today));
+    exception when others then
+        raise warning 'ranked_settle failed for %: %', auth.uid(), sqlerrm;
+    end;
+
     return public.streak_for(auth.uid(), p_today);
 end;
 $$;
@@ -693,8 +702,13 @@ revoke execute on function public.streak_badges(text[], date) from public, anon;
 grant execute on function public.streak_badges(text[], date) to authenticated;
 
 
--- Everything the shop page shows: what can be spent, the prices, the savers
--- held and the holidays booked.
+-- Everything the shop page shows: the saved week (whether it is on sale, its
+-- price, the booking window, the months and days already taken, a suggested
+-- start, a payment still open, the weeks booked), the savers held and the
+-- holidays bought with XP. why_not 'cancel_limit' (3 weeks cancelled in 30
+-- days) comes with book_from, the day booking opens again. xp, spent,
+-- balance and prices are kept for a shop page cached before 10/11/2026: 0,
+-- so its buy buttons stay off. Writes nothing.
 create or replace function public.shop_state(p_today date default null)
 returns jsonb
 language plpgsql
@@ -703,24 +717,94 @@ security definer set search_path = ''
 as $$
 declare
     me uuid := auth.uid();
+    rules jsonb := public.saved_week_rules();
     today date;
-    prof public.profiles;
+    latest date;
     s jsonb;
+    sales text;
+    admin boolean;
+    why text;
+    book_from date;
+    used date[];
+    taken jsonb;
+    suggested date;
+    pend jsonb;
+    weeks jsonb;
 begin
     if me is null then raise exception 'You must be logged in'; end if;
     today := public.caller_today(me, p_today);
-    select * into prof from public.profiles where id = me;
+    latest := today + (rules ->> 'ahead')::integer;
     s := public.streak_for(me, today);
+    sales := coalesce((select c.saved_week from public.payments_config c), 'off');
+    admin := coalesce((select p.is_admin from public.profiles p where p.id = me), false);
+    book_from := public.saved_week_book_from(me, sales = 'live');
+    why := case when sales = 'off' or (sales = 'test' and not admin) then 'coming_soon'
+                when coalesce((select u.is_anonymous from auth.users u where u.id = me), false) then 'save_account'
+                when exists (select 1 from public.payments x where x.user_id = me and x.status = 'disputed') then 'paused'
+                when book_from is not null then 'cancel_limit'
+           end;
+
+    -- The months already claimed, from this one on (a hold only while it lasts).
+    select coalesce(array_agg(distinct x.month order by x.month), '{}') into used
+      from public.payments x
+     where x.user_id = me and x.product = 'saved_week' and x.uses_month
+       and (x.status <> 'pending' or x.hold_until > now())
+       and x.month >= today - (extract(day from today)::integer - 1);
+
+    -- Every holiday and saved week going on now or still to come.
+    select coalesce(jsonb_agg(jsonb_build_object(
+               'from', sp.starts_on, 'to', sp.starts_on + sp.days - 1,
+               'kind', case when sp.payment_id is not null then 'saved_week' else 'holiday' end)
+             order by sp.starts_on, sp.id), '[]'::jsonb)
+      into taken
+      from public.shop_purchases sp
+     where sp.user_id = me and sp.item = 'holiday' and sp.cancelled_at is null
+       and sp.starts_on + sp.days - 1 >= today;
+
+    -- The first free week from tomorrow (a week booked ahead can still be
+    -- cancelled), else today when that is free.
+    select g.d into suggested
+      from (select today + i as d, i = 0 as is_today from generate_series(0, latest - today) i) g
+     where not ((g.d - (extract(day from g.d)::integer - 1)) = any(used))
+       and not exists (select 1 from public.shop_purchases sp
+                        where sp.user_id = me and sp.item = 'holiday' and sp.cancelled_at is null
+                          and sp.starts_on <= g.d + 6 and g.d <= sp.starts_on + sp.days - 1)
+     order by g.is_today, g.d
+     limit 1;
+
+    select jsonb_build_object('id', x.id, 'starts_on', x.starts_on, 'ends_on', x.ends_on, 'hold_until', x.hold_until)
+      into pend
+      from public.payments x
+     where x.user_id = me and x.status = 'pending' and x.hold_until > now()
+     order by x.created_at desc, x.id desc
+     limit 1;
+
+    -- Paid weeks not over yet, and refunds and disputes of the last 30 days.
+    select coalesce(jsonb_agg(jsonb_build_object(
+               'id', x.id, 'starts_on', x.starts_on, 'ends_on', x.ends_on,
+               'status', case when x.status = 'paid' and x.starts_on > today then 'upcoming'
+                              when x.status = 'paid' then 'active'
+                              when x.status = 'refund_due' then 'refunding'
+                              else x.status end,
+               'can_cancel', x.status = 'paid' and x.starts_on > greatest(today, public.earliest_today()),
+               'amount_cents', x.amount_cents, 'currency', x.currency, 'test', not x.livemode, 'reason', x.reason)
+             order by x.starts_on, x.id), '[]'::jsonb)
+      into weeks
+      from public.payments x
+     where x.user_id = me and x.product = 'saved_week'
+       and ((x.status = 'paid' and x.ends_on >= today)
+            or (x.status in ('refund_due', 'refunded', 'disputed')
+                and greatest(x.created_at, x.paid_at, x.closed_at) >= now() - interval '30 days'));
 
     return jsonb_build_object(
         'today', today,
-        'xp', coalesce(prof.xp, 0),
-        'spent', coalesce(prof.xp_spent, 0),
-        'balance', greatest(0, coalesce(prof.xp, 0) - coalesce(prof.xp_spent, 0)),
-        'prices', public.shop_prices(),
         'streak', coalesce((s ->> 'current')::integer, 0),
         'earned_savers', coalesce((s ->> 'shields')::integer, 0),
         'bought_savers', coalesce((s ->> 'savers')::integer, 0),
+        'xp', 0,
+        'spent', 0,
+        'balance', 0,
+        'prices', public.shop_prices(),
         'holidays', (
             select coalesce(jsonb_agg(jsonb_build_object(
                        'id', sp.id,
@@ -734,7 +818,23 @@ begin
                    order by sp.starts_on), '[]'::jsonb)
               from public.shop_purchases sp
              where sp.user_id = me and sp.item = 'holiday' and sp.cancelled_at is null
-               and sp.starts_on + sp.days - 1 >= today - 30)
+               and sp.payment_id is null
+               and sp.starts_on + sp.days - 1 >= today - 30),
+        'saved_week', jsonb_build_object(
+            'sales', sales,
+            'test', sales = 'test' and admin,
+            'why_not', why,
+            'price_cents', (rules ->> 'cents')::integer,
+            'currency', rules ->> 'currency',
+            'days', (rules ->> 'days')::integer,
+            'earliest', today,
+            'latest', latest,
+            'months_used', to_jsonb(used),
+            'taken', taken,
+            'suggested', suggested,
+            'pending', pend,
+            'weeks', weeks)
+          || case when why = 'cancel_limit' then jsonb_build_object('book_from', book_from) else '{}'::jsonb end
     );
 end;
 $$;
@@ -743,41 +843,17 @@ revoke execute on function public.shop_state(date) from public, anon;
 grant execute on function public.shop_state(date) to authenticated;
 
 
+-- Savers and holidays were sold for XP until 10/11/2026. These three keep
+-- their signatures and grants for a shop page cached before then, which may
+-- call them once; holidays bought with XP run their course (no cancelling).
 create or replace function public.buy_streak_saver(p_today date default null)
 returns jsonb
 language plpgsql
 security definer set search_path = ''
 as $$
-declare
-    me uuid := auth.uid();
-    today date;
-    prof public.profiles;
-    price integer := (public.shop_prices() ->> 'saver')::integer;
-    most integer := (public.shop_prices() ->> 'saver_max')::integer;
-    held integer;
 begin
-    if me is null then raise exception 'You must be logged in'; end if;
-    today := public.caller_today(me, p_today);
-
-    -- Locked, so two purchases at once cannot both spend the same XP.
-    select * into prof from public.profiles where id = me for update;
-    if not found then raise exception 'No profile'; end if;
-    if coalesce(prof.xp, 0) - coalesce(prof.xp_spent, 0) < price then
-        raise exception 'Not enough XP yet. A streak saver costs % XP.', price;
-    end if;
-
-    -- Counted up to yesterday on the server's calendar: a day that can still
-    -- be ticked off must not pass for a miss that used one up.
-    held := coalesce((public.streak_for(me, current_date - 1) ->> 'savers')::integer, 0);
-    if held >= most then
-        raise exception 'You can hold % bought savers. Buy another once one has covered a missed day.', most;
-    end if;
-
-    insert into public.shop_purchases (user_id, item, cost, bought_on)
-    values (me, 'saver', price, greatest(today, public.earliest_today()));
-    update public.profiles set xp_spent = xp_spent + price where id = me;
-
-    return public.shop_state(p_today);
+    if auth.uid() is null then raise exception 'You must be logged in'; end if;
+    raise exception 'The shop has changed. Reload the page.';
 end;
 $$;
 
@@ -790,40 +866,9 @@ returns jsonb
 language plpgsql
 security definer set search_path = ''
 as $$
-declare
-    me uuid := auth.uid();
-    today date;
-    prof public.profiles;
-    price integer := (public.shop_prices() -> 'holiday' ->> p_days::text)::integer;
 begin
-    if me is null then raise exception 'You must be logged in'; end if;
-    if price is null then raise exception 'A holiday is 7, 10 or 30 days'; end if;
-    today := public.caller_today(me, p_today);
-    if p_start is null or p_start < today or p_start > today + 60 then
-        raise exception 'A holiday can start today or up to 60 days from now';
-    end if;
-
-    select * into prof from public.profiles where id = me for update;
-    if not found then raise exception 'No profile'; end if;
-
-    if exists (
-        select 1 from public.shop_purchases sp
-         where sp.user_id = me and sp.item = 'holiday' and sp.cancelled_at is null
-           and sp.starts_on <= p_start + p_days - 1
-           and p_start <= sp.starts_on + sp.days - 1
-    ) then
-        raise exception 'That overlaps a holiday you have already booked';
-    end if;
-
-    if coalesce(prof.xp, 0) - coalesce(prof.xp_spent, 0) < price then
-        raise exception 'Not enough XP yet. % days off costs % XP.', p_days, price;
-    end if;
-
-    insert into public.shop_purchases (user_id, item, cost, bought_on, starts_on, days)
-    values (me, 'holiday', price, today, p_start, p_days);
-    update public.profiles set xp_spent = xp_spent + price where id = me;
-
-    return public.shop_state(p_today);
+    if auth.uid() is null then raise exception 'You must be logged in'; end if;
+    raise exception 'The shop has changed. Reload the page.';
 end;
 $$;
 
@@ -831,33 +876,14 @@ revoke execute on function public.buy_holiday(integer, date, date) from public, 
 grant execute on function public.buy_holiday(integer, date, date) to authenticated;
 
 
--- A holiday that has not started yet can be called off for the full price.
 create or replace function public.cancel_holiday(p_id bigint, p_today date default null)
 returns jsonb
 language plpgsql
 security definer set search_path = ''
 as $$
-declare
-    me uuid := auth.uid();
-    today date;
-    booking public.shop_purchases;
 begin
-    if me is null then raise exception 'You must be logged in'; end if;
-    today := public.caller_today(me, p_today);
-
-    perform 1 from public.profiles where id = me for update;
-    select * into booking from public.shop_purchases sp
-     where sp.id = p_id and sp.user_id = me and sp.item = 'holiday' and sp.cancelled_at is null
-       for update;
-    if not found then raise exception 'There is no such holiday to cancel'; end if;
-    if booking.starts_on <= greatest(today, public.earliest_today()) then
-        raise exception 'This holiday has already started';
-    end if;
-
-    update public.shop_purchases set cancelled_at = now() where id = booking.id;
-    update public.profiles set xp_spent = greatest(0, xp_spent - booking.cost) where id = me;
-
-    return public.shop_state(p_today);
+    if auth.uid() is null then raise exception 'You must be logged in'; end if;
+    raise exception 'The shop has changed. Reload the page.';
 end;
 $$;
 
@@ -870,15 +896,19 @@ grant execute on function public.cancel_holiday(bigint, date) to authenticated;
 --
 -- The pages write calendar_logs and set_logs directly, so the rules that make
 -- a streak worth anything live on the rows themselves: a workout can only be
--- ticked off for today (a day either side, for time zones), the server stamps
--- when a set was logged, and xp_awarded cannot be reset to collect the same
--- XP twice. The checks apply to the authenticated role only, so the grant
--- functions (which run as the owner) are unaffected.
+-- ticked off for today (a day either side, for time zones) and an eaten meal
+-- for today or yesterday (up to two days back in UTC),
+-- the server stamps when a set was logged, and xp_awarded cannot be reset to
+-- collect the same XP twice. The checks apply to the authenticated role only,
+-- so the grant functions (which run as the owner) are unaffected. Their dates
+-- are the server's in UTC whatever time zone a request asks for (PostgREST
+-- sets one from a "Prefer: timezone" header), so each guard is pinned to UTC.
 -- ---------------------------------------------------------------------------
 create or replace function public.guard_calendar_log()
 returns trigger
 language plpgsql
 set search_path = ''
+set timezone = 'UTC'
 as $$
 begin
     if current_user in ('authenticated', 'anon') then
@@ -906,9 +936,35 @@ begin
                      else not old.workout_done end) then
             raise exception 'A workout can only be ticked off on the day';
         end if;
+
+        -- Eaten meals (food-plan.html) count only on the day too, but the
+        -- menu also lets you tick yesterday, and on an evening west of UTC
+        -- (Texas after about 19:00) yesterday is two days back by the
+        -- server's clock, hence the - 2. An INSERT with an empty list is not
+        -- checked: the workout and weight upserts arrive as an INSERT with
+        -- the default '{}' even when the day has meals, and their DO UPDATE
+        -- leaves meals_done alone.
+        if (new.log_date < current_date - 2 or new.log_date > current_date + 1)
+           and (case when tg_op = 'INSERT'
+                     then cardinality(new.meals_done) > 0
+                          and new.meals_done is distinct from coalesce(
+                              (select c.meals_done from public.calendar_logs c
+                                where c.user_id = new.user_id and c.log_date = new.log_date), '{}')
+                     else new.meals_done is distinct from old.meals_done end) then
+            raise exception 'Meals can only be ticked off on the day';
+        end if;
     end if;
 
-    new.updated_at := now();
+    -- updated_at is when the workout or the weigh-in was logged (the friend
+    -- feed shows a training day at that time), so ticking off a meal alone
+    -- leaves it where it was.
+    if tg_op = 'UPDATE'
+       and new.meals_done is distinct from old.meals_done
+       and (new.workout_done, new.weight_kg, new.xp_awarded) is not distinct from (old.workout_done, old.weight_kg, old.xp_awarded) then
+        new.updated_at := old.updated_at;
+    else
+        new.updated_at := now();
+    end if;
     return new;
 end;
 $$;
@@ -919,10 +975,14 @@ create trigger guard_calendar_log
     for each row execute function public.guard_calendar_log();
 
 
+-- Its dates are the server's in UTC, whatever time zone a request asks for
+-- (PostgREST sets one from a "Prefer: timezone" header): a duel's week locks
+-- on them (duels-migration.sql).
 create or replace function public.guard_set_log()
 returns trigger
 language plpgsql
 set search_path = ''
+set timezone = 'UTC'
 as $$
 begin
     if current_user in ('authenticated', 'anon') then
@@ -952,6 +1012,7 @@ create or replace function public.guard_calendar_reschedule()
 returns trigger
 language plpgsql
 set search_path = ''
+set timezone = 'UTC'
 as $$
 begin
     if current_user in ('authenticated', 'anon') then
@@ -975,8 +1036,8 @@ create trigger guard_calendar_reschedule
 -- End of streaks
 
 
--- Session XP now carries a streak bonus and is paid once per day for good;
--- returns {xp, base, bonus, streak}.
+-- A workout day pays rank points (the Ranked section) and is recorded once;
+-- returns {xp, base, bonus, streak, best_before, best}.
 -- Which days have been paid, kept apart from calendar_logs: that row belongs
 -- to the member, who could delete it and tick the day again.
 create table if not exists public.xp_day_awards (
@@ -993,6 +1054,13 @@ insert into public.xp_day_awards (user_id, log_date)
 select c.user_id, c.log_date from public.calendar_logs c where c.xp_awarded
 on conflict do nothing;
 
+-- A workout day: 8 rank points with sets logged, 1 when only ticked off, 20
+-- more on the day that keeps the week (Ranked section). The day is recorded
+-- once in xp_day_awards; the RP is worked out from the logs by
+-- ranked_settle(), so ticking first and logging sets later the same day tops
+-- it up. Returns {xp, base, bonus, streak, best_before, best}: xp is what
+-- this settle added to the season's earned RP; best_before and best are the
+-- season's best rank before and after it (the "New rank" toast).
 drop function if exists public.grant_workout_done_xp(date);
 create function public.grant_workout_done_xp(p_log_date date)
 returns jsonb
@@ -1000,34 +1068,41 @@ language plpgsql
 security definer set search_path = ''
 as $$
 declare
+    me uuid := auth.uid();
+    today date;
+    yr integer;
+    before_rp integer;
+    after_rp integer;
+    before_best text;
+    after_best text;
     streak integer;
-    bonus integer;
 begin
-    if auth.uid() is null then
-        raise exception 'You must be logged in';
-    end if;
-
+    if me is null then raise exception 'You must be logged in'; end if;
     if not exists (select 1 from public.calendar_logs c
-                    where c.user_id = auth.uid() and c.log_date = p_log_date and c.workout_done) then
-        return jsonb_build_object('xp', 0, 'base', 0, 'bonus', 0, 'streak', 0);
+                    where c.user_id = me and c.log_date = p_log_date and c.workout_done) then
+        return jsonb_build_object('xp', 0, 'base', 0, 'bonus', 0, 'streak', 0, 'best_before', null, 'best', null);
     end if;
+    insert into public.xp_day_awards (user_id, log_date) values (me, p_log_date) on conflict do nothing;
+    update public.calendar_logs set xp_awarded = true
+     where user_id = me and log_date = p_log_date and not xp_awarded;
 
-    insert into public.xp_day_awards (user_id, log_date)
-    values (auth.uid(), p_log_date)
-    on conflict do nothing;
-
-    if not found then
-        return jsonb_build_object('xp', 0, 'base', 0, 'bonus', 0, 'streak', 0);
-    end if;
-
-    update public.calendar_logs
-        set xp_awarded = true
-        where user_id = auth.uid() and log_date = p_log_date;
-
-    streak := coalesce((public.streak_for(auth.uid(), p_log_date) ->> 'current')::integer, 0);
-    bonus := least(10, streak / 7);
-    perform public.apply_xp(auth.uid(), 5 + bonus);
-    return jsonb_build_object('xp', 5 + bonus, 'base', 5, 'bonus', bonus, 'streak', streak);
+    today := public.caller_today(me, null);
+    yr := extract(isoyear from today)::integer;
+    select m.earned, m.best into before_rp, before_best
+      from public.ranked_members m where m.user_id = me and m.season = yr;
+    begin
+        perform public.ranked_settle(me, today);
+    exception when others then
+        raise warning 'ranked_settle failed for %: %', me, sqlerrm;
+    end;
+    select m.earned, m.best into after_rp, after_best
+      from public.ranked_members m where m.user_id = me and m.season = yr;
+    streak := coalesce((public.streak_for(me, p_log_date) ->> 'current')::integer, 0);
+    return jsonb_build_object(
+        'xp', greatest(0, coalesce(after_rp, 0) - coalesce(before_rp, 0)),
+        'base', greatest(0, coalesce(after_rp, 0) - coalesce(before_rp, 0)),
+        'bonus', 0, 'streak', streak,
+        'best_before', coalesce(before_best, 'unranked'), 'best', coalesce(after_best, 'unranked'));
 end;
 $$;
 
@@ -1035,11 +1110,13 @@ revoke execute on function public.grant_workout_done_xp(date) from public, anon;
 grant execute on function public.grant_workout_done_xp(date) to authenticated;
 
 
--- Week-complete XP is now checked against the plan on the server.
+-- A full week is checked against the plan on the server and recorded; it
+-- pays nothing.
 create or replace function public.grant_week_complete_xp(p_week_start date)
 returns void
 language plpgsql
 security definer set search_path = ''
+set timezone = 'UTC'
 as $$
 declare
     layout boolean[];
@@ -1073,10 +1150,6 @@ begin
     insert into public.xp_week_awards (user_id, week_start)
     values (auth.uid(), p_week_start)
     on conflict do nothing;
-
-    if found then
-        perform public.apply_xp(auth.uid(), 10);
-    end if;
 end;
 $$;
 
@@ -1084,9 +1157,9 @@ revoke execute on function public.grant_week_complete_xp(date) from public, anon
 grant execute on function public.grant_week_complete_xp(date) to authenticated;
 
 
--- Achievements, with the streak milestones added. This also fixes the
--- function itself: it subtracted a bigint from a date, which Postgres
--- refuses, so every call failed and no achievement was ever paid out.
+-- Achievements, with the streak milestones added (they pay nothing since
+-- 10/11/2026). This also fixes the function itself: it subtracted a bigint
+-- from a date, which Postgres refuses, so every call failed.
 create or replace function public.claim_achievements()
 returns jsonb
 language plpgsql
@@ -1229,7 +1302,13 @@ as $$
 declare
     me uuid := auth.uid();
     target public.profiles;
-    week_start date := date_trunc('week', current_date)::date;
+    rel text;
+    streak jsonb;
+    week_start date;
+    viewer_gym text;
+    top_week date;
+    top_count integer;
+    result jsonb;
 begin
     if me is null then raise exception 'You must be logged in'; end if;
 
@@ -1238,82 +1317,115 @@ begin
 
     if target.id is null then return null; end if;
 
-    return jsonb_build_object(
-        'is_self', target.id = me,
+    rel := case
+        when target.id = me then 'self'
+        when public.are_friends(me, target.id) then 'friend'
+        when exists (select 1 from public.friendships f
+                     where f.requester_id = me and f.addressee_id = target.id
+                       and f.status = 'pending') then 'sent'
+        when exists (select 1 from public.friendships f
+                     where f.requester_id = target.id and f.addressee_id = me
+                       and f.status = 'pending') then 'incoming'
+        else 'none'
+    end;
+
+    streak := public.streak_for(target.id, null);
+
+    result := jsonb_build_object(
+        'version', 2,
+        'is_self', rel = 'self',
+        'relation', rel,
         'username', target.username,
         'name', target.name,
         'avatar_url', target.avatar_url,
         'bio', target.bio,
         'xp', coalesce(target.xp, 0),
         'level', coalesce(target.level, 1),
-        'package', case when public.has_premium(target.id) then 'PREMIUM' else 'FREE' end,
         'is_admin', coalesce(target.is_admin, false),
         'created_at', target.created_at,
         'achievements', coalesce(target.achievements, '{}'::jsonb),
+        'streak_current', coalesce((streak ->> 'current')::integer, 0),
+        'streak_best', coalesce((streak ->> 'best')::integer, 0),
 
-        'relation', case
-            when target.id = me then 'self'
-            when public.are_friends(me, target.id) then 'friend'
-            when exists (select 1 from public.friendships f
-                         where f.requester_id = me and f.addressee_id = target.id
-                           and f.status = 'pending') then 'sent'
-            when exists (select 1 from public.friendships f
-                         where f.requester_id = target.id and f.addressee_id = me
-                           and f.status = 'pending') then 'incoming'
-            else 'none'
-        end,
-
-        'workouts', (select count(*) from public.calendar_logs
-                      where user_id = target.id and workout_done),
-        'ratings', (select count(*) from public.gym_ratings where user_id = target.id),
-        'gyms', (select count(*) from public.favorite_gyms where user_id = target.id),
-
-        -- Only the one gym they chose to show, and only if they still have it saved.
-        'favorite_gym', (select jsonb_build_object('name', g.name, 'address', g.address)
-                           from public.favorite_gyms g
-                          where g.user_id = target.id
-                            and g.gym_osm_id = target.favorite_gym_id),
-
-        -- Monday to Sunday of this week: done or not, nothing more.
-        'week', (select coalesce(jsonb_agg(
-                     exists (select 1 from public.calendar_logs c
-                              where c.user_id = target.id
-                                and c.workout_done
-                                and c.log_date = week_start + d)
-                     order by d), '[]'::jsonb)
-                   from generate_series(0, 6) d),
-
-        -- The streak as on their own hub: current, best, shields and the last
-        -- eight weeks of kept, missed and rest days. Nothing in it that the
-        -- week strip above does not already give away.
-        'streak', (
-            select case when target.id = me then z.s - 'holiday'
-                   else (z.s - 'holiday') || jsonb_build_object(
-                       'today', case when z.s ->> 'today' = 'holiday' then 'rest' else z.s ->> 'today' end,
-                       'history', (select coalesce(jsonb_agg(
-                                       case when h ->> 's' = 'holiday' then jsonb_build_object('d', h -> 'd', 's', 'rest') else h end
-                                       order by n), '[]'::jsonb)
-                                     from jsonb_array_elements(z.s -> 'history') with ordinality x(h, n)))
-                   end
-              from (select public.streak_for(target.id, null) as s) z),
-
-        -- Consecutive weeks with at least one session, ending at their most
-        -- recent one, and only counted if that week is this week or last week.
-        'week_streak', (
-            with done_weeks as (
-                select distinct date_trunc('week', log_date)::date as wk
-                  from public.calendar_logs
-                 where user_id = target.id and workout_done
-            ), ranked as (
-                select wk, row_number() over (order by wk desc) as rn from done_weeks
-            ), latest as (
-                select max(wk) as wk from done_weeks
+        -- Accepted friends of both of you (never the two of you), the first
+        -- three by name for the faces. Requests still pending do not count.
+        'mutual', case when rel = 'self' then null else (
+            with mine as (
+                select case when f.requester_id = me then f.addressee_id else f.requester_id end as id
+                  from public.friendships f
+                 where f.status = 'accepted' and me in (f.requester_id, f.addressee_id)
+            ), theirs as (
+                select case when f.requester_id = target.id then f.addressee_id else f.requester_id end as id
+                  from public.friendships f
+                 where f.status = 'accepted' and target.id in (f.requester_id, f.addressee_id)
+            ), both_know as (
+                select p.username, p.name, p.avatar_url,
+                       row_number() over (order by lower(p.name), lower(p.username)) as n
+                  from mine m
+                  join theirs t on t.id = m.id
+                  join public.profiles p on p.id = m.id
+                 where m.id <> me and m.id <> target.id
+                   and p.username is not null
             )
-            select count(*) from ranked r, latest l
-             where l.wk >= week_start - 7
-               and r.wk = l.wk - ((r.rn - 1)::integer * 7)
-        )
+            select jsonb_build_object(
+                'count', count(*),
+                'people', coalesce(jsonb_agg(jsonb_build_object('username', b.username, 'name', b.name, 'avatar_url', b.avatar_url)
+                                             order by b.n) filter (where b.n <= 3), '[]'::jsonb))
+              from both_know b
+        ) end
     );
+
+    if rel not in ('self', 'friend') then return result; end if;
+
+    -- Their week, on their own clock: Monday to Sunday, done or not.
+    week_start := date_trunc('week', public.member_today(target.id))::date;
+    select p.favorite_gym_id into viewer_gym from public.profiles p where p.id = me;
+
+    -- The week with the most sessions (the latest one on a tie).
+    select w.wk, w.n into top_week, top_count
+      from (select date_trunc('week', c.log_date)::date as wk, count(*)::integer as n
+              from public.calendar_logs c
+             where c.user_id = target.id and c.workout_done
+             group by 1) w
+     order by w.n desc, w.wk desc
+     limit 1;
+
+    result := result || jsonb_build_object(
+        'friends_since', (select coalesce(f.responded_at, f.created_at)
+                            from public.friendships f
+                           where f.status = 'accepted'
+                             and ((f.requester_id = me and f.addressee_id = target.id)
+                               or (f.requester_id = target.id and f.addressee_id = me))
+                           limit 1),
+        'week', (select jsonb_agg(exists (select 1 from public.calendar_logs c
+                                           where c.user_id = target.id and c.workout_done
+                                             and c.log_date = week_start + d)
+                                  order by d)
+                   from generate_series(0, 6) d),
+        'week_count', (select count(*) from public.calendar_logs c
+                        where c.user_id = target.id and c.workout_done
+                          and c.log_date between week_start and week_start + 6),
+        -- Only the one gym they chose to show, by name, if they still have it saved.
+        'gym', (select jsonb_build_object('name', g.name,
+                                          'same_as_you', rel <> 'self' and coalesce(viewer_gym = g.gym_osm_id, false))
+                  from public.favorite_gyms g
+                 where g.user_id = target.id and g.gym_osm_id = target.favorite_gym_id
+                 limit 1),
+        'bests', jsonb_build_object(
+            'longest_streak', coalesce((streak ->> 'best')::integer, 0),
+            'best_week', coalesce(top_count, 0),
+            'best_week_of', top_week,
+            'full_weeks', (select count(*) from public.xp_week_awards a where a.user_id = target.id),
+            'sessions', (select count(*) from public.calendar_logs c where c.user_id = target.id and c.workout_done),
+            'first_session', (select min(c.log_date) from public.calendar_logs c where c.user_id = target.id and c.workout_done)),
+        'ratings', (select count(*) from public.gym_ratings r where r.user_id = target.id),
+        'shows_records', coalesce(target.show_records, false)
+    );
+
+    if rel = 'self' or coalesce(target.show_records, false) then
+        result := result || jsonb_build_object('records', public.records_for(target.id));
+    end if;
+    return result;
 end;
 $$;
 

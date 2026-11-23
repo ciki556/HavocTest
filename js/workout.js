@@ -1,7 +1,7 @@
 // Today's workout: weight × reps for every set, nothing else. Each set is filled
 // in from the last time that exercise was done, so most sets take one tap. A set
 // is saved the moment it's ticked; "Finish workout" marks the day done in the
-// calendar and pays the same XP as "Mark done" there. While a workout is on, a
+// calendar and pays the same rank points as "Mark done" there. While a workout is on, a
 // bar along the bottom takes the tab bar's place: the next set and one Tick,
 // the rest after each tick, then Finish.
 (function () {
@@ -47,7 +47,7 @@
     let finishing = false;
     let finishError = '';
     let lastBarHtml = '';
-    let sessionXp = 0;          // what finishing paid, counted up in the streak box
+    let sessionXp = 0;          // the rank points finishing paid, counted up in the streak box
     let streakDrawn = false;
     // The violet look only:
     let view = '';              // 'start' before the first set, 'live' once started, '' otherwise
@@ -55,9 +55,9 @@
     let currentCard = -1;       // the card drawn large: the one holding the next set
     let slotInfo = null;        // { dayNumber, moved } of today's session
     let weekDays = [];          // this week, for the row of days on the Start page
-    let xpAtEnd = null;         // what finishing should pay, once the streak is known
+    let xpAtEnd = null;         // the rank points a logged workout pays, once my_rank() answers (not while Ranked is locked)
 
-    // The finish card shows what was earned itself, so this page has no XP toasts.
+    // The finish card shows what was earned itself, so this page has no point toasts.
     if (window.BroteinXP && window.BroteinXP.quiet) window.BroteinXP.quiet(true);
 
     // i18n.js is deferred, so it may not have run yet when the plan comes back
@@ -72,6 +72,12 @@
     function fill(template, values = {}) {
         const text = window.BroteinI18n ? window.BroteinI18n.t(template) : template;
         return text.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+    }
+
+    // The page's language, for weekday names: appearance.js sets <html lang>
+    // before any script runs, and i18n.js may not have run yet.
+    function pageLang() {
+        return window.BroteinI18n ? window.BroteinI18n.getLanguage() : (document.documentElement.lang || undefined);
     }
 
     // The tab bar is hidden during a workout, so the link at the top says
@@ -183,7 +189,7 @@
 
     // ---- loading ----------------------------------------------------------
     async function load() {
-        $('wkDate').textContent = `${now.toLocaleDateString(undefined, { weekday: 'long' })} ${dayMonth(now)}`;
+        $('wkDate').textContent = `${now.toLocaleDateString(pageLang(), { weekday: 'long' })} ${dayMonth(now)}`;
         // The violet look shows form photos: the exercise list starts loading now.
         const library = VIOLET && window.BroteinExercises ? window.BroteinExercises.ready().catch(() => null) : null;
 
@@ -271,8 +277,12 @@
         // i18n.js translates elsewhere, and a half-translated week reads worse.
         $('wkTitle').setAttribute('data-no-translate', '');
         // In the violet look the day goes on the Start page's photos, so the date line can drop it there.
-        if (VIOLET) $('wkDate').insertAdjacentHTML('beforeend', `<span class="vx-dayno">${slot.moved ? ', moved session' : `, day ${slot.dayNumber}`}</span>`);
-        else $('wkDate').textContent += slot.moved ? ', moved session' : `, day ${slot.dayNumber}`;
+        // Translated whole (", day 3"), so it waits for i18n.js like the other text with numbers.
+        ready.then(() => {
+            const dayNo = slot.moved ? fill(', moved session') : fill(', day {n}', { n: slot.dayNumber });
+            if (VIOLET) $('wkDate').insertAdjacentHTML('beforeend', `<span class="vx-dayno">${escapeHtml(dayNo)}</span>`);
+            else $('wkDate').textContent += dayNo;
+        });
         exercises = lines.map((line, i) => {
             const exercise = parseExerciseLine(line);
             // Generated plans start every exercise at two sets; a plan you built
@@ -393,7 +403,7 @@
 
     // ---- drawing ----------------------------------------------------------
     function lastLine(ex) {
-        return `Last time, ${shortDate(ex.lastDate)}: <b>${lastSets(ex)}</b>`;
+        return `${escapeHtml(fill('Last time, {date}:', { date: shortDate(ex.lastDate) }))} <b>${lastSets(ex)}</b>`;
     }
 
     // "BW × 8 · BW × 6": last time's sets.
@@ -452,12 +462,12 @@
     }
 
     function rowHtml(ex, ei, row, si) {
-        const weight = ex.timed ? '' : `<label><input type="text" inputmode="decimal" autocomplete="off" data-f="w" value="${escapeHtml(row.w)}" placeholder="0" aria-label="Set ${si + 1} weight in kilograms"><span>kg</span></label>`;
+        const weight = ex.timed ? '' : `<label><input type="text" inputmode="decimal" autocomplete="off" data-f="w" value="${escapeHtml(row.w)}" placeholder="0" aria-label="${escapeHtml(fill('Set {n} weight in kilograms', { n: si + 1 }))}"><span>kg</span></label>`;
         return `<div class="set${ex.timed ? ' timed' : ''}${row.done ? ' done' : ''}" data-e="${ei}" data-s="${si}">
             <span class="no">${si + 1}</span>
             ${weight}
-            <label><input type="text" inputmode="numeric" autocomplete="off" data-f="r" value="${escapeHtml(row.r)}" placeholder="${ex.timed ? 'sec' : 'reps'}" aria-label="Set ${si + 1} ${ex.timed ? 'seconds' : 'reps'}"><span>${ex.timed ? 'sec' : 'reps'}</span></label>
-            <button type="button" class="tick" aria-pressed="${row.done}" aria-label="Set ${si + 1} done">${TICK}</button>
+            <label><input type="text" inputmode="numeric" autocomplete="off" data-f="r" value="${escapeHtml(row.r)}" placeholder="${ex.timed ? 'sec' : 'reps'}" aria-label="${escapeHtml(fill(ex.timed ? 'Set {n} seconds' : 'Set {n} reps', { n: si + 1 }))}"><span>${ex.timed ? 'sec' : 'reps'}</span></label>
+            <button type="button" class="tick" aria-pressed="${row.done}" aria-label="${escapeHtml(fill('Set {n} done', { n: si + 1 }))}">${TICK}</button>
         </div>${gainHtml(ex, row, si)}`;
     }
 
@@ -543,22 +553,25 @@
         return `<span class="vx-th" aria-hidden="true">${picture}${number ? `<span class="no">${number}</span>` : ''}</span>`;
     }
 
-    // What finishing today should pay, worked out as the server does
-    // (grant_workout_done_xp in supabase/schema.sql): the session's XP, plus
-    // 1 for every full week of the streak today makes, up to 10. Left off
-    // when the streak doesn't load.
+    // What a workout with sets logged pays (my_rank().rules.workout_sets, 8).
+    // The finish card shows what the day really paid (1 ticked off, 8, or 28
+    // when it keeps the week). The chips stay hidden until your rank comes,
+    // and for good when ranks are not on or while Ranked is still locked (a
+    // workout pays nothing then).
     async function loadXpAtEnd() {
-        const streak = window.BroteinStreak ? await window.BroteinStreak.mine() : null;
-        if (!streak) return;
-        const base = (window.BroteinXP?.REPEATABLE || []).find((item) => item.title === 'Session done')?.xp || 5;
-        const days = (Number(streak.current) || 0) + (streak.today === 'done' ? 0 : 1);
-        xpAtEnd = base + Math.min(10, Math.floor(days / 7));
+        const ranks = window.BroteinRanks;
+        const mine = ranks ? await ranks.myRank() : null;
+        const state = ranks ? ranks.status(mine) : null;
+        if (!state || state.state === 'locked') return;
+        const sets = Math.round(Number(mine.rules && mine.rules.workout_sets));
+        if (!(sets > 0)) return;
+        xpAtEnd = sets;
         document.querySelectorAll('[data-xp-chip]').forEach((chip) => { chip.outerHTML = xpChipHtml(chip.dataset.xpChip); });
     }
 
-    // "+10 XP" on the Start page, "+10 XP at the end" while logging.
+    // "+8 RP" on the Start page, "+8 RP at the end" while logging ("pts" in Spanish and French).
     function xpChipHtml(kind) {
-        const text = xpAtEnd == null ? '' : fill(kind === 'end' ? '+{n} XP at the end' : '+{n} XP', { n: xpAtEnd });
+        const text = xpAtEnd == null ? '' : fill(kind === 'end' ? '+{n} RP at the end' : '+{n} RP', { n: xpAtEnd });
         return `<span class="vx-pill is-xp" data-xp-chip="${kind}"${text ? '' : ' hidden'}><i class="ph ph-lightning" aria-hidden="true"></i><span data-no-translate>${escapeHtml(text)}</span></span>`;
     }
 
@@ -1351,6 +1364,7 @@
     });
 
     // ---- finishing --------------------------------------------------------
+    // A full week is still recorded (two achievements count them); it pays nothing.
     async function maybeWeekXp() {
         const layout = getWeeklyTrainingLayout(Number(planRow.days), overrides);
         const monday = mondayOf(now);
@@ -1479,7 +1493,7 @@
     }
 
     // fresh: the session was just finished (not a revisit), so the card
-    // celebrates: today's link lights up and the XP counts up once, inside
+    // celebrates: today's link lights up and the RP counts up once, inside
     // the card. Sets, exercises and calories are one quiet line at the end.
     function summary(fresh = false) {
         const sets = counts().done;
@@ -1497,6 +1511,7 @@
         $('wkEnd').hidden = true;
         $('wkBody').innerHTML = `<section class="panel raised done-card${fresh ? ' is-fresh' : ''}" aria-labelledby="doneTitle">
             ${progressHtml()}
+            <a class="zd-done" id="doneDuel" href="/html/duels.html" hidden></a>
             <div class="done-streak" id="doneStreak"></div>
             <ul class="pf-earned" id="doneEarned"></ul>
             <p class="pf-stats" data-no-translate>${escapeHtml(stats.join(', '))}</p>
@@ -1508,6 +1523,18 @@
         $('editAgain').addEventListener('click', () => { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
         window.scrollTo({ top: 0, behavior: 'smooth' });
         paintStreak(fresh);
+        paintDuel();
+    }
+
+    // This week's duel on the finish card (duels.js): the two faces, what
+    // today added and who leads, a row that opens Duels. Only during a live
+    // duel; with none, before the database update or if the server fails, the
+    // row stays hidden. Asked after the sets have landed, so today counts.
+    function paintDuel() {
+        const row = $('doneDuel');
+        if (!row || !window.BroteinDuels) return;
+        window.BroteinDuels.finish(row, { today })
+            .catch((error) => console.warn('Could not show the duel on the finish card:', error));
     }
 
     // "6 days to the next flame.", from the five flame stages.
@@ -1530,7 +1557,7 @@
         return fill('Next up: {session} on {day}.', { session, day });
     }
 
-    // The streak on the finish card: the chain with today's link, the XP
+    // The streak on the finish card: the chain with today's link, the RP
     // this session paid and how far the next flame is (on a first session,
     // the next session in the plan instead). Asked from the server
     // after the save, so it only celebrates what the server has counted.
@@ -1623,7 +1650,7 @@
         const xp = sessionXp;
         const line = document.createElement('p');
         line.className = 'pf-xp';
-        line.innerHTML = '<b>+<span>0</span></b> XP';
+        line.innerHTML = '<b>+<span>0</span></b> <span>' + escapeHtml(fill('RP')) + '</span>';
         (slot.querySelector('.streak-top') || slot).appendChild(line);
         const value = line.querySelector('span');
         // A timer lands the final number whatever happens to the frames on
@@ -1643,9 +1670,9 @@
         requestAnimationFrame(step);
     }
 
-    // With the toasts off, whatever else finishing earned (the full week, an
-    // achievement, a new level) arrives here and is listed in the card. The
-    // session's own XP is already counting up in the streak box.
+    // With the toasts off, whatever else finishing earned (an achievement, a
+    // new rank) arrives here and is listed in the card. The session's own RP
+    // is already counting up in the streak box.
     document.addEventListener('brotein:xp', (event) => {
         const item = event.detail || {};
         const list = $('doneEarned');
@@ -1657,10 +1684,11 @@
             title = item.name;
             note = item.label;
             value = item.gain;
-        } else if (item.label === 'Level up') {
-            const level = String(item.name || '').match(/\d+/);
-            title = level ? fill('Level {n}', { n: level[0] }) : item.name;
-            note = item.label;
+        } else if (item.label === 'New rank') {
+            // "Platinum" over "New rank · 650 RP to Emerald", as the toast says
+            // it; the gain is what is left to the next rank, never a reward.
+            title = item.name;
+            note = item.gain ? fill(item.label) + ' · ' + item.gain : item.label;
             value = '';
         }
         list.insertAdjacentHTML('beforeend', `<li><span><b>${escapeHtml(title)}</b>${note ? `<small>${escapeHtml(note)}</small>` : ''}</span>${value ? `<em data-no-translate>${escapeHtml(value)}</em>` : ''}</li>`);
@@ -1669,9 +1697,24 @@
     // Marks today done in the calendar, then shows the finish card. Reached
     // from the bar once every set is ticked, from "Finish early" under the
     // list, and from "Done today" later on (which shows the card again).
+    // The card replaces the list and hides the buttons under it: keyboard
+    // focus that was on one of them goes to the card's title, so a screen
+    // reader reads the card from the top (what it earned is listed under it).
+    function focusCard() {
+        const now = document.activeElement;
+        if (now && now !== document.body && now.isConnected && now.getClientRects().length > 0) return;
+        const title = $('doneTitle');
+        if (!title) return;
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
+    }
+
     async function finish() {
         if (doneToday) {
+            // A set still saving lands first, so the duel row counts it.
+            await settled();
             summary();
+            focusCard();
             return;
         }
         if (finishing) return;
@@ -1702,6 +1745,7 @@
         workoutFinishedAt = Date.now();
         doneToday = true;
         summary(true);
+        focusCard();
         try {
             if (window.BroteinXP) {
                 const paid = await window.BroteinXP.grantWorkoutDoneXp(today);
@@ -1710,7 +1754,7 @@
                 await maybeWeekXp();
             }
         } catch (err) {
-            console.error('Workout XP failed:', err.message);
+            console.error('Workout RP failed:', err.message);
         }
     }
 

@@ -1,7 +1,9 @@
-// The logged-in home: the top bar (greeting, date, bell, face), today's tasks
-// (training first, drawn by tasks.js) and your streak, then your friends'
-// feed. Social interactions come from social-feed.js, the rail from rail.js;
-// this file draws the top bar and works out today's training and the streak.
+// The logged-in home: the top bar (your rank and RP, the bell, your face), the
+// To-dos (today's training, drawn by tasks.js) with your streak, the events
+// (events.js) and the duel (duels.js) under them, then your friends' feed.
+// Social interactions come from social-feed.js, the rail from rail.js; this
+// file draws the top bar, works out today's training and the streak, and asks
+// for your rank, the events and the duel.
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
@@ -18,15 +20,6 @@
         return monday;
     }
 
-    // The time of day and your first name, drawn as two lines at the top
-    // ("Good morning," small, the name large).
-    function greeting(name) {
-        const hour = new Date().getHours();
-        const part = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-        const first = String(name || '').trim().split(/\s+/)[0];
-        return { part, first };
-    }
-
     // A session moved in the calendar is a snapshot from the day it was moved,
     // so exercise swaps saved since then are laid over it (plan-engine.js).
     function withPlanSwaps(session, planRow) {
@@ -38,6 +31,7 @@
     }
 
     const t = (text) => (window.BroteinI18n ? window.BroteinI18n.t(text) : text);
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     // Text with numbers in it, translated as a whole (i18n.js matches whole
     // strings, so "Day 2 of 4" is built from "Day {n} of {total}").
@@ -154,47 +148,112 @@
     }
 
     // ---- the top of Home ---------------------------------------------------
-    // The greeting in two lines (the time of day small, your first name
-    // large), today's date in a pill that opens the Calendar, the bell and
-    // your face. Once the name has gone under the top edge a compact bar
-    // drops in: the name, the date, your streak, the bell and a small face.
+    // Your rank and RP on a pill at the top left (it opens Ranked), the bell
+    // and your face. Once that row has gone under the top edge a compact bar
+    // drops in: the same pill, your streak, the bell and a small face.
     const bar = $('helloBar');
-    let helloName;   // undefined until the profile has answered
-    // appearance.js sets the page's language before paint; i18n.js keeps it.
-    const locale = () => document.documentElement.lang || undefined;
+    const topBell = document.querySelector('#hello .hello-bell');
 
-    function drawGreeting() {
-        const { part, first } = greeting(helloName);
-        // i18n.js translates the small line by itself; a name never is.
-        // Without a name the time of day is the big line.
-        $('helloSmall').textContent = `${part},`;
-        $('helloSmall').hidden = !first && helloName !== undefined;
-        $('helloName').textContent = first || (helloName === undefined ? '' : t(part));
-        $('barName').textContent = $('helloName').textContent;
-        fitName();
+    // ---- your rank (ranks.js) ----
+    // One pill, drawn twice (the top and the compact bar): your rank's badge,
+    // its name and your RP; a lock and the time left while Ranked is locked;
+    // what is still needed before your first rank. Which of the three it is,
+    // every word and every number come from BroteinRanks.status(): this file
+    // holds no rule of the ranks. Hidden until the rank has answered, and for
+    // good when it does not (no ranks yet, offline, an error).
+    const RANK_STATES = ['placed', 'locked', 'unplaced'];
+    const RANK_ICONS = { locked: 'ph-lock-simple', unplaced: 'ph-ranking' };
+    const RANK_STALE_MS = 60000;   // shown again after this long, the rank is asked for again
+    let rank = null;      // the newest my_rank() answer
+    let rankAt = 0;       // when it came
+    let rankDrawn = '';   // what the pills show, so the same words are not drawn twice
+
+    // What the pills show for the newest answer, or null for nothing.
+    function rankView() {
+        const ranks = window.BroteinRanks;
+        const status = rank && ranks && typeof ranks.status === 'function' ? ranks.status(rank) : null;
+        if (!status || !RANK_STATES.includes(status.state)) return null;
+        const placed = status.state === 'placed';
+        const title = String(status.title || '');
+        const value = String(status.value || '');
+        const mark = placed ? ranks.badgeHtml(status.rank) : `<i class="ph ${RANK_ICONS[status.state]}" aria-hidden="true"></i>`;
+        // Your RP comes as markup, its unit apart, so the smallest bar can show the number alone.
+        const second = placed && status.valueHtml ? String(status.valueHtml) : escapeHtml(value);
+        return {
+            state: status.state,
+            html: `${mark}<span class="hello-rank-t"><b>${escapeHtml(title)}</b>${value ? `<span>${second}</span>` : ''}</span>`,
+            label: `${[title, value].filter(Boolean).join(' ')}. ${t('Open Ranked')}`
+        };
     }
 
-    // A long name steps down a size, then two, so it stays on one line.
-    function fitName() {
-        const big = $('helloName');
-        const over = () => big.scrollWidth > big.clientWidth + 1;
-        big.classList.remove('is-long', 'is-longer');
-        if (over()) big.classList.add('is-long');
-        if (over()) big.classList.add('is-longer');
+    // The rank and the RP side by side where they fit. Where a line would be
+    // cut, the RP goes under the rank (.is-stacked) and the pill hugs its
+    // longer line. The bar's pill is always one line.
+    // A line is cut as soon as the pill is narrower than its words ask for,
+    // by any part of a pixel (the browser then ends it on an ellipsis), so
+    // the pill is measured twice: as its column holds it, and free of it
+    // (.is-sizing). Whole-pixel measures such as scrollWidth miss a cut
+    // smaller than one.
+    const FIT_SLACK = 0.01;   // px: under this the two widths are the same
+    function fitRank() {
+        const pill = $('helloRank');
+        pill.classList.remove('is-stacked');
+        if (pill.hidden) return;
+        const held = pill.getBoundingClientRect().width;
+        pill.classList.add('is-sizing');
+        const free = pill.getBoundingClientRect().width;
+        pill.classList.remove('is-sizing');
+        pill.classList.toggle('is-stacked', free - held > FIT_SLACK);
     }
 
-    function drawDate() {
-        const now = new Date();
-        const long = `${now.toLocaleDateString(locale(), { weekday: 'long' })} ${dayMonth(now)}`;
-        $('helloDateText').textContent = long;
-        $('helloDate').setAttribute('aria-label', `${long}. ${t('Open the calendar')}`);
-        $('barDate').textContent = `${now.toLocaleDateString(locale(), { weekday: 'short' })} ${dayMonth(now)}`;
+    function drawRank() {
+        const view = rankView();
+        const key = view ? [view.state, view.label, view.html].join('\n') : '';
+        if (key === rankDrawn) return;
+        rankDrawn = key;
+        [$('helloRank'), $('barRank')].forEach((pill) => {
+            pill.hidden = !view;
+            if (!view) return;
+            pill.className = `hello-rank is-${view.state}`;
+            pill.innerHTML = view.html;
+            pill.setAttribute('aria-label', view.label);
+        });
+        fitRank();
     }
 
-    // Dates read day/month everywhere: 27/10.
-    function dayMonth(date) {
-        return String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0');
+    // Keeps an answer and when it came. True when it is a new one.
+    function keepRank(mine) {
+        if (!mine || mine === rank) return false;
+        rank = mine;
+        rankAt = Date.now();
+        return true;
     }
+    // ranks.js announces every answer that arrives, whichever script asked,
+    // and the same one again while Ranked is locked (its countdown has moved
+    // on). The words need i18n.js.
+    document.addEventListener('brotein:rank', (event) => {
+        const mine = event.detail && event.detail.mine;
+        if (!mine) return;
+        keepRank(mine);
+        ready.then(drawRank);
+    });
+    // The answer comes back through brotein:rank; one that arrived before
+    // this script was listening is taken from the call itself.
+    function askRank(fresh) {
+        if (!window.BroteinRanks) return;
+        window.BroteinRanks.myRank({ fresh }).then((mine) => {
+            if (keepRank(mine)) ready.then(drawRank);
+        });
+    }
+    // RP changes on other pages and on the server (a workout, a duel that
+    // ended, a skipped day, the lock ending), so Home asks again on the ways
+    // back to it: the Back button, and the app or tab shown again after a
+    // while. By the device's clock on purpose: a phone that slept counts.
+    window.addEventListener('pageshow', (event) => { if (event.persisted) askRank(true); });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible' || !rank) return;
+        if (Date.now() - rankAt > RANK_STALE_MS) askRank(true);
+    });
 
     // Your streak in the compact bar, the flame and the count, from the same
     // answer as the streak card. Tapping it opens the card's sheet.
@@ -212,13 +271,12 @@
     });
 
     function drawHello() {
-        drawDate();
-        drawGreeting();
         drawStreakChip();
         // rail.js puts data-avatar on the face, and i18n.js leaves those
         // alone, so its label is translated here.
         $('topAvatar').setAttribute('aria-label', t('Your profile'));
         $('topAvatar').title = t('Your profile');
+        drawRank();
     }
 
     // The small face copies the big one, which rail.js fills in and
@@ -232,15 +290,17 @@
     }
     new MutationObserver(copyFace).observe($('topAvatar'), { attributes: true, attributeFilter: ['data-avatar'] });
 
-    // The compact bar is in once the big name has gone under it. While the
-    // page is still opening it comes in without the slide, so a page that
-    // opens scrolled has it there on the first frame.
+    // The compact bar is in once the top row has gone under it, measured at
+    // the bell: it is always there, while the pill is hidden until the rank
+    // has answered. While the page is still opening the bar comes in without
+    // the slide, so a page that opens scrolled has it there on the first frame.
+    const BAR_SHOWS_AT = 40;   // px below the bar's top: the bell's lower edge is above this
     let barInset = 0;   // the bar's own padding for the notch
     function measureBar() {
         barInset = parseFloat(getComputedStyle(bar).paddingTop) || 0;
     }
     function compact() {
-        const on = $('helloName').getBoundingClientRect().bottom < barInset + 40;
+        const on = topBell.getBoundingClientRect().bottom < barInset + BAR_SHOWS_AT;
         if (on === bar.classList.contains('is-on')) return;
         bar.classList.toggle('is-on', on);
         bar.setAttribute('aria-hidden', String(!on));
@@ -253,17 +313,13 @@
     }, { passive: true });
     window.addEventListener('resize', () => {
         measureBar();
-        fitName();
+        fitRank();
         compact();
         if (isBellOpen()) placeBell();
     });
     // A moment after load, once the browser has put back where you were.
     window.addEventListener('load', () => setTimeout(() => bar.classList.remove('is-instant'), 250));
-    if (document.fonts) document.fonts.ready.then(() => { fitName(); compact(); });
-    $('helloTop').addEventListener('click', () => {
-        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
-    });
+    if (document.fonts) document.fonts.ready.then(() => { fitRank(); compact(); });
 
     // ---- the bell -----------------------------------------------------------
     // social-feed.js fills #notificationsList and keeps polling it; the bell
@@ -309,9 +365,9 @@
     }
     new MutationObserver(drawDot).observe(list, { childList: true });
 
-    // The panel hangs from the bottom of the top bar (a little below the date
-    // when the big greeting shows) and stops above the phone's bottom bar,
-    // when there is one.
+    // The panel hangs from the bottom of the top bar (a little below it while
+    // the top of the page shows) and stops above the phone's bottom bar, when
+    // there is one.
     function placeBell() {
         const compactOn = bar.classList.contains('is-on');
         // (Under the compact bar it tucks 1 px up, so the two hairlines are one.)
@@ -376,7 +432,6 @@
     // Their faces and a count beside the bell, from friends_trained_today
     // (supabase/friends-trained-migration.sql). Nothing shows until one has
     // trained, or before that update. Tapping it opens a sheet naming them.
-    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const firstName = (person) => String(person.name || '').trim().split(/\s+/)[0] || person.username;
     const initialsOf = (person) => {
         const parts = String(person.name || person.username || '').trim().split(/\s+/).filter(Boolean);
@@ -407,6 +462,8 @@
         const [lead, ...rest] = said.split(' ');
         chip.innerHTML = `<span class="crew-faces">${crew.slice(0, 3).map(crewFace).join('')}</span><span data-no-translate><b>${escapeHtml(lead)}${crew.length > 1 ? ' ' + escapeHtml(rest.shift()) : ''}</b> ${escapeHtml(rest.join(' '))}</span>`;
         chip.setAttribute('aria-label', said);
+        // On a computer the chip stands in the pill's row and takes room from it.
+        fitRank();
     }
 
     let crewSheet = null;
@@ -451,13 +508,15 @@
         seenKey = `brotein-bell-seen:${user.id}`;
         drawDot();
         renderStreak();   // needs nothing below; asked for alongside it
+        askRank(false);
+        loadEvents();
         ready.then(loadCrew);   // the words need i18n.js
 
         const monday = mondayOf(new Date());
         const sunday = new Date(monday);
         sunday.setDate(monday.getDate() + 6);
         const [profileRes, planRes, logsRes, movesRes] = await Promise.all([
-            db.from('profiles').select('name, training_day_overrides').eq('id', user.id).maybeSingle(),
+            db.from('profiles').select('training_day_overrides').eq('id', user.id).maybeSingle(),
             db.from('workout_plans').select('*').eq('user_id', user.id).maybeSingle(),
             // This week's workouts, for the row of days on the training card.
             db.from('calendar_logs').select('log_date, workout_done').eq('user_id', user.id)
@@ -469,15 +528,55 @@
         ]);
 
         const profile = profileRes.data || {};
-        helloName = profile.name || user.user_metadata?.name || '';
-
         const doneDays = new Set((logsRes.data || []).filter((l) => l.workout_done).map((l) => l.log_date));
         const planRow = planRes.data || null;
         const overrides = Array.isArray(profile.training_day_overrides) ? profile.training_day_overrides : null;
         await ready;
-        drawGreeting();
-        compact();
-        renderTraining(planRow, overrides, doneDays, movesRes.data || []);
+        try {
+            renderTraining(planRow, overrides, doneDays, movesRes.data || []);
+        } finally {
+            loadDuel();   // under the To-dos, once they have today's training
+        }
+    }
+
+    // ---- events (events.js) ---------------------------------------------------
+    // What is on, under the To-dos, drawn by BroteinEvents into #events. With
+    // nothing on, or if the list cannot be loaded, the section keeps the row
+    // that says so (it is in home.html from the start).
+    function loadEvents() {
+        if (!window.BroteinEvents) return;
+        window.BroteinEvents.mount($('events'), { today: dayKey(new Date()) })
+            .catch((error) => console.warn('Could not show events on Home:', error));
+    }
+
+    // ---- duels (duels.js) ----------------------------------------------------
+    // Friends' challenges and this week's duel (or last week's result, or next
+    // week's) after the events, drawn by BroteinDuels into #duelHome. With no
+    // duel, before the database update, or if the server fails, the holder
+    // stays hidden and duels.js only warns in the console.
+    function loadDuel() {
+        if (!window.BroteinDuels) return;
+        window.BroteinDuels.home($('duelHome'), { today: dayKey(new Date()) })
+            .catch((error) => console.warn('Could not show the duel on Home:', error));
+    }
+    // Back on Home with the Back button: a challenge answered or a result seen
+    // on Duels meanwhile is drawn as it is now.
+    window.addEventListener('pageshow', (event) => { if (event.persisted) loadDuel(); });
+
+    // On a computer the side column sticks under the top bar (brotein.css).
+    // With the events and the duel under the To-dos it can be taller than the
+    // window, and a sticky column that tall keeps its end out of reach until
+    // the feed ends, so then it scrolls with the page (.is-tall, home.html).
+    // On a phone the column has no box of its own (display: contents), so it
+    // is never tall.
+    const side = document.querySelector('.social.hub .col-side');
+    if (side && typeof ResizeObserver === 'function') {
+        const fitSide = () => {
+            const top = parseFloat(getComputedStyle(side).top) || 0;
+            side.classList.toggle('is-tall', side.offsetHeight > window.innerHeight - top);
+        };
+        new ResizeObserver(fitSide).observe(side);
+        window.addEventListener('resize', fitSide);
     }
 
     // The streak, worked out on the server, on today's training card

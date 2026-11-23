@@ -1,41 +1,36 @@
-// Shared XP / leveling system. Load after supabase-client.js on any page that
-// has the account-trigger button; this paints the "xp ring" around it and
-// exposes helpers other pages call to grant XP for completed actions.
+// The points layer: the workout RP toast, achievement toasts and the New rank
+// toast, and the achievement catalogue. Load after supabase-client.js (and
+// after ranks.js where a page has it). Rank points only come from training
+// and duels; achievements, daily tasks and full weeks pay nothing (10/11/2026).
 (function () {
     const CURRENT_USER_KEY = 'brotein_current_user';
+    const RANK_TOAST_DELAY = 700;   // the New rank toast follows the session's own
 
     // Everything you can earn, in one place so the toasts and the profile cards
-    // can never disagree. The amounts mirror the grant functions in schema.sql.
+    // can never disagree. Achievements are badges: they pay no points.
     const ACHIEVEMENTS = [
-        { key: 'first_workout_plan', title: 'A new beginning', note: 'Build your first workout plan', xp: 20, icon: '\u2726' },
-        { key: 'first_food_plan', title: 'Fuelled up', note: 'Build your first food plan', xp: 15, icon: '\u25C6' },
-        { key: 'both_plans', title: 'Fully kitted', note: 'Have a workout plan and a food plan at once', xp: 25, icon: '\u25C8' },
-        { key: 'workouts_10', title: 'Getting into it', note: 'Log 10 workouts', xp: 25, icon: '\u25B0' },
-        { key: 'workouts_100', title: 'Century', note: 'Log 100 workouts', xp: 100, icon: '\u2605' },
-        { key: 'two_full_weeks', title: 'Two in a row', note: 'Complete two full weeks back to back', xp: 30, icon: '\u25D0' },
-        { key: 'perfect_month', title: 'Perfect month', note: 'Four full weeks in a row', xp: 60, icon: '\u25C9' },
-        { key: 'comeback', title: 'Comeback', note: 'Train again after two weeks away', xp: 20, icon: '\u21BB' },
-        { key: 'first_weight', title: 'On the scales', note: 'Log your weight for the first time', xp: 10, icon: '\u2696' },
-        { key: 'weight_4_weeks', title: 'Tracking it', note: 'Weigh in four weeks running', xp: 30, icon: '\u2261' },
-        { key: 'meals_tracked', title: 'Meal tracker', note: 'Tick off meals on seven days', xp: 15, icon: '\u25A4' },
-        { key: 'rated_5_gyms', title: 'Critic', note: 'Rate five gyms', xp: 20, icon: '\u2606' },
-        { key: 'favourite_gym', title: 'Regular', note: 'Pick a favourite gym', xp: 10, icon: '\u2691' },
-        { key: 'variety_3_goals', title: 'Variety', note: 'Build plans for three different goals', xp: 30, icon: '\u2756' },
-        { key: 'profile_complete', title: 'All filled in', note: 'Picture, username, about and body stats', xp: 20, icon: '\u25A3' },
-        { key: 'supporter', title: 'Supporter', note: 'Go Premium', xp: 25, icon: '\u2665' },
-        { key: 'one_year', title: 'One year in', note: 'A year since you joined', xp: 50, icon: '\u25CB' },
-        { key: 'streak_7', title: 'One week strong', note: 'A 7-day streak', xp: 20, icon: '\u2668' },
-        { key: 'streak_30', title: 'Thirty days', note: 'A 30-day streak', xp: 60, icon: '\u2668' },
-        { key: 'streak_100', title: 'Hundred days', note: 'A 100-day streak', xp: 150, icon: '\u2668' },
-        { key: 'streak_365', title: 'A full year', note: 'A 365-day streak', xp: 400, icon: '\u2668' },
-        { key: 'shield_saved', title: 'Close call', note: 'A streak saver covers a missed day', xp: 10, icon: '\u26E8' }
-    ];
-
-    // XP you can earn again and again, so there is no badge for them.
-    const REPEATABLE = [
-        { title: 'Session done', note: 'Tick off a workout, plus 1 XP for every week of your streak (up to 10)', xp: 5, every: 'once a day', icon: '\u2714' },
-        { title: 'Full week', note: 'Complete every session in a week', xp: 10, every: 'once a week', icon: '\u25CF' },
-        { title: 'Daily task', note: 'Tick off a daily task on Home, like sleep or water', xp: 2, every: 'once a day per task', icon: '\u2713' }
+        { key: 'first_workout_plan', title: 'A new beginning', note: 'Build your first workout plan', icon: '\u2726' },
+        { key: 'first_food_plan', title: 'Fuelled up', note: 'Build your first food plan', icon: '\u25C6' },
+        { key: 'both_plans', title: 'Fully kitted', note: 'Have a workout plan and a food plan at once', icon: '\u25C8' },
+        { key: 'workouts_10', title: 'Getting into it', note: 'Log 10 workouts', icon: '\u25B0' },
+        { key: 'workouts_100', title: 'Century', note: 'Log 100 workouts', icon: '\u2605' },
+        { key: 'two_full_weeks', title: 'Two in a row', note: 'Complete two full weeks back to back', icon: '\u25D0' },
+        { key: 'perfect_month', title: 'Perfect month', note: 'Four full weeks in a row', icon: '\u25C9' },
+        { key: 'comeback', title: 'Comeback', note: 'Train again after two weeks away', icon: '\u21BB' },
+        { key: 'first_weight', title: 'On the scales', note: 'Log your weight for the first time', icon: '\u2696' },
+        { key: 'weight_4_weeks', title: 'Tracking it', note: 'Weigh in four weeks running', icon: '\u2261' },
+        { key: 'meals_tracked', title: 'Meal tracker', note: 'Tick off meals on seven days', icon: '\u25A4' },
+        { key: 'rated_5_gyms', title: 'Critic', note: 'Rate five gyms', icon: '\u2606' },
+        { key: 'favourite_gym', title: 'Regular', note: 'Pick a favourite gym', icon: '\u2691' },
+        { key: 'variety_3_goals', title: 'Variety', note: 'Build plans for three different goals', icon: '\u2756' },
+        { key: 'profile_complete', title: 'All filled in', note: 'Picture, username, about and body stats', icon: '\u25A3' },
+        { key: 'supporter', title: 'Supporter', note: 'Go Premium', icon: '\u2665' },
+        { key: 'one_year', title: 'One year in', note: 'A year since you joined', icon: '\u25CB' },
+        { key: 'streak_7', title: 'One week strong', note: 'A 7-day streak', icon: '\u2668' },
+        { key: 'streak_30', title: 'Thirty days', note: 'A 30-day streak', icon: '\u2668' },
+        { key: 'streak_100', title: 'Hundred days', note: 'A 100-day streak', icon: '\u2668' },
+        { key: 'streak_365', title: 'A full year', note: 'A 365-day streak', icon: '\u2668' },
+        { key: 'shield_saved', title: 'Close call', note: 'A streak saver covers a missed day', icon: '\u26E8' }
     ];
 
     // The achievements someone has, most recent first. The stored value is the
@@ -114,40 +109,6 @@
         return { key: first.key, title: first.title, note: first.note, have: null, need: null };
     }
 
-    // Mirrors public.xp_level_cost / public.xp_level_for in supabase/schema.sql.
-    function levelCost(level) {
-        return level <= 3 ? 50 : 100;
-    }
-
-    function levelInfo(totalXp) {
-        let remaining = Math.max(0, Number(totalXp) || 0);
-        let level = 1;
-        let cost = levelCost(level);
-        while (remaining >= cost) {
-            remaining -= cost;
-            level += 1;
-            cost = levelCost(level);
-        }
-        return {
-            level,
-            xpIntoLevel: remaining,
-            xpForNextLevel: cost,
-            xpRemaining: cost - remaining,
-            percent: Math.max(0, Math.min(100, Math.round((remaining / cost) * 100)))
-        };
-    }
-
-    function paintRing(totalXp) {
-        const trigger = document.querySelector('.account-trigger');
-        if (!trigger) return;
-        const info = levelInfo(totalXp);
-        trigger.classList.add('has-xp-ring');
-        trigger.style.setProperty('--xp-percent', info.percent + '%');
-        trigger.setAttribute('title', `Level ${info.level} \u2022 ${info.xpRemaining} XP to level ${info.level + 1}`);
-        trigger.setAttribute('data-xp-level', String(info.level));
-        return info;
-    }
-
     // ---- toasts -----------------------------------------------------------
     // Styles live here rather than in a stylesheet so the toast works on any
     // page that loads this script, with or without the redesign sheets.
@@ -192,6 +153,8 @@
             color: #cbb49f;
         }
         .xp-toast.is-gold .icon { background: #b09581; border-color: #b09581; color: #221b15; }
+        .xp-toast .icon.is-badge { width: 56px; border: 0; border-radius: 0; background: none; }
+        .xp-toast .rank-ico-toast { display: block; width: 56px; height: 42px; object-fit: cover; }
         .xp-toast .name { display: block; font-size: 0.98rem; font-weight: 600; }
         .xp-toast .gain { display: block; margin-top: 2px; font-size: 0.8rem; color: rgba(246, 245, 248, 0.68); }
         @media (prefers-reduced-motion: reduce) {
@@ -215,9 +178,20 @@
         document.body.appendChild(toastHolder);
         return toastHolder;
     }
+    // The live region is on the page from the start: one made together with
+    // its first words is not always read out (as toast.js notes).
+    if (document.body) ensureToastHolder();
+    else document.addEventListener('DOMContentLoaded', ensureToastHolder, { once: true });
+
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
 
     // Minecraft's toast: the thing you earned as the heading, then what kind of
-    // thing it is and what it was worth on one quiet line under it.
+    // thing it is and what it was worth on one quiet line under it. `icon` is
+    // markup: a mark, or a rank's badge (ranks.js badgeHtml).
     function toast({ label, name, gain, icon, gold }) {
         if (quiet) {
             document.dispatchEvent(new CustomEvent('brotein:xp', { detail: { label, name, gain, icon, gold } }));
@@ -227,11 +201,13 @@
         const holder = ensureToastHolder();
         const el = document.createElement('div');
         el.className = 'xp-toast' + (gold ? ' is-gold' : '');
-        // The label keeps a span of its own so i18n.js still translates it.
-        el.innerHTML = `<span class="icon">${icon || '\u2726'}</span>
+        const badge = /^<img\b/.test(String(icon || ''));
+        // The name and the label keep spans of their own so i18n.js still
+        // translates them; the icon is decoration (its glyph is not read out).
+        el.innerHTML = `<span class="icon${badge ? ' is-badge' : ''}" aria-hidden="true">${icon || '\u2726'}</span>
             <span>
-                <span class="name">${name}</span>
-                <span class="gain"><span>${label}</span>${gain ? ` \u00b7 ${gain}` : ''}</span>
+                <span class="name">${escapeHtml(name)}</span>
+                <span class="gain"><span>${escapeHtml(label)}</span>${gain ? ` \u00b7 ${escapeHtml(gain)}` : ''}</span>
             </span>`;
         holder.appendChild(el);
         requestAnimationFrame(() => el.classList.add('is-in'));
@@ -258,28 +234,13 @@
         // The Supabase session decides whether someone is signed in. The
         // localStorage copy is only a mirror: it is missing whenever the
         // session was restored rather than created through login.html, and
-        // checking it first meant XP was silently never granted in that case.
+        // checking it first meant points were silently never granted in that case.
         const local = readUser();
         if (local && local.guest) return null;
 
         const { data: { session } } = await db.auth.getSession();
         if (!session) return null;
         return { db, session };
-    }
-
-    // Fetches the signed-in user's xp and paints the ring. Safe to call on
-    // any page; it's a no-op when logged out or Supabase isn't configured.
-    async function refreshRing() {
-        if (!document.querySelector('.account-trigger')) return null;
-        try {
-            const ctx = await getSessionAndDb();
-            if (!ctx) return null;
-            const { data } = await ctx.db.from('profiles').select('xp').eq('id', ctx.session.user.id).maybeSingle();
-            return paintRing(Number(data?.xp || 0));
-        } catch (error) {
-            console.error('Could not load XP:', error.message);
-            return null;
-        }
     }
 
     async function callQuiet(name, args) {
@@ -292,80 +253,77 @@
         }
     }
 
+    // Your achievements as they are now (claim() reads them after it has paid).
     async function readProgress(ctx) {
         const { data } = await ctx.db
             .from('profiles')
-            .select('xp, achievements')
+            .select('achievements')
             .eq('id', ctx.session.user.id)
             .maybeSingle();
-        return { xp: Number(data?.xp || 0), achievements: data?.achievements || {} };
+        return { achievements: data?.achievements || {} };
     }
 
-    // The grant functions return nothing, so the only way to know what a call
-    // actually paid out is to compare before and after.
-    async function callRpc(name, args, describe) {
+    // ---- rank points --------------------------------------------------------
+    const t = (text) => (window.BroteinI18n ? window.BroteinI18n.t(text) : text);
+
+    function fill(template, values) {
+        return t(template).replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+    }
+
+    const num = (n) => Math.max(0, Math.round(Number(n) || 0)).toLocaleString(window.BroteinI18n ? window.BroteinI18n.getLanguage() : undefined);
+
+    // "+8 RP" ("+8 pts" in Spanish and French): ranks.js's, or the same
+    // templates when a page does not load it (the intro).
+    function points(n, opts) {
+        if (window.BroteinRanks) return window.BroteinRanks.points(n, opts);
+        return fill(opts && opts.plus ? '+{n} RP' : '{n} RP', { n: num(n) });
+    }
+
+    // A higher best rank this season (grant_workout_done_xp's best_before and
+    // best): "New rank" with the rank's badge and how far the next one is.
+    // Only ever up: a rank lost, or Olympian (a place that moves without you
+    // doing anything), gets no toast. Duels settle on the server, so they
+    // never pass through here.
+    async function announceRank(paid) {
+        const ranks = window.BroteinRanks;
+        if (!ranks || !paid || !paid.best || ranks.index(paid.best) <= ranks.index(paid.best_before)) return;
+        const mine = await ranks.myRank({ fresh: true });
+        let gain = '';
+        if (mine && mine.rank === 'olympian' && mine.position) {
+            gain = fill('#{n} in the top 100', { n: num(mine.position) });
+        } else if (mine && mine.next && mine.next.rank) {
+            gain = fill('{n} RP to {rank}', { n: num(mine.next.need), rank: t(ranks.name(mine.next.rank)) });
+        }
+        setTimeout(() => toast({
+            label: 'New rank',
+            name: ranks.name(paid.best),
+            gain,
+            icon: ranks.badgeHtml(paid.best, { width: 56, height: 42, cls: 'rank-ico-toast' }),
+            gold: true
+        }), RANK_TOAST_DELAY);
+    }
+
+    // A workout day: grant_workout_done_xp settles your rank and says what this
+    // day added ({xp, best_before, best, ...}: 8 with sets, 1 ticked off, 20
+    // more on the day that keeps the week). Returns that answer.
+    async function grantWorkout(logDate) {
         try {
             const ctx = await getSessionAndDb();
-            if (!ctx) return;
-
-            const before = await readProgress(ctx);
-            const { data: paid, error } = await ctx.db.rpc(name, args);
+            if (!ctx) return undefined;
+            const { data: paid, error } = await ctx.db.rpc('grant_workout_done_xp', { p_log_date: logDate });
             if (error) throw error;
-            const after = await readProgress(ctx);
-
-            paintRing(after.xp);
-
-            const gained = after.xp - before.xp;
-            if (gained <= 0) return;
-
-            const earnedKey = Object.keys(after.achievements)
-                .find((key) => after.achievements[key] && !before.achievements[key]);
-            const achievement = ACHIEVEMENTS.find((a) => a.key === earnedKey);
-
-            if (achievement) {
-                toast({
-                    label: 'Achievement unlocked',
-                    name: achievement.title,
-                    gain: `+${achievement.xp} XP`,
-                    icon: achievement.icon,
-                    gold: true
-                });
-            } else {
-                toast(Object.assign(
-                    { label: 'Experience earned', name: `+${gained} XP`, gain: '', icon: '\u2714' },
-                    (describe && describe(paid, gained)) || {}
-                ));
-            }
-
-            const wasLevel = levelInfo(before.xp).level;
-            const nowLevel = levelInfo(after.xp).level;
-            if (nowLevel > wasLevel) {
-                setTimeout(() => toast({
-                    label: 'Level up',
-                    name: `Level ${nowLevel}`,
-                    gain: `${levelInfo(after.xp).xpRemaining} XP to level ${nowLevel + 1}`,
-                    icon: '\u25B2',
-                    gold: true
-                }), 700);
-            }
+            const gained = Math.round(Number(paid && paid.xp) || 0);
+            if (gained > 0) toast({ label: 'Session done', name: points(gained, { plus: true }), gain: '', icon: '\u2714' });
+            // The page gets the answer at once; the rank toast follows by itself.
+            announceRank(paid).catch((error) => console.warn('New rank toast failed:', error.message));
             return paid;
         } catch (error) {
-            console.error(`XP grant (${name}) failed:`, error.message);
+            console.error('Workout RP failed:', error.message);
+            return undefined;
         }
     }
 
-    // grant_workout_done_xp says what it paid: {xp, base, bonus, streak}. The
-    // toast spells out the streak bonus, since that is the reason to keep one.
-    function describeSession(paid) {
-        const bonus = Number(paid && paid.bonus) || 0;
-        if (!bonus) return { label: 'Session done' };
-        return {
-            label: 'Session done',
-            gain: `${Number(paid.base) || 5} for the session, ${bonus} for your ${Number(paid.streak) || 0}-day streak`
-        };
-    }
-
-    // Asks the server to check every achievement and pay out the new ones. Cheap
+    // Asks the server to check every achievement and stamp the new ones. Cheap
     // enough to call after anything that might have earned one; the conditions
     // are all evaluated in SQL, so the page never asserts what it has done.
     async function claim() {
@@ -373,7 +331,6 @@
             const ctx = await getSessionAndDb();
             if (!ctx) return [];
 
-            const before = await readProgress(ctx);
             const { data, error } = await ctx.db.rpc('claim_achievements');
             if (error) throw error;
 
@@ -381,32 +338,19 @@
             if (!won.length) return [];
 
             const after = await readProgress(ctx);
-            paintRing(after.xp);
-            // Pages that show your level or achievements themselves redraw from this.
-            document.dispatchEvent(new CustomEvent('brotein:claimed', { detail: { won, xp: after.xp, achievements: after.achievements } }));
+            // Pages that show your achievements themselves redraw from this.
+            document.dispatchEvent(new CustomEvent('brotein:claimed', { detail: { won, achievements: after.achievements } }));
 
             won.forEach((item, i) => {
                 const known = ACHIEVEMENTS.find((a) => a.key === item.key);
                 setTimeout(() => toast({
                     label: 'Achievement unlocked',
                     name: item.title || (known && known.title) || item.key,
-                    gain: `+${item.xp} XP`,
+                    gain: '',
                     icon: (known && known.icon) || '\u2726',
                     gold: true
                 }), i * 700);
             });
-
-            const wasLevel = levelInfo(before.xp).level;
-            const nowLevel = levelInfo(after.xp).level;
-            if (nowLevel > wasLevel) {
-                setTimeout(() => toast({
-                    label: 'Level up',
-                    name: `Level ${nowLevel}`,
-                    gain: `${levelInfo(after.xp).xpRemaining} XP to level ${nowLevel + 1}`,
-                    icon: '\u25B2',
-                    gold: true
-                }), won.length * 700);
-            }
             return won;
         } catch (error) {
             console.error('Claiming achievements failed:', error.message);
@@ -414,22 +358,20 @@
         }
     }
 
+    // The names keep their XP-days spelling (the SQL functions are named so);
+    // the first plans and full weeks pay nothing now, so they make no toast:
+    // the week call still records the week, which two achievements count.
     window.BroteinXP = {
         ACHIEVEMENTS,
-        REPEATABLE,
         earnedList,
         nextUp,
-        levelInfo,
-        refreshRing,
         toast,
         quiet: (on) => { quiet = on !== false; },
         claim,
         recordPlanGoal: (goal) => callQuiet('record_plan_goal', { p_goal: goal }),
-        grantFirstPlanXp: () => callRpc('grant_first_plan_xp'),
-        grantFirstFoodPlanXp: () => callRpc('grant_first_food_plan_xp'),
-        grantWorkoutDoneXp: (logDate) => callRpc('grant_workout_done_xp', { p_log_date: logDate }, describeSession),
-        grantWeekCompleteXp: (weekStart) => callRpc('grant_week_complete_xp', { p_week_start: weekStart }, () => ({ label: 'Full week' }))
+        grantFirstPlanXp: () => callQuiet('grant_first_plan_xp'),
+        grantFirstFoodPlanXp: () => callQuiet('grant_first_food_plan_xp'),
+        grantWorkoutDoneXp: (logDate) => grantWorkout(logDate),
+        grantWeekCompleteXp: (weekStart) => callQuiet('grant_week_complete_xp', { p_week_start: weekStart })
     };
-
-    document.addEventListener('DOMContentLoaded', () => { refreshRing(); });
 })();

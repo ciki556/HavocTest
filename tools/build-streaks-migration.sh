@@ -11,15 +11,18 @@ block() { awk -v start="$1" -v stop="$2" 'index($0, start) == 1 { p = 1 } p { pr
 
 {
 cat <<'HEAD'
--- Streaks: the streak itself, shields, the shop (streak savers and
--- holidays, paid for in XP), the streak bonus on session XP, the streak
+-- Streaks: the streak itself, shields, the shop (since 10/11/2026 it sells
+-- one thing for money, the saved week; savers and holidays bought with XP
+-- before then still count), the workout and full-week records, the streak
 -- achievements, the streak on public profiles, and the row guards that keep
--- the logs honest. Everything here is also in schema.sql; run this
--- on a database that already has the rest. Built by
+-- the logs honest. Everything here is also in schema.sql; run this on a
+-- database that already has the rest. Built by
 -- tools/build-streaks-migration.sh, so edit schema.sql and rebuild.
 --
 -- Needs: profiles, workout_plans, calendar_logs, calendar_reschedules,
--- set_logs, xp_week_awards, apply_xp(), award_achievement(), are_friends().
+-- set_logs, xp_week_awards, award_achievement(), are_friends(),
+-- ranked_settle() (ranked-migration.sql) and the saved-week objects
+-- (ranked-part2-migration.sql): run ranked-part2-migration.sql after it.
 
 -- Premium with an end date, which the shop and the streak read through
 -- has_premium(); here so this file runs on a database that predates it.
@@ -47,11 +50,11 @@ grant execute on function public.has_premium(uuid) to authenticated;
 HEAD
 # The Streaks section only: from its header to the "-- End of streaks" line.
 awk '/^-- Streaks$/ { p = 1 } p { print } p && /^-- End of streaks$/ { exit }' "$S"
-printf '\n\n-- Session XP now carries a streak bonus and is paid once per day for good;\n-- returns {xp, base, bonus, streak}.\n'
+printf '\n\n-- A workout day pays rank points (the Ranked section) and is recorded once;\n-- returns {xp, base, bonus, streak, best_before, best}.\n'
 block '-- Which days have been paid, kept apart from calendar_logs' 'grant execute on function public.grant_workout_done_xp'
-printf '\n\n-- Week-complete XP is now checked against the plan on the server.\n'
+printf '\n\n-- A full week is checked against the plan on the server and recorded; it\n-- pays nothing.\n'
 block 'create or replace function public.grant_week_complete_xp' 'grant execute on function public.grant_week_complete_xp'
-printf '\n\n-- Achievements, with the streak milestones added. This also fixes the\n-- function itself: it subtracted a bigint from a date, which Postgres\n-- refuses, so every call failed and no achievement was ever paid out.\n'
+printf '\n\n-- Achievements, with the streak milestones added (they pay nothing since\n-- 10/11/2026). This also fixes the function itself: it subtracted a bigint\n-- from a date, which Postgres refuses, so every call failed.\n'
 block 'create or replace function public.claim_achievements' 'grant execute on function public.claim_achievements'
 printf '\n\n-- Public profiles carry the streak.\n'
 block 'create or replace function public.public_profile' 'grant execute on function public.public_profile'

@@ -16,15 +16,16 @@
 // stylesheet it asks for is stored too. If one is missing (new versions, or a
 // page never opened since the worker was installed) the page comes from the
 // network instead, so a page never runs with scripts it was not built for.
-const ASSETS = 'brotein-assets-v6';
-const PAGES = 'brotein-pages-v4';
+const ASSETS = 'brotein-assets-v7';
+const PAGES = 'brotein-pages-v5';
 const OFFLINE = '/html/offline';
 const OFFLINE_ICON = '/photos/broteinico-192.png?v=1';
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
 // The intro a new person starts on, then the tab pages and the Tools pages,
 // ready before their first tap.
 const SHELLS = ['/index.html', '/html/home.html', '/html/workout.html', '/html/social.html', '/html/dashboard.html', '/html/calendar.html',
-    '/html/plan.html', '/html/food-plan.html', '/html/gym-finder.html', '/html/calculators.html', '/html/exercises.html'];
+    '/html/plan.html', '/html/food-plan.html', '/html/gym-finder.html', '/html/calculators.html', '/html/exercises.html', '/html/duels.html',
+    '/html/ranked.html'];
 // Never treated as pages.
 const SKIP = /^\/(models|supabase|tools)\//;
 

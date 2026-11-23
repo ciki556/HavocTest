@@ -1320,10 +1320,13 @@ grant execute on function public.admin_keep_picture(uuid, text) to authenticated
 
 
 -- ==========================================================================
--- XP / leveling system
+-- Points: the legacy XP and level columns, and achievements
 -- ==========================================================================
--- Total XP and derived level, plus a jsonb bag of one-off achievement flags
--- (e.g. {"first_workout_plan": true}) so each achievement only pays out once.
+-- Ranks come from the Ranked section (rank points, worked out from the logs);
+-- nothing pays XP since 10/11/2026. profiles.xp and level keep what was
+-- earned before then, unused (the referral gate still reads xp). The jsonb
+-- bag of achievement flags (e.g. {"first_workout_plan": "<when>"}) records
+-- each achievement once.
 alter table public.profiles add column if not exists xp integer not null default 0;
 alter table public.profiles add column if not exists level integer not null default 1;
 alter table public.profiles add column if not exists achievements jsonb not null default '{}'::jsonb;
@@ -1357,8 +1360,8 @@ begin
 end;
 $$;
 
--- Adds xp to a profile and keeps the `level` column in sync. Only ever called
--- from the security-definer grant functions below, never directly by clients.
+-- Adds xp to a profile and keeps the `level` column in sync. Nothing calls it
+-- since 10/11/2026; kept for the record, never callable by clients.
 create or replace function public.apply_xp(p_user_id uuid, p_amount integer)
 returns void
 language plpgsql
@@ -1380,7 +1383,8 @@ $$;
 
 revoke execute on function public.apply_xp(uuid, integer) from public, anon, authenticated;
 
--- Achievement: "A new beginning" — creating your first workout plan (+20xp, once).
+-- Achievement: "A new beginning", creating your first workout plan: stamped
+-- once. It pays nothing since 10/11/2026.
 create or replace function public.grant_first_plan_xp()
 returns void
 language plpgsql
@@ -1395,17 +1399,14 @@ begin
         set achievements = achievements || jsonb_build_object('first_workout_plan', to_jsonb(now()))
         where id = auth.uid()
         and not (achievements ? 'first_workout_plan');
-
-    if found then
-        perform public.apply_xp(auth.uid(), 20);
-    end if;
 end;
 $$;
 
 revoke execute on function public.grant_first_plan_xp() from public, anon;
 grant execute on function public.grant_first_plan_xp() to authenticated;
 
--- Achievement: creating your first food plan (+15xp, once).
+-- Achievement: creating your first food plan: stamped once. It pays nothing
+-- since 10/11/2026.
 create or replace function public.grant_first_food_plan_xp()
 returns void
 language plpgsql
@@ -1420,20 +1421,13 @@ begin
         set achievements = achievements || jsonb_build_object('first_food_plan', to_jsonb(now()))
         where id = auth.uid()
         and not (achievements ? 'first_food_plan');
-
-    if found then
-        perform public.apply_xp(auth.uid(), 15);
-    end if;
 end;
 $$;
 
 revoke execute on function public.grant_first_food_plan_xp() from public, anon;
 grant execute on function public.grant_first_food_plan_xp() to authenticated;
 
--- Repeatable task: marking a workout done pays +5xp, but only once per calendar
--- day, plus a streak bonus of +1 for every full week of the streak (up to +10),
--- so a session on day 70 of a streak is worth 15. Returns what was paid:
--- {xp, base, bonus, streak}, all zero when the day had already been paid.
+-- xp_awarded and xp_day_awards record the workout days already counted.
 alter table public.calendar_logs add column if not exists xp_awarded boolean not null default false;
 
 -- Which days have been paid, kept apart from calendar_logs: that row belongs
@@ -1452,6 +1446,13 @@ insert into public.xp_day_awards (user_id, log_date)
 select c.user_id, c.log_date from public.calendar_logs c where c.xp_awarded
 on conflict do nothing;
 
+-- A workout day: 8 rank points with sets logged, 1 when only ticked off, 20
+-- more on the day that keeps the week (Ranked section). The day is recorded
+-- once in xp_day_awards; the RP is worked out from the logs by
+-- ranked_settle(), so ticking first and logging sets later the same day tops
+-- it up. Returns {xp, base, bonus, streak, best_before, best}: xp is what
+-- this settle added to the season's earned RP; best_before and best are the
+-- season's best rank before and after it (the "New rank" toast).
 drop function if exists public.grant_workout_done_xp(date);
 create function public.grant_workout_done_xp(p_log_date date)
 returns jsonb
@@ -1459,44 +1460,52 @@ language plpgsql
 security definer set search_path = ''
 as $$
 declare
+    me uuid := auth.uid();
+    today date;
+    yr integer;
+    before_rp integer;
+    after_rp integer;
+    before_best text;
+    after_best text;
     streak integer;
-    bonus integer;
 begin
-    if auth.uid() is null then
-        raise exception 'You must be logged in';
-    end if;
-
+    if me is null then raise exception 'You must be logged in'; end if;
     if not exists (select 1 from public.calendar_logs c
-                    where c.user_id = auth.uid() and c.log_date = p_log_date and c.workout_done) then
-        return jsonb_build_object('xp', 0, 'base', 0, 'bonus', 0, 'streak', 0);
+                    where c.user_id = me and c.log_date = p_log_date and c.workout_done) then
+        return jsonb_build_object('xp', 0, 'base', 0, 'bonus', 0, 'streak', 0, 'best_before', null, 'best', null);
     end if;
+    insert into public.xp_day_awards (user_id, log_date) values (me, p_log_date) on conflict do nothing;
+    update public.calendar_logs set xp_awarded = true
+     where user_id = me and log_date = p_log_date and not xp_awarded;
 
-    insert into public.xp_day_awards (user_id, log_date)
-    values (auth.uid(), p_log_date)
-    on conflict do nothing;
-
-    if not found then
-        return jsonb_build_object('xp', 0, 'base', 0, 'bonus', 0, 'streak', 0);
-    end if;
-
-    update public.calendar_logs
-        set xp_awarded = true
-        where user_id = auth.uid() and log_date = p_log_date;
-
-    streak := coalesce((public.streak_for(auth.uid(), p_log_date) ->> 'current')::integer, 0);
-    bonus := least(10, streak / 7);
-    perform public.apply_xp(auth.uid(), 5 + bonus);
-    return jsonb_build_object('xp', 5 + bonus, 'base', 5, 'bonus', bonus, 'streak', streak);
+    today := public.caller_today(me, null);
+    yr := extract(isoyear from today)::integer;
+    select m.earned, m.best into before_rp, before_best
+      from public.ranked_members m where m.user_id = me and m.season = yr;
+    begin
+        perform public.ranked_settle(me, today);
+    exception when others then
+        raise warning 'ranked_settle failed for %: %', me, sqlerrm;
+    end;
+    select m.earned, m.best into after_rp, after_best
+      from public.ranked_members m where m.user_id = me and m.season = yr;
+    streak := coalesce((public.streak_for(me, p_log_date) ->> 'current')::integer, 0);
+    return jsonb_build_object(
+        'xp', greatest(0, coalesce(after_rp, 0) - coalesce(before_rp, 0)),
+        'base', greatest(0, coalesce(after_rp, 0) - coalesce(before_rp, 0)),
+        'bonus', 0, 'streak', streak,
+        'best_before', coalesce(before_best, 'unranked'), 'best', coalesce(after_best, 'unranked'));
 end;
 $$;
 
 revoke execute on function public.grant_workout_done_xp(date) from public, anon;
 grant execute on function public.grant_workout_done_xp(date) to authenticated;
 
--- Repeatable task: completing every scheduled training day in a week pays +10xp,
--- once per week (week identified by its Monday). The week is checked here
--- against the plan's layout, so calling it early, or for a week that was not
--- finished, pays nothing.
+-- A full week: every scheduled training day of a week done, recorded once per
+-- week (by its Monday) in xp_week_awards (two achievements and public
+-- profiles count them); pays nothing since 10/11/2026. The week is checked
+-- here against the plan's layout, so calling it early, or for a week that
+-- was not finished, records nothing.
 create table if not exists public.xp_week_awards (
     user_id uuid not null references auth.users (id) on delete cascade,
     week_start date not null,
@@ -1515,6 +1524,7 @@ create or replace function public.grant_week_complete_xp(p_week_start date)
 returns void
 language plpgsql
 security definer set search_path = ''
+set timezone = 'UTC'
 as $$
 declare
     layout boolean[];
@@ -1548,10 +1558,6 @@ begin
     insert into public.xp_week_awards (user_id, week_start)
     values (auth.uid(), p_week_start)
     on conflict do nothing;
-
-    if found then
-        perform public.apply_xp(auth.uid(), 10);
-    end if;
 end;
 $$;
 
@@ -1604,8 +1610,9 @@ revoke execute on function public.record_plan_goal(text) from public, anon;
 grant execute on function public.record_plan_goal(text) to authenticated;
 
 
--- Awards one achievement if its condition holds and it has not been paid yet.
--- Returns the achievement as a one-element array, or an empty one.
+-- Stamps one achievement if its condition holds and it is not stamped yet.
+-- Returns the achievement as a one-element array, or an empty one. It pays
+-- nothing since 10/11/2026: p_xp is ignored and the answer says xp 0.
 create or replace function public.award_achievement(
     p_user uuid, p_key text, p_title text, p_xp integer, p_earned boolean
 )
@@ -1627,17 +1634,16 @@ begin
         return '[]'::jsonb;
     end if;
 
-    perform public.apply_xp(p_user, p_xp);
-    return jsonb_build_array(jsonb_build_object('key', p_key, 'title', p_title, 'xp', p_xp));
+    return jsonb_build_array(jsonb_build_object('key', p_key, 'title', p_title, 'xp', 0));
 end;
 $$;
 
 revoke execute on function public.award_achievement(uuid, text, text, integer, boolean) from public, anon, authenticated;
 
 
--- Checks every achievement and pays out the ones newly earned. Returns an
--- array of {key, title, xp} for whatever was just awarded, so the page can
--- show a toast for each.
+-- Checks every achievement and stamps the ones newly earned. Returns an
+-- array of {key, title, xp} for whatever was just earned (xp is 0 since
+-- 10/11/2026), so the page can show a toast for each.
 create or replace function public.claim_achievements()
 returns jsonb
 language plpgsql
@@ -3284,7 +3290,8 @@ revoke execute on function public.create_post_reply(bigint, text) from public, a
 grant execute on function public.create_post_reply(bigint, text) to authenticated;
 
 
-create or replace function public.post_replies(p_post_id bigint)
+drop function if exists public.post_replies(bigint);
+create function public.post_replies(p_post_id bigint)
 returns table (user_id uuid, username text, name text, avatar_url text, body text, created_at timestamptz, mine boolean)
 language plpgsql
 security definer set search_path = ''
@@ -3583,6 +3590,7 @@ create or replace function public.record_training_layout(p_user uuid)
 returns void
 language plpgsql
 security definer set search_path = ''
+set timezone = 'UTC'
 as $$
 declare
     plan_days integer;
@@ -3802,11 +3810,14 @@ revoke execute on function public.member_today(uuid) from public, anon, authenti
 
 -- The day the caller means by "today": the date the page sends, trusted to
 -- within a day of the server's, or the member's own clock when there is none.
+-- The server's date is UTC's whatever time zone a request asks for
+-- (PostgREST sets one from a "Prefer: timezone" header).
 create or replace function public.caller_today(p_user uuid, p_today date)
 returns date
 language sql
 stable
 security definer set search_path = ''
+set timezone = 'UTC'
 as $$
     select case when p_today is null then public.member_today(p_user)
                 else least(greatest(p_today, current_date - 1), current_date + 1) end;
@@ -3831,19 +3842,12 @@ $$;
 -- ---------------------------------------------------------------------------
 -- The shop
 --
--- XP is spent, not lost: the level always follows every point ever earned
--- (profiles.xp), and what can still be spent is xp minus xp_spent. Two things
--- are for sale, both only to keep a streak going:
---   a streak saver  covers one missed training day, used automatically after
---                   the free ones earned every ten sessions. It also covers a
---                   miss from the day before it was bought, so a missed day
---                   can be rescued the next morning. Two bought ones at most.
---   a holiday       7, 10 or 30 days on which nothing is owed: the streak
---                   neither grows nor breaks (a session done anyway counts).
---                   Booked from today up to 60 days ahead; one that has not
---                   started can be cancelled for the full price back.
--- Prices live in shop_prices(); every purchase goes through the functions
--- below, which check the balance with the profile row locked.
+-- Points buy nothing (10/11/2026): rank points only set your rank. The shop
+-- sells one thing for money, a saved week (the Saved week section at the end
+-- of this file), stored here as a 7-day holiday row with its payment_id, so
+-- the streak and the rank read it as they read any holiday. Savers and
+-- holidays bought with XP before then count until used or over; the functions
+-- that sold them only say the shop has changed.
 -- ---------------------------------------------------------------------------
 alter table public.profiles add column if not exists xp_spent integer not null default 0 check (xp_spent >= 0);
 
@@ -4093,6 +4097,15 @@ begin
            and utc_offset_minutes is distinct from greatest(-720, least(840, p_utc_offset));
     end if;
 
+    -- Skipped days cost rank points. Every page that shows your streak asks
+    -- for it first (Home on every visit), so they are settled here. A
+    -- problem there must never take the streak down with it.
+    begin
+        perform public.ranked_settle(auth.uid(), public.caller_today(auth.uid(), p_today));
+    exception when others then
+        raise warning 'ranked_settle failed for %: %', auth.uid(), sqlerrm;
+    end;
+
     return public.streak_for(auth.uid(), p_today);
 end;
 $$;
@@ -4150,8 +4163,13 @@ revoke execute on function public.streak_badges(text[], date) from public, anon;
 grant execute on function public.streak_badges(text[], date) to authenticated;
 
 
--- Everything the shop page shows: what can be spent, the prices, the savers
--- held and the holidays booked.
+-- Everything the shop page shows: the saved week (whether it is on sale, its
+-- price, the booking window, the months and days already taken, a suggested
+-- start, a payment still open, the weeks booked), the savers held and the
+-- holidays bought with XP. why_not 'cancel_limit' (3 weeks cancelled in 30
+-- days) comes with book_from, the day booking opens again. xp, spent,
+-- balance and prices are kept for a shop page cached before 10/11/2026: 0,
+-- so its buy buttons stay off. Writes nothing.
 create or replace function public.shop_state(p_today date default null)
 returns jsonb
 language plpgsql
@@ -4160,24 +4178,94 @@ security definer set search_path = ''
 as $$
 declare
     me uuid := auth.uid();
+    rules jsonb := public.saved_week_rules();
     today date;
-    prof public.profiles;
+    latest date;
     s jsonb;
+    sales text;
+    admin boolean;
+    why text;
+    book_from date;
+    used date[];
+    taken jsonb;
+    suggested date;
+    pend jsonb;
+    weeks jsonb;
 begin
     if me is null then raise exception 'You must be logged in'; end if;
     today := public.caller_today(me, p_today);
-    select * into prof from public.profiles where id = me;
+    latest := today + (rules ->> 'ahead')::integer;
     s := public.streak_for(me, today);
+    sales := coalesce((select c.saved_week from public.payments_config c), 'off');
+    admin := coalesce((select p.is_admin from public.profiles p where p.id = me), false);
+    book_from := public.saved_week_book_from(me, sales = 'live');
+    why := case when sales = 'off' or (sales = 'test' and not admin) then 'coming_soon'
+                when coalesce((select u.is_anonymous from auth.users u where u.id = me), false) then 'save_account'
+                when exists (select 1 from public.payments x where x.user_id = me and x.status = 'disputed') then 'paused'
+                when book_from is not null then 'cancel_limit'
+           end;
+
+    -- The months already claimed, from this one on (a hold only while it lasts).
+    select coalesce(array_agg(distinct x.month order by x.month), '{}') into used
+      from public.payments x
+     where x.user_id = me and x.product = 'saved_week' and x.uses_month
+       and (x.status <> 'pending' or x.hold_until > now())
+       and x.month >= today - (extract(day from today)::integer - 1);
+
+    -- Every holiday and saved week going on now or still to come.
+    select coalesce(jsonb_agg(jsonb_build_object(
+               'from', sp.starts_on, 'to', sp.starts_on + sp.days - 1,
+               'kind', case when sp.payment_id is not null then 'saved_week' else 'holiday' end)
+             order by sp.starts_on, sp.id), '[]'::jsonb)
+      into taken
+      from public.shop_purchases sp
+     where sp.user_id = me and sp.item = 'holiday' and sp.cancelled_at is null
+       and sp.starts_on + sp.days - 1 >= today;
+
+    -- The first free week from tomorrow (a week booked ahead can still be
+    -- cancelled), else today when that is free.
+    select g.d into suggested
+      from (select today + i as d, i = 0 as is_today from generate_series(0, latest - today) i) g
+     where not ((g.d - (extract(day from g.d)::integer - 1)) = any(used))
+       and not exists (select 1 from public.shop_purchases sp
+                        where sp.user_id = me and sp.item = 'holiday' and sp.cancelled_at is null
+                          and sp.starts_on <= g.d + 6 and g.d <= sp.starts_on + sp.days - 1)
+     order by g.is_today, g.d
+     limit 1;
+
+    select jsonb_build_object('id', x.id, 'starts_on', x.starts_on, 'ends_on', x.ends_on, 'hold_until', x.hold_until)
+      into pend
+      from public.payments x
+     where x.user_id = me and x.status = 'pending' and x.hold_until > now()
+     order by x.created_at desc, x.id desc
+     limit 1;
+
+    -- Paid weeks not over yet, and refunds and disputes of the last 30 days.
+    select coalesce(jsonb_agg(jsonb_build_object(
+               'id', x.id, 'starts_on', x.starts_on, 'ends_on', x.ends_on,
+               'status', case when x.status = 'paid' and x.starts_on > today then 'upcoming'
+                              when x.status = 'paid' then 'active'
+                              when x.status = 'refund_due' then 'refunding'
+                              else x.status end,
+               'can_cancel', x.status = 'paid' and x.starts_on > greatest(today, public.earliest_today()),
+               'amount_cents', x.amount_cents, 'currency', x.currency, 'test', not x.livemode, 'reason', x.reason)
+             order by x.starts_on, x.id), '[]'::jsonb)
+      into weeks
+      from public.payments x
+     where x.user_id = me and x.product = 'saved_week'
+       and ((x.status = 'paid' and x.ends_on >= today)
+            or (x.status in ('refund_due', 'refunded', 'disputed')
+                and greatest(x.created_at, x.paid_at, x.closed_at) >= now() - interval '30 days'));
 
     return jsonb_build_object(
         'today', today,
-        'xp', coalesce(prof.xp, 0),
-        'spent', coalesce(prof.xp_spent, 0),
-        'balance', greatest(0, coalesce(prof.xp, 0) - coalesce(prof.xp_spent, 0)),
-        'prices', public.shop_prices(),
         'streak', coalesce((s ->> 'current')::integer, 0),
         'earned_savers', coalesce((s ->> 'shields')::integer, 0),
         'bought_savers', coalesce((s ->> 'savers')::integer, 0),
+        'xp', 0,
+        'spent', 0,
+        'balance', 0,
+        'prices', public.shop_prices(),
         'holidays', (
             select coalesce(jsonb_agg(jsonb_build_object(
                        'id', sp.id,
@@ -4191,7 +4279,23 @@ begin
                    order by sp.starts_on), '[]'::jsonb)
               from public.shop_purchases sp
              where sp.user_id = me and sp.item = 'holiday' and sp.cancelled_at is null
-               and sp.starts_on + sp.days - 1 >= today - 30)
+               and sp.payment_id is null
+               and sp.starts_on + sp.days - 1 >= today - 30),
+        'saved_week', jsonb_build_object(
+            'sales', sales,
+            'test', sales = 'test' and admin,
+            'why_not', why,
+            'price_cents', (rules ->> 'cents')::integer,
+            'currency', rules ->> 'currency',
+            'days', (rules ->> 'days')::integer,
+            'earliest', today,
+            'latest', latest,
+            'months_used', to_jsonb(used),
+            'taken', taken,
+            'suggested', suggested,
+            'pending', pend,
+            'weeks', weeks)
+          || case when why = 'cancel_limit' then jsonb_build_object('book_from', book_from) else '{}'::jsonb end
     );
 end;
 $$;
@@ -4200,41 +4304,17 @@ revoke execute on function public.shop_state(date) from public, anon;
 grant execute on function public.shop_state(date) to authenticated;
 
 
+-- Savers and holidays were sold for XP until 10/11/2026. These three keep
+-- their signatures and grants for a shop page cached before then, which may
+-- call them once; holidays bought with XP run their course (no cancelling).
 create or replace function public.buy_streak_saver(p_today date default null)
 returns jsonb
 language plpgsql
 security definer set search_path = ''
 as $$
-declare
-    me uuid := auth.uid();
-    today date;
-    prof public.profiles;
-    price integer := (public.shop_prices() ->> 'saver')::integer;
-    most integer := (public.shop_prices() ->> 'saver_max')::integer;
-    held integer;
 begin
-    if me is null then raise exception 'You must be logged in'; end if;
-    today := public.caller_today(me, p_today);
-
-    -- Locked, so two purchases at once cannot both spend the same XP.
-    select * into prof from public.profiles where id = me for update;
-    if not found then raise exception 'No profile'; end if;
-    if coalesce(prof.xp, 0) - coalesce(prof.xp_spent, 0) < price then
-        raise exception 'Not enough XP yet. A streak saver costs % XP.', price;
-    end if;
-
-    -- Counted up to yesterday on the server's calendar: a day that can still
-    -- be ticked off must not pass for a miss that used one up.
-    held := coalesce((public.streak_for(me, current_date - 1) ->> 'savers')::integer, 0);
-    if held >= most then
-        raise exception 'You can hold % bought savers. Buy another once one has covered a missed day.', most;
-    end if;
-
-    insert into public.shop_purchases (user_id, item, cost, bought_on)
-    values (me, 'saver', price, greatest(today, public.earliest_today()));
-    update public.profiles set xp_spent = xp_spent + price where id = me;
-
-    return public.shop_state(p_today);
+    if auth.uid() is null then raise exception 'You must be logged in'; end if;
+    raise exception 'The shop has changed. Reload the page.';
 end;
 $$;
 
@@ -4247,40 +4327,9 @@ returns jsonb
 language plpgsql
 security definer set search_path = ''
 as $$
-declare
-    me uuid := auth.uid();
-    today date;
-    prof public.profiles;
-    price integer := (public.shop_prices() -> 'holiday' ->> p_days::text)::integer;
 begin
-    if me is null then raise exception 'You must be logged in'; end if;
-    if price is null then raise exception 'A holiday is 7, 10 or 30 days'; end if;
-    today := public.caller_today(me, p_today);
-    if p_start is null or p_start < today or p_start > today + 60 then
-        raise exception 'A holiday can start today or up to 60 days from now';
-    end if;
-
-    select * into prof from public.profiles where id = me for update;
-    if not found then raise exception 'No profile'; end if;
-
-    if exists (
-        select 1 from public.shop_purchases sp
-         where sp.user_id = me and sp.item = 'holiday' and sp.cancelled_at is null
-           and sp.starts_on <= p_start + p_days - 1
-           and p_start <= sp.starts_on + sp.days - 1
-    ) then
-        raise exception 'That overlaps a holiday you have already booked';
-    end if;
-
-    if coalesce(prof.xp, 0) - coalesce(prof.xp_spent, 0) < price then
-        raise exception 'Not enough XP yet. % days off costs % XP.', p_days, price;
-    end if;
-
-    insert into public.shop_purchases (user_id, item, cost, bought_on, starts_on, days)
-    values (me, 'holiday', price, today, p_start, p_days);
-    update public.profiles set xp_spent = xp_spent + price where id = me;
-
-    return public.shop_state(p_today);
+    if auth.uid() is null then raise exception 'You must be logged in'; end if;
+    raise exception 'The shop has changed. Reload the page.';
 end;
 $$;
 
@@ -4288,33 +4337,14 @@ revoke execute on function public.buy_holiday(integer, date, date) from public, 
 grant execute on function public.buy_holiday(integer, date, date) to authenticated;
 
 
--- A holiday that has not started yet can be called off for the full price.
 create or replace function public.cancel_holiday(p_id bigint, p_today date default null)
 returns jsonb
 language plpgsql
 security definer set search_path = ''
 as $$
-declare
-    me uuid := auth.uid();
-    today date;
-    booking public.shop_purchases;
 begin
-    if me is null then raise exception 'You must be logged in'; end if;
-    today := public.caller_today(me, p_today);
-
-    perform 1 from public.profiles where id = me for update;
-    select * into booking from public.shop_purchases sp
-     where sp.id = p_id and sp.user_id = me and sp.item = 'holiday' and sp.cancelled_at is null
-       for update;
-    if not found then raise exception 'There is no such holiday to cancel'; end if;
-    if booking.starts_on <= greatest(today, public.earliest_today()) then
-        raise exception 'This holiday has already started';
-    end if;
-
-    update public.shop_purchases set cancelled_at = now() where id = booking.id;
-    update public.profiles set xp_spent = greatest(0, xp_spent - booking.cost) where id = me;
-
-    return public.shop_state(p_today);
+    if auth.uid() is null then raise exception 'You must be logged in'; end if;
+    raise exception 'The shop has changed. Reload the page.';
 end;
 $$;
 
@@ -4331,12 +4361,15 @@ grant execute on function public.cancel_holiday(bigint, date) to authenticated;
 -- for today or yesterday (up to two days back in UTC),
 -- the server stamps when a set was logged, and xp_awarded cannot be reset to
 -- collect the same XP twice. The checks apply to the authenticated role only,
--- so the grant functions (which run as the owner) are unaffected.
+-- so the grant functions (which run as the owner) are unaffected. Their dates
+-- are the server's in UTC whatever time zone a request asks for (PostgREST
+-- sets one from a "Prefer: timezone" header), so each guard is pinned to UTC.
 -- ---------------------------------------------------------------------------
 create or replace function public.guard_calendar_log()
 returns trigger
 language plpgsql
 set search_path = ''
+set timezone = 'UTC'
 as $$
 begin
     if current_user in ('authenticated', 'anon') then
@@ -4403,10 +4436,14 @@ create trigger guard_calendar_log
     for each row execute function public.guard_calendar_log();
 
 
+-- Its dates are the server's in UTC, whatever time zone a request asks for
+-- (PostgREST sets one from a "Prefer: timezone" header): a duel's week locks
+-- on them (duels-migration.sql).
 create or replace function public.guard_set_log()
 returns trigger
 language plpgsql
 set search_path = ''
+set timezone = 'UTC'
 as $$
 begin
     if current_user in ('authenticated', 'anon') then
@@ -4436,6 +4473,7 @@ create or replace function public.guard_calendar_reschedule()
 returns trigger
 language plpgsql
 set search_path = ''
+set timezone = 'UTC'
 as $$
 begin
     if current_user in ('authenticated', 'anon') then
@@ -4524,8 +4562,11 @@ begin
      where p.id = me
      for update;
     if not found then raise exception 'Your profile could not be found'; end if;
-    if public.xp_level_for(coalesce(my_xp, 0)) < 4 then
-        raise exception 'You must reach level 4 to create a referral code';
+    -- A rank this season (3 workouts), or 150 XP earned before ranks (what
+    -- level 4 took), opens a code.
+    if coalesce(my_xp, 0) < 150 and not coalesce(public.ranked_is_placed(me), false) then
+        raise exception 'Get your first rank to create a code. Finish % workouts this season.',
+            public.ranked_rules() ->> 'placement';
     end if;
     if my_username is null or my_username !~ '^[A-Za-z0-9_]{3,30}$' then
         raise exception 'Set a valid username before creating a referral code';
@@ -4952,12 +4993,12 @@ create trigger record_layout_on_plan
 -- Daily tasks (the list on Home)
 -- ==========================================================================
 -- Today's training comes from the plan and is ticked off as before. Under it,
--- every member gets the same everyday habits. Which tasks exist, their goals
--- and what they pay live only in daily_task_list(), so a page cannot invent a
--- task or an amount. Finishing a task pays its XP once per task per day:
--- un-ticking and ticking again pays nothing, because daily_task_awards keeps
--- the record apart from the member's own row (as xp_day_awards does for
--- sessions). "Today" is the page's date, trusted to within a day.
+-- every member gets the same everyday habits. Which tasks exist and their
+-- goals live only in daily_task_list(), so a page cannot invent a task. Tasks
+-- are habits and pay nothing (since 10/11/2026; xp is 0): finishing one is
+-- recorded once per task per day in daily_task_awards, apart from the
+-- member's own row (as xp_day_awards does for sessions). "Today" is the
+-- page's date, trusted to within a day.
 
 -- In the order the page shows them. goal and step are for counted tasks
 -- ("0 / 2 L", +0.25 a tap); a task without a goal is a plain tick.
@@ -4968,8 +5009,8 @@ immutable
 set search_path = ''
 as $$
     select '[
-        {"task": "sleep", "goal": null, "step": null, "xp": 2},
-        {"task": "water", "goal": 2, "step": 0.25, "xp": 2}
+        {"task": "sleep", "goal": null, "step": null, "xp": 0},
+        {"task": "water", "goal": 2, "step": 0.25, "xp": 0}
     ]'::jsonb;
 $$;
 
@@ -5042,8 +5083,8 @@ grant execute on function public.my_daily_tasks(date) to authenticated;
 
 -- Ticks, skips or un-ticks a task, or sets a counted task's amount. A counted
 -- task is kept in whole steps between 0 and its goal: done means full, and a
--- task that is not done never shows full. Returns what was saved and the XP
--- paid for it: {day, task, status, progress, xp}.
+-- task that is not done never shows full. Returns what was saved:
+-- {day, task, status, progress, xp}, xp always 0 (tasks pay nothing).
 create or replace function public.set_daily_task(
     p_task text,
     p_status text,
@@ -5096,7 +5137,6 @@ begin
         on conflict do nothing;
         if found then
             paid := (spec ->> 'xp')::integer;
-            perform public.apply_xp(me, paid);
         end if;
     end if;
 
@@ -5377,3 +5417,3590 @@ $$;
 
 revoke execute on function public.post_replies(bigint) from public, anon;
 grant execute on function public.post_replies(bigint) to authenticated;
+
+
+-- ==========================================================================
+-- Duels: one week, Monday to Sunday, against one friend
+-- ==========================================================================
+-- A duel is a challenge a friend accepted, always for the next Monday-to-
+-- Sunday week, one a week each. Each side scores on its own logs: the 3 lifts
+-- that beat their 4-week average by the most, each gain divided by the side's
+-- bar (the gain worth 100 points: smaller for members who are stronger for
+-- their size). duel_rules() holds every number.
+--
+-- Nothing is scored in the browser. The bar is fixed from what was logged
+-- before Monday 00:00 UTC. Every set dated Monday to Sunday counts. The week
+-- locks when the set_logs trigger stops taking Sunday-dated sets (log_date >=
+-- today - 1, so Tuesday 00:00 UTC); the result is worked out once, on the
+-- first read after that, and award_duel_result() pays it once. A set can be
+-- removed on the day only, so nothing a duel reads can change after the lock.
+-- "The day" is the server's UTC date, whatever time zone a request asks for.
+-- award_duel_result() pays rank points through ranked_duel_award() (the
+-- Ranked section).
+-- Also in duels-migration.sql. my_notifications() is made again in this
+-- section, with the three duel kinds, after the tables it reads.
+
+-- ---- 1. The rules -----------------------------------------------------------
+-- Besides the scoring numbers: typo, a newcomer's gain over this % is a typo
+-- (an extra digit, pounds in the kg box) and scores 0 instead of counting as
+-- the jump %; kg_min, a weight under 1 g counts as no weight (so every weight
+-- read fits a float8); cron_seconds, how long one due_duel_pushes() call may
+-- spend fixing bars and settling.
+create or replace function public.duel_rules()
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+    select '{
+        "window_weeks": 4, "jump": 10, "typo": 100, "counted": 3, "min_workouts": 2,
+        "bar_top": 4.5, "bar_power": 1.4, "level_cap": 2, "strength_weeks": 8,
+        "level_max": 2.6, "time_weeks": 26, "women": 0.62, "bar_step": 0.1,
+        "age_from": 40, "age_decline": 0.008, "ref_bw": 75, "allometric": 0.67,
+        "bw_default_men": 100, "bw_default_women": 85, "lb": 2.20462,
+        "bw_min": 30, "bw_max": 300, "age_max": 120, "kg_min": 0.001,
+        "lock_days": 8,
+        "challenges_a_day": 10, "cron_seconds": 10
+    }'::jsonb;
+$$;
+
+-- What a logged exercise is for duels:
+--   loaded    kg x (1 + reps / 30)
+--   reps      bodyweight moves: (bodyweight + added kg) x (1 + reps / 30)
+--   assisted  assisted machines: (bodyweight - counterweight) x (1 + reps / 30)
+--   off       never scores: isolation lifts, core work, timed holds, hangs,
+--             carries and walks, cardio, jumps and stretches
+--   auto      a name the app does not know: loaded when a weight is logged, else reps
+-- The plan engine's 79 exercises (js/plan-engine.js) by name, then words from
+-- the names in the exercise library (swaps): holds and cardio, then isolation
+-- and core words (before "assisted": an assisted knee raise is still a raise).
+create or replace function public.duel_kind(p_exercise text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+    with n as (select lower(btrim(coalesce(p_exercise, ''))) as v)
+    select case
+        when v in ('back squat', 'front squat', 'goblet squat', 'hack squat', 'leg press', 'romanian deadlift',
+                   'dumbbell romanian deadlift', 'hip thrust', 'dumbbell hip thrust', 'cable pull-through', 'walking lunge',
+                   'bulgarian split squat', 'step-up', 'barbell bench press', 'dumbbell bench press', 'incline dumbbell press',
+                   'incline barbell press', 'machine chest press', 'dumbbell floor press', 'standing overhead press',
+                   'seated dumbbell shoulder press', 'machine shoulder press', 'landmine press', 'lat pulldown', 'barbell row',
+                   'one-arm dumbbell row', 'chest-supported row', 'seated cable row', 'close-grip bench press',
+                   'deadlift', 'barbell deadlift', 'squat', 'barbell squat', 'barbell back squat', 'barbell front squat',
+                   'barbell romanian deadlift', 'bench press', 'overhead press', 'barbell overhead press', 'military press',
+                   'bent over row', 'barbell bent over row')
+            then 'loaded'
+        when v in ('box squat', 'bodyweight squat', 'glute bridge', 'back extension', 'reverse lunge', 'push-up',
+                   'band chest press', 'pike push-up', 'band overhead press', 'pull-up', 'band lat pulldown', 'inverted row',
+                   'band row', 'chin-up', 'bench dip', 'pull up', 'pullup', 'push up', 'pushup', 'chin up', 'chinup', 'dip', 'dips',
+                   'chest dip')
+            then 'reps'
+        when v in ('assisted pull-up', 'assisted chin-up', 'assisted dip')
+            then 'assisted'
+        when v in ('leg extension', 'sissy squat', 'lying leg curl', 'nordic curl', 'band leg curl', 'cable lateral raise',
+                   'dumbbell lateral raise', 'band lateral raise', 'face pull', 'rear-delt dumbbell fly', 'band pull-apart',
+                   'cable fly', 'dumbbell fly', 'band fly', 'barbell curl', 'dumbbell curl', 'hammer curl', 'cable curl',
+                   'incline dumbbell curl', 'band curl', 'band hammer curl', 'rope triceps pressdown',
+                   'overhead dumbbell extension', 'dumbbell skull crusher', 'band pressdown', 'band triceps kickback',
+                   'standing calf raise', 'dumbbell calf raise', 'bodyweight calf raise', 'plank', 'dead bug',
+                   'hanging knee raise', 'cable crunch', 'farmer carry')
+            then 'off'
+        -- holds, hangs, carries, walks, cardio, jumps and stretches (every name the
+        -- plan engine times in seconds: its reps are seconds, never reps)
+        when v ~ '(plank|\mholds?\M|bar hang|carries|\mwalks?\M|isometric|carry|farmer|wall sit|dead hang|l-sit|hollow|bird dog|dead bug|stretch|\mpose\M|toe touch|pelvic tilt|inchworm|\mcircles?\M|balance board|treadmill|\mbike\M|cycling|elliptical|cross trainer|rowing|ergometer|\mrun|jog|sprint|\mjump|\mhops?\M|skater|mountain climber|high knee|burpee|battling rope|\mcrawl\M|boxing|skierg|stair|stepmill)'
+            then 'off'
+        -- assisted pull-ups, chin-ups and dips; other pull-ups, chin-ups, dips, push-ups,
+        -- muscle-ups and inverted rows are bodyweight moves (a vest or a belt adds kilos)
+        when v ~ '\massisted\M' and v ~ '(pull-? ?ups?\M|chin-? ?ups?\M|\mdips?\M)'
+            then 'assisted'
+        when v ~ '(pull-? ?ups?\M|chin-? ?ups?\M|\mdips?\M|push-? ?ups?\M|muscle-? ?ups?\M|inverted row)'
+            then 'reps'
+        -- rows, pulldowns and back extensions, whatever else the name says
+        when v ~ '(\mrow\M|pulldown|back extension|hyper ?extension)'
+            then 'auto'
+        -- isolation and core work
+        when v ~ '(curl|raise|\mfly\M|\mflyes?\M|cross-?overs?\M|pec deck|extension|press-?down|push-?down|kickback|skull|french press|tate press|shrug|crunch|calf|calves|wrist|gripper|hand squeeze|pronation|supination|rotations?\M|pullover|pull-apart|face pull|sit[- ]?ups?\M|toes[- ]to[- ]bar|twist|side bend|side bent|roll-?out|rollerout|v-up|v-sit|pallof|windmill|heel touch|elbow[- ]to[- ]knee|flutter kick|planche|maltese|\mflag\M|hanging pike|adduct|abduct)'
+            then 'off'
+        when v ~ '\massisted\M'
+            then 'assisted'
+        else 'auto'
+    end
+    from n;
+$$;
+
+-- The 8 big lifts the strength level reads, by name: the lift's key, or null.
+create or replace function public.duel_big(p_exercise text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+    select case lower(btrim(coalesce(p_exercise, '')))
+        when 'back squat' then 'back squat' when 'squat' then 'back squat' when 'barbell squat' then 'back squat'
+        when 'barbell back squat' then 'back squat'
+        when 'front squat' then 'front squat' when 'barbell front squat' then 'front squat'
+        when 'deadlift' then 'deadlift' when 'barbell deadlift' then 'deadlift'
+        when 'romanian deadlift' then 'romanian deadlift' when 'barbell romanian deadlift' then 'romanian deadlift'
+        when 'barbell bench press' then 'bench press' when 'bench press' then 'bench press'
+        when 'standing overhead press' then 'overhead press' when 'overhead press' then 'overhead press'
+        when 'barbell overhead press' then 'overhead press' when 'military press' then 'overhead press'
+        when 'barbell row' then 'barbell row' when 'bent over row' then 'barbell row' when 'barbell bent over row' then 'barbell row'
+        when 'pull-up' then 'pull-up' when 'pull up' then 'pull-up' when 'pullup' then 'pull-up'
+    end;
+$$;
+
+-- Untrained e1RM per kg of 75 x (bodyweight / 75) ^ 0.67, men.
+create or replace function public.duel_standard(p_big text)
+returns numeric
+language sql
+immutable
+set search_path = ''
+as $$
+    select case p_big
+        when 'back squat' then 0.85 when 'front squat' then 0.70 when 'deadlift' then 1.05
+        when 'romanian deadlift' then 0.85 when 'bench press' then 0.70 when 'overhead press' then 0.45
+        when 'barbell row' then 0.60 when 'pull-up' then 1.00
+    end;
+$$;
+
+-- The duel value of one set, or null when it does not count, as 30 x e1RM:
+-- kg x (30 + reps) needs no division, so two sets compare exactly (a gain of
+-- exactly 10 % is not over 10 %). Only ratios of values are used for points.
+create or replace function public.duel_set_value(p_kind text, p_weight numeric, p_reps integer, p_bw numeric)
+returns numeric
+language sql
+immutable
+set search_path = ''
+as $$
+    select case
+        when p_reps is null or p_reps < 1 then null
+        when p_kind = 'loaded' then case when p_weight > 0 then p_weight * (30 + p_reps) end
+        when p_kind = 'reps' then (p_bw + coalesce(p_weight, 0)) * (30 + p_reps)
+        when p_kind = 'assisted' then greatest(p_bw / 10, p_bw - coalesce(p_weight, 0)) * (30 + p_reps)
+        when p_kind = 'auto' then (case when p_weight > 0 then p_weight else p_bw end) * (30 + p_reps)
+    end;
+$$;
+
+revoke execute on function public.duel_rules() from public, anon;
+revoke execute on function public.duel_kind(text) from public, anon;
+revoke execute on function public.duel_big(text) from public, anon;
+revoke execute on function public.duel_standard(text) from public, anon;
+revoke execute on function public.duel_set_value(text, numeric, integer, numeric) from public, anon;
+
+
+-- ---- 2. Sets: no rewriting old days --------------------------------------------
+-- A set can be removed on the day only (the page only ever removes today's),
+-- so nobody can lower the average a duel compares against by deleting old sets.
+-- Same window as guard_set_log: the server's date, give or take a day.
+-- The date is UTC whatever time zone the request sets (PostgREST takes one
+-- from a "Prefer: timezone" header), so the week's lock at Tuesday 00:00 UTC
+-- cannot be moved by asking for a time zone 12 hours behind.
+create or replace function public.guard_set_log_delete()
+returns trigger
+language plpgsql
+set search_path = ''
+set timezone = 'UTC'
+as $$
+begin
+    if current_user in ('authenticated', 'anon')
+       and (old.log_date < current_date - 1 or old.log_date > current_date + 1) then
+        raise exception 'Sets can only be removed on the day';
+    end if;
+    return old;
+end;
+$$;
+
+drop trigger if exists guard_set_log_delete on public.set_logs;
+create trigger guard_set_log_delete
+    before delete on public.set_logs
+    for each row execute function public.guard_set_log_delete();
+
+-- guard_set_log (streaks-migration.sql) checks inserts and updates against
+-- current_date the same way: pin it to UTC too. streaks-migration.sql and
+-- schema.sql now make it pinned; this covers a database they made before.
+alter function public.guard_set_log() set timezone = 'UTC';
+
+-- At most 300 sets a day for each member: a long session is under 60. Every
+-- duel read goes over a member's sets of nine weeks, so without a cap one
+-- player's flood of rows would slow every read of the other player's duel.
+-- Ticking a set again (the page saves with an upsert, which arrives here as
+-- an insert) is not a new set.
+create or replace function public.guard_set_log_count()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+    sets_a_day constant integer := 300;
+begin
+    if current_user in ('authenticated', 'anon')
+       and (select count(*)
+              from (select 1 from public.set_logs s
+                     where s.user_id = new.user_id and s.log_date = new.log_date
+                       and (s.exercise, s.set_number) is distinct from (new.exercise, new.set_number)
+                     limit sets_a_day) x) >= sets_a_day then
+        raise exception 'Too many sets for one day';
+    end if;
+    return new;
+end;
+$$;
+
+drop trigger if exists guard_set_log_count on public.set_logs;
+create trigger guard_set_log_count
+    before insert on public.set_logs
+    for each row execute function public.guard_set_log_count();
+
+
+-- ---- 3. Tables ---------------------------------------------------------------
+-- A challenge, and the duel once it is accepted.
+--   pending    sent, not answered          declined   "Not now"
+--   accepted   on (next week, live, or     cancelled  the sender took it back
+--              waiting for the lock)       expired    not answered before its week
+--   settled    result stored and paid      closed     one of the two took another
+--                                                     duel that week, or they are
+--                                                     no longer friends
+create table if not exists public.duels (
+    id uuid primary key default gen_random_uuid(),
+    challenger_id uuid not null references auth.users (id) on delete cascade,
+    opponent_id uuid not null references auth.users (id) on delete cascade,
+    week_start date not null check (extract(isodow from week_start) = 1),
+    status text not null default 'pending'
+        check (status in ('pending', 'accepted', 'declined', 'cancelled', 'expired', 'closed', 'settled')),
+    outcome text check (outcome in ('challenger', 'opponent', 'draw', 'none')),
+    created_at timestamptz not null default now(),
+    responded_at timestamptz,
+    settled_at timestamptz,
+    check (challenger_id <> opponent_id),
+    check ((status = 'settled') = (outcome is not null))
+);
+create index if not exists duels_challenger_idx on public.duels (challenger_id, week_start desc);
+create index if not exists duels_opponent_idx on public.duels (opponent_id, week_start desc);
+create index if not exists duels_open_idx on public.duels (week_start) where status in ('pending', 'accepted');
+-- The push cron's "answered" and "settled in the last two days".
+create index if not exists duels_responded_idx on public.duels (responded_at) where status in ('accepted', 'settled');
+create index if not exists duels_settled_idx on public.duels (settled_at) where status = 'settled';
+-- One open challenge a week from each member.
+create unique index if not exists duels_one_ask_idx on public.duels (challenger_id, week_start) where status = 'pending';
+
+-- One duel a week each: a row per side of every accepted duel.
+create table if not exists public.duel_slots (
+    user_id uuid not null references auth.users (id) on delete cascade,
+    week_start date not null,
+    duel_id uuid not null references public.duels (id) on delete cascade,
+    primary key (user_id, week_start)
+);
+create index if not exists duel_slots_duel_idx on public.duel_slots (duel_id);
+
+-- Each side's numbers: the bar fixed when the week starts, the score once settled.
+create table if not exists public.duel_sides (
+    duel_id uuid not null references public.duels (id) on delete cascade,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    bar numeric(4, 1),
+    bodyweight numeric(6, 2),
+    bar_source text check (bar_source in ('strength', 'time')),
+    bar_fixed_at timestamptz,
+    score integer,
+    workouts integer,
+    qualified boolean,
+    lifts jsonb,
+    result_seen_at timestamptz,
+    primary key (duel_id, user_id)
+);
+create index if not exists duel_sides_user_idx on public.duel_sides (user_id);
+-- The push cron's "bars not fixed yet": few rows (next week's duels), never a scan of them all.
+create index if not exists duel_sides_no_bar_idx on public.duel_sides (duel_id) where bar is null;
+
+-- What a settled duel paid, once per side (award_duel_result()).
+create table if not exists public.duel_awards (
+    duel_id uuid not null references public.duels (id) on delete cascade,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    result text not null check (result in ('won', 'lost', 'draw', 'none')),
+    xp integer not null default 0 check (xp >= 0),
+    created_at timestamptz not null default now(),
+    primary key (duel_id, user_id)
+);
+create index if not exists duel_awards_user_idx on public.duel_awards (user_id);
+
+-- Gender and age as they were at a member's first duel. A later change can
+-- make the bar bigger, never smaller (duel_profile()).
+create table if not exists public.duel_players (
+    user_id uuid primary key references auth.users (id) on delete cascade,
+    gender text check (gender in ('male', 'female')),
+    age integer,
+    age_on date not null default current_date,
+    created_at timestamptz not null default now()
+);
+
+-- Pushes already sent: one per duel, member and kind.
+create table if not exists public.duel_pushes (
+    duel_id uuid not null references public.duels (id) on delete cascade,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    kind text not null check (kind in ('challenge', 'accepted', 'result')),
+    pushed_at timestamptz not null default now(),
+    primary key (duel_id, user_id, kind)
+);
+create index if not exists duel_pushes_user_idx on public.duel_pushes (user_id);
+
+-- Everything goes through the functions below.
+alter table public.duels enable row level security;
+alter table public.duel_slots enable row level security;
+alter table public.duel_sides enable row level security;
+alter table public.duel_awards enable row level security;
+alter table public.duel_players enable row level security;
+alter table public.duel_pushes enable row level security;
+revoke all privileges on table public.duels, public.duel_slots, public.duel_sides, public.duel_awards,
+    public.duel_players, public.duel_pushes from public, anon, authenticated;
+
+
+-- ---- 4. The bar ----------------------------------------------------------------
+-- A plan's created_at is the server's time when a member saves it, so the
+-- rules below can trust it (a plan saved in the 8 weeks before a duel week;
+-- its age, aged since) and a date like 'infinity' never reaches them. A plan
+-- cannot be edited, only deleted and saved again, which stamps it again.
+create or replace function public.guard_workout_plan()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+    if current_user in ('authenticated', 'anon') then
+        new.created_at := now();
+    end if;
+    return new;
+end;
+$$;
+
+drop trigger if exists guard_workout_plan on public.workout_plans;
+create trigger guard_workout_plan
+    before insert on public.workout_plans
+    for each row execute function public.guard_workout_plan();
+
+-- {gender, age, bodyweight} for a duel week: the profile, never more generous
+-- than the workout plan or the first duel (a woman's standards only when every
+-- source says female; the youngest age; the highest of the profile weight, the
+-- latest weigh-in in the 8 weeks before and the plan's weight when the plan was
+-- saved in those 8 weeks; 100 kg or 85 kg when there is none). A weight
+-- outside 30 to 300 kg or an age outside 0 to 120 is a typo and counts as
+-- missing, so a mistyped profile can neither pay nor break the other side's
+-- duel (a weight of 0.001 would divide by zero, 99999 overflow the stored
+-- bodyweight). A plan saved at no real time (an 'infinity' stored before
+-- guard_workout_plan() stamped plans) counts as no plan date.
+create or replace function public.duel_profile(p_user uuid, p_week date)
+returns jsonb
+language plpgsql
+stable
+security definer set search_path = ''
+as $$
+declare
+    r jsonb := public.duel_rules();
+    lo numeric := (r ->> 'bw_min')::numeric;
+    hi numeric := (r ->> 'bw_max')::numeric;
+    oldest integer := (r ->> 'age_max')::integer;
+    p record;
+    plan record;
+    plan_day date;
+    frozen record;
+    female boolean;
+    age integer;
+    kg numeric;
+    weighed numeric;
+begin
+    select pr.gender, pr.age, pr.weight, pr.weight_unit into p from public.profiles pr where pr.id = p_user;
+    select w.gender, w.age, w.weight_kg, w.created_at into plan from public.workout_plans w where w.user_id = p_user;
+    select d.gender, d.age, d.age_on into frozen from public.duel_players d where d.user_id = p_user;
+    -- The UTC day the plan was saved, whatever time zone the request asks for.
+    plan_day := case when isfinite(plan.created_at) then (plan.created_at at time zone 'UTC')::date end;
+    female := p.gender = 'female' and coalesce(plan.gender, 'female') = 'female' and coalesce(frozen.gender, 'female') = 'female';
+    age := least(case when p.age between 0 and oldest then p.age end,
+                 case when plan.age between 0 and oldest and plan_day is not null
+                      then plan.age + floor((p_week - plan_day) / 365.25)::integer end,
+                 case when frozen.age between 0 and oldest
+                      then frozen.age + floor((p_week - frozen.age_on) / 365.25)::integer end);
+    kg := case when p.weight > 0 then (case when p.weight_unit = 'lbs' then p.weight * 0.45359237 else p.weight end) end;
+    if kg < lo or kg > hi then
+        kg := null;
+    end if;
+    select c.weight_kg into weighed
+      from public.calendar_logs c
+     where c.user_id = p_user and c.weight_kg between lo and hi
+       and c.log_date between p_week - 7 * (r ->> 'strength_weeks')::integer and p_week - 1
+     order by c.log_date desc
+     limit 1;
+    kg := greatest(kg, weighed,
+                   case when plan_day between p_week - 7 * (r ->> 'strength_weeks')::integer and p_week - 1
+                         and plan.weight_kg between lo and hi
+                        then plan.weight_kg end);
+    if kg is null then
+        kg := case when coalesce(female, false) then (r ->> 'bw_default_women')::numeric else (r ->> 'bw_default_men')::numeric end;
+    end if;
+    return jsonb_build_object('gender', case when coalesce(female, false) then 'female' else 'male' end,
+                              'age', age, 'bodyweight', round(kg, 2));
+end;
+$$;
+
+-- {bar, level, source, bodyweight, pounds} for a member's duel week: the gain
+-- % worth 100 points, from the sets logged before Monday 00:00 UTC (before
+-- p_as_of when that is earlier, for a preview). With no big lift, the level
+-- comes from the weeks of logging alone: the plan's experience answer cannot
+-- be checked, and "advanced" could only ever make the bar smaller.
+create or replace function public.duel_bar(p_user uuid, p_week date, p_as_of timestamptz default null)
+returns jsonb
+language plpgsql
+stable
+security definer set search_path = ''
+as $$
+declare
+    r jsonb := public.duel_rules();
+    as_of timestamptz := least(coalesce(p_as_of, now()), p_week::timestamp at time zone 'UTC');
+    prof jsonb := public.duel_profile(p_user, p_week);
+    bw numeric := (prof ->> 'bodyweight')::numeric;
+    lv_max numeric := (r ->> 'level_max')::numeric;
+    lb numeric := (r ->> 'lb')::numeric;
+    kg_min numeric := (r ->> 'kg_min')::numeric;
+    scale numeric;
+    level_ln numeric;
+    pounds boolean;
+    source text := 'strength';
+    weeks integer;
+    fraction numeric;
+    bar numeric;
+begin
+    scale := (r ->> 'ref_bw')::numeric * power(bw / (r ->> 'ref_bw')::numeric, (r ->> 'allometric')::numeric)
+             * case when prof ->> 'gender' = 'female' then (r ->> 'women')::numeric else 1 end
+             * greatest(0.5, 1 - (r ->> 'age_decline')::numeric
+                        * greatest(0, coalesce((prof ->> 'age')::integer, 0) - (r ->> 'age_from')::integer));
+
+    -- Each big lift's second-best set in the 8 weeks before (its only set when
+    -- there is one), as a multiple of its standard.
+    with named as materialized (   -- duel_big() once per set; a weight under 1 g is none
+        select public.duel_big(s.exercise) as big,
+               case when s.weight_kg < kg_min then 0 else s.weight_kg end as weight_kg, s.reps
+          from public.set_logs s
+         where s.user_id = p_user
+           and s.log_date between p_week - 7 * (r ->> 'strength_weeks')::integer and p_week - 1
+           and s.created_at < as_of
+    ), sets as (
+        select n.big,
+               public.duel_set_value(case when n.big = 'pull-up' then 'reps' else 'loaded' end, n.weight_kg, n.reps, bw) as value
+          from named n
+         where n.big is not null
+    ), ranked as (
+        select x.big, x.value, row_number() over (partition by x.big order by x.value desc) as rn,
+               count(*) over (partition by x.big) as n
+          from sets x
+         where x.value > 0
+    ), levels as (
+        select k.big, k.big <> 'pull-up' as loaded, k.value / (30 * public.duel_standard(k.big) * scale) as level
+          from ranked k
+         where k.rn = least(2, k.n)
+    ), gm as (   -- big barbell lifts that only make sense in pounds are read in pounds
+        select exp(avg(ln(l.level))) as g from levels l where l.loaded
+    ), readings as (
+        select case when l.loaded and g.g > lv_max and g.g / lb <= lv_max then l.level / lb else l.level end as level,
+               l.loaded and g.g > lv_max and g.g / lb <= lv_max as in_pounds
+          from levels l cross join gm g
+    )
+    select avg(ln(x.level)) filter (where x.level <= lv_max), coalesce(bool_or(x.in_pounds), false)
+      into level_ln, pounds
+      from readings x;
+
+    if level_ln is null then
+        source := 'time';
+        select count(distinct s.log_date - (extract(isodow from s.log_date)::integer - 1))::integer into weeks
+          from public.set_logs s
+         where s.user_id = p_user and s.log_date < p_week and s.created_at < as_of;
+        fraction := least(1, 0.5 + weeks::numeric / (2 * (r ->> 'time_weeks')::numeric));
+        level_ln := fraction * ln((r ->> 'level_cap')::numeric);
+    end if;
+    level_ln := least(ln((r ->> 'level_cap')::numeric), greatest(0, level_ln));
+    bar := round((r ->> 'bar_top')::numeric * exp(-(r ->> 'bar_power')::numeric * level_ln)
+                 / (r ->> 'bar_step')::numeric) * (r ->> 'bar_step')::numeric;
+    return jsonb_build_object('bar', round(bar, 1), 'level', round(exp(level_ln), 3), 'source', source,
+                              'bodyweight', bw, 'pounds', pounds);
+end;
+$$;
+
+revoke execute on function public.duel_profile(uuid, date) from public, anon, authenticated;
+revoke execute on function public.duel_bar(uuid, date, timestamptz) from public, anon, authenticated;
+
+
+-- ---- 5. A week's score ---------------------------------------------------------
+-- {score, workouts, qualified, newcomer, bar, lifts} for a member's duel week,
+-- with the side's bar and bodyweight. p_until: count the week's sets up to
+-- that day (the finish screen's "before today").
+-- A lift is listed when it has a week value (its second-best set) and an
+-- average: [{lift, exercise, kind, kg, reps, day, gain, points, flag, capped,
+-- counted}], the counted ones first. Scores use exact values (v, 30 x e1RM).
+-- Sets worth exactly the same are put in order the way rules_final.py does
+-- (f, its floating-point e1RM, then the later set first), so the set shown
+-- and the old week the climb guard measures from are the same as there; lifts
+-- with equal points count in name order (code points, as Python sorts).
+-- A newcomer's gain over the jump % counts as the jump % (capped), unless it
+-- is over the typo % (more than double the average): then it is a typo and
+-- scores 0 (flag jump), like anyone's jump. A weight under 1 g counts as none,
+-- so a weight like 1e-400 (which no float8 can hold) never breaks a read.
+create or replace function public.duel_week_score(p_user uuid, p_week date, p_bar numeric, p_bw numeric,
+                                                  p_until date default null)
+returns jsonb
+language plpgsql
+stable
+security definer set search_path = ''
+as $$
+declare
+    r jsonb := public.duel_rules();
+    win integer := (r ->> 'window_weeks')::integer;
+    jump numeric := (r ->> 'jump')::numeric;
+    typo numeric := (r ->> 'typo')::numeric;
+    kg_min numeric := (r ->> 'kg_min')::numeric;
+    counted integer := (r ->> 'counted')::integer;
+    upto date := least(coalesce(p_until, p_week + 6), p_week + 6);
+    first_day date;
+    newcomer boolean;
+    workouts integer;
+    lifts jsonb;
+    score integer;
+begin
+    select min(s.log_date) into first_day from public.set_logs s where s.user_id = p_user and s.log_date <= upto;
+    newcomer := first_day is null or p_week - first_day < 7 * win;
+
+    select count(distinct s.log_date)::integer into workouts
+      from public.set_logs s
+     where s.user_id = p_user and s.log_date between p_week and upto;
+
+    with base as materialized (   -- duel_kind() once per set; a weight under 1 g is none
+        select lower(btrim(s.exercise)) as lift, s.exercise, s.log_date, s.created_at, s.set_number,
+               case when s.weight_kg < kg_min then 0 else s.weight_kg end as weight_kg, s.reps,
+               floor((s.log_date - p_week)::numeric / 7)::integer as wk,
+               public.duel_kind(s.exercise) as kind,
+               (1.0::float8 + s.reps::float8 / 30.0::float8) as factor
+          from public.set_logs s
+         where s.user_id = p_user
+           and s.log_date between p_week - 14 * win and upto
+    ), sets as (
+        select b.*, public.duel_set_value(b.kind, b.weight_kg, b.reps, p_bw) as v,
+               case b.kind
+                   when 'loaded' then b.weight_kg::float8 * b.factor
+                   when 'reps' then (p_bw::float8 + coalesce(b.weight_kg, 0)::float8) * b.factor
+                   when 'assisted' then greatest(0.1::float8 * p_bw::float8, p_bw::float8 - coalesce(b.weight_kg, 0)::float8) * b.factor
+                   else (case when b.weight_kg > 0 then b.weight_kg else p_bw end)::float8 * b.factor
+               end as f
+          from base b
+    ), ranked as (
+        select x.*, row_number() over (partition by x.lift, x.wk
+                                       order by x.f desc, x.v desc, x.log_date desc, x.created_at desc, x.set_number desc) as rn
+          from sets x
+         where x.v is not null
+    ), weekly as (   -- each lift's second-best set of each week
+        select * from ranked where rn = 2
+    ), recent as (
+        select w.lift, count(*) as n, sum(w.v) as total from weekly w where w.wk between -win and -1 group by w.lift
+    ), older as (   -- the best of the 5 to 8 weeks before; a tie takes the older week
+        select distinct on (w.lift) w.lift, w.v as best_old, -w.wk as weeks_ago
+          from weekly w
+         where w.wk between -2 * win and -win - 1
+         order by w.lift, w.f desc, w.v desc, w.wk
+    ), judged as (
+        select n.lift, n.exercise, n.kind, n.weight_kg, n.reps, n.log_date,
+               (n.v * rc.n - rc.total) * 100 / rc.total as gain,
+               n.v * rc.n - rc.total as gain_num, rc.total as gain_den,
+               n.v * rc.n * 100 > rc.total * (100 + jump) as over_jump,
+               n.v * rc.n * 100 > rc.total * (100 + typo) as over_typo,
+               o.best_old is not null and n.v * 100 > o.best_old * (100 + o.weeks_ago * p_bar) as over_climb
+          from weekly n
+          join recent rc on rc.lift = n.lift
+          left join older o on o.lift = n.lift
+         where n.wk = 0
+    ), pointed as (
+        select j.*,
+               case when j.over_jump and (not newcomer or j.over_typo) then 'jump' when j.over_climb then 'climb' end as flag,
+               j.over_jump and newcomer and not j.over_typo as clipped
+          from judged j
+    ), scored as (
+        select p.*,
+               case when p.flag is not null or p.gain_num <= 0 then 0
+                    when p.clipped then floor(100 * jump / p_bar + 0.5)::integer
+                    else floor(10000 * p.gain_num / (p.gain_den * p_bar) + 0.5)::integer end as points
+          from pointed p
+    ), placed as (
+        select s.*, case when s.points > 0
+                         then row_number() over (order by s.points desc, s.exercise collate "C", s.lift collate "C") end as place
+          from scored s
+    )
+    select coalesce(jsonb_agg(jsonb_build_object(
+               'lift', l.lift, 'exercise', l.exercise, 'kind', l.kind, 'kg', l.weight_kg, 'reps', l.reps,
+               'day', l.log_date, 'gain', round(l.gain, 2), 'points', l.points, 'flag', l.flag,
+               'capped', l.clipped and l.points > 0, 'counted', coalesce(l.place <= counted, false))
+             order by l.place nulls last, l.gain desc, l.lift collate "C"), '[]'::jsonb),
+           coalesce(sum(l.points) filter (where l.place <= counted), 0)::integer
+      into lifts, score
+      from placed l;
+
+    if workouts < (r ->> 'min_workouts')::integer then
+        score := 0;
+        lifts := (select coalesce(jsonb_agg(e || jsonb_build_object('counted', false) order by o), '[]'::jsonb)
+                    from jsonb_array_elements(lifts) with ordinality as a (e, o));
+    end if;
+    return jsonb_build_object('score', score, 'workouts', workouts,
+                              'qualified', workouts >= (r ->> 'min_workouts')::integer,
+                              'newcomer', newcomer, 'bar', p_bar, 'lifts', lifts);
+end;
+$$;
+
+revoke execute on function public.duel_week_score(uuid, date, numeric, numeric, date) from public, anon, authenticated;
+
+
+-- ---- 6. Weeks and the clock ------------------------------------------------------
+-- The Monday of a date's week.
+create or replace function public.duel_monday(p_day date)
+returns date
+language sql
+immutable
+set search_path = ''
+as $$
+    select p_day - (extract(isodow from p_day)::integer - 1);
+$$;
+
+-- A week starts (its challenges close, its bars are fixed) on its Monday 00:00 UTC.
+create or replace function public.duel_starts_at(p_week date)
+returns timestamptz
+language sql
+immutable
+set search_path = ''
+as $$
+    select p_week::timestamp at time zone 'UTC';
+$$;
+
+-- A week's result is stored on the first read from the Tuesday after it, 00:00 UTC.
+create or replace function public.duel_lock_at(p_week date)
+returns timestamptz
+language sql
+immutable
+set search_path = ''
+as $$
+    select (p_week + (public.duel_rules() ->> 'lock_days')::integer)::timestamp at time zone 'UTC';
+$$;
+
+-- The week a challenge sent today is for: the Monday after today, or the
+-- one after that when that Monday has already begun in UTC.
+create or replace function public.duel_next_week(p_today date)
+returns date
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+    w date := public.duel_monday(p_today) + 7;
+begin
+    if now() >= public.duel_starts_at(w) then
+        w := w + 7;
+    end if;
+    return w;
+end;
+$$;
+
+-- {username, name, avatar_url} of a member, for the pages.
+create or replace function public.duel_person(p_user uuid)
+returns jsonb
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select jsonb_build_object('username', p.username, 'name', p.name, 'avatar_url', p.avatar_url)
+      from public.profiles p
+     where p.id = p_user;
+$$;
+
+-- Challenging and accepting take turns for each member's week: a lock per
+-- member and week, held to the end of the transaction and always taken in
+-- the same order. Two answers at once (two challenges to the same member, or
+-- a member accepting one while theirs is being accepted) then run one after
+-- the other instead of deadlocking, and a challenge can never be left open to
+-- someone who took another duel that week at the same moment.
+create or replace function public.duel_lock_week(p_a uuid, p_b uuid, p_week date)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+    ka bigint := hashtextextended('duel:' || p_a::text || ':' || p_week::text, 0);
+    kb bigint := hashtextextended('duel:' || p_b::text || ':' || p_week::text, 0);
+begin
+    perform pg_advisory_xact_lock(least(ka, kb));
+    if ka <> kb then
+        perform pg_advisory_xact_lock(greatest(ka, kb));
+    end if;
+end;
+$$;
+
+revoke execute on function public.duel_monday(date) from public, anon;
+revoke execute on function public.duel_starts_at(date) from public, anon;
+revoke execute on function public.duel_lock_at(date) from public, anon;
+revoke execute on function public.duel_next_week(date) from public, anon;
+revoke execute on function public.duel_person(uuid) from public, anon, authenticated;
+revoke execute on function public.duel_lock_week(uuid, uuid, date) from public, anon, authenticated;
+
+
+-- ---- 7. Settling: bars, results and the one reward function ---------------------
+-- Fixes both bars of a duel whose week has started (once; never changed later).
+create or replace function public.duel_fix_bars(p_duel uuid)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    d record;
+    b jsonb;
+    side uuid;
+begin
+    select x.* into d from public.duels x where x.id = p_duel and x.status in ('accepted', 'settled');
+    if not found or now() < public.duel_starts_at(d.week_start) then return; end if;
+    foreach side in array array[d.challenger_id, d.opponent_id] loop
+        if exists (select 1 from public.duel_sides s where s.duel_id = p_duel and s.user_id = side and s.bar is not null) then
+            continue;
+        end if;
+        b := public.duel_bar(side, d.week_start, public.duel_starts_at(d.week_start));
+        insert into public.duel_sides (duel_id, user_id, bar, bodyweight, bar_source, bar_fixed_at)
+        values (p_duel, side, (b ->> 'bar')::numeric, (b ->> 'bodyweight')::numeric, b ->> 'source', now())
+        on conflict (duel_id, user_id) do update
+            set bar = excluded.bar, bodyweight = excluded.bodyweight, bar_source = excluded.bar_source,
+                bar_fixed_at = excluded.bar_fixed_at
+            where public.duel_sides.bar is null;
+    end loop;
+end;
+$$;
+
+-- THE reward function, once per side (keyed on duel_awards). Rank points come
+-- from ranked_duel_award() (Ranked section) with all 9 arguments: a duel pays
+-- only when both sides finished. duel_awards.xp keeps the RP paid (the
+-- column name is from the XP days). Both sides are settled afterwards, in
+-- user id order; a problem there never undoes the duel's settle.
+create or replace function public.award_duel_result(p_duel uuid)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    d record;
+    me record;
+    them record;
+    side uuid;
+    other uuid;
+    result text;
+    rp integer;
+    paid uuid[] := '{}';
+begin
+    select x.* into d from public.duels x where x.id = p_duel and x.status = 'settled';
+    if not found then return; end if;
+    foreach side in array array[least(d.challenger_id, d.opponent_id), greatest(d.challenger_id, d.opponent_id)] loop
+        other := case when side = d.challenger_id then d.opponent_id else d.challenger_id end;
+        select s.* into me from public.duel_sides s where s.duel_id = p_duel and s.user_id = side;
+        select s.* into them from public.duel_sides s where s.duel_id = p_duel and s.user_id = other;
+        result := case when d.outcome in ('draw', 'none') then d.outcome
+                       when (d.outcome = 'challenger') = (side = d.challenger_id) then 'won'
+                       else 'lost' end;
+        insert into public.duel_awards (duel_id, user_id, result, xp)
+        values (p_duel, side, result, 0)
+        on conflict (duel_id, user_id) do nothing;
+        if found then
+            rp := public.ranked_duel_award(side, p_duel::text, d.week_start + 6, other,
+                      coalesce(me.score, 0), coalesce(them.score, 0), coalesce(me.qualified, false),
+                      result = 'won', coalesce(them.qualified, false));
+            if rp > 0 then
+                update public.duel_awards set xp = rp where duel_id = p_duel and user_id = side;
+            end if;
+            paid := paid || side;
+        end if;
+    end loop;
+    foreach side in array paid loop
+        begin
+            perform public.ranked_settle(side, public.member_today(side));
+        exception when others then
+            raise warning 'ranked_settle after duel % failed for %: %', p_duel, side, sqlerrm;
+        end;
+    end loop;
+end;
+$$;
+
+-- Works out and stores a duel's result once its lock has passed, then pays it.
+-- Returns true when this call settled it. The duel's row is locked while it
+-- settles: a request that finds it locked (the push cron or the other player
+-- settling it right now) skips it instead of waiting, and the next read shows
+-- the result. A request that comes after finds it settled. Only a duel that
+-- is due is locked, so the reads of a live week never take a row lock.
+create or replace function public.duel_settle(p_duel uuid)
+returns boolean
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    d record;
+    s record;
+    res jsonb;
+    a record;
+    b record;
+    result text;
+begin
+    select x.* into d from public.duels x
+     where x.id = p_duel and x.status = 'accepted' and now() >= public.duel_lock_at(x.week_start)
+       for update skip locked;
+    if not found then
+        return false;
+    end if;
+    perform public.duel_fix_bars(p_duel);
+    for s in select y.* from public.duel_sides y where y.duel_id = p_duel loop
+        res := public.duel_week_score(s.user_id, d.week_start, s.bar, s.bodyweight);
+        update public.duel_sides y
+           set score = (res ->> 'score')::integer, workouts = (res ->> 'workouts')::integer,
+               qualified = (res ->> 'qualified')::boolean, lifts = res -> 'lifts'
+         where y.duel_id = p_duel and y.user_id = s.user_id;
+    end loop;
+    select y.score, case when y.qualified then y.workouts else 0 end as tie, y.qualified into a
+      from public.duel_sides y where y.duel_id = p_duel and y.user_id = d.challenger_id;
+    select y.score, case when y.qualified then y.workouts else 0 end as tie, y.qualified into b
+      from public.duel_sides y where y.duel_id = p_duel and y.user_id = d.opponent_id;
+    result := case when (a.score, a.tie) > (b.score, b.tie) then 'challenger'
+                   when (a.score, a.tie) < (b.score, b.tie) then 'opponent'
+                   when a.qualified and b.qualified then 'draw'
+                   else 'none' end;
+    update public.duels x set status = 'settled', outcome = result, settled_at = now() where x.id = p_duel;
+    perform public.award_duel_result(p_duel);
+    return true;
+end;
+$$;
+
+-- Brings a member's duels up to date: challenges whose week has started
+-- expire, started duels get their bars, locked ones are settled. Every
+-- read and every change calls it for the caller first ("lazily on read").
+-- A duel that cannot be brought up to date is logged (a warning in the
+-- database log) and shown as it is, so it never locks a member out of Duels.
+create or replace function public.duel_tidy(p_user uuid)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    d record;
+begin
+    update public.duels x set status = 'expired'
+     where x.status = 'pending' and (x.challenger_id = p_user or x.opponent_id = p_user)
+       and now() >= public.duel_starts_at(x.week_start);
+    for d in
+        select x.id from public.duels x
+         where x.status = 'accepted' and (x.challenger_id = p_user or x.opponent_id = p_user)
+           and now() >= public.duel_starts_at(x.week_start)
+         order by x.week_start
+    loop
+        begin
+            perform public.duel_fix_bars(d.id);
+            perform public.duel_settle(d.id);
+        exception when others then
+            raise warning 'duel_tidy: duel % was not brought up to date: % (%)', d.id, sqlerrm, sqlstate;
+        end;
+    end loop;
+end;
+$$;
+
+revoke execute on function public.duel_fix_bars(uuid) from public, anon, authenticated;
+revoke execute on function public.award_duel_result(uuid) from public, anon, authenticated;
+revoke execute on function public.duel_settle(uuid) from public, anon, authenticated;
+revoke execute on function public.duel_tidy(uuid) from public, anon, authenticated;
+
+
+-- ---- 8. One side of a duel, for the pages -----------------------------------------
+-- {username, name, avatar_url, bar, score, workouts, qualified, lifts} for a
+-- side: the stored result once settled, else worked out now (p_until: count
+-- the week's sets up to that day). p_kilos false keeps only the counted lifts
+-- as name, gain and points (the other side: their face and score are shown,
+-- never their kilos, reps or days).
+create or replace function public.duel_side(p_duel uuid, p_user uuid, p_kilos boolean, p_until date default null)
+returns jsonb
+language plpgsql
+stable
+security definer set search_path = ''
+as $$
+declare
+    d record;
+    s record;
+    bar numeric;
+    bw numeric;
+    b jsonb;
+    res jsonb;
+    lifts jsonb;
+begin
+    select x.* into d from public.duels x where x.id = p_duel;
+    select y.* into s from public.duel_sides y where y.duel_id = p_duel and y.user_id = p_user;
+    bar := s.bar;
+    bw := s.bodyweight;
+    if bar is null then
+        b := public.duel_bar(p_user, d.week_start);
+        bar := (b ->> 'bar')::numeric;
+        bw := (b ->> 'bodyweight')::numeric;
+    end if;
+    if d.status = 'settled' and p_until is null then
+        res := jsonb_build_object('score', s.score, 'workouts', s.workouts, 'qualified', s.qualified, 'lifts', s.lifts);
+    else
+        res := public.duel_week_score(p_user, d.week_start, bar, bw, p_until);
+    end if;
+    lifts := case when p_kilos then coalesce(res -> 'lifts', '[]'::jsonb)
+                  else (select coalesce(jsonb_agg(jsonb_build_object('exercise', e ->> 'exercise', 'gain', (e ->> 'gain')::numeric,
+                                                                     'points', (e ->> 'points')::integer, 'counted', true)
+                                                  order by (e ->> 'points')::integer desc, o), '[]'::jsonb)
+                          from jsonb_array_elements(coalesce(res -> 'lifts', '[]'::jsonb)) with ordinality as a (e, o)
+                         where (e ->> 'counted')::boolean) end;
+    return public.duel_person(p_user) || jsonb_build_object(
+        'bar', bar, 'score', coalesce((res ->> 'score')::integer, 0), 'workouts', coalesce((res ->> 'workouts')::integer, 0),
+        'qualified', coalesce((res ->> 'qualified')::boolean, false), 'lifts', lifts);
+end;
+$$;
+
+-- A duel for the pages, from one side: {id, week_start, week_end, phase,
+-- days_left, lock_at, me, them, lead, result, xp}.
+--   phase  upcoming (next week), live (today is in the week), waiting (the
+--          week is over, the result comes at lock_at), settled
+create or replace function public.duel_view(p_duel uuid, p_me uuid, p_today date, p_lifts boolean)
+returns jsonb
+language plpgsql
+stable
+security definer set search_path = ''
+as $$
+declare
+    d record;
+    them uuid;
+    me_side jsonb;
+    them_side jsonb;
+    phase text;
+    award record;
+begin
+    select x.* into d from public.duels x where x.id = p_duel;
+    them := case when d.challenger_id = p_me then d.opponent_id else d.challenger_id end;
+    phase := case when d.status = 'settled' then 'settled'
+                  when p_today < d.week_start then 'upcoming'
+                  when p_today <= d.week_start + 6 then 'live'
+                  else 'waiting' end;
+    if phase = 'upcoming' then
+        me_side := public.duel_person(p_me) || jsonb_build_object('bar', (public.duel_bar(p_me, d.week_start) ->> 'bar')::numeric);
+        them_side := public.duel_person(them) || jsonb_build_object('bar', (public.duel_bar(them, d.week_start) ->> 'bar')::numeric);
+    else
+        me_side := public.duel_side(p_duel, p_me, true);
+        them_side := public.duel_side(p_duel, them, false);
+        if not p_lifts then
+            me_side := me_side - 'lifts';
+            them_side := them_side - 'lifts';
+        end if;
+    end if;
+    select a.result, a.xp into award from public.duel_awards a where a.duel_id = p_duel and a.user_id = p_me;
+    return jsonb_build_object(
+        'id', d.id, 'week_start', d.week_start, 'week_end', d.week_start + 6, 'phase', phase,
+        'days_left', case when phase = 'live' then d.week_start + 6 - p_today else 0 end,
+        'lock_at', public.duel_lock_at(d.week_start),
+        'me', me_side, 'them', them_side,
+        'lead', coalesce((me_side ->> 'score')::integer, 0) - coalesce((them_side ->> 'score')::integer, 0),
+        'result', award.result, 'xp', award.xp);
+end;
+$$;
+
+revoke execute on function public.duel_side(uuid, uuid, boolean, date) from public, anon, authenticated;
+revoke execute on function public.duel_view(uuid, uuid, date, boolean) from public, anon, authenticated;
+
+
+-- ---- 9. The RPCs -----------------------------------------------------------------
+-- Challenge a friend for next week. Returns {id, status, week_start, week_end,
+-- them}. When they already asked you for that week, this accepts theirs.
+create or replace function public.duel_challenge(p_username text, p_today date default null)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    them uuid;
+    w date;
+    theirs uuid;
+    new_id uuid;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    select p.id into them from public.profiles p where lower(p.username) = lower(btrim(btrim(coalesce(p_username, '')), '@'));
+    if them is null then raise exception 'No one goes by that name'; end if;
+    if them = me then raise exception 'You cannot duel yourself'; end if;
+    if not public.are_friends(me, them) then raise exception 'You can only duel friends'; end if;
+    perform public.duel_tidy(me);
+    w := public.duel_next_week(public.caller_today(me, p_today));
+    perform public.duel_lock_week(me, them, w);
+
+    select x.id into theirs from public.duels x
+     where x.challenger_id = them and x.opponent_id = me and x.week_start = w and x.status = 'pending';
+    if theirs is not null then
+        return public.duel_respond(theirs, true);
+    end if;
+    if exists (select 1 from public.duel_slots s where s.user_id = me and s.week_start = w) then
+        raise exception 'You already have a duel that week';
+    end if;
+    if exists (select 1 from public.duel_slots s where s.user_id = them and s.week_start = w) then
+        raise exception 'They already have a duel that week';
+    end if;
+    if exists (select 1 from public.duels x where x.challenger_id = me and x.week_start = w and x.status = 'pending') then
+        raise exception 'You already asked someone for that week';
+    end if;
+    if exists (select 1 from public.duels x where x.challenger_id = me and x.opponent_id = them and x.week_start = w
+               and x.status = 'declined') then
+        raise exception 'They said not this week';
+    end if;
+    if (select count(*) from public.duels x where x.challenger_id = me and x.created_at > now() - interval '1 day')
+       >= (public.duel_rules() ->> 'challenges_a_day')::integer then
+        raise exception 'Too many challenges today. Try again tomorrow.';
+    end if;
+    begin
+        insert into public.duels (challenger_id, opponent_id, week_start) values (me, them, w) returning id into new_id;
+    exception when unique_violation then
+        -- two taps at once: the other one already sent it
+        raise exception 'You already asked someone for that week';
+    end;
+    return jsonb_build_object('id', new_id, 'status', 'pending', 'week_start', w, 'week_end', w + 6,
+                              'them', public.duel_person(them));
+end;
+$$;
+
+-- Answer a challenge: Accept (true) or Not now (false). Returns {id, status,
+-- week_start, week_end, them}; status accepted, declined, or closed (you are
+-- no longer friends: the challenge closes).
+create or replace function public.duel_respond(p_duel uuid, p_accept boolean)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    d record;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    perform public.duel_tidy(me);
+    if coalesce(p_accept, false) then
+        -- Accepting takes both members' week first (duel_lock_week), then the row.
+        select x.challenger_id, x.week_start into d from public.duels x where x.id = p_duel and x.opponent_id = me;
+        if found then
+            perform public.duel_lock_week(me, d.challenger_id, d.week_start);
+        end if;
+    end if;
+    select x.* into d from public.duels x where x.id = p_duel and x.opponent_id = me for update;
+    if not found or d.status not in ('pending', 'expired') then raise exception 'That challenge is gone'; end if;
+    if d.status = 'expired' then raise exception 'That challenge has expired'; end if;
+    if not coalesce(p_accept, false) then
+        update public.duels x set status = 'declined', responded_at = now() where x.id = p_duel;
+        return jsonb_build_object('id', p_duel, 'status', 'declined', 'week_start', d.week_start,
+                                  'week_end', d.week_start + 6, 'them', public.duel_person(d.challenger_id));
+    end if;
+    if not public.are_friends(me, d.challenger_id) then
+        update public.duels x set status = 'closed', responded_at = now() where x.id = p_duel;
+        return jsonb_build_object('id', p_duel, 'status', 'closed', 'week_start', d.week_start,
+                                  'week_end', d.week_start + 6, 'them', public.duel_person(d.challenger_id));
+    end if;
+    begin
+        insert into public.duel_slots (user_id, week_start, duel_id) values (me, d.week_start, p_duel);
+    exception when unique_violation then
+        raise exception 'You already have a duel that week';
+    end;
+    begin
+        insert into public.duel_slots (user_id, week_start, duel_id) values (d.challenger_id, d.week_start, p_duel);
+    exception when unique_violation then
+        raise exception 'They already have a duel that week';
+    end;
+    update public.duels x set status = 'accepted', responded_at = now() where x.id = p_duel;
+    insert into public.duel_sides (duel_id, user_id) values (p_duel, me), (p_duel, d.challenger_id)
+    on conflict (duel_id, user_id) do nothing;
+    -- Every other challenge that week for either of them closes.
+    update public.duels x set status = 'closed', responded_at = now()
+     where x.status = 'pending' and x.week_start = d.week_start and x.id <> p_duel
+       and (x.challenger_id in (me, d.challenger_id) or x.opponent_id in (me, d.challenger_id));
+    -- A first duel keeps gender and age as they are now (duel_profile()), dated
+    -- by the server's UTC day.
+    insert into public.duel_players (user_id, gender, age, age_on)
+    select p.id, p.gender, p.age, (now() at time zone 'UTC')::date from public.profiles p where p.id in (me, d.challenger_id)
+    on conflict (user_id) do nothing;
+    return jsonb_build_object('id', p_duel, 'status', 'accepted', 'week_start', d.week_start,
+                              'week_end', d.week_start + 6, 'them', public.duel_person(d.challenger_id));
+end;
+$$;
+
+-- Take back a challenge that has not been answered. Returns {id, status}.
+create or replace function public.duel_cancel(p_duel uuid)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    perform public.duel_tidy(me);
+    update public.duels x set status = 'cancelled', responded_at = now()
+     where x.id = p_duel and x.challenger_id = me and x.status = 'pending';
+    if not found then raise exception 'That challenge is gone'; end if;
+    return jsonb_build_object('id', p_duel, 'status', 'cancelled');
+end;
+$$;
+
+-- Everything Home and the Duels page show around the live duel: live (this
+-- week), waiting (last week, result not stored yet), result (the newest won,
+-- lost or drawn duel you have not seen), next (next week's duel, or your
+-- challenge: waiting, or turned down), incoming (friends' challenges to you),
+-- past (last 10), record. An accepted duel for the week after your today is
+-- next even when that week has begun in UTC (a Sunday evening in the
+-- Americas), so it never drops out of sight before your Monday.
+create or replace function public.duel_overview(p_today date default null)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    today date;
+    this_w date;
+    next_w date;
+    live_id uuid;
+    waiting_id uuid;
+    result_id uuid;
+    nxt jsonb;
+    incoming jsonb;
+    past jsonb;
+    rec jsonb;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    perform public.duel_tidy(me);
+    today := public.caller_today(me, p_today);
+    this_w := public.duel_monday(today);
+    next_w := public.duel_next_week(today);
+
+    select s.duel_id into live_id from public.duel_slots s join public.duels x on x.id = s.duel_id
+     where s.user_id = me and s.week_start = this_w;
+    select x.id into waiting_id from public.duel_slots s join public.duels x on x.id = s.duel_id
+     where s.user_id = me and s.week_start = this_w - 7 and x.status = 'accepted';
+    select x.id into result_id from public.duels x join public.duel_sides y on y.duel_id = x.id and y.user_id = me
+     where x.status = 'settled' and x.outcome <> 'none' and y.result_seen_at is null and x.week_start >= this_w - 28
+     order by x.week_start desc limit 1;
+
+    select jsonb_build_object('id', x.id, 'status', x.status, 'week_start', x.week_start, 'week_end', x.week_start + 6,
+                              'mine', x.challenger_id = me,
+                              'them', public.duel_person(case when x.challenger_id = me then x.opponent_id else x.challenger_id end))
+      into nxt
+      from public.duels x
+     where ((x.status = 'accepted' and x.week_start in (next_w, this_w + 7) and (x.challenger_id = me or x.opponent_id = me))
+            or (x.status in ('pending', 'declined') and x.week_start = next_w and x.challenger_id = me))
+     order by (x.status = 'accepted') desc, x.week_start, (x.status = 'pending') desc, x.created_at desc
+     limit 1;
+
+    select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'week_start', x.week_start, 'week_end', x.week_start + 6,
+                                                 'created_at', x.created_at, 'them', public.duel_person(x.challenger_id))
+                              order by x.created_at desc), '[]'::jsonb)
+      into incoming
+      from public.duels x
+     where x.opponent_id = me and x.status = 'pending' and public.are_friends(me, x.challenger_id);
+
+    select coalesce(jsonb_agg(p order by p ->> 'week_start' desc), '[]'::jsonb) into past from (
+        select jsonb_build_object('id', x.id, 'week_start', x.week_start, 'week_end', x.week_start + 6,
+                                  'them', public.duel_person(case when x.challenger_id = me then x.opponent_id else x.challenger_id end),
+                                  'me_score', mine.score, 'them_score', theirs.score, 'result', a.result) as p
+          from public.duels x
+          join public.duel_sides mine on mine.duel_id = x.id and mine.user_id = me
+          join public.duel_sides theirs on theirs.duel_id = x.id and theirs.user_id <> me
+          left join public.duel_awards a on a.duel_id = x.id and a.user_id = me
+         where x.status = 'settled' and (x.challenger_id = me or x.opponent_id = me)
+         order by x.week_start desc
+         limit 10) q;
+
+    select jsonb_build_object('won', count(*) filter (where a.result = 'won'), 'lost', count(*) filter (where a.result = 'lost'),
+                              'drawn', count(*) filter (where a.result = 'draw'))
+      into rec
+      from public.duel_awards a where a.user_id = me;
+
+    return jsonb_build_object(
+        'today', today, 'this_week', jsonb_build_object('start', this_w, 'end', this_w + 6),
+        'next_week', jsonb_build_object('start', next_w, 'end', next_w + 6),
+        'live', case when live_id is null then null else public.duel_view(live_id, me, today, false) end,
+        'waiting', case when waiting_id is null then null else public.duel_view(waiting_id, me, today, false) end,
+        'result', case when result_id is null then null else public.duel_view(result_id, me, today, false) end,
+        'next', nxt, 'incoming', incoming, 'past', past, 'record', rec);
+end;
+$$;
+
+-- One duel with both sides' lifts: yours with kilos, theirs as % and points.
+-- p_duel null: the newest accepted or settled duel that has started.
+create or replace function public.duel_detail(p_duel uuid default null, p_today date default null)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    today date;
+    v_id uuid := p_duel;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    perform public.duel_tidy(me);
+    today := public.caller_today(me, p_today);
+    if v_id is null then
+        select x.id into v_id from public.duels x
+         where x.status in ('accepted', 'settled') and (x.challenger_id = me or x.opponent_id = me)
+           and x.week_start <= today
+         order by x.week_start desc limit 1;
+    end if;
+    if v_id is null then return null; end if;
+    if not exists (select 1 from public.duels x where x.id = v_id and (x.challenger_id = me or x.opponent_id = me)
+                   and x.status in ('accepted', 'settled')) then
+        raise exception 'That duel is gone';
+    end if;
+    return public.duel_view(v_id, me, today, true);
+end;
+$$;
+
+-- After a workout: what today's sets did to this week's duel. Returns null
+-- without a live duel, else {id, points_today, before, after, them_score,
+-- lead, workouts, qualified, them}.
+create or replace function public.duel_finish(p_today date default null)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    today date;
+    v_id uuid;
+    d record;
+    them uuid;
+    before jsonb;
+    after jsonb;
+    theirs jsonb;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    perform public.duel_tidy(me);
+    today := public.caller_today(me, p_today);
+    select s.duel_id into v_id from public.duel_slots s where s.user_id = me and s.week_start = public.duel_monday(today);
+    if v_id is null then return null; end if;
+    select x.* into d from public.duels x where x.id = v_id;
+    if d.status <> 'accepted' then return null; end if;
+    them := case when d.challenger_id = me then d.opponent_id else d.challenger_id end;
+    before := public.duel_side(v_id, me, false, today - 1);
+    after := public.duel_side(v_id, me, false);
+    theirs := public.duel_side(v_id, them, false);
+    return jsonb_build_object(
+        'id', v_id, 'points_today', (after ->> 'score')::integer - (before ->> 'score')::integer,
+        'before', (before ->> 'score')::integer, 'after', (after ->> 'score')::integer,
+        'them_score', (theirs ->> 'score')::integer,
+        'lead', (after ->> 'score')::integer - (theirs ->> 'score')::integer,
+        'workouts', (after ->> 'workouts')::integer, 'qualified', (after ->> 'qualified')::boolean,
+        'them', public.duel_person(them));
+end;
+$$;
+
+-- Friends to challenge for next week, with the bar each would have.
+-- {week_start, week_end, my_bar, busy, friends: [{username, name,
+-- avatar_url, bar, label, status}]}; status free, busy (has a duel that
+-- week), asked (your challenge is waiting), asking_you (theirs is),
+-- declined (they said not this week to yours).
+-- label: About your level (within 20 % of your bar), Years of training
+-- (bar 2.0 % or less), New to the barbell (3.5 % or more), else Further
+-- along than you / Newer than you.
+create or replace function public.duel_friends(p_today date default null)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    w date;
+    my_bar numeric;
+    busy boolean;
+    friends jsonb;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    perform public.duel_tidy(me);
+    w := public.duel_next_week(public.caller_today(me, p_today));
+    my_bar := (public.duel_bar(me, w) ->> 'bar')::numeric;
+    busy := exists (select 1 from public.duel_slots s where s.user_id = me and s.week_start = w)
+         or exists (select 1 from public.duels x where x.challenger_id = me and x.week_start = w and x.status = 'pending');
+    -- Each friend's bar is worked out once (materialized: the label reads it four times).
+    with mates as (
+        select distinct case when fr.requester_id = me then fr.addressee_id else fr.requester_id end as id
+          from public.friendships fr
+         where fr.status = 'accepted' and (fr.requester_id = me or fr.addressee_id = me)
+    ), bars as materialized (
+        select m.id, (public.duel_bar(m.id, w) ->> 'bar')::numeric as bar
+          from mates m
+          join public.profiles pr on pr.id = m.id
+         where nullif(btrim(pr.username), '') is not null
+    ), listed as materialized (
+        select public.duel_person(b.id) || jsonb_build_object(
+                   'bar', b.bar,
+                   'label', case when abs(ln(b.bar / my_bar)) <= ln(1.2) then 'About your level'
+                                 when b.bar <= 2.0 then 'Years of training'
+                                 when b.bar >= 3.5 then 'New to the barbell'
+                                 when b.bar < my_bar then 'Further along than you'
+                                 else 'Newer than you' end,
+                   'status', case when exists (select 1 from public.duel_slots s where s.user_id = b.id and s.week_start = w) then 'busy'
+                                  when exists (select 1 from public.duels x where x.challenger_id = me and x.opponent_id = b.id
+                                                and x.week_start = w and x.status = 'pending') then 'asked'
+                                  when exists (select 1 from public.duels x where x.challenger_id = b.id and x.opponent_id = me
+                                                and x.week_start = w and x.status = 'pending') then 'asking_you'
+                                  when exists (select 1 from public.duels x where x.challenger_id = me and x.opponent_id = b.id
+                                                and x.week_start = w and x.status = 'declined') then 'declined'
+                                  else 'free' end) as f
+          from bars b
+    )
+    select coalesce(jsonb_agg(l.f order by (l.f ->> 'status') <> 'free', lower(l.f ->> 'name'), l.f ->> 'username'), '[]'::jsonb)
+      into friends
+      from listed l;
+    return jsonb_build_object('week_start', w, 'week_end', w + 6, 'my_bar', my_bar, 'busy', busy, 'friends', friends);
+end;
+$$;
+
+-- The result screen was shown: Home stops offering it.
+create or replace function public.duel_seen(p_duel uuid)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if auth.uid() is null then raise exception 'You must be logged in'; end if;
+    update public.duel_sides y set result_seen_at = now()
+     where y.duel_id = p_duel and y.user_id = auth.uid() and y.result_seen_at is null;
+end;
+$$;
+
+revoke execute on function public.duel_challenge(text, date) from public, anon;
+revoke execute on function public.duel_respond(uuid, boolean) from public, anon;
+revoke execute on function public.duel_cancel(uuid) from public, anon;
+revoke execute on function public.duel_overview(date) from public, anon;
+revoke execute on function public.duel_detail(uuid, date) from public, anon;
+revoke execute on function public.duel_finish(date) from public, anon;
+revoke execute on function public.duel_friends(date) from public, anon;
+revoke execute on function public.duel_seen(uuid) from public, anon;
+grant execute on function public.duel_challenge(text, date) to authenticated;
+grant execute on function public.duel_respond(uuid, boolean) to authenticated;
+grant execute on function public.duel_cancel(uuid) to authenticated;
+grant execute on function public.duel_overview(date) to authenticated;
+grant execute on function public.duel_detail(uuid, date) to authenticated;
+grant execute on function public.duel_finish(date) to authenticated;
+grant execute on function public.duel_friends(date) to authenticated;
+grant execute on function public.duel_seen(uuid) to authenticated;
+
+
+-- ---- 10. The bell and push ------------------------------------------------------
+-- my_notifications() (notifications-migration.sql) with three more kinds:
+-- duel_challenge (a friend's challenge waiting for you), duel_accepted (yours
+-- was accepted) and duel_result (a duel you were in is settled). post_id null.
+create or replace function public.my_notifications()
+returns table (
+    notification_type text,
+    actor_username text,
+    actor_name text,
+    created_at timestamptz,
+    post_id bigint
+)
+language sql
+stable
+security definer set search_path = ''
+as $$
+    with notifications as (
+        select 'like'::text as notification_type, actor.username as actor_username,
+               actor.name as actor_name, l.created_at, p.id as post_id
+        from public.post_likes l
+        join public.posts p on p.id = l.post_id
+        join public.profiles actor on actor.id = l.user_id
+        where p.user_id = auth.uid()
+          and l.user_id <> auth.uid()
+          and nullif(btrim(actor.username), '') is not null
+
+        union all
+
+        select 'reply'::text, actor.username, actor.name, r.created_at, p.id
+        from public.post_replies r
+        join public.posts p on p.id = r.post_id
+        join public.profiles actor on actor.id = r.user_id
+        where p.user_id = auth.uid()
+          and r.user_id <> auth.uid()
+          and nullif(btrim(actor.username), '') is not null
+
+        union all
+
+        select 'message'::text, actor.username, actor.name, m.created_at, null::bigint
+        from public.messages m
+        join public.profiles actor on actor.id = m.sender_id
+        where m.recipient_id = auth.uid()
+          and nullif(btrim(actor.username), '') is not null
+
+        union all
+
+        select 'friend_request'::text, actor.username, actor.name, f.created_at, null::bigint
+        from public.friendships f
+        join public.profiles actor on actor.id = f.requester_id
+        where f.addressee_id = auth.uid()
+          and f.status = 'pending'
+          and nullif(btrim(actor.username), '') is not null
+
+        union all
+
+        select 'duel_challenge'::text, actor.username, actor.name, d.created_at, null::bigint
+        from public.duels d
+        join public.profiles actor on actor.id = d.challenger_id
+        where d.opponent_id = auth.uid()
+          and d.status = 'pending'
+          and now() < public.duel_starts_at(d.week_start)
+          and public.are_friends(auth.uid(), d.challenger_id)
+          and nullif(btrim(actor.username), '') is not null
+
+        union all
+
+        select 'duel_accepted'::text, actor.username, actor.name, d.responded_at, null::bigint
+        from public.duels d
+        join public.profiles actor on actor.id = d.opponent_id
+        where d.challenger_id = auth.uid()
+          and d.status in ('accepted', 'settled')
+          and d.responded_at is not null
+          and nullif(btrim(actor.username), '') is not null
+
+        union all
+
+        select 'duel_result'::text, actor.username, actor.name, d.settled_at, null::bigint
+        from public.duels d
+        join public.profiles actor on actor.id = case when d.challenger_id = auth.uid() then d.opponent_id else d.challenger_id end
+        where (d.challenger_id = auth.uid() or d.opponent_id = auth.uid())
+          and d.status = 'settled'
+          and nullif(btrim(actor.username), '') is not null
+    )
+    select n.notification_type, n.actor_username, n.actor_name, n.created_at, n.post_id
+    from notifications n
+    where auth.uid() is not null
+    order by n.created_at desc, n.notification_type, n.actor_username
+    limit 10;
+$$;
+
+revoke execute on function public.my_notifications() from public, anon;
+grant execute on function public.my_notifications() to authenticated;
+
+-- For the send-reminders Edge Function (service role), every 15 minutes:
+-- first fixes the bars of duels whose week has started (so a profile changed
+-- after Monday 00:00 UTC no longer moves them on the first read hours later),
+-- then settles the duels whose lock has passed (so results go out even when
+-- nobody opens the app): both newest week first, for up to cron_seconds in all
+-- (at least one duel each), whatever p_limit is, and never more than half the
+-- request's statement_timeout, so a long backlog cannot time the call out
+-- (that would roll back every duel it settled). Then it lists up to p_limit
+-- pushes not sent yet from the last two days, oldest first, to members with
+-- reminders on and a push subscription. Call it again while it returns
+-- p_limit rows. A duel that cannot be settled is logged (a warning in the
+-- database log) and left for the next run, behind the newer ones, so it never
+-- holds back everyone else's results. A friend's challenges for one week are
+-- pushed once, however often they are cancelled and sent again.
+create or replace function public.due_duel_pushes(p_limit integer default 200)
+returns table (duel_id uuid, user_id uuid, kind text, message jsonb, subscriptions jsonb)
+language plpgsql
+security definer set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+    d record;
+    lim integer := least(greatest(coalesce(p_limit, 200), 1), 5000);
+    budget interval := least(make_interval(secs => (public.duel_rules() ->> 'cron_seconds')::double precision),
+                             nullif(current_setting('statement_timeout'), '0')::interval / 2);
+    lock_days integer := (public.duel_rules() ->> 'lock_days')::integer;
+    utc_today date := (now() at time zone 'UTC')::date;   -- a week has started when its Monday <= this
+    t0 timestamptz := clock_timestamp();
+begin
+    for d in
+        select x.id from public.duels x
+         where x.status = 'accepted' and x.week_start <= utc_today
+           and exists (select 1 from public.duel_sides s where s.duel_id = x.id and s.bar is null)
+         order by x.week_start desc, x.id
+    loop
+        begin
+            perform public.duel_fix_bars(d.id);
+        exception when others then
+            raise warning 'due_duel_pushes: duel % kept no bars: % (%)', d.id, sqlerrm, sqlstate;
+        end;
+        exit when clock_timestamp() - t0 > budget;
+    end loop;
+    for d in
+        select x.id from public.duels x
+         where x.status = 'accepted' and x.week_start <= utc_today - lock_days
+         order by x.week_start desc, x.id
+    loop
+        begin
+            perform public.duel_settle(d.id);
+        exception when others then
+            raise warning 'due_duel_pushes: duel % was not settled: % (%)', d.id, sqlerrm, sqlstate;
+        end;
+        exit when clock_timestamp() - t0 > budget;
+    end loop;
+
+    return query
+    with due as (
+        select x.id, x.opponent_id as uid, 'challenge'::text as kind, x.challenger_id as other, x.week_start,
+               null::text as result, x.created_at as happened_at
+          from public.duels x
+         where x.status = 'pending' and x.created_at > now() - interval '2 days'
+           and now() < public.duel_starts_at(x.week_start)
+           and public.are_friends(x.challenger_id, x.opponent_id)
+           and not exists (select 1 from public.duel_pushes pu join public.duels y on y.id = pu.duel_id
+                            where pu.user_id = x.opponent_id and pu.kind = 'challenge'
+                              and y.challenger_id = x.challenger_id and y.week_start = x.week_start)
+        union all
+        select x.id, x.challenger_id, 'accepted', x.opponent_id, x.week_start, null, x.responded_at
+          from public.duels x
+         where x.status in ('accepted', 'settled') and x.responded_at > now() - interval '2 days'
+        union all
+        select x.id, a.user_id, 'result', case when a.user_id = x.challenger_id then x.opponent_id else x.challenger_id end,
+               x.week_start, a.result, x.settled_at
+          from public.duels x
+          join public.duel_awards a on a.duel_id = x.id
+         where x.status = 'settled' and x.settled_at > now() - interval '2 days'
+    ), named as (
+        select due.*, coalesce(nullif(split_part(btrim(o.name), ' ', 1), ''), o.username, 'Your friend') as first_name
+          from due
+          join public.profiles me on me.id = due.uid and me.notifications_enabled
+          join public.profiles o on o.id = due.other
+         where exists (select 1 from public.push_subscriptions s where s.user_id = due.uid)
+           and not exists (select 1 from public.duel_pushes pu where pu.duel_id = due.id and pu.user_id = due.uid and pu.kind = due.kind)
+         order by due.happened_at, due.id, due.kind, due.uid
+         limit lim
+    )
+    select n.id, n.uid, n.kind,
+           jsonb_build_object(
+               'title', case n.kind
+                   when 'challenge' then n.first_name || ' wants a duel'
+                   when 'accepted' then n.first_name || ' accepted your duel'
+                   else case n.result when 'won' then 'You won your duel' when 'lost' then n.first_name || ' won your duel'
+                                      when 'draw' then 'Your duel was a draw' else 'Your duel is over' end end,
+               'body', case n.kind
+                   when 'challenge' then 'Next week, ' || to_char(n.week_start, 'DD/MM') || ' to ' || to_char(n.week_start + 6, 'DD/MM') || '. Answer on Home.'
+                   when 'accepted' then 'It starts Monday ' || to_char(n.week_start, 'DD/MM') || '.'
+                   else 'See how the week went.' end,
+               'tag', 'duel-' || n.kind || '-' || n.id::text,
+               'url', case n.kind when 'challenge' then '/html/home.html' else '/html/duels.html' end),
+           (select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth))
+              from public.push_subscriptions s where s.user_id = n.uid)
+      from named n
+     order by n.happened_at, n.id, n.kind, n.uid;
+end;
+$$;
+
+-- The pushes that went out: [{duel_id, user_id, kind}]. Items for a duel or a
+-- member that no longer exists are skipped.
+create or replace function public.mark_duel_pushed(p_items jsonb)
+returns void
+language sql
+security definer set search_path = ''
+as $$
+    insert into public.duel_pushes (duel_id, user_id, kind)
+    select i.duel_id, i.user_id, i.kind
+      from (select (e ->> 'duel_id')::uuid as duel_id, (e ->> 'user_id')::uuid as user_id, e ->> 'kind' as kind
+              from jsonb_array_elements(case when jsonb_typeof(p_items) = 'array' then p_items else '[]'::jsonb end) e) i
+     where i.kind in ('challenge', 'accepted', 'result')
+       and exists (select 1 from public.duels x where x.id = i.duel_id)
+       and exists (select 1 from auth.users u where u.id = i.user_id)
+    on conflict do nothing;
+$$;
+
+revoke execute on function public.due_duel_pushes(integer) from public, anon, authenticated;
+revoke execute on function public.mark_duel_pushed(jsonb) from public, anon, authenticated;
+grant execute on function public.due_duel_pushes(integer) to service_role;
+grant execute on function public.mark_duel_pushed(jsonb) to service_role;
+
+-- End of Duels (also in duels-migration.sql)
+
+
+-- ==========================================================================
+-- Ranked: rank points (RP), yearly seasons, ranks and the top 100
+-- ==========================================================================
+-- The same text is ranked-migration.sql and the Ranked section of schema.sql.
+-- As a migration: run it in the Supabase SQL editor after schema.sql (with
+-- Part 2: after duels-migration.sql, then ranked-part2-migration.sql). Safe
+-- to run again.
+--
+-- A season is an ISO year of Monday-to-Sunday weeks (Season 2027 runs from
+-- Monday 04/01/2027 to Sunday 02/01/2028). The first season, the Preseason,
+-- starts on the Monday of the week this file first ran.
+--
+-- Rank RP is worked out from what the database already holds, the way the
+-- streak is, so the same logs always give the same answer:
+--   a workout day        8 RP with sets logged, 1 RP when only ticked off
+--   a kept week          20 RP when you train on 2 days of a week, with sets
+--                        logged on at least one; paid on the second day
+--   awards               duels (later runs and events), in ranked_awards,
+--                        written by the function that settles them
+--   a skipped day        a day your plan had training (or a session moved
+--                        there) that passed with no workout and no holiday.
+--                        Once you have a rank, the first one each week is
+--                        free and the next two cost 1 RP at Bronze and
+--                        Silver, 2 at Gold and 1 more for every rank above
+--                        (8 at Universal); later ones that week cost nothing.
+--                        A week with no workout and no holiday day counts
+--                        as at least three, whatever the plan says (the
+--                        extra ones are charged on its Sunday).
+--                        While you have trained in the last 14 days a
+--                        skipped day never takes you below your rank's line.
+-- Your rank shows after 3 workouts in the season. Olympian is a place, not a
+-- line: the best 100 Universals in the top 100. Every season starts at 0.
+-- Daily tasks, full weeks and achievements earn nothing and never count for
+-- the rank.
+-- Equal RP: whoever got there first is ahead, then who was placed first,
+-- then who joined first. Members an admin hides show as Unranked to others.
+--
+-- ranked_members keeps each member's last answer so the top 100 can be read
+-- without working everyone out; my_rank(), ranked_leaderboard() and
+-- rank_badges() bring the rows they show up to date first. A season is
+-- closed (final rank and place kept) from the Wednesday after it ends, by
+-- the member's date and the server's alike: its last Sunday can still be
+-- ticked off on the Monday, and Duels pays that week's duels on the Tuesday.
+--
+-- The hooks the other sections call, all internal:
+--   ranked_settle(user, today)   after a workout grant and in my_streak()
+--   ranked_duel_award(...)       once per side of a settled duel
+--   ranked_award(...)            runs and events, later
+--   ranked_is_placed(user)       the referral gate
+-- A saved week (the shop) is a holiday row: the walk reads it like any
+-- holiday. A request that pays two members (a duel) awards and settles them
+-- in user id order. Nothing here reads or needs the Duels tables.
+-- ==========================================================================
+
+-- When ranks started: the Monday of the week this file first ran.
+create table if not exists public.ranked_config (
+    id boolean primary key default true check (id),
+    first_day date not null
+);
+alter table public.ranked_config enable row level security;
+revoke all privileges on table public.ranked_config from public, anon, authenticated;
+insert into public.ranked_config (id, first_day)
+values (true, current_date - (extract(isodow from current_date)::integer - 1))
+on conflict (id) do nothing;
+
+-- Every number the rules use, in one place. lines and skip_cost follow ladder.
+create or replace function public.ranked_rules()
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+    select '{
+        "ladder": ["bronze", "silver", "gold", "platinum", "emerald", "diamond", "master", "grandmaster", "universal"],
+        "lines": [0, 150, 900, 1800, 2450, 3000, 3350, 3750, 4000],
+        "skip_cost": [1, 1, 2, 3, 4, 5, 6, 7, 8],
+        "workout_sets": 8, "workout_tick": 1,
+        "kept_rp": 20, "kept_days": 2, "kept_set_days": 1,
+        "skip_free": 1, "skip_cap": 2, "safe_days": 14,
+        "placement": 3, "olympians": 100,
+        "duel_finish": 10, "duel_per": 50, "duel_bonus_wins": 12
+    }'::jsonb;
+$$;
+
+-- The Monday a season starts on: the Monday of ISO week 1 of that year.
+create or replace function public.ranked_season_start(p_year integer)
+returns date
+language sql
+immutable
+set search_path = ''
+as $$
+    select make_date(p_year, 1, 4) - (extract(isodow from make_date(p_year, 1, 4))::integer - 1);
+$$;
+
+-- The first day that counts in a season: its Monday, or the day ranks began.
+create or replace function public.ranked_season_first_day(p_year integer)
+returns date
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select greatest(public.ranked_season_start(p_year),
+                    coalesce((select c.first_day from public.ranked_config c), public.ranked_season_start(p_year)));
+$$;
+
+-- {year, name, starts_on, ends_on} for the pages.
+create or replace function public.ranked_season_info(p_year integer)
+returns jsonb
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select jsonb_build_object(
+        'year', p_year,
+        'name', case when p_year <= 2026 then 'Preseason' else 'Season ' || p_year end,
+        'starts_on', public.ranked_season_first_day(p_year),
+        'ends_on', public.ranked_season_start(p_year + 1) - 1);
+$$;
+
+-- The ladder rank (bronze .. universal) an RP total sits in.
+create or replace function public.ranked_rank_for(p_rp integer)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+    select (public.ranked_rules() -> 'ladder') ->> (
+        (select count(*) from jsonb_array_elements_text(public.ranked_rules() -> 'lines') v
+          where v::integer <= greatest(coalesce(p_rp, 0), 0))::integer - 1);
+$$;
+
+revoke execute on function public.ranked_rules() from public, anon;
+revoke execute on function public.ranked_season_start(integer) from public, anon;
+revoke execute on function public.ranked_season_first_day(integer) from public, anon, authenticated;
+revoke execute on function public.ranked_season_info(integer) from public, anon, authenticated;
+revoke execute on function public.ranked_rank_for(integer) from public, anon;
+
+
+-- Each member's season, as last worked out (one row per member and season).
+create table if not exists public.ranked_members (
+    user_id uuid not null references auth.users (id) on delete cascade,
+    season integer not null,
+    rp integer not null default 0 check (rp >= 0),
+    rank text not null default 'unranked',
+    best text not null default 'unranked',
+    workouts integer not null default 0,
+    placed_on date,
+    rp_since date,                         -- the day RP last changed: ties go to whoever got there first
+    earned integer not null default 0,     -- every RP gained this season, before skipped days
+    lost integer not null default 0,       -- RP skipped days took
+    last_workout date,
+    week jsonb not null default '{}'::jsonb,  -- this week, for the Ranked page
+    settled_on date,                       -- the member's "today" when this was worked out
+    settled_at timestamptz,
+    closed boolean not null default false, -- the season is over and final_* are set
+    final_rank text,
+    final_position integer,
+    primary key (user_id, season),
+    check (rank in ('unranked', 'bronze', 'silver', 'gold', 'platinum', 'emerald', 'diamond', 'master', 'grandmaster', 'universal')),
+    check (best in ('unranked', 'bronze', 'silver', 'gold', 'platinum', 'emerald', 'diamond', 'master', 'grandmaster', 'universal'))
+);
+create index if not exists ranked_members_board_idx on public.ranked_members (season, rp desc);
+alter table public.ranked_members enable row level security;
+revoke all privileges on table public.ranked_members from public, anon, authenticated;
+
+-- RP that comes from outside the training days: duels now, runs and events
+-- later. Written only by ranked_award() / ranked_duel_award(), once per ref.
+create table if not exists public.ranked_awards (
+    id bigint generated always as identity primary key,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    season integer not null,
+    awarded_on date not null,
+    source text not null check (source in ('duel', 'run', 'event')),
+    ref text not null check (char_length(ref) between 1 and 120),
+    rp integer not null check (rp between 0 and 1000),
+    opponent uuid references auth.users (id) on delete set null,
+    bonus boolean not null default false,  -- a duel paid with the win bonus
+    created_at timestamptz not null default now(),
+    unique (user_id, source, ref)
+);
+create index if not exists ranked_awards_day_idx on public.ranked_awards (user_id, season, awarded_on);
+alter table public.ranked_awards enable row level security;
+revoke all privileges on table public.ranked_awards from public, anon, authenticated;
+revoke all privileges on sequence public.ranked_awards_id_seq from public, anon, authenticated;
+
+-- Members an admin keeps out of the top 100 (faked logs). They keep their rank
+-- for themselves; everyone else sees them as Unranked (rank_badges).
+create table if not exists public.ranked_hidden (
+    user_id uuid primary key references auth.users (id) on delete cascade,
+    hidden_by uuid references auth.users (id) on delete set null,
+    hidden_at timestamptz not null default now()
+);
+alter table public.ranked_hidden enable row level security;
+revoke all privileges on table public.ranked_hidden from public, anon, authenticated;
+
+
+-- One member's ranked rows are only ever written under this lock, so two
+-- requests cannot work the same member out at once. p_wait false only tries:
+-- the leaderboard and the badges use that for other members, so they never
+-- wait on one another (and so cannot deadlock); they skip whoever is busy.
+create or replace function public.ranked_lock(p_user uuid, p_wait boolean)
+returns boolean
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if p_user is null then return false; end if;
+    if p_wait then
+        perform pg_advisory_xact_lock(hashtextextended('ranked:' || p_user::text, 0));
+        return true;
+    end if;
+    return pg_try_advisory_xact_lock(hashtextextended('ranked:' || p_user::text, 0));
+end;
+$$;
+
+revoke execute on function public.ranked_lock(uuid, boolean) from public, anon, authenticated;
+
+
+-- One member's season, worked out from the start: the walk. p_today is the
+-- member's own date; days before it are final enough to charge, today never
+-- is. Writes the ranked_members row and returns it; its best (the season's
+-- best rank so far) never goes down.
+create or replace function public.ranked_walk(p_user uuid, p_season integer, p_today date)
+returns public.ranked_members
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    rules jsonb := public.ranked_rules();
+    ladder text[];
+    lines integer[];
+    costs integer[];
+    w_sets integer := (rules ->> 'workout_sets')::integer;
+    w_tick integer := (rules ->> 'workout_tick')::integer;
+    kept_rp integer := (rules ->> 'kept_rp')::integer;
+    kept_days integer := (rules ->> 'kept_days')::integer;
+    kept_set_days integer := (rules ->> 'kept_set_days')::integer;
+    skip_free integer := (rules ->> 'skip_free')::integer;
+    skip_cap integer := (rules ->> 'skip_cap')::integer;
+    safe_days integer := (rules ->> 'safe_days')::integer;
+    placement integer := (rules ->> 'placement')::integer;
+    s date;
+    e date;
+    t date;
+    this_week date;
+    lays jsonb;
+    lay_n integer := 0;
+    lay_at integer := 0;
+    lay_now jsonb := null;
+    moved_to date[];
+    forgiven date[];
+    holidays date[];
+    r record;
+    a jsonb;
+    k integer;
+    prev1 boolean := false;            -- a workout the day before
+    prev2 boolean := false;            -- and two days before
+    v_rp integer := 0;
+    v_earned integer := 0;
+    v_lost integer := 0;
+    v_workouts integer := 0;
+    v_placed date;
+    v_last date;
+    v_since date;
+    v_rank integer := 0;
+    v_best integer := 0;
+    wk_days integer := 0;
+    wk_sets integer := 0;
+    wk_kept boolean := false;
+    wk_skips integer := 0;
+    wk_costed integer := 0;
+    wk_holiday boolean := false;       -- a booked holiday day this week
+    items jsonb := '[]'::jsonb;
+    planned boolean;
+    missed integer;                    -- today's own costed skipped day (0 or 1)
+    charges integer;                   -- costed skipped days charged today
+    gain integer;
+    take integer;
+    cost integer;
+    floor_rp integer;
+    new_rank text;
+    new_best text;
+    new_week jsonb;
+    result public.ranked_members;
+begin
+    if p_user is null or p_season is null or p_today is null then return null; end if;
+    perform public.ranked_lock(p_user, true);
+
+    s := public.ranked_season_first_day(p_season);
+    e := public.ranked_season_start(p_season + 1) - 1;
+    t := least(p_today, e);
+    this_week := p_today - (extract(isodow from p_today)::integer - 1);
+
+    select array_agg(j.x order by j.n) into ladder from jsonb_array_elements_text(rules -> 'ladder') with ordinality j(x, n);
+    select array_agg(j.x::integer order by j.n) into lines from jsonb_array_elements_text(rules -> 'lines') with ordinality j(x, n);
+    select array_agg(j.x::integer order by j.n) into costs from jsonb_array_elements_text(rules -> 'skip_cost') with ordinality j(x, n);
+
+    if t >= s then
+        -- Every layout up to the last day walked, oldest first (as streak_for).
+        select coalesce(jsonb_agg(jsonb_build_object('from', tl.effective_from, 'layout', to_jsonb(tl.layout))
+                                  order by tl.effective_from), '[]'::jsonb)
+          into lays
+          from public.training_layouts tl
+         where tl.user_id = p_user and tl.effective_from <= t;
+        lay_n := jsonb_array_length(lays);
+
+        -- Moved sessions, as streak_for() counts them: a move is live while
+        -- its new date is a rest day in the plan and the session there is
+        -- done, or still ahead and no more than three weeks after the
+        -- original. A live move makes the new date a training day and
+        -- forgives the original. Only moves that touch this season's days
+        -- can matter, and one still ahead counts only inside the season, so
+        -- a session moved into the next season cannot hold a day open past
+        -- the close (done there, it still counts, as for the streak).
+        select coalesce(array_agg(m.rescheduled_date), '{}'), coalesce(array_agg(m.original_date), '{}')
+          into moved_to, forgiven
+          from public.calendar_reschedules m
+         where m.user_id = p_user
+           and isfinite(m.original_date) and isfinite(m.rescheduled_date)
+           and (m.original_date between s and t or m.rescheduled_date between s and t)
+           and not coalesce((public.layout_on(p_user, m.rescheduled_date))[extract(isodow from m.rescheduled_date)::integer], false)
+           and ((m.rescheduled_date <= p_today
+                 and exists (select 1 from public.calendar_logs c
+                              where c.user_id = p_user and c.log_date = m.rescheduled_date and c.workout_done))
+                or (m.rescheduled_date >= p_today and m.rescheduled_date <= e
+                    and m.rescheduled_date - m.original_date <= 21));
+
+        -- Every booked holiday day in the season (cancelled ones do not count).
+        select coalesce(array_agg(sp.starts_on + g.i), '{}') into holidays
+          from public.shop_purchases sp
+         cross join lateral generate_series(0, sp.days - 1) as g(i)
+         where sp.user_id = p_user and sp.item = 'holiday' and sp.cancelled_at is null
+           and sp.starts_on <= t and sp.starts_on + sp.days - 1 >= s;
+
+        -- Day by day, from 16 days before the season (for the last workout
+        -- and the no-plan rule) to its last day so far. The days with sets
+        -- are found one index probe per day (a loose index scan), so a
+        -- member with very many sets on a day costs no more than any other.
+        for r in
+            select (s - 16) + g.i as d,
+                   c.log_date is not null as done,
+                   c.log_date is not null and c.log_date = any (sd.days) as sets,
+                   aw.list as awards
+              from generate_series(0, t - (s - 16)) as g(i)
+              left join public.calendar_logs c
+                     on c.user_id = p_user and c.log_date = (s - 16) + g.i and c.workout_done
+              cross join (select array(
+                  with recursive d as (
+                      (select x.log_date from public.set_logs x
+                        where x.user_id = p_user and x.log_date >= s
+                        order by x.log_date limit 1)
+                      union all
+                      select (select x.log_date from public.set_logs x
+                               where x.user_id = p_user and x.log_date > d.log_date
+                               order by x.log_date limit 1)
+                        from d
+                       where d.log_date <= t)
+                  select d.log_date from d where d.log_date <= t) as days) sd
+              left join (select x.awarded_on,
+                                jsonb_agg(jsonb_build_object('kind', x.source, 'rp', x.rp) order by x.id) as list
+                           from public.ranked_awards x
+                          where x.user_id = p_user and x.season = p_season and x.rp > 0
+                            and x.awarded_on between s and t
+                          group by x.awarded_on) aw
+                     on aw.awarded_on = (s - 16) + g.i
+             order by g.i
+        loop
+            -- Step to the layout that was in force on this day.
+            while lay_at < lay_n and (lays -> lay_at ->> 'from')::date <= r.d loop
+                lay_now := lays -> lay_at;
+                lay_at := lay_at + 1;
+            end loop;
+
+            if r.d >= s then
+                if r.d = s or extract(isodow from r.d) = 1 then
+                    wk_days := 0; wk_sets := 0; wk_kept := false; wk_skips := 0; wk_costed := 0; wk_holiday := false;
+                end if;
+                if r.d = any(holidays) then wk_holiday := true; end if;
+
+                if r.done then
+                    v_workouts := v_workouts + 1;
+                    if v_placed is null and v_workouts >= placement then v_placed := r.d; end if;
+                    gain := case when r.sets then w_sets else w_tick end;
+                    v_rp := v_rp + gain;
+                    v_earned := v_earned + gain;
+                    v_since := r.d;
+                    if r.d >= this_week then
+                        items := items || jsonb_build_object('d', r.d, 'kind', case when r.sets then 'workout' else 'tick' end, 'rp', gain);
+                    end if;
+                    wk_days := wk_days + 1;
+                    if r.sets then wk_sets := wk_sets + 1; end if;
+                    if not wk_kept and wk_days >= kept_days and wk_sets >= kept_set_days then
+                        wk_kept := true;
+                        v_rp := v_rp + kept_rp;
+                        v_earned := v_earned + kept_rp;
+                        if r.d >= this_week then
+                            items := items || jsonb_build_object('d', r.d, 'kind', 'week', 'rp', kept_rp);
+                        end if;
+                    end if;
+                end if;
+
+                if r.awards is not null then
+                    for k in 0 .. jsonb_array_length(r.awards) - 1 loop
+                        a := r.awards -> k;
+                        gain := (a ->> 'rp')::integer;
+                        v_rp := v_rp + gain;
+                        v_earned := v_earned + gain;
+                        v_since := r.d;
+                        -- A duel lands on its week's Sunday but is paid after the
+                        -- week, so last Sunday's duels are in this week's list.
+                        if r.d >= this_week or (r.d = this_week - 1 and a ->> 'kind' = 'duel') then
+                            items := items || jsonb_build_object('d', r.d, 'kind', a ->> 'kind', 'rp', gain);
+                        end if;
+                    end loop;
+                end if;
+
+                if v_placed is not null then
+                    v_rank := 1;
+                    for k in 2 .. array_length(lines, 1) loop
+                        if v_rp >= lines[k] then v_rank := k; end if;
+                    end loop;
+                    v_best := greatest(v_best, v_rank);
+                end if;
+
+                -- Skipped days, charged once the day is over and you have a rank:
+                -- a training day with no workout, and on the Sunday of a week
+                -- with no workout and no holiday day, as many more as make the
+                -- week skip_free + skip_cap skipped days, whatever the plan says
+                -- (so a plan with one or two days cannot turn the cost off).
+                if v_placed is not null and v_placed < r.d and r.d < p_today then
+                    missed := 0;
+                    if not r.done and not (r.d = any(holidays)) then
+                        if lay_now is not null and jsonb_typeof(lay_now -> 'layout') = 'array' then
+                            planned := r.d = any(moved_to)
+                                       or (coalesce((lay_now -> 'layout' ->> (extract(isodow from r.d)::integer - 1))::boolean, false)
+                                           and not (r.d = any(forgiven)));
+                        else
+                            -- No plan: a day is due when the two before it had nothing.
+                            planned := not prev1 and not prev2;
+                        end if;
+                        if planned then
+                            wk_skips := wk_skips + 1;
+                            if wk_skips <= skip_free then
+                                if r.d >= this_week then
+                                    items := items || jsonb_build_object('d', r.d, 'kind', 'skip', 'rp', 0, 'note', 'free');
+                                end if;
+                            elsif wk_costed >= skip_cap then
+                                if r.d >= this_week then
+                                    items := items || jsonb_build_object('d', r.d, 'kind', 'skip', 'rp', 0, 'note', 'cap');
+                                end if;
+                            else
+                                missed := 1;
+                            end if;
+                        end if;
+                    end if;
+                    charges := missed;
+                    if extract(isodow from r.d) = 7 and wk_days = 0 and not wk_holiday then
+                        charges := charges + least(skip_cap - wk_costed - missed, greatest(0, skip_free + skip_cap - wk_skips));
+                    end if;
+                    for j in 1 .. charges loop
+                        wk_costed := wk_costed + 1;
+                        cost := costs[v_rank];
+                        floor_rp := case when v_last is not null and r.d - v_last <= safe_days then lines[v_rank] else 0 end;
+                        take := least(cost, greatest(0, v_rp - floor_rp));
+                        if take > 0 then
+                            v_rp := v_rp - take;
+                            v_lost := v_lost + take;
+                            v_since := r.d;
+                            v_rank := 1;
+                            for k in 2 .. array_length(lines, 1) loop
+                                if v_rp >= lines[k] then v_rank := k; end if;
+                            end loop;
+                        end if;
+                        -- Last Sunday's charges are made on the Monday, so they are
+                        -- in this week's list.
+                        if r.d >= this_week or (r.d = this_week - 1 and take > 0) then
+                            items := items || jsonb_build_object('d', r.d, 'kind', 'skip', 'rp', -take,
+                                                                 'note', case when take < cost then 'protected'
+                                                                              when j > missed then 'inactive' end);
+                        end if;
+                    end loop;
+                end if;
+            end if;
+
+            if r.done then v_last := r.d; end if;
+            prev2 := prev1;
+            prev1 := r.done;
+        end loop;
+    end if;
+
+    -- The row, locked, so two settles at once cannot write over each other.
+    insert into public.ranked_members (user_id, season) values (p_user, p_season) on conflict do nothing;
+    select m.* into result from public.ranked_members m
+     where m.user_id = p_user and m.season = p_season for update;
+
+    new_rank := case when v_placed is null then 'unranked' else ladder[v_rank] end;
+    new_best := case when v_best = 0 then 'unranked' else ladder[v_best] end;
+    -- The season's best rank only goes up: a workout unticked and ticked
+    -- again must not say "New rank" twice.
+    if coalesce(array_position(ladder, result.best), 0) > v_best then
+        new_best := result.best;
+    end if;
+    new_week := case when p_today <= e
+                     then jsonb_build_object('from', this_week, 'workouts', wk_days, 'kept', wk_kept, 'items', items)
+                     else '{}'::jsonb end;
+    -- Worked out already today with the same answer: the row stays as it is,
+    -- so looking at the page again writes nothing.
+    if result.settled_on = p_today
+       and (result.rp, result.rank, result.best, result.workouts, result.placed_on, result.rp_since, result.earned,
+            result.lost, result.last_workout, result.week)
+           is not distinct from (v_rp, new_rank, new_best, v_workouts, v_placed, v_since, v_earned,
+                                 v_lost, v_last, new_week) then
+        return result;
+    end if;
+
+    update public.ranked_members m
+       set rp = v_rp,
+           rank = new_rank,
+           best = new_best,
+           workouts = v_workouts,
+           placed_on = v_placed,
+           rp_since = v_since,
+           earned = v_earned,
+           lost = v_lost,
+           last_workout = v_last,
+           week = new_week,
+           settled_on = p_today,
+           settled_at = now()
+     where m.user_id = p_user and m.season = p_season
+    returning * into result;
+    return result;
+end;
+$$;
+
+revoke execute on function public.ranked_walk(uuid, integer, date) from public, anon, authenticated;
+
+
+-- The top of a season, in order: placed members with a username who are not
+-- hidden, by RP, then who got there first, then who was placed first, then
+-- who joined first (profiles.created_at, which no member can change, unlike
+-- a username). p_limit null lists everyone. Olympian: a Universal in the
+-- first 100 places (Universals are always the top, since rank follows RP).
+create or replace function public.ranked_top(p_season integer, p_limit integer)
+returns table (user_id uuid, username text, avatar_url text, rp integer, rank text, place integer, olympian boolean)
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select b.user_id, b.username, b.avatar_url, b.rp, b.rank, b.place::integer,
+           b.rank = 'universal' and b.place <= (public.ranked_rules() ->> 'olympians')::integer
+      from (select x.user_id, x.username, x.avatar_url, x.rp, x.rank,
+                   row_number() over (order by x.rp desc, x.since asc, x.placed_on asc, x.joined asc, x.user_id asc) as place
+              from (select m.user_id, p.username, p.avatar_url, m.rp, m.rank, m.placed_on,
+                           coalesce(m.rp_since, 'infinity'::date) as since, p.created_at as joined
+                      from public.ranked_members m
+                      join public.profiles p on p.id = m.user_id
+                     where m.season = p_season
+                       and m.placed_on is not null
+                       and p.username is not null
+                       and not exists (select 1 from public.ranked_hidden h where h.user_id = m.user_id)
+                     order by m.rp desc, coalesce(m.rp_since, 'infinity'::date) asc, m.placed_on asc,
+                              p.created_at asc, m.user_id asc
+                     limit p_limit) x) b;
+$$;
+
+-- The whole board of a season (everyone listed), for checks and an optional
+-- admin view. Nothing here reads it: closing counts places with ranked_place.
+create or replace function public.ranked_board(p_season integer)
+returns table (user_id uuid, username text, avatar_url text, rp integer, rank text, place integer, olympian boolean)
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select t.user_id, t.username, t.avatar_url, t.rp, t.rank, t.place, t.olympian
+      from public.ranked_top(p_season, null) t;
+$$;
+
+-- One member's place on the board (null when not listed), by counting who
+-- is ahead in the board's order, which reads only the rows above them.
+create or replace function public.ranked_place(p_user uuid, p_season integer)
+returns integer
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select (select count(*)::integer + 1
+              from public.ranked_members m
+              join public.profiles p on p.id = m.user_id
+             where m.season = p_season
+               and m.placed_on is not null
+               and p.username is not null
+               and not exists (select 1 from public.ranked_hidden h where h.user_id = m.user_id)
+               and m.rp >= me.rp
+               and (m.rp > me.rp
+                    or (coalesce(m.rp_since, 'infinity'::date), m.placed_on, p.created_at, m.user_id)
+                       < (me.since, me.placed_on, me.joined, me.user_id)))
+      from (select m.user_id, m.rp, coalesce(m.rp_since, 'infinity'::date) as since, m.placed_on,
+                   p.created_at as joined
+              from public.ranked_members m
+              join public.profiles p on p.id = m.user_id
+             where m.user_id = p_user and m.season = p_season
+               and m.placed_on is not null
+               and p.username is not null
+               and not exists (select 1 from public.ranked_hidden h where h.user_id = m.user_id)) me;
+$$;
+
+-- How many are listed, how many of them are Universal, and the RP of place
+-- 100 when more than 100 are (the Olympian cut).
+create or replace function public.ranked_stats(p_season integer)
+returns table (total integer, universal integer, cut integer)
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select c.total, c.universal,
+           case when c.universal > (public.ranked_rules() ->> 'olympians')::integer then
+               (select t.rp from public.ranked_top(p_season, (public.ranked_rules() ->> 'olympians')::integer) t
+                 where t.place = (public.ranked_rules() ->> 'olympians')::integer)
+           end
+      from (select count(*)::integer as total, (count(*) filter (where m.rank = 'universal'))::integer as universal
+              from public.ranked_members m
+              join public.profiles p on p.id = m.user_id
+             where m.season = p_season
+               and m.placed_on is not null
+               and p.username is not null
+               and not exists (select 1 from public.ranked_hidden h where h.user_id = m.user_id)) c;
+$$;
+
+revoke execute on function public.ranked_top(integer, integer) from public, anon, authenticated;
+revoke execute on function public.ranked_board(integer) from public, anon, authenticated;
+revoke execute on function public.ranked_place(uuid, integer) from public, anon, authenticated;
+revoke execute on function public.ranked_stats(integer) from public, anon, authenticated;
+
+
+-- A season is over: its place and rank are kept for good.
+create or replace function public.ranked_close(p_user uuid, p_season integer)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    v_place integer := public.ranked_place(p_user, p_season);
+begin
+    update public.ranked_members m
+       set closed = true,
+           final_position = v_place,
+           final_rank = case when m.placed_on is null then 'unranked'
+                             when m.rank = 'universal' and v_place <= (public.ranked_rules() ->> 'olympians')::integer
+                                  then 'olympian'
+                             else m.rank end
+     where m.user_id = p_user and m.season = p_season;
+end;
+$$;
+
+revoke execute on function public.ranked_close(uuid, integer) from public, anon, authenticated;
+
+
+-- PART 2 HOOK. Bring one member up to date: work out last season again
+-- while it is still open, and close it from the Wednesday after it ended
+-- (the Monday can still tick off the Sunday, and Duels pays that week's
+-- duels on the Tuesday), by the member's date and the server's alike, so a
+-- date sent from ahead cannot close a season while others can still change
+-- it; then work out this one. p_today is the member's date (their own
+-- clock when null). The server's date is UTC's whatever time zone a request
+-- asks for (PostgREST sets one from a "Prefer: timezone" header).
+create or replace function public.ranked_settle(p_user uuid, p_today date default null)
+returns public.ranked_members
+language plpgsql
+security definer set search_path = ''
+set timezone = 'UTC'
+as $$
+declare
+    today date := coalesce(p_today, public.member_today(p_user));
+    y integer := extract(isoyear from today)::integer;
+    old record;
+begin
+    if p_user is null or today is null or not exists (select 1 from public.profiles p where p.id = p_user) then
+        return null;
+    end if;
+    perform public.ranked_lock(p_user, true);
+    -- Last season leaves a row behind if anything was done in it (the loop
+    -- below works it out).
+    if not exists (select 1 from public.ranked_members m where m.user_id = p_user and m.season = y - 1)
+       and exists (select 1 from public.calendar_logs c
+                    where c.user_id = p_user and c.workout_done
+                      and c.log_date between public.ranked_season_first_day(y - 1) and public.ranked_season_start(y) - 1) then
+        insert into public.ranked_members (user_id, season) values (p_user, y - 1) on conflict do nothing;
+    end if;
+    for old in
+        select m.season from public.ranked_members m
+         where m.user_id = p_user and m.season < y and not m.closed
+         order by m.season
+    loop
+        perform public.ranked_walk(p_user, old.season, today);
+        if least(today, current_date) > public.ranked_season_start(old.season + 1) + 1 then
+            perform public.ranked_close(p_user, old.season);
+        end if;
+    end loop;
+    return public.ranked_walk(p_user, y, today);
+end;
+$$;
+
+revoke execute on function public.ranked_settle(uuid, date) from public, anon, authenticated;
+
+
+-- Brings the rows of a season that could be shown up to date, at most p_max
+-- of them, highest RP first among the top p_rows: this season's rows not yet
+-- worked out on the member's own today; last season's rows not yet worked
+-- out since it ended (from its Monday, so the places it closes with are
+-- taken from rows that are up to date), and not yet closed once they can be
+-- (the Wednesday rule in ranked_settle). Members someone else is working out
+-- right now are skipped. Also fit for an optional nightly pg_cron job.
+create or replace function public.ranked_settle_top(p_season integer, p_rows integer, p_max integer)
+returns integer
+language plpgsql
+security definer set search_path = ''
+set timezone = 'UTC'
+as $$
+declare
+    x record;
+    n integer := 0;
+    today date;
+    y integer;
+begin
+    if p_season is null or coalesce(p_max, 0) <= 0 or coalesce(p_rows, 0) <= 0 then return 0; end if;
+    for x in
+        select m.user_id, m.settled_on, m.closed
+          from public.ranked_members m
+         where m.season = p_season and m.placed_on is not null
+         order by m.rp desc
+         limit p_rows
+    loop
+        continue when x.closed;
+        today := public.member_today(x.user_id);
+        y := extract(isoyear from today)::integer;
+        continue when not ((p_season < y and (x.settled_on is null
+                                              or x.settled_on < public.ranked_season_start(p_season + 1)
+                                              or least(today, current_date) > public.ranked_season_start(p_season + 1) + 1))
+                           or (p_season = y and (x.settled_on is null or x.settled_on < today)));
+        continue when not public.ranked_lock(x.user_id, false);
+        perform public.ranked_settle(x.user_id, today);
+        n := n + 1;
+        exit when n >= p_max;
+    end loop;
+    return n;
+end;
+$$;
+
+revoke execute on function public.ranked_settle_top(integer, integer, integer) from public, anon, authenticated;
+
+
+-- What the Ranked page and the profile header show about you.
+create or replace function public.my_rank(p_today date default null)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    rules jsonb := public.ranked_rules();
+    slots integer := (rules ->> 'olympians')::integer;
+    today date;
+    y integer;
+    v_row public.ranked_members;
+    st record;
+    v_place integer;
+    shown text;
+    ladder text[];
+    lines integer[];
+    costs integer[];
+    idx integer;
+    next_rank text;
+    next_at integer;
+    v_last record;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    today := public.caller_today(me, p_today);
+    y := extract(isoyear from today)::integer;
+    v_row := public.ranked_settle(me, today);
+    select array_agg(j.x order by j.n) into ladder from jsonb_array_elements_text(rules -> 'ladder') with ordinality j(x, n);
+    select array_agg(j.x::integer order by j.n) into lines from jsonb_array_elements_text(rules -> 'lines') with ordinality j(x, n);
+    select array_agg(j.x::integer order by j.n) into costs from jsonb_array_elements_text(rules -> 'skip_cost') with ordinality j(x, n);
+
+    select s.total, s.universal, s.cut into st from public.ranked_stats(y) s;
+    v_place := public.ranked_place(me, y);
+
+    shown := case when v_row.placed_on is null then 'unranked'
+                  when v_row.rank = 'universal' and v_place <= slots then 'olympian'
+                  else v_row.rank end;
+    idx := array_position(ladder, v_row.rank);
+    if v_row.placed_on is null or shown = 'olympian' then
+        next_rank := null;
+    elsif v_row.rank = 'universal' then
+        -- Only a member who can be in the top 100 can become an Olympian.
+        if v_place is not null and st.universal > slots and st.cut is not null then
+            next_rank := 'olympian';
+            next_at := st.cut + 1;
+        end if;
+    else
+        next_rank := ladder[idx + 1];
+        next_at := lines[idx + 1];
+        -- With fewer than 100 Universals, reaching the line makes you an Olympian.
+        if next_rank = 'universal' and v_place is not null and st.universal < slots then
+            next_rank := 'olympian';
+        end if;
+    end if;
+
+    select m.season, m.final_rank, m.final_position into v_last
+      from public.ranked_members m
+     where m.user_id = me and m.season < y and m.closed
+     order by m.season desc limit 1;
+
+    return jsonb_build_object(
+        'season', public.ranked_season_info(y),
+        'rank', shown,
+        'rp', coalesce(v_row.rp, 0),
+        'best', coalesce(v_row.best, 'unranked'),
+        'placed', v_row.placed_on is not null,
+        'workouts', coalesce(v_row.workouts, 0),
+        'workouts_needed', greatest(0, (rules ->> 'placement')::integer - coalesce(v_row.workouts, 0)),
+        'line', case when v_row.placed_on is null then null else lines[idx] end,
+        'next', case when next_rank is null then null
+                     else jsonb_build_object('rank', next_rank, 'at', next_at,
+                                             'need', greatest(0, next_at - coalesce(v_row.rp, 0))) end,
+        'position', v_place,
+        'total', coalesce(st.total, 0),
+        'universal', coalesce(st.universal, 0),
+        'olympian_cut', st.cut,
+        'protected_until', case when v_row.placed_on is not null and v_row.last_workout is not null
+                                then v_row.last_workout + (rules ->> 'safe_days')::integer end,
+        'week', coalesce(v_row.week, '{}'::jsonb),
+        'ladder', (select jsonb_agg(jsonb_build_object('rank', ladder[k], 'from', lines[k], 'skip', costs[k]) order by k)
+                     from generate_series(1, array_length(ladder, 1)) k),
+        'rules', rules - 'ladder' - 'lines' - 'skip_cost',
+        'last_season', case when v_last.season is null then null
+                            else public.ranked_season_info(v_last.season)
+                                 || jsonb_build_object('rank', v_last.final_rank, 'position', v_last.final_position) end
+    );
+end;
+$$;
+
+revoke execute on function public.my_rank(date) from public, anon;
+grant execute on function public.my_rank(date) to authenticated;
+
+
+-- The top 100 (or fewer) this season, and where you are.
+create or replace function public.ranked_leaderboard(p_limit integer default 100, p_today date default null)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    me uuid := auth.uid();
+    rules jsonb := public.ranked_rules();
+    slots integer := (rules ->> 'olympians')::integer;
+    lim integer := least(greatest(coalesce(p_limit, slots), 1), slots);
+    today date;
+    y integer;
+    v_row public.ranked_members;
+    st record;
+    v_place integer;
+    v_rows jsonb;
+begin
+    if me is null then raise exception 'You must be logged in'; end if;
+    today := public.caller_today(me, p_today);
+    y := extract(isoyear from today)::integer;
+    -- Early in a season, last season's top rows are closed first. You are
+    -- worked out last, so your own lock (which the page's my_rank call
+    -- waits for) is held only for the end of this call.
+    perform public.ranked_settle_top(y - 1, 150, 25);
+    perform public.ranked_settle_top(y, lim + 50, 25);
+    v_row := public.ranked_settle(me, today);
+
+    select s.total, s.universal, s.cut into st from public.ranked_stats(y) s;
+    v_place := public.ranked_place(me, y);
+
+    select coalesce(jsonb_agg(jsonb_build_object(
+               'position', t.place,
+               'username', t.username,
+               'avatar_url', t.avatar_url,
+               'rank', case when t.olympian then 'olympian' else t.rank end,
+               'rp', t.rp,
+               'me', t.user_id = me) order by t.place), '[]'::jsonb)
+      into v_rows
+      from public.ranked_top(y, lim) t;
+
+    return jsonb_build_object(
+        'season', public.ranked_season_info(y),
+        'rows', v_rows,
+        'me', jsonb_build_object(
+            'position', v_place,
+            'rank', case when v_row.placed_on is null then 'unranked'
+                         when v_row.rank = 'universal' and v_place <= slots then 'olympian'
+                         else v_row.rank end,
+            'rp', coalesce(v_row.rp, 0),
+            'placed', v_row.placed_on is not null,
+            'workouts_needed', greatest(0, (rules ->> 'placement')::integer - coalesce(v_row.workouts, 0))),
+        'total', coalesce(st.total, 0),
+        'universal', coalesce(st.universal, 0),
+        'olympian_cut', st.cut
+    );
+end;
+$$;
+
+revoke execute on function public.ranked_leaderboard(integer, date) from public, anon;
+grant execute on function public.ranked_leaderboard(integer, date) to authenticated;
+
+
+-- Ranks beside names (feed, chats, profiles): at most 60 usernames a call,
+-- in the order given, however the array is shaped. place is the place in the
+-- top 100 (null outside it, unplaced, without a username, or hidden).
+-- Members an admin hid show as Unranked to everyone but themselves.
+create or replace function public.rank_badges(p_usernames text[], p_today date default null)
+returns table (username text, rank text, place integer)
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    y integer;
+    x record;
+    names text[] := array(select lower(v.u) from unnest(p_usernames) with ordinality as v(u, n)
+                           where v.u is not null order by v.n limit 60);
+begin
+    if auth.uid() is null then raise exception 'You must be logged in'; end if;
+    y := extract(isoyear from public.caller_today(auth.uid(), p_today))::integer;
+    -- Stale rows of this season are brought up to date first, but only for
+    -- members whose own today is in it (around New Year a viewer can be a
+    -- season ahead of them; settling them would not write this season's row).
+    for x in
+        select p.id from public.profiles p
+          left join public.ranked_members m on m.user_id = p.id and m.season = y
+         where p.username is not null
+           and lower(p.username) = any(names)
+           and (m.settled_on is null or m.settled_on < public.member_today(p.id))
+           and extract(isoyear from public.member_today(p.id))::integer = y
+         limit 20
+    loop
+        continue when not public.ranked_lock(x.id, false);
+        perform public.ranked_settle(x.id, public.member_today(x.id));
+    end loop;
+    return query
+    select p.username,
+           case when m.placed_on is null then 'unranked'
+                when p.id <> auth.uid() and exists (select 1 from public.ranked_hidden h where h.user_id = p.id)
+                     then 'unranked'
+                when coalesce(t.olympian, false) then 'olympian' else m.rank end,
+           t.place
+      from public.profiles p
+      left join public.ranked_members m on m.user_id = p.id and m.season = y
+      left join public.ranked_top(y, (public.ranked_rules() ->> 'olympians')::integer) t on t.user_id = p.id
+     where p.username is not null
+       and lower(p.username) = any(names);
+end;
+$$;
+
+revoke execute on function public.rank_badges(text[], date) from public, anon;
+grant execute on function public.rank_badges(text[], date) to authenticated;
+
+
+-- PART 2 HOOK. Has this member a rank this season (3 workouts)? For the
+-- referral gate.
+create or replace function public.ranked_is_placed(p_user uuid)
+returns boolean
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select count(*) >= (public.ranked_rules() ->> 'placement')::integer
+      from public.calendar_logs c
+     where c.user_id = p_user and c.workout_done
+       and c.log_date between public.ranked_season_first_day(extract(isoyear from public.member_today(p_user))::integer)
+                          and public.member_today(p_user);
+$$;
+
+revoke execute on function public.ranked_is_placed(uuid) from public, anon, authenticated;
+
+
+-- PART 2 HOOK (runs and events later). RP from outside the training days,
+-- once per (member, source, ref); a late award reopens a closed season.
+-- Returns the RP stored (0 when that ref was already paid, or for 0 RP).
+create or replace function public.ranked_award(p_user uuid, p_source text, p_ref text, p_on date, p_rp integer,
+                                               p_opponent uuid default null, p_bonus boolean default false)
+returns integer
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    y integer := extract(isoyear from p_on)::integer;
+begin
+    if p_user is null or p_on is null or coalesce(p_rp, 0) <= 0 then return 0; end if;
+    perform public.ranked_lock(p_user, true);
+    insert into public.ranked_awards (user_id, season, awarded_on, source, ref, rp, opponent, bonus)
+    values (p_user, y, p_on, p_source, p_ref, least(p_rp, 1000), p_opponent, coalesce(p_bonus, false))
+    on conflict (user_id, source, ref) do nothing;
+    if not found then return 0; end if;
+    update public.ranked_members m set closed = false where m.user_id = p_user and m.season = y and m.closed;
+    return least(p_rp, 1000);
+end;
+$$;
+
+revoke execute on function public.ranked_award(uuid, text, text, date, integer, uuid, boolean) from public, anon, authenticated;
+
+
+-- A duel week's RP for one side: finished (2+ workouts) pays 10 plus 1 for
+-- every duel_per (50) of your points, rounded; a win adds 1 for every
+-- duel_per of the loser's points. Not finished pays 0 (ranked_duel_award
+-- passes "both sides finished").
+create or replace function public.ranked_duel_rp(p_score integer, p_opp_score integer, p_finished boolean, p_won boolean)
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$
+    select case when not coalesce(p_finished, false) then 0
+                else ((public.ranked_rules() ->> 'duel_finish')::integer * (public.ranked_rules() ->> 'duel_per')::integer
+                      + greatest(coalesce(p_score, 0), 0)
+                      + case when coalesce(p_won, false) then greatest(coalesce(p_opp_score, 0), 0) else 0 end
+                      + (public.ranked_rules() ->> 'duel_per')::integer / 2)
+                     / (public.ranked_rules() ->> 'duel_per')::integer end;
+$$;
+
+-- PART 2 HOOK. One side of a settled duel; Duels' settle calls it once for
+-- each side, with all 9 arguments, then ranked_settle() for each (in user id
+-- order). A duel pays only when both sides finished (2+ workouts each; the
+-- 9th argument: left out, it counts as not finished, so nothing is paid).
+-- The win bonus needs a win, points from the loser and a named opponent
+-- other than the member, and counts at most duel_bonus_wins (12) times a
+-- season against the same person. The RP lands on the Sunday of the duel's
+-- week, in that week's season. Returns the RP stored.
+create or replace function public.ranked_duel_award(p_user uuid, p_ref text, p_week_end date, p_opponent uuid,
+                                                    p_score integer, p_opp_score integer, p_finished boolean, p_won boolean,
+                                                    p_opp_finished boolean default false)
+returns integer
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    sunday date := p_week_end + (7 - extract(isodow from p_week_end)::integer);
+    y integer := extract(isoyear from sunday)::integer;
+    bonus boolean := coalesce(p_won, false) and coalesce(p_finished, false)
+                     and coalesce(p_opp_finished, false) and coalesce(p_opp_score, 0) > 0
+                     and p_opponent is not null and p_opponent is distinct from p_user;
+begin
+    if p_user is null or p_week_end is null then return 0; end if;
+    perform public.ranked_lock(p_user, true);
+    if bonus and (select count(*) from public.ranked_awards aw
+                   where aw.user_id = p_user and aw.season = y and aw.source = 'duel'
+                     and aw.opponent = p_opponent and aw.bonus) >= (public.ranked_rules() ->> 'duel_bonus_wins')::integer then
+        bonus := false;
+    end if;
+    return public.ranked_award(p_user, 'duel', p_ref, sunday,
+                               public.ranked_duel_rp(p_score, p_opp_score,
+                                                     coalesce(p_finished, false) and coalesce(p_opp_finished, false), bonus),
+                               p_opponent, bonus);
+end;
+$$;
+
+revoke execute on function public.ranked_duel_rp(integer, integer, boolean, boolean) from public, anon;
+revoke execute on function public.ranked_duel_award(uuid, text, date, uuid, integer, integer, boolean, boolean, boolean) from public, anon, authenticated;
+
+
+-- Admins: keep someone out of the top 100 (faked logs), or let them back.
+create or replace function public.admin_set_ranked_hidden(target_id uuid, p_hidden boolean)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+    if not public.is_admin() then raise exception 'Admins only'; end if;
+    if target_id is null then raise exception 'Choose a member'; end if;
+    if coalesce(p_hidden, false) then
+        insert into public.ranked_hidden (user_id, hidden_by) values (target_id, auth.uid())
+        on conflict (user_id) do nothing;
+    else
+        delete from public.ranked_hidden h where h.user_id = target_id;
+    end if;
+    perform public.admin_log('ranked_hidden', target_id, jsonb_build_object('hidden', coalesce(p_hidden, false)));
+end;
+$$;
+
+revoke execute on function public.admin_set_ranked_hidden(uuid, boolean) from public, anon;
+grant execute on function public.admin_set_ranked_hidden(uuid, boolean) to authenticated;
+
+
+-- Part 1's RP-to-spend mirror is gone (10/11/2026); dropped here for a database
+-- that ran the first version of this file. After the new ranked_walk above: a
+-- walk still naming a dropped column would fail when it runs.
+drop trigger if exists ranked_config_mirror on public.ranked_config;
+drop function if exists public.ranked_config_mirror();
+alter table public.ranked_config drop column if exists mirror_from;
+alter table public.ranked_config drop column if exists wallet_mirror;
+alter table public.ranked_members drop column if exists wallet_paid;
+
+-- End of Ranked (also in ranked-migration.sql)
+
+
+-- ==========================================================================
+-- Saved week and payments
+-- ==========================================================================
+-- The shop sells one thing for money: a saved week, 7 days in a row on which
+-- the streak waits and skipped days cost no rank points. Stripe takes the
+-- payment on its own checkout page; Brotein never sees card details. Two
+-- edge functions (checkout, stripe-webhook) call the service functions below
+-- with the member's id from a verified token; members never call them.
+--
+-- A paid week is a holiday row in shop_purchases (item 'holiday', days 7,
+-- cost 0) with its payment_id, so streak_for() and ranked_walk() read it as
+-- they read any holiday. payments keeps one row per checkout:
+--   pending     held while the member is on Stripe's page (until hold_until)
+--   expired     the hold lapsed, was released or replaced, or Stripe's page
+--               expired; nothing was paid
+--   paid        granted: the holiday row exists
+--   refund_due  paid but not usable (the month or the days already taken, a
+--               mismatch, a deleted account): the edge functions refund it
+--   refunded    refunded; before its start that also ends the week
+--   disputed    the bank took the money back; buying is paused until an
+--               admin sets the row to 'paid' (won) or 'refunded' (lost)
+-- One a calendar month, by the start day's month in the member's own dates:
+-- a hold while it lasts, a paid or disputed week and a week refunded after it
+-- started claim their month (uses_month); old XP holidays never count. A week
+-- starts from today to 60 days ahead, never yesterday; it can be cancelled
+-- for a full refund before its start day and is never taken back once it has
+-- started. A member who cancelled 3 weeks in the last 30 days books again
+-- once the third of them is 30 days old (saved_week_book_from); cancelling
+-- is never limited. Payment rows outlive the account (user_id becomes null);
+-- the holiday row goes with it.
+--
+-- Locks: a payment's settle and its refund and dispute records first take a
+-- lock on its payment intent (one payment at a time); then always the
+-- member's profiles row, then the payments row, so two requests for one
+-- member run one after the other and never deadlock.
+-- The switch, flipped in the SQL editor: payments_config.saved_week is 'off'
+-- (nothing on sale), 'test' (admins only, Stripe test keys) or 'live'
+-- (everyone, live keys). The price lives in saved_week_rules().
+-- Also in ranked-part2-migration.sql.
+
+create table if not exists public.payments (
+    id bigint generated always as identity primary key,
+    user_id uuid references auth.users (id) on delete set null,   -- null once the account is deleted
+    product text not null check (product in ('saved_week')),       -- Premium adds its products later
+    status text not null default 'pending'
+        check (status in ('pending', 'expired', 'paid', 'refund_due', 'refunded', 'disputed')),
+    uses_month boolean not null default true,       -- counts for "one a month"
+    amount_cents integer not null check (amount_cents > 0),
+    currency text not null check (currency ~ '^[a-z]{3}$'),
+    livemode boolean not null,                      -- Stripe live (true) or test (false)
+    starts_on date,
+    ends_on date,
+    month date,                                     -- first day of starts_on's month
+    starts_today boolean not null default false,    -- consented to an immediate start
+    hold_until timestamptz,                         -- a pending row lapses after this
+    checkout_session text unique,                   -- cs_...
+    checkout_url text,
+    payment_intent text unique,                     -- pi_..., set when paid
+    refunded_cents integer not null default 0 check (refunded_cents >= 0),
+    dispute_id text,
+    reason text,                                    -- why it expired or was refunded
+    checked_at timestamptz,                         -- last Stripe read by confirm
+    cancel_asked_at timestamptz,                    -- last cancel let through to Stripe (one at a time)
+    created_at timestamptz not null default now(),
+    paid_at timestamptz,
+    closed_at timestamptz,
+    check (product <> 'saved_week' or (
+        starts_on is not null and ends_on = starts_on + 6
+        and month = starts_on - (extract(day from starts_on)::integer - 1)))
+);
+-- Added after the first version of this section (11/11/2026).
+alter table public.payments add column if not exists cancel_asked_at timestamptz;
+create unique index if not exists payments_saved_week_month_idx
+    on public.payments (user_id, month) where product = 'saved_week' and uses_month;
+create unique index if not exists payments_pending_idx
+    on public.payments (user_id) where status = 'pending';
+create index if not exists payments_user_idx on public.payments (user_id, created_at desc);
+
+-- What Stripe told us: one row per event, so a retry is answered at once. No
+-- payloads: Stripe's events carry names, emails and addresses.
+create table if not exists public.stripe_events (
+    id text primary key check (id ~ '^evt_[A-Za-z0-9]+$'),
+    type text not null,
+    livemode boolean not null,
+    object_id text,                  -- cs_..., ch_..., dp_...
+    payment_intent text,             -- a refund or dispute that arrives before its payment
+    attempts integer not null default 1,
+    received_at timestamptz not null default now(),
+    handled_at timestamptz,          -- set only after every side effect succeeded
+    outcome text,
+    amount_refunded integer check (amount_refunded >= 0)  -- a refund that arrives before its payment: Stripe's refunded total
+);
+alter table public.stripe_events add column if not exists amount_refunded integer check (amount_refunded >= 0);
+create index if not exists stripe_events_intent_idx on public.stripe_events (payment_intent)
+    where payment_intent is not null;
+
+-- The switch. One row; off until Stripe is set up.
+create table if not exists public.payments_config (
+    id boolean primary key default true check (id),
+    saved_week text not null default 'off' check (saved_week in ('off', 'test', 'live'))
+);
+insert into public.payments_config (id) values (true) on conflict (id) do nothing;
+
+-- Members reach none of these; the service functions below do.
+alter table public.payments enable row level security;
+alter table public.stripe_events enable row level security;
+alter table public.payments_config enable row level security;
+revoke all privileges on table public.payments, public.stripe_events, public.payments_config from public, anon, authenticated;
+revoke all privileges on sequence public.payments_id_seq from public, anon, authenticated;
+
+-- A saved week's holiday row points at its payment.
+alter table public.shop_purchases
+    add column if not exists payment_id bigint references public.payments (id) on delete set null;
+create unique index if not exists shop_purchases_payment_idx
+    on public.shop_purchases (payment_id) where payment_id is not null;
+
+-- Every number a saved week uses, in one place. days is also fixed by the
+-- payments check (ends_on = starts_on + 6): changing the length means changing
+-- both. Changing the price is this function only (Stripe is sent the hold's
+-- own amount). opening_seconds: how long a new hold waits for its Stripe page
+-- before another request may let it go (a start makes the page in about 10 s
+-- at most).
+create or replace function public.saved_week_rules()
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+    select '{"cents": 399, "currency": "usd", "days": 7, "ahead": 60,
+             "session_minutes": 31, "hold_extra_minutes": 5,
+             "tries_an_hour": 10, "read_every_seconds": 2,
+             "opening_seconds": 60}'::jsonb;
+$$;
+revoke execute on function public.saved_week_rules() from public, anon;
+
+-- The first holiday or saved week of a member (not cancelled) that meets the
+-- days p_from to p_to: {from, to, kind 'holiday' | 'saved_week'}, or null.
+create or replace function public.saved_week_taken(p_user uuid, p_from date, p_to date)
+returns jsonb
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select jsonb_build_object('from', sp.starts_on, 'to', sp.starts_on + sp.days - 1,
+                              'kind', case when sp.payment_id is not null then 'saved_week' else 'holiday' end)
+      from public.shop_purchases sp
+     where sp.user_id = p_user and sp.item = 'holiday' and sp.cancelled_at is null
+       and sp.starts_on <= p_to and p_from <= sp.starts_on + sp.days - 1
+     order by sp.starts_on, sp.id
+     limit 1;
+$$;
+
+revoke execute on function public.saved_week_taken(uuid, date, date) from public, anon, authenticated;
+
+-- The cancel cap: the day a member who cancelled 3 saved weeks in the shop in
+-- the last 30 days may book again (the UTC date the third most recent of
+-- those cancels was made, plus 30), or null while they may book now. A
+-- cancel counts on the 30 UTC days from the one it was made on, so booking
+-- opens at 00:00 UTC on that day. Only the shop's own cancels count (refunded,
+-- reason 'cancelled'), and only those paid in the Stripe mode asked about
+-- (p_livemode): test payments never limit live ones. Refunds owed back or
+-- made in Stripe's Dashboard do not count. The shop's copy names both
+-- numbers: change it with them.
+create or replace function public.saved_week_book_from(p_user uuid, p_livemode boolean)
+returns date
+language plpgsql
+stable
+security definer set search_path = ''
+as $$
+declare
+    cancels_allowed constant integer := 3;
+    days_counted constant integer := 30;
+    third date;
+begin
+    select (x.closed_at at time zone 'utc')::date into third
+      from public.payments x
+     where x.user_id = p_user and x.product = 'saved_week' and x.status = 'refunded' and x.reason = 'cancelled'
+       and x.livemode = p_livemode
+       and (x.closed_at at time zone 'utc')::date > (now() at time zone 'utc')::date - days_counted
+     order by x.closed_at desc, x.id desc
+    offset cancels_allowed - 1
+     limit 1;
+    return third + days_counted;
+end;
+$$;
+
+revoke execute on function public.saved_week_book_from(uuid, boolean) from public, anon, authenticated;
+
+-- How the webhook and the shop's confirm hear about a session they settled:
+-- {outcome, payment_id, status, starts_on, ends_on, refund, expire_sessions}.
+-- refund is set while the row is refund_due: {payment_intent, amount_cents,
+-- reason, stripe_reason}; stripe_reason is 'duplicate' when the month or the
+-- days were taken. expire_sessions: other checkout pages to close.
+create or replace function public.saved_week_answer(p_payment bigint, p_outcome text, p_expire text[])
+returns jsonb
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select jsonb_build_object(
+        'outcome', p_outcome,
+        'payment_id', x.id,
+        'status', x.status,
+        'starts_on', x.starts_on,
+        'ends_on', x.ends_on,
+        'refund', case when x.status = 'refund_due' then jsonb_build_object(
+                      'payment_intent', x.payment_intent, 'amount_cents', x.amount_cents, 'reason', x.reason,
+                      'stripe_reason', case when x.reason in ('month_used', 'overlap') then 'duplicate' end) end,
+        'expire_sessions', to_jsonb(coalesce(p_expire, '{}'::text[])))
+      from public.payments x
+     where x.id = p_payment;
+$$;
+
+revoke execute on function public.saved_week_answer(bigint, text, text[]) from public, anon, authenticated;
+
+
+-- Starts a checkout: holds the week for the member while they pay. In order:
+-- the switch and the key's mode, a saved account, no dispute, fewer than 3
+-- cancels in 30 days, at most tries_an_hour checkouts an hour, the start in
+-- the window, old holds lapsed, an open hold resumed or handed back, the
+-- month and the days free; then a pending row. Answers {ok: true, payment:
+-- {id, amount_cents, currency, starts_on, ends_on, starts_today}}, {ok: true,
+-- resume_url, payment} or {ok: false, code, ...}: coming_soon, save_account,
+-- paused, cancel_limit {book_from}, too_many, bad_date, busy (another request
+-- is still making a page for the member's open hold: try again in a moment),
+-- pending_other {payment, session}, month_used {month}, overlap {from, to,
+-- kind}, server_error.
+-- The window runs from today to ahead days on. A page's "today" is trusted
+-- to a day behind the server's, but never before the earliest date on Earth,
+-- and a week never starts before the day before the member's own date: a
+-- page that forges its date reaches one of their days back at most.
+create or replace function public.saved_week_hold(p_user uuid, p_start date, p_today date, p_livemode boolean)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    rules jsonb := public.saved_week_rules();
+    extra integer := (rules ->> 'hold_extra_minutes')::integer;
+    today date;
+    sales text;
+    admin boolean;
+    hold record;
+    v_month date;
+    clash jsonb;
+    book_from date;
+    new_id bigint;
+begin
+    select coalesce(p.is_admin, false) into admin from public.profiles p where p.id = p_user for update;
+    if not found then return jsonb_build_object('ok', false, 'code', 'server_error'); end if;
+    today := greatest(public.caller_today(p_user, p_today), public.earliest_today());
+
+    sales := coalesce((select c.saved_week from public.payments_config c), 'off');
+    if sales = 'off' or (sales = 'test' and not admin) then
+        return jsonb_build_object('ok', false, 'code', 'coming_soon');
+    end if;
+    if p_livemode is distinct from (sales = 'live') then
+        raise warning 'saved_week_hold: mode_mismatch (sales %, livemode %)', sales, p_livemode;
+        return jsonb_build_object('ok', false, 'code', 'coming_soon');
+    end if;
+    if coalesce((select u.is_anonymous from auth.users u where u.id = p_user), false) then
+        return jsonb_build_object('ok', false, 'code', 'save_account');
+    end if;
+    if exists (select 1 from public.payments x where x.user_id = p_user and x.status = 'disputed') then
+        return jsonb_build_object('ok', false, 'code', 'paused');
+    end if;
+    book_from := public.saved_week_book_from(p_user, p_livemode);
+    if book_from is not null then
+        return jsonb_build_object('ok', false, 'code', 'cancel_limit', 'book_from', book_from);
+    end if;
+    if (select count(*) from public.payments x where x.user_id = p_user and x.created_at > now() - interval '1 hour')
+       >= (rules ->> 'tries_an_hour')::integer then
+        return jsonb_build_object('ok', false, 'code', 'too_many');
+    end if;
+    if p_start is null or p_start < today or p_start < public.member_today(p_user) - 1
+       or p_start > today + (rules ->> 'ahead')::integer then
+        return jsonb_build_object('ok', false, 'code', 'bad_date');
+    end if;
+
+    -- Holds past their time lapse.
+    update public.payments x
+       set status = 'expired', uses_month = false, reason = 'lapsed', closed_at = now(), hold_until = null
+     where x.user_id = p_user and x.status = 'pending' and coalesce(x.hold_until <= now(), true);
+
+    -- A hold still open: the same week with time left on Stripe's page is
+    -- resumed; one with a page is handed back to be closed. One without a
+    -- page is being given one by another request for opening_seconds (busy);
+    -- after that its checkout never got that far, and it lapses.
+    select x.id, x.starts_on, x.ends_on, x.checkout_session, x.checkout_url, x.hold_until, x.created_at into hold
+      from public.payments x where x.user_id = p_user and x.status = 'pending' for update;
+    if found then
+        if hold.checkout_session is null
+           and hold.created_at > now() - make_interval(secs => (rules ->> 'opening_seconds')::integer) then
+            return jsonb_build_object('ok', false, 'code', 'busy');
+        elsif hold.checkout_session is null then
+            update public.payments x
+               set status = 'expired', uses_month = false, reason = 'lapsed', closed_at = now(), hold_until = null
+             where x.id = hold.id;
+        elsif hold.starts_on = p_start and hold.checkout_url is not null
+              and hold.hold_until - make_interval(mins => extra) >= now() + interval '5 minutes' then
+            return jsonb_build_object('ok', true, 'resume_url', hold.checkout_url,
+                'payment', jsonb_build_object('id', hold.id, 'starts_on', hold.starts_on, 'ends_on', hold.ends_on));
+        else
+            return jsonb_build_object('ok', false, 'code', 'pending_other',
+                'payment', jsonb_build_object('id', hold.id, 'starts_on', hold.starts_on, 'ends_on', hold.ends_on),
+                'session', hold.checkout_session);
+        end if;
+    end if;
+
+    v_month := p_start - (extract(day from p_start)::integer - 1);
+    if exists (select 1 from public.payments x
+                where x.user_id = p_user and x.product = 'saved_week' and x.uses_month and x.month = v_month) then
+        return jsonb_build_object('ok', false, 'code', 'month_used', 'month', v_month);
+    end if;
+    clash := public.saved_week_taken(p_user, p_start, p_start + 6);
+    if clash is not null then
+        return jsonb_build_object('ok', false, 'code', 'overlap') || clash;
+    end if;
+
+    begin
+        insert into public.payments (user_id, product, status, uses_month, amount_cents, currency, livemode,
+                                     starts_on, ends_on, month, starts_today, hold_until)
+        values (p_user, 'saved_week', 'pending', true, (rules ->> 'cents')::integer, rules ->> 'currency', p_livemode,
+                p_start, p_start + 6, v_month, p_start = today,
+                now() + make_interval(mins => (rules ->> 'session_minutes')::integer + extra))
+        returning id into new_id;
+    exception when unique_violation then
+        return jsonb_build_object('ok', false, 'code', 'month_used', 'month', v_month);
+    end;
+    return jsonb_build_object('ok', true, 'payment', jsonb_build_object(
+        'id', new_id, 'amount_cents', (rules ->> 'cents')::integer, 'currency', rules ->> 'currency',
+        'starts_on', p_start, 'ends_on', p_start + 6, 'starts_today', p_start = today));
+end;
+$$;
+
+-- The checkout page Stripe made for a hold. The hold then lasts while the
+-- page does, and a little longer. Raises when the row is no longer waiting
+-- for a page (the edge function then closes the page it made).
+create or replace function public.saved_week_attach(p_payment bigint, p_session text, p_url text, p_expires_at timestamptz)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    v_user uuid;
+begin
+    if p_session is null or p_session !~ '^cs_[A-Za-z0-9_]+$' or p_url is null or p_url !~ '^https://'
+       or p_expires_at is null then
+        raise exception 'A checkout needs its session, its page and when it expires';
+    end if;
+    select x.user_id into v_user from public.payments x where x.id = p_payment;
+    perform 1 from public.profiles p where p.id = v_user for update;
+    update public.payments x
+       set checkout_session = p_session, checkout_url = p_url,
+           hold_until = p_expires_at + make_interval(mins => (public.saved_week_rules() ->> 'hold_extra_minutes')::integer)
+     where x.id = p_payment and x.status = 'pending';
+    if not found then
+        raise exception 'This payment is no longer waiting for a checkout';
+    end if;
+end;
+$$;
+
+-- The member's newest saved-week payment of the last day, for the shop's
+-- confirm: {payment: {id, status, starts_on, ends_on, reason, checkout_session,
+-- payment_intent, amount_cents, currency, livemode, opening} or null,
+-- may_read}. may_read: Stripe has not been asked about it in the last
+-- read_every_seconds (and from now on counts as asked). opening: a hold with
+-- no page yet, made in the last opening_seconds (its start is still making
+-- the page, so confirm and release leave it alone).
+create or replace function public.saved_week_latest(p_user uuid)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    x record;
+    may boolean;
+begin
+    perform 1 from public.profiles p where p.id = p_user for update;
+    select x2.* into x from public.payments x2
+     where x2.user_id = p_user and x2.product = 'saved_week' and x2.created_at > now() - interval '1 day'
+     order by x2.created_at desc, x2.id desc
+     limit 1
+       for update;
+    if not found then
+        return jsonb_build_object('payment', null, 'may_read', false);
+    end if;
+    may := x.checked_at is null
+           or x.checked_at < now() - make_interval(secs => (public.saved_week_rules() ->> 'read_every_seconds')::integer);
+    if may then
+        update public.payments x2 set checked_at = now() where x2.id = x.id;
+    end if;
+    return jsonb_build_object(
+        'payment', jsonb_build_object(
+            'id', x.id, 'status', x.status, 'starts_on', x.starts_on, 'ends_on', x.ends_on, 'reason', x.reason,
+            'checkout_session', x.checkout_session, 'payment_intent', x.payment_intent,
+            'amount_cents', x.amount_cents, 'currency', x.currency, 'livemode', x.livemode,
+            'opening', coalesce(x.status = 'pending' and x.checkout_session is null
+                and x.created_at > now() - make_interval(secs => (public.saved_week_rules() ->> 'opening_seconds')::integer), false)),
+        'may_read', may);
+end;
+$$;
+
+-- Lets go of a member's hold (back from Stripe, replaced, a Stripe error):
+-- {released: true}, or {released: false, status} when it was not pending
+-- (status null when it is not theirs).
+create or replace function public.saved_week_release(p_user uuid, p_payment bigint, p_reason text)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    st text;
+begin
+    perform 1 from public.profiles p where p.id = p_user for update;
+    select x.status into st from public.payments x where x.id = p_payment and x.user_id = p_user for update;
+    if not found or st <> 'pending' then
+        return jsonb_build_object('released', false, 'status', st);
+    end if;
+    update public.payments x
+       set status = 'expired', uses_month = false, closed_at = now(), hold_until = null,
+           reason = left(coalesce(nullif(btrim(p_reason), ''), 'released'), 40)
+     where x.id = p_payment;
+    return jsonb_build_object('released', true);
+end;
+$$;
+
+-- A Checkout Session Stripe says is complete (the webhook, or the shop's
+-- confirm reading it): the grant, or the refund the edge function then makes.
+-- In order: not a saved week, ignored; this session's row (by its id, else by
+-- the payment id in its metadata when that row has no session yet; with no
+-- row, a refund_due row is made from the metadata so the money still goes
+-- back); not paid yet, wait; settled already, the same answer again; the
+-- payment must be the one the hold asked for (member, start, mode, livemode,
+-- currency, amount), else refund_due 'mismatch'; a deleted account,
+-- 'account_deleted'; a refund in full or a dispute Stripe reported before
+-- this payment is applied instead of granting or refunding it, and a partial
+-- refund is recorded; the month or the days taken by anything but the
+-- member's own holds, 'month_used' / 'overlap'. Then the member's own
+-- holds that claim the month or meet the days are let go ('superseded': real
+-- money beats a reservation; their pages are handed back to be closed), and
+-- the week is granted. A late payment keeps the dates chosen at checkout.
+create or replace function public.saved_week_settle(p_session jsonb)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    meta jsonb := case when jsonb_typeof(p_session -> 'metadata') = 'object' then p_session -> 'metadata' else '{}'::jsonb end;
+    sid text := p_session ->> 'id';
+    intent text := p_session ->> 'payment_intent';
+    paid_now boolean := coalesce(p_session ->> 'status' = 'complete' and p_session ->> 'payment_status' = 'paid', false);
+    cur text := lower(coalesce(p_session ->> 'currency', ''));
+    total integer;
+    live boolean;
+    meta_id bigint;
+    meta_start date;
+    meta_user uuid;
+    client uuid;
+    row_id bigint;
+    row_user uuid;
+    new_reason text := 'unknown';
+    x record;
+    why text;
+    charged integer;
+    early_refund integer;
+    early_dispute boolean;
+    dispute_obj text;
+    applied jsonb;
+    hold record;
+    expire text[] := '{}';
+begin
+    if meta ->> 'product' is distinct from 'saved_week' or sid is null then
+        return jsonb_build_object('outcome', 'ignored');
+    end if;
+    -- One payment at a time: its refund and dispute records wait for this
+    -- settle, and it for them. Always the first lock taken.
+    if intent is not null then
+        perform pg_advisory_xact_lock(hashtextextended('payment:' || intent, 0));
+    end if;
+    -- Stripe's own fields, read with care: a value that does not parse is a
+    -- mismatch, never an error.
+    begin total := (p_session ->> 'amount_total')::integer; exception when others then total := null; end;
+    begin live := (p_session ->> 'livemode')::boolean; exception when others then live := null; end;
+    begin meta_id := (meta ->> 'payment_id')::bigint; exception when others then meta_id := null; end;
+    begin meta_start := (meta ->> 'starts_on')::date; exception when others then meta_start := null; end;
+    begin meta_user := (meta ->> 'user_id')::uuid; exception when others then meta_user := null; end;
+    begin client := (p_session ->> 'client_reference_id')::uuid; exception when others then client := null; end;
+
+    select x2.id, x2.user_id into row_id, row_user from public.payments x2 where x2.checkout_session = sid;
+    if not found and meta_id is not null then
+        select x2.id, x2.user_id, case when x2.checkout_session is null and x2.payment_intent is null then 'ours' end
+          into row_id, row_user, why
+          from public.payments x2 where x2.id = meta_id and x2.product = 'saved_week';
+        if found and why is null then
+            -- That hold belongs to another checkout: this payment is not its.
+            row_id := null;
+            new_reason := 'mismatch';
+        end if;
+        why := null;
+    end if;
+
+    if row_id is null then
+        if not paid_now then return jsonb_build_object('outcome', 'wait'); end if;
+        if intent is null or coalesce(total, 0) <= 0 then
+            raise warning 'saved_week_settle: paid session % has no payment or amount', sid;
+            return jsonb_build_object('outcome', 'ignored');
+        end if;
+        row_user := (select u.id from auth.users u where u.id = client);
+        perform 1 from public.profiles p where p.id = row_user for update;
+        insert into public.payments (user_id, product, status, uses_month, amount_cents, currency, livemode,
+                                     starts_on, ends_on, month, checkout_session, payment_intent, reason, paid_at)
+        values (row_user, 'saved_week', 'refund_due', false, total,
+                case when cur ~ '^[a-z]{3}$' then cur else 'usd' end, coalesce(live, false),
+                coalesce(meta_start, current_date), coalesce(meta_start, current_date) + 6,
+                coalesce(meta_start, current_date) - (extract(day from coalesce(meta_start, current_date))::integer - 1),
+                sid, intent, new_reason, now())
+        on conflict do nothing
+        returning id into row_id;
+        if row_id is null then
+            -- Another request made it first.
+            select x2.id into row_id from public.payments x2 where x2.checkout_session = sid;
+            return public.saved_week_answer(row_id, 'refund_due', null);
+        end if;
+        return public.saved_week_answer(row_id, 'refund_due', null);
+    end if;
+
+    if not paid_now then
+        return public.saved_week_answer(row_id, 'wait', null);
+    end if;
+    perform 1 from public.profiles p where p.id = row_user for update;
+    select x2.* into x from public.payments x2 where x2.id = row_id for update;
+
+    if x.status = 'refund_due' then
+        return public.saved_week_answer(x.id, 'refund_due', null);
+    elsif x.status in ('paid', 'refunded', 'disputed') then
+        return public.saved_week_answer(x.id, 'already', null);
+    end if;
+
+    why := case when x.user_id is not null and client is distinct from x.user_id then 'mismatch'
+                when client is distinct from meta_user then 'mismatch'
+                when meta_start is distinct from x.starts_on then 'mismatch'
+                when p_session ->> 'mode' is distinct from 'payment' then 'mismatch'
+                when live is distinct from x.livemode then 'mismatch'
+                when cur is distinct from x.currency then 'mismatch'
+                when total is distinct from x.amount_cents then 'mismatch'
+                when x.user_id is null then 'account_deleted'
+           end;
+
+    -- A refund or a dispute Stripe sent before this payment was settled,
+    -- whatever else is wrong with it. A refund in full or a dispute is
+    -- applied instead of granting or refunding; a partial refund is recorded
+    -- and the payment goes on. amount_refunded is Stripe's running total, so
+    -- the largest counts; a refund logged without one counts as in full.
+    charged := case when total > 0 then total else x.amount_cents end;
+    select max(case when e.type = 'charge.refunded' then coalesce(e.amount_refunded, charged) end),
+           bool_or(e.type = 'charge.dispute.created'),
+           (array_agg(e.object_id order by e.received_at) filter (where e.type = 'charge.dispute.created'))[1]
+      into early_refund, early_dispute, dispute_obj
+      from public.stripe_events e
+     where e.payment_intent = intent and e.type in ('charge.refunded', 'charge.dispute.created');
+    if early_refund >= charged or early_dispute then
+        update public.payments x2
+           set payment_intent = intent, paid_at = coalesce(x2.paid_at, now()), hold_until = null,
+               checkout_session = coalesce(x2.checkout_session, sid), amount_cents = charged,
+               currency = case when cur ~ '^[a-z]{3}$' then cur else x2.currency end,
+               refunded_cents = greatest(x2.refunded_cents, coalesce(early_refund, 0))
+         where x2.id = x.id;
+        if early_refund >= charged then
+            applied := public.payments_record_refund(jsonb_build_object(
+                'payment_intent', intent, 'amount', charged, 'amount_refunded', early_refund), null);
+        else
+            applied := public.payments_record_dispute(jsonb_build_object(
+                'id', dispute_obj, 'payment_intent', intent, 'amount', charged, 'reason', 'unknown'));
+        end if;
+        return public.saved_week_answer(x.id, coalesce(applied ->> 'outcome', 'already'), null);
+    end if;
+    if early_refund > 0 then
+        update public.payments x2 set refunded_cents = greatest(x2.refunded_cents, early_refund) where x2.id = x.id;
+    end if;
+
+    if why is null then
+        if exists (select 1 from public.payments x2
+                    where x2.user_id = x.user_id and x2.product = 'saved_week' and x2.uses_month
+                      and x2.month = x.month and x2.id <> x.id and x2.status <> 'pending') then
+            why := 'month_used';
+        elsif public.saved_week_taken(x.user_id, x.starts_on, x.ends_on) is not null then
+            why := 'overlap';
+        end if;
+    end if;
+
+    if why is not null then
+        update public.payments x2
+           set status = 'refund_due', uses_month = false, reason = why, payment_intent = intent,
+               paid_at = coalesce(x2.paid_at, now()), hold_until = null,
+               checkout_session = coalesce(x2.checkout_session, sid),
+               amount_cents = case when total > 0 then total else x2.amount_cents end,
+               currency = case when cur ~ '^[a-z]{3}$' then cur else x2.currency end
+         where x2.id = x.id;
+        return public.saved_week_answer(x.id, 'refund_due', null);
+    end if;
+
+    for hold in
+        select x2.id, x2.checkout_session from public.payments x2
+         where x2.user_id = x.user_id and x2.status = 'pending' and x2.id <> x.id
+           and (x2.month = x.month or (x2.starts_on <= x.ends_on and x.starts_on <= x2.ends_on))
+           for update
+    loop
+        update public.payments x2
+           set status = 'expired', uses_month = false, reason = 'superseded', closed_at = now(), hold_until = null
+         where x2.id = hold.id;
+        if hold.checkout_session is not null then expire := expire || hold.checkout_session; end if;
+    end loop;
+
+    update public.payments x2
+       set status = 'paid', uses_month = true, payment_intent = intent, paid_at = now(), hold_until = null,
+           checkout_session = coalesce(x2.checkout_session, sid), reason = null
+     where x2.id = x.id;
+    insert into public.shop_purchases (user_id, item, cost, bought_on, starts_on, days, payment_id)
+    values (x.user_id, 'holiday', 0, public.member_today(x.user_id), x.starts_on, 7, x.id)
+    on conflict (payment_id) where payment_id is not null do nothing;
+    return public.saved_week_answer(x.id, 'granted', expire);
+end;
+$$;
+
+-- Stripe's page for a hold expired: {outcome: 'expired', payment_id}, or
+-- {outcome: 'ignored'} when there was no hold waiting on it.
+create or replace function public.saved_week_expired(p_session jsonb)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    meta jsonb := case when jsonb_typeof(p_session -> 'metadata') = 'object' then p_session -> 'metadata' else '{}'::jsonb end;
+    sid text := p_session ->> 'id';
+    meta_id bigint;
+    row_id bigint;
+    row_user uuid;
+    st text;
+begin
+    if meta ->> 'product' is distinct from 'saved_week' or sid is null then
+        return jsonb_build_object('outcome', 'ignored');
+    end if;
+    begin meta_id := (meta ->> 'payment_id')::bigint; exception when others then meta_id := null; end;
+    select x.id, x.user_id into row_id, row_user from public.payments x where x.checkout_session = sid;
+    if not found then
+        select x.id, x.user_id into row_id, row_user from public.payments x
+         where x.id = meta_id and x.checkout_session is null and x.product = 'saved_week';
+    end if;
+    if row_id is null then return jsonb_build_object('outcome', 'ignored'); end if;
+    perform 1 from public.profiles p where p.id = row_user for update;
+    select x.status into st from public.payments x where x.id = row_id for update;
+    if st <> 'pending' then
+        return jsonb_build_object('outcome', 'ignored', 'payment_id', row_id, 'status', st);
+    end if;
+    update public.payments x
+       set status = 'expired', uses_month = false, reason = 'expired', closed_at = now(), hold_until = null
+     where x.id = row_id;
+    return jsonb_build_object('outcome', 'expired', 'payment_id', row_id);
+end;
+$$;
+
+-- May this paid week be cancelled for a full refund? Answers {ok: true,
+-- payment_intent, amount_cents}, or {ok: false, code}: not_found (not the
+-- member's), not_paid, started (on or before the member's today, never
+-- earlier than the earliest date anywhere on Earth), wrong_mode (paid in the
+-- other Stripe mode than the key the function holds), busy (a cancel of this
+-- week was let through in the last read_every_seconds: one refund request at
+-- a time). Writes only cancel_asked_at, when it lets a cancel through.
+create or replace function public.saved_week_cancel_check(p_user uuid, p_payment bigint, p_today date, p_livemode boolean)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    x record;
+begin
+    perform 1 from public.profiles p where p.id = p_user for update;
+    select x2.status, x2.starts_on, x2.livemode, x2.payment_intent, x2.amount_cents, x2.cancel_asked_at into x
+      from public.payments x2
+     where x2.id = p_payment and x2.user_id = p_user and x2.product = 'saved_week'
+       for update;
+    if not found then return jsonb_build_object('ok', false, 'code', 'not_found'); end if;
+    if x.status <> 'paid' then return jsonb_build_object('ok', false, 'code', 'not_paid'); end if;
+    if x.starts_on <= greatest(public.caller_today(p_user, p_today), public.earliest_today()) then
+        return jsonb_build_object('ok', false, 'code', 'started');
+    end if;
+    if x.livemode is distinct from p_livemode then
+        return jsonb_build_object('ok', false, 'code', 'wrong_mode');
+    end if;
+    if x.cancel_asked_at >= now() - make_interval(secs => (public.saved_week_rules() ->> 'read_every_seconds')::integer) then
+        return jsonb_build_object('ok', false, 'code', 'busy');
+    end if;
+    update public.payments x2 set cancel_asked_at = now() where x2.id = p_payment;
+    return jsonb_build_object('ok', true, 'payment_intent', x.payment_intent, 'amount_cents', x.amount_cents);
+end;
+$$;
+
+-- The day a refund or a dispute made at p_at (null: now) counts on for a
+-- member: their own date then, but never later than UTC's. A clock set ahead
+-- in my_streak cannot make a week look started; one set behind only ends
+-- the member's own week, and nothing on a day is charged before it is over.
+create or replace function public.payment_event_day(p_user uuid, p_at timestamptz)
+returns date
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select least(((coalesce(p_at, now()) at time zone 'utc') + make_interval(mins => coalesce(
+                     (select p.utc_offset_minutes from public.profiles p where p.id = p_user), 0)::integer))::date,
+                 (coalesce(p_at, now()) at time zone 'utc')::date);
+$$;
+
+revoke execute on function public.payment_event_day(uuid, timestamptz) from public, anon, authenticated;
+
+-- A refund of a payment ({payment_intent, amount, amount_refunded,
+-- refunded_at}, Stripe's charge, and when Stripe made the refund in epoch
+-- seconds when the caller knows it): ours when cancelled or owed, or one made
+-- in Stripe's Dashboard. In full, the row is refunded; the week ends with it
+-- when it was cancelled, had not started when the refund was made, or was
+-- never granted, and only then is its month free again (a week that started
+-- is never taken back). Partial refunds are only recorded. A refund of a
+-- payment not settled yet leaves its amount on the logged event for
+-- saved_week_settle(). Outcomes: refunded, partial, already, unknown_payment.
+create or replace function public.payments_record_refund(p_charge jsonb, p_reason text default null)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    intent text := p_charge ->> 'payment_intent';
+    refunded integer;
+    made_at timestamptz;
+    row_id bigint;
+    row_user uuid;
+    x record;
+    cover_id bigint;
+    ends boolean;
+begin
+    if intent is not null then
+        perform pg_advisory_xact_lock(hashtextextended('payment:' || intent, 0));
+    end if;
+    begin refunded := greatest(coalesce((p_charge ->> 'amount_refunded')::integer, 0), 0);
+    exception when others then refunded := 0;
+    end;
+    begin made_at := to_timestamp((p_charge ->> 'refunded_at')::double precision);
+    exception when others then made_at := null;
+    end;
+    select x2.id, x2.user_id into row_id, row_user from public.payments x2 where x2.payment_intent = intent;
+    if row_id is null then
+        if refunded > 0 then
+            update public.stripe_events e set amount_refunded = greatest(coalesce(e.amount_refunded, 0), refunded)
+             where e.payment_intent = intent and e.type = 'charge.refunded';
+        end if;
+        return jsonb_build_object('outcome', 'unknown_payment');
+    end if;
+    perform 1 from public.profiles p where p.id = row_user for update;
+    select x2.* into x from public.payments x2 where x2.id = row_id for update;
+    if x.status = 'refunded' then
+        return jsonb_build_object('outcome', 'already', 'payment_id', x.id, 'status', x.status);
+    end if;
+    if refunded < x.amount_cents then
+        update public.payments x2 set refunded_cents = greatest(x2.refunded_cents, refunded) where x2.id = x.id;
+        return jsonb_build_object('outcome', 'partial', 'payment_id', x.id, 'status', x.status);
+    end if;
+
+    -- A refund time that cannot be this payment's (before its checkout, or
+    -- ahead of now) is not believed.
+    if made_at is null or made_at < x.created_at or made_at > now() then
+        made_at := now();
+    end if;
+    select sp.id into cover_id from public.shop_purchases sp
+     where sp.payment_id = x.id and sp.cancelled_at is null
+       for update;
+    ends := coalesce(p_reason = 'cancelled', false) or cover_id is null
+            or x.starts_on > public.payment_event_day(x.user_id, made_at);
+    if ends and cover_id is not null then
+        update public.shop_purchases sp set cancelled_at = now() where sp.id = cover_id;
+    end if;
+    update public.payments x2
+       set status = 'refunded', refunded_cents = greatest(x2.refunded_cents, refunded), closed_at = now(),
+           hold_until = null,
+           reason = case when x.status = 'refund_due' then x.reason
+                         else left(coalesce(nullif(btrim(p_reason), ''), 'dashboard'), 40) end,
+           uses_month = case when ends then false else x2.uses_month end
+     where x2.id = x.id;
+    return jsonb_build_object('outcome', 'refunded', 'payment_id', x.id, 'status', 'refunded', 'week_ended', ends);
+end;
+$$;
+
+-- The bank took a payment back ({id, payment_intent, amount, reason}, Stripe's
+-- dispute): the row is disputed and the member cannot buy until an admin
+-- clears it; a week that has not started (payment_event_day) ends, its
+-- month stays used. An unknown payment stays logged in stripe_events with its
+-- intent, and saved_week_settle() applies it when the payment arrives.
+-- Outcomes: disputed, already, unknown_payment.
+create or replace function public.payments_record_dispute(p_dispute jsonb)
+returns jsonb
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    intent text := p_dispute ->> 'payment_intent';
+    dispute text := p_dispute ->> 'id';
+    row_id bigint;
+    row_user uuid;
+    x record;
+begin
+    if intent is not null then
+        perform pg_advisory_xact_lock(hashtextextended('payment:' || intent, 0));
+    end if;
+    select x2.id, x2.user_id into row_id, row_user from public.payments x2 where x2.payment_intent = intent;
+    if row_id is null then return jsonb_build_object('outcome', 'unknown_payment'); end if;
+    perform 1 from public.profiles p where p.id = row_user for update;
+    select x2.* into x from public.payments x2 where x2.id = row_id for update;
+    if x.status = 'disputed' and x.dispute_id is not distinct from dispute then
+        return jsonb_build_object('outcome', 'already', 'payment_id', x.id, 'status', x.status);
+    end if;
+    if x.starts_on > public.payment_event_day(x.user_id, null) then
+        update public.shop_purchases sp set cancelled_at = now()
+         where sp.payment_id = x.id and sp.cancelled_at is null;
+    end if;
+    update public.payments x2
+       set status = 'disputed', dispute_id = dispute, closed_at = now(), hold_until = null,
+           reason = left('disputed:' || coalesce(nullif(btrim(p_dispute ->> 'reason'), ''), 'unknown'), 60)
+     where x2.id = x.id;
+    return jsonb_build_object('outcome', 'disputed', 'payment_id', x.id, 'status', 'disputed');
+end;
+$$;
+
+-- An event from Stripe arrived: logged, or its attempts counted. True when it
+-- was handled already (the webhook answers 200 at once).
+create or replace function public.stripe_event_seen(p_id text, p_type text, p_livemode boolean, p_object text,
+                                                    p_payment_intent text)
+returns boolean
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    seen boolean;
+begin
+    insert into public.stripe_events (id, type, livemode, object_id, payment_intent)
+    values (p_id, p_type, p_livemode, p_object, p_payment_intent)
+    on conflict (id) do update
+        set attempts = public.stripe_events.attempts + 1,
+            object_id = coalesce(public.stripe_events.object_id, excluded.object_id),
+            payment_intent = coalesce(public.stripe_events.payment_intent, excluded.payment_intent)
+    returning handled_at is not null into seen;
+    return seen;
+end;
+$$;
+
+-- Every side effect of an event succeeded.
+create or replace function public.stripe_event_done(p_id text, p_outcome text)
+returns void
+language sql
+security definer set search_path = ''
+as $$
+    update public.stripe_events set handled_at = now(), outcome = left(p_outcome, 40) where id = p_id;
+$$;
+
+-- The service functions: the edge functions only (service role), never a
+-- member and never anon.
+revoke execute on function public.saved_week_hold(uuid, date, date, boolean) from public, anon, authenticated;
+revoke execute on function public.saved_week_attach(bigint, text, text, timestamptz) from public, anon, authenticated;
+revoke execute on function public.saved_week_latest(uuid) from public, anon, authenticated;
+revoke execute on function public.saved_week_release(uuid, bigint, text) from public, anon, authenticated;
+revoke execute on function public.saved_week_settle(jsonb) from public, anon, authenticated;
+revoke execute on function public.saved_week_expired(jsonb) from public, anon, authenticated;
+revoke execute on function public.saved_week_cancel_check(uuid, bigint, date, boolean) from public, anon, authenticated;
+revoke execute on function public.payments_record_refund(jsonb, text) from public, anon, authenticated;
+revoke execute on function public.payments_record_dispute(jsonb) from public, anon, authenticated;
+revoke execute on function public.stripe_event_seen(text, text, boolean, text, text) from public, anon, authenticated;
+revoke execute on function public.stripe_event_done(text, text) from public, anon, authenticated;
+grant execute on function public.saved_week_hold(uuid, date, date, boolean) to service_role;
+grant execute on function public.saved_week_attach(bigint, text, text, timestamptz) to service_role;
+grant execute on function public.saved_week_latest(uuid) to service_role;
+grant execute on function public.saved_week_release(uuid, bigint, text) to service_role;
+grant execute on function public.saved_week_settle(jsonb) to service_role;
+grant execute on function public.saved_week_expired(jsonb) to service_role;
+grant execute on function public.saved_week_cancel_check(uuid, bigint, date, boolean) to service_role;
+grant execute on function public.payments_record_refund(jsonb, text) to service_role;
+grant execute on function public.payments_record_dispute(jsonb) to service_role;
+grant execute on function public.stripe_event_seen(text, text, boolean, text, text) to service_role;
+grant execute on function public.stripe_event_done(text, text) to service_role;
+
+-- Dates are the server's in UTC whatever time zone a request asks for
+-- (PostgREST sets one from a "Prefer: timezone" header): these read the
+-- server's date for a member. schema.sql, streaks-migration.sql and
+-- ranked-migration.sql now make them pinned; this covers a database they
+-- made before.
+alter function public.guard_calendar_log() set timezone = 'UTC';
+alter function public.guard_calendar_reschedule() set timezone = 'UTC';
+alter function public.record_training_layout(uuid) set timezone = 'UTC';
+alter function public.caller_today(uuid, date) set timezone = 'UTC';
+alter function public.ranked_settle(uuid, date) set timezone = 'UTC';
+alter function public.ranked_settle_top(integer, integer, integer) set timezone = 'UTC';
+
+-- End of saved week (also in ranked-part2-migration.sql)

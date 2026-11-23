@@ -1,10 +1,10 @@
-// Your profile, the dock's Profile tab: your face and name with your level,
+// Your profile, the dock's Profile tab: your face and name with your rank,
 // the streak (the same card as Home's), a calendar of the days you trained,
 // three trends measured against your own plan, the achievement you are
-// closest to, and a short list of rows (edit profile, XP shop, invite
+// closest to, and a short list of rows (edit profile, the shop, invite
 // friends, who sees your lifts, your public page). Everything here is your
 // own data, read straight from your own rows; nothing is compared with
-// anyone else.
+// anyone else, apart from your place among the ranked (my_rank).
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
@@ -19,6 +19,7 @@
     // What the server answered, kept so the page can be drawn again (a new
     // language, a save) without asking again.
     let streak;                 // my_streak's answer; undefined until it comes, null if it failed
+    let rank;                   // my_rank's answer (ranks.js); undefined until it comes, null without one
     let logs = [];              // calendar_logs since 1 January last year, oldest first
     let planRow = null;
     let moves = [];             // sessions moved in the calendar, from today on
@@ -41,7 +42,7 @@
     }
 
     // Text with numbers in it, translated as a whole (i18n.js matches whole
-    // strings, so "20 of 50 XP" is built from "{n} of {m} XP").
+    // strings, so "660 RP to Platinum" is built from "{n} RP to {rank}").
     function fill(template, values) {
         return t(template).replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
     }
@@ -120,7 +121,7 @@
         $('board').hidden = true;
     }
 
-    // ---- the header: your face, name, handle, level and XP ----------------
+    // ---- the header: your face, name, handle, rank and the bar to the next one ----
     // The key your faces are drawn from everywhere (avatars.js).
     function faceKey() {
         return profile.username || user.id;
@@ -159,26 +160,82 @@
         if ($('faceBtn')) $('faceBtn').setAttribute('aria-label', hasPhoto() ? 'Change your photo' : 'Add a photo');
     }
 
-    function levelInfo() {
-        const xp = Number(profile && profile.xp) || 0;
-        if (window.BroteinXP) return window.BroteinXP.levelInfo(xp);
-        return { level: 1, xpIntoLevel: xp, xpForNextLevel: 50, percent: 0 };
+    const whole = (n) => Math.max(0, Math.round(Number(n) || 0)).toLocaleString(lang());
+
+    // Beside the bar. Ranked still locked: "Ranked in 6 days". No rank yet:
+    // "2 of 3 workouts". With a rank: what is left to the next one, your place
+    // as an Olympian, or nothing with no rank above.
+    function barLine(state) {
+        if (state.state === 'locked') return [state.title, state.value].filter(Boolean).join(' ');
+        if (state.state === 'unplaced') return state.value;
+        if (state.rank === 'olympian') return rank.position ? fill('#{n} in the top 100', { n: whole(rank.position) }) : '';
+        if (state.to === state.rank || !rank.next) return '';
+        return fill('{n} RP to {rank}', { n: whole(rank.next.need), rank: t(window.BroteinRanks.name(state.to)) });
+    }
+
+    // Over the bar: what it measures. The lock, the way to a first rank, the
+    // rank it fills towards, or with no rank above to fill towards (Olympian,
+    // or a Universal kept out of the top 100) the rank you hold, "Olympian
+    // rank" (PART2-SPEC D51).
+    function barLabel(state) {
+        if (state.state === 'locked') return t('Locked');
+        if (state.state === 'unplaced') return t('Progress to your first rank');
+        const ranks = window.BroteinRanks;
+        return state.to === state.rank ? fill('{rank} rank', { rank: t(ranks.name(state.rank)) })
+            : fill('Progress to {rank}', { rank: t(ranks.name(state.to)) });
+    }
+
+    // The bar under your name, as the Ranked page's: how full it is, the
+    // words over it and the line beside it, from ranks.js's status() (the one
+    // place that knows the states and the bar's sum). Before your rank comes
+    // (loading, no ranks yet, an error) the bar is empty and says nothing.
+    function rankProgress() {
+        const state = rank && window.BroteinRanks ? window.BroteinRanks.status(rank) : null;
+        if (!state) return { value: 0, label: '', meta: '' };
+        return { value: state.fill, label: barLabel(state), meta: barLine(state) };
+    }
+
+    // "@sam · [badge] Gold" (ranks.js paints the rank, Unranked as the word
+    // alone); just "@sam" until the rank is known.
+    function handleHtml() {
+        const ranks = window.BroteinRanks;
+        const known = Boolean(rank && ranks);
+        if (known && profile.username) ranks.knowRank(profile.username, rank.rank);
+        if (profile.username) {
+            return `<span data-no-translate>@${escapeHtml(profile.username)}</span>` +
+                (known ? `<span data-rank="${escapeHtml(profile.username)}" data-rank-sep=" · "></span>` : '');
+        }
+        // No username yet: the rank on its own.
+        return known ? `<span class="rank-tag">${ranks.badgeHtml(rank.rank)}<span class="rank-name">${escapeHtml(ranks.name(rank.rank))}</span></span>` : '';
     }
 
     function drawHeader() {
         drawFace();
         $('opName').textContent = profile.name || (profile.username ? '@' + profile.username : t('Your profile'));
-        const info = levelInfo();
-        const level = `<span>${escapeHtml(fill('Level {n}', { n: info.level }))}</span>`;
-        $('opHandle').innerHTML = profile.username
-            ? `<span data-no-translate>@${escapeHtml(profile.username)}</span> · ${level}`
-            : level;
-        $('xpFill').style.setProperty('--xp', info.percent + '%');
-        $('xpTrack').setAttribute('aria-valuenow', String(info.percent));
-        $('xpTrack').setAttribute('aria-label', fill('Progress to level {n}', { n: info.level + 1 }));
-        $('xpMeta').textContent = fill('{n} of {m} XP', { n: info.xpIntoLevel, m: info.xpForNextLevel });
-        if ($('vpXpLabel')) $('vpXpLabel').textContent = fill('Progress to level {n}', { n: info.level + 1 });
+        $('opHandle').innerHTML = handleHtml();
+        const bar = rankProgress();
+        const percent = Math.round(bar.value * 100);
+        $('xpFill').style.setProperty('--xp', percent + '%');
+        $('xpTrack').setAttribute('aria-valuenow', String(percent));
+        if (bar.label) $('xpTrack').setAttribute('aria-label', bar.label);
+        else $('xpTrack').removeAttribute('aria-label');
+        if (bar.meta) $('xpTrack').setAttribute('aria-valuetext', bar.meta);
+        else $('xpTrack').removeAttribute('aria-valuetext');
+        $('xpMeta').textContent = bar.meta;
+        // The link's one name: its line, or the page it opens while there is
+        // none (else it was the bar's value and the line read twice, or "0").
+        $('opRank').setAttribute('aria-label', bar.meta || t('Ranked'));
+        if ($('vpXpLabel')) $('vpXpLabel').textContent = bar.label;
     }
+
+    // ranks.js announces every answer for your rank, and the same one again
+    // while Ranked is locked (the time left has moved): the header follows.
+    // Before the page has drawn itself, its first draw shows the answer.
+    document.addEventListener('brotein:rank', (event) => {
+        if (!event.detail || !event.detail.mine) return;
+        rank = event.detail.mine;
+        if (profile && !$('board').hidden) drawHeader();
+    });
 
     // The picker (avatar-picker.js) saves, removes and puts back; this page
     // only keeps its own copy of the address in step. avatars.js changes
@@ -208,13 +265,11 @@
         if (profile && String(detail.key || '').toLowerCase() === String(faceKey()).toLowerCase()) photoChanged(detail.url);
     });
     // A claim anywhere on this page (the edit sheet, the photo picker, the
-    // one at load) moves the level, the XP bar and the achievements card.
+    // one at load) moves the achievements card. Achievements never move the rank.
     document.addEventListener('brotein:claimed', (event) => {
         const detail = event.detail || {};
         if (!profile) return;
-        profile.xp = detail.xp;
         profile.achievements = detail.achievements;
-        drawHeader();
         drawAchievements();
     });
 
@@ -249,7 +304,7 @@
         }
         // The violet look has Edit profile beside your face instead.
         if (!VIOLET) rows.push(`<button type="button" class="op-row" id="editBtn" aria-haspopup="dialog">${rowInner('ph-pencil-simple', 'Edit profile', 'Name, about line and favourite gym', '')}</button>`);
-        rows.push(`<a class="op-row" href="/html/shop.html">${rowInner('ph-storefront', 'XP shop', '', saversText())}</a>`);
+        rows.push(`<a class="op-row" href="/html/shop.html">${rowInner('ph-storefront', 'Shop', '', saversText())}</a>`);
         rows.push(`<a class="op-row" href="/html/referrals.html">${rowInner('ph-users-three', 'Invite friends', '', '')}</a>`);
         // Needs the database update (profiles.show_records); hidden before it.
         if ('show_records' in profile) {
@@ -1005,8 +1060,8 @@
     }
 
     // The look's own pieces around the page's: the photo strip, Edit profile
-    // beside the face (the same #editBtn the row was), the words over the XP
-    // bar, the streak's photo and a heading over the rows.
+    // beside the face (the same #editBtn the row was), the words over the
+    // rank's bar, the streak's photo and a heading over the rows.
     function violetFrame() {
         document.querySelector('.op-side').insertAdjacentHTML('afterbegin', '<div class="vp-collage" id="vpCollage" aria-hidden="true"></div>');
         drawCollage([]);
@@ -1055,6 +1110,7 @@
             Promise.resolve(db.rpc('my_records')).catch((error) => ({ data: null, error }))
         ]);
         const streakRequest = window.BroteinStreak ? window.BroteinStreak.mine() : Promise.resolve(null);
+        const rankRequest = window.BroteinRanks ? window.BroteinRanks.myRank() : Promise.resolve(null);
 
         const { data, error } = await db.from('profiles').select('*').eq('id', uid).maybeSingle();
         if (error || !data) return showGuest();
@@ -1065,6 +1121,13 @@
         $('board').hidden = false;
         drawHeader();
         drawRows();
+
+        // Your rank fills in the handle and the bar as soon as it comes. An
+        // answer ranks.js has announced since (the listener above) is newer.
+        rankRequest.then((r) => {
+            if (rank === undefined) rank = r || null;
+            drawHeader();
+        });
 
         // The streak card fills in as soon as its answer comes.
         streakRequest.then((s) => {
@@ -1103,7 +1166,7 @@
         if (VIOLET) drawPhotos();
 
         // Catches anything earned without visiting a page that claims it
-        // (the 'brotein:claimed' listener above redraws what it pays).
+        // (the 'brotein:claimed' listener above redraws the achievements).
         window.BroteinXP?.claim();
     }
 

@@ -21,10 +21,14 @@
     8. Social        Chats, People, Referrals, the social popups and stories
     9. Train         Exercise forms, Achievements, Calculators, Build your own plan,
                      Workout plan, My plans, Calendar
-   10. Food and Premium   the food plan, its sheets, cook mode and questions, the XP
+   10. Food and Premium   the food plan, its sheets, cook mode and questions, the
                      shop, Upgrade and Pricing
    11. Account and info   Settings, Log in, Gym finder, Admin, the public pages, 404, offline
    12. Intro         the sign-up intro (index.html, intro-violet.js)
+   13. Duels         the Duels page, Home's duel card and challenges, the finish
+                     row, the challenge sheet, the result screen (duels.js)
+   14. Ranked        the Ranked page (ranked.html, ranked.js); the rank badges
+                     beside names and in toasts are in 3
 
    Rule weight: the shared component rules are mostly written
    :root[data-look="violet"] :where(.class), (0,2,0), so a page section's rule
@@ -455,12 +459,11 @@
 :root[data-look="violet"] :where(.tbl tbody tr:hover td) { background: var(--hover); }
 
 /* ---- progress ----
-   Violet fills fade softly into white: progress, XP, tasks, the rest timer. */
-:root[data-look="violet"] :is(.xp-fill, .tally-fill, .progress i, .wk-bar i, .task-bar i, .feat-bar > i),
+   Violet fills fade softly into white: progress, the rank's bar, the rest timer. */
+:root[data-look="violet"] :is(.xp-fill, .tally-fill, .progress i, .wk-bar i, .feat-bar > i),
 :root[data-look="violet"] .wbar.is-rest::before {
     background: var(--violet-fade);
 }
-:root[data-look="violet"] .todo-meter i.on { background: linear-gradient(90deg, #7552f5, #c9bbff); }
 :root[data-look="violet"] .ring .track { stroke: rgba(255, 255, 255, 0.1); }
 :root[data-look="violet"] .ring .fill { stroke: var(--violet-2); }
 :root[data-look="violet"] :is(.spark i, .bars i) { background: var(--accent); }
@@ -548,19 +551,21 @@
 :root[data-look="violet"] .app-toast.is-error { --toast-tick: var(--bad); }
 :root[data-look="violet"] .app-toast button { background: var(--violet-fill); color: var(--on-violet); box-shadow: none; }
 :root[data-look="violet"] .app-toast button:active { background: var(--violet-fill-hover); }
-:root[data-look="violet"] .task-toast {
-    border: 1px solid var(--edge-strong); background: color-mix(in srgb, var(--surface-2) 94%, transparent); color: var(--ink); box-shadow: var(--shadow-pop);
-    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
-}
-/* The XP toast (xp-system.js draws its own style): the same raised glass, the
-   prize on a violet disc, dropping in under the clock on a phone. */
+/* The points toast (xp-system.js draws its own style): the same raised glass, the
+   prize on a violet disc, dropping in under the clock on a phone. The icon column
+   is the badge's width with the disc centred in it, so a "Session done" and a
+   "New rank" stacked together start their words at one place. */
 :root[data-look="violet"] .xp-toast {
+    grid-template-columns: 56px minmax(0, 1fr);
     border-color: var(--edge-strong); border-radius: var(--r-row); background: color-mix(in srgb, var(--surface-2) 95%, transparent); box-shadow: var(--shadow-pop);
     color: var(--ink); font-family: var(--font-ui); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
     transition: transform var(--dur-slow) var(--ease-out), opacity var(--dur) ease;
 }
-:root[data-look="violet"] .xp-toast .icon { border: 0; border-radius: 50%; background: var(--violet-fill); color: #fff; }
+:root[data-look="violet"] .xp-toast .icon { justify-self: center; border: 0; border-radius: 50%; background: var(--violet-fill); color: #fff; }
 :root[data-look="violet"] .xp-toast.is-gold .icon { background: var(--violet-mark); color: #fff; }
+/* The New rank toast wears the rank's badge (a 56x42 window, ranks.js) instead of the disc. */
+:root[data-look="violet"] .xp-toast .icon.is-badge { width: 56px; border-radius: 0; background: none; }
+:root[data-look="violet"] :where(.rank-ico-toast) { display: block; width: 56px; height: 42px; object-fit: cover; }
 :root[data-look="violet"] .xp-toast .gain { color: var(--ink-2); }
 @media (max-width: 1080px) {
     :root[data-look="violet"] .xp-toasts { top: calc(env(safe-area-inset-top, 0px) + 12px); left: 12px; right: 12px; justify-items: center; }
@@ -577,17 +582,31 @@
 /* ---- medals ----
    A medal disc (Achievements; the profile's .vp-medal and .op-next-ic follow
    it). Earned is the violet fill with a white mark; locked is a quiet tile
-   with a padlock on its corner; a repeatable one is the light violet mark. */
+   with a padlock on its corner. */
 :root[data-look="violet"] .vt-medal { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); color: var(--ink-2); font-size: 1.3rem; }
 :root[data-look="violet"] .vt-medal .ico { --ico-accent: var(--ink-2); --ico-dark: var(--surface-2); }
 :root[data-look="violet"] .vt-medal.is-earned { background: var(--violet-fill); color: #fff; }
 :root[data-look="violet"] .vt-medal.is-earned .ico { --ico-accent: #fff; --ico-dark: var(--accent-strong); }
 /* Locked: the mark in grey, even the flame's own orange, so only earned ones carry colour. */
 :root[data-look="violet"] .vt-medal.is-locked > i:not(.lock) { filter: grayscale(1); opacity: 0.75; }
-:root[data-look="violet"] .vt-medal.is-repeat { color: var(--accent-text); }
-:root[data-look="violet"] .vt-medal.is-repeat .ico { --ico-accent: var(--accent-text); }
 :root[data-look="violet"] .vt-medal .lock { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid var(--surface); border-radius: 50%; background: var(--ink-2); color: var(--surface); }
 :root[data-look="violet"] .vt-medal .lock svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- rank badges ----
+   The badges (photos/ranks/, drawn by ranks.js and ranked.js). In the Ranked
+   page's rows a 28px square holds the whole badge. Beside a name it is a
+   32x24 window: every emblem lies inside it, so cover clips nothing and the
+   emblem reads larger than in a square. A member's rank after their name
+   ([data-rank], painted by ranks.js) is the badge, then the rank's name, kept
+   together on one line (.rank-tag); Unranked is the word alone. The badge's
+   margins keep it from making the line taller. */
+:root[data-look="violet"] :where(.rank-ico) { display: inline-block; flex: none; width: 28px; height: 28px; object-fit: contain; vertical-align: middle; }
+:root[data-look="violet"] :where(.rank-ico-name) { display: inline-block; flex: none; width: 32px; height: 24px; object-fit: cover; vertical-align: middle; }
+:root[data-look="violet"] :where(.rank-tag) { white-space: nowrap; }
+:root[data-look="violet"] :where(.rank-tag .rank-ico-name) { margin: -4px 3px -4px 0; }
+/* The three widest emblems reach the window's right edge: a little more room
+   before the word, so every badge sits 6 to 8px from its name. */
+:root[data-look="violet"] :where(.rank-tag .rank-ico-name):is([src*="/olympian-"], [src*="/universal-"], [src*="/grandmaster-"]) { margin-right: 6px; }
 
 /* ---- a round chevron that turns when its <details> opens ---- */
 :root[data-look="violet"] .vt-turn { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2); color: var(--ink-2); transition: transform var(--dur) var(--ease-out); }
@@ -694,7 +713,7 @@
 :root[data-look="violet"] .v-chev { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2); color: var(--ink-2); }
 :root[data-look="violet"] .v-chev::before { content: ""; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--i-caret-right) center / contain no-repeat; mask: var(--i-caret-right) center / contain no-repeat; }
 
-/* Info chips (30px): plain, XP (soft violet), glass on a photo. */
+/* Info chips (30px): plain, rank points (soft violet, .is-xp), glass on a photo. */
 :root[data-look="violet"] .v-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 :root[data-look="violet"] :is(.v-chip, .vx-pill) {
     display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: var(--r-pill);
@@ -833,6 +852,12 @@
 /* The public header's logo link too (log in sets its own, inline). */
 :root[data-look="violet"] body:has(:is(.legal, main.cr, .collab, .chatbox)) header .nav .logo { display: inline-flex; align-items: center; min-height: 44px; }
 :root[data-look="violet"] .foot .theme-seg { display: none; }
+/* Under 360 px the logo and both buttons do not fit on one row in French and
+   German: Log in goes (the logo leads to the intro, which has "I already have
+   an account"), so the page never scrolls sideways. */
+@media (max-width: 359px) {
+    :root[data-look="violet"] header .nav .acts .btn.quiet.guest-only { display: none; }
+}
 
 /* ==========================================================================
    5. Home (approved; unchanged)
@@ -844,39 +869,32 @@
 :root[data-look="violet"] :is(.chain-mark.done, .streak-grid i.done) {
     background: var(--violet-mark);
 }
-:root[data-look="violet"] :is(.task-card.is-done .task-check, .task-card.is-finishing .task-check) {
+:root[data-look="violet"] .task-card.is-done .task-check {
     border-color: #8a6cff; background: var(--violet-mark);
 }
 
-/* Habit tiles (Sleep, Water) take their own colour from --habit: the glow in
-   the corner, the large faded icon and the progress bar. */
-:root[data-look="violet"] .task-card.is-habit { --habit: var(--accent); }
-:root[data-look="violet"] .task-card.is-habit .habit-glyph { color: var(--habit); }
-:root[data-look="violet"] .task-card.is-habit .task-bar i { background: linear-gradient(90deg, var(--habit), #ffffff); }
-/* Night and water: sleep is a calm night blue, water is aqua. */
-:root[data-look="violet"] .task-card.is-habit[data-task="sleep"] { --habit: #7d8cff; }
-:root[data-look="violet"] .task-card.is-habit[data-task="water"] { --habit: #3fc1dc; }
+/* Your rank's pill at the top and in the compact bar (home.js): the look's
+   rim and card fill, and its press. */
+:root[data-look="violet"] .hello-rank { border-color: var(--edge-strong); background: var(--card-fill); transition: transform var(--dur-fast) ease; }
+:root[data-look="violet"] .hello-rank:active { transform: scale(0.98); }
 
-/* Sleep and Water as scenes: a starry night sky and soft ripples on water.
-   Finished tasks keep the slim done row. */
-:root[data-look="violet"] .task-card.is-habit:not(.is-done) { border-color: rgba(255, 255, 255, 0.08); }
-:root[data-look="violet"] .task-card.is-habit[data-task="sleep"]:not(.is-done) {
-    background:
-        radial-gradient(circle at 12% 22%, rgba(255, 255, 255, 0.85) 0 1px, transparent 1.6px),
-        radial-gradient(circle at 34% 12%, rgba(255, 255, 255, 0.55) 0 1px, transparent 1.6px),
-        radial-gradient(circle at 52% 30%, rgba(255, 255, 255, 0.7) 0 1.2px, transparent 1.8px),
-        radial-gradient(circle at 63% 9%, rgba(255, 255, 255, 0.5) 0 1px, transparent 1.6px),
-        radial-gradient(circle at 27% 40%, rgba(255, 255, 255, 0.4) 0 0.8px, transparent 1.4px),
-        radial-gradient(circle at 8% 8%, rgba(255, 255, 255, 0.45) 0 0.8px, transparent 1.4px),
-        radial-gradient(120% 140% at 85% 0%, #3a4590 0%, #1e2350 48%, #14162e 100%);
+/* Events (events.js), under the To-dos: the heading with the duel's rhythm,
+   each row the look's row card with its icon tile. With nothing on, the one
+   row is a plain card like the look's other empty states. A row that opens
+   something takes the look's press. */
+:root[data-look="violet"] .events { margin-top: 10px; }
+:root[data-look="violet"] .events .todo-head { margin-bottom: 10px; }
+:root[data-look="violet"] .events-list { gap: var(--gap-list); }
+:root[data-look="violet"] .events-row { border-color: var(--edge); border-radius: var(--r-row); background: var(--card-fill); }
+:root[data-look="violet"] .events-art { border-radius: var(--r-field); background: var(--surface-2); }
+:root[data-look="violet"] .events-row.is-none { border-style: solid; border-color: var(--edge); background: var(--card-fill); }
+:root[data-look="violet"] .events-row.is-none .events-art { background: var(--surface-2); color: var(--accent-text); }
+:root[data-look="violet"] a.events-row { transition: transform var(--dur-fast) ease; }
+:root[data-look="violet"] a.events-row:active { transform: scale(0.99); }
+@media (prefers-reduced-motion: reduce) {
+    :root[data-look="violet"] :is(.hello-rank, a.events-row) { transition: none; }
+    :root[data-look="violet"] :is(.hello-rank, a.events-row):active { transform: none; }
 }
-:root[data-look="violet"] .task-card.is-habit[data-task="water"]:not(.is-done) {
-    background:
-        repeating-radial-gradient(circle at 80% 8%, rgba(255, 255, 255, 0.07) 0 1.5px, transparent 2px 18px),
-        radial-gradient(120% 140% at 85% 0%, #1b6f80 0%, #0f3c47 50%, #0b262d 100%);
-}
-:root[data-look="violet"] .task-card.is-habit .habit-glyph { opacity: 0.45; }
-:root[data-look="violet"] .task-card.is-habit:not(.is-done) .task-meta { color: rgba(255, 255, 255, 0.8); }
 
 /* Friends row: the flame sits snug beside the number. */
 :root[data-look="violet"] .fr .fr-streak .flame { margin-left: 0; font-size: 1em; }
@@ -1266,7 +1284,7 @@
 :root[data-look="violet"] .op-icon-btn i { font-size: 1.3rem; }
 :root[data-look="violet"] .op-icon-btn .ico { --ico-accent: #fff; --ico-dark: #3a3532; }
 
-/* The face over the strip's lower edge, Edit profile beside it, then the name and the XP bar. */
+/* The face over the strip's lower edge, Edit profile beside it, then the name and the rank's bar. */
 :root[data-look="violet"] .op-head {
     position: relative; z-index: 5; grid-template-columns: auto minmax(0, 1fr); align-items: end; justify-items: start; column-gap: 12px;
     margin: -66px 0 22px; text-align: left;
@@ -1284,14 +1302,25 @@
 :root[data-look="violet"] :is(.op-name, .op-handle, .op-xp) { grid-column: 1 / -1; }
 :root[data-look="violet"] .op-name { margin: 14px 0 0; font-size: 2.45rem; line-height: 1.05; text-wrap: pretty; }
 :root[data-look="violet"] .op-handle { margin: 5px 0 0; font-size: 1rem; }
-:root[data-look="violet"] .op-handle > span:last-child { color: var(--ink); font-weight: 600; }
+/* The rank after the handle is the bright part; a handle alone (the rank not
+   come yet) keeps the handle's grey, so nothing changes colour when it does. */
+:root[data-look="violet"] .op-handle > span:last-child:not(:first-child) { color: var(--ink); font-weight: 600; }
 :root[data-look="violet"] .op-xp {
     grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label meta" "bar bar"; gap: 8px 10px;
     width: 100%; max-width: none; margin-top: 16px;
 }
-:root[data-look="violet"] .vp-xp-label { grid-area: label; min-width: 0; font-size: 0.95rem; font-weight: 600; color: var(--ink); }
+/* Its row is kept while the words are not there yet, so the bar does not jump when the rank comes. */
+:root[data-look="violet"] .vp-xp-label { grid-area: label; min-width: 0; min-height: 24px; font-size: 0.95rem; font-weight: 600; color: var(--ink); }
 :root[data-look="violet"] .op-xp small { grid-area: meta; color: var(--ink-2); font-weight: 500; }
 :root[data-look="violet"] .op-xp .xp-track { grid-area: bar; height: 10px; }
+/* The bar is a link to the Ranked page (#opRank): a 44px target that lights
+   softly under the finger, with the look's focus ring. */
+:root[data-look="violet"] a.op-xp {
+    min-height: 44px; margin-left: -10px; margin-right: -10px; width: calc(100% + 20px); padding: 6px 10px; border-radius: var(--r-field);
+    color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-fast) ease;
+}
+:root[data-look="violet"] a.op-xp:hover { background: var(--hover); }
+:root[data-look="violet"] a.op-xp:active { background: var(--press); }
 
 /* The streak (Home's card, streak.js) on a photo: the count on top, the chain on glass,
    the savers at the foot. The card stays one button that opens the streak sheet. */
@@ -1679,7 +1708,7 @@
 /* ---- 8b. a chat ----------------------------------------------------------- */
 
 /* The head: the round back, the face with its online dot, the name over
-   "@handle · Level N", the report flag. A soft rule under it. */
+   "@handle · [badge] rank", the report flag. A soft rule under it. */
 :root[data-look="violet"] .social-mess .th-head {
     display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 18px;
     border-bottom: 1px solid var(--divider);
@@ -1691,6 +1720,11 @@
 :root[data-look="violet"] .social-mess .chat-name .who-link:hover { text-decoration: none; }
 :root[data-look="violet"] .social-mess .chat-who .sub { margin-top: 2px; color: var(--ink-2); font-size: 0.86rem; }
 :root[data-look="violet"] .social-mess .th-head .report-chat-btn { flex: 0 0 44px; margin-left: auto; color: var(--ink-2); font-size: 1.15rem; }
+/* Under 360 px the line under the name is the rank alone (social.html): the
+   parts sit closer, so the longest rank names fit whole. */
+@media (max-width: 359px) {
+    :root[data-look="violet"] .social-mess .th-head { gap: 8px; }
+}
 
 /* The words: calm rhythm. Their bubbles on the card colour, yours violet.
    Bubbles in a row from one person sit close, with a small corner where they
@@ -2327,9 +2361,9 @@
 
 /* ---- 9c. Achievements ----------------------------------------------------- */
 
-/* The tally: the count large beside a violet trophy, a bar, the XP under it. */
+/* The tally: the count large beside a violet trophy, the bar under it. */
 :root[data-look="violet"] .achpage .card.tally {
-    grid-template-columns: 56px minmax(0, 1fr); grid-template-areas: "medal count" "medal label" "bar bar" "xp xp";
+    grid-template-columns: 56px minmax(0, 1fr); grid-template-areas: "medal count" "medal label" "bar bar";
     align-items: center; gap: 0 14px; padding: 18px; border-radius: var(--r-card);
 }
 :root[data-look="violet"] .achpage .tally > div:not(.tally-track) { display: contents; }
@@ -2338,10 +2372,9 @@
 :root[data-look="violet"] .achpage #tallyCount small { margin-left: 2px; font-family: var(--font-ui); font-stretch: 100%; font-size: 1.05rem; font-weight: 600; letter-spacing: 0; color: var(--ink-2); }
 :root[data-look="violet"] .achpage .tally > .sub { grid-area: label; align-self: start; margin: 4px 0 0; font-size: 0.92rem; color: var(--ink-2); }
 :root[data-look="violet"] .achpage .tally .tally-track { grid-area: bar; height: 10px; margin-top: 16px; background: var(--bg-2); }
-:root[data-look="violet"] .achpage #tallyXp { grid-area: xp; margin-top: 10px; font-size: 0.86rem; color: var(--ink-2); }
 :root[data-look="violet"] .achpage .whose { margin-top: 8px; font-size: 1rem; color: var(--ink-2); font-weight: 500; }
 
-/* The three lists: a heading with a count over cards of their own. */
+/* The two lists: a heading with a count over cards of their own. */
 :root[data-look="violet"] .achpage .card.sect { margin-top: var(--gap-section); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 :root[data-look="violet"] .achpage .sect > h2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0 0 10px; font-size: var(--title-sec); }
 :root[data-look="violet"] .achpage .vt-count { font-family: var(--font-ui); font-stretch: 100%; font-size: 0.9rem; font-weight: 500; letter-spacing: 0; color: var(--ink-2); }
@@ -2356,24 +2389,19 @@
 :root[data-look="violet"] .achpage .vt-ach-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; margin-top: auto; padding-top: 14px; }
 :root[data-look="violet"] .achpage .vt-ach .ach-when { margin: 0; font-size: 0.8rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
-/* Still to earn and Earn again: a row each, the XP on the right. */
-:root[data-look="violet"] .achpage #lockedGrid,
-:root[data-look="violet"] .achpage #repeatGrid { grid-template-columns: minmax(0, 1fr); }
+/* Still to earn: a row each. */
+:root[data-look="violet"] .achpage #lockedGrid { grid-template-columns: minmax(0, 1fr); }
 :root[data-look="violet"] .achpage .ach.vt-ach-row { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 12px 16px 12px 12px; border: 1px solid var(--edge); border-radius: var(--r-row); background: var(--card-fill); opacity: 1; }
 :root[data-look="violet"] .achpage .vt-ach-t { flex: 1; min-width: 0; }
 :root[data-look="violet"] .achpage .vt-ach-t b { display: block; color: var(--ink); font-size: 1rem; font-weight: 600; line-height: 1.3; }
 :root[data-look="violet"] .achpage .vt-ach-t small { display: block; margin-top: 2px; font-size: 0.84rem; line-height: 1.4; color: var(--ink-2); }
-:root[data-look="violet"] .achpage .vt-every { color: var(--ink); font-weight: 600; }
-:root[data-look="violet"] .achpage .vt-ach-row em { flex: none; font-style: normal; font-size: 0.86rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-:root[data-look="violet"] .achpage .vt-ach-row.is-repeat em { color: var(--accent-text); }
 
 /* Logged out, or nobody by that name: one kind line on a quiet card. */
 :root[data-look="violet"] .achpage .card.notice { padding: 32px 22px; border-radius: var(--r-card); }
 :root[data-look="violet"] .achpage .notice h3 { font-size: var(--title-card); }
 /* brotein's .ach centres everything and sizes every span; these cards read from the left. */
 :root[data-look="violet"] .achpage :is(.vt-ach, .vt-ach-row) { text-align: left; }
-:root[data-look="violet"] .achpage :is(.vt-ach, .vt-ach-row) :is(.vt-medal, .vt-ach-t, .vx-pill) { margin-top: 0; }
-:root[data-look="violet"] .achpage .vt-ach .vx-pill { font-size: 0.8rem; color: var(--accent-text); }
+:root[data-look="violet"] .achpage :is(.vt-ach, .vt-ach-row) :is(.vt-medal, .vt-ach-t) { margin-top: 0; }
 
 /* ---- 9d. Calculators and the quick setup sheet ---------------------------- */
 
@@ -2979,8 +3007,7 @@
     :root[data-look="violet"] .main:has(> .quiz-panel) > :is(.quiz-panel, .quiz-alt, .result) { margin-left: 0; }
     :root[data-look="violet"] .page-head:has(> .tag.grad) { flex-direction: column; align-items: flex-start; gap: 12px; }
     /* Achievements: the long lists in columns. */
-    :root[data-look="violet"] .achpage #lockedGrid,
-    :root[data-look="violet"] .achpage #repeatGrid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+    :root[data-look="violet"] .achpage #lockedGrid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
     :root[data-look="violet"] .achpage .ach-grid#earnedGrid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 }
 
@@ -2994,12 +3021,12 @@
 
 /* ==========================================================================
    10. Food and Premium: the food plan (food-plan.html with food-plan-menu.js,
-   food-cook.js and food-questions.js), the XP shop (shop.html, shop.js) and
+   food-cook.js and food-questions.js), the shop (shop.html, shop.js) and
    the two Premium pages (upgrade.html, pricing.html). Markup the look adds
    sits behind each script's VIOLET flag, or is written class="v-only" hidden.
 
    10a. food plan          10d. food questions       10g. computers, small phones, motion
-   10b. food sheets        10e. XP shop
+   10b. food sheets        10e. Shop
    10c. cook mode          10f. Premium
    ========================================================================== */
 
@@ -3612,65 +3639,106 @@
 :root[data-look="violet"] .fq .intro-build li span:last-child { color: var(--ink-2); }
 :root[data-look="violet"] .fq .intro-build li.is-done span:last-child { color: var(--ink); }
 
-/* ---- 10e. XP shop (shop.html, shop.js) ------------------------------------
-   The round back to the profile, the XP to spend on a card of its own, then a
-   card per thing to buy. Spending is a money step, so Buy and Book are the
-   light buttons (the sign-up demo's rule); violet stays for what is picked.
+/* ---- 10e. Shop (shop.html, shop.js) and Stripe's return page (payment.html) ----
+   The round back to the profile, then one card for the one thing for sale,
+   the saved week: the island tile, the name with the price beside it, one
+   line on what it does; the start day; the line under it (the dates, or why
+   that day can't be had, in amber); the light button (money, the sign-up
+   demo's rule); two quiet notes (the cancel rule, or for a week that starts
+   today why it can't be undone, and how it is paid); what just happened;
+   then what is booked, a raised row each. The savers sit on one line under
+   the card. The return page is a public page: a round mark, the title, one
+   line and a quiet way into the app.
    -------------------------------------------------------------------------- */
 
-/* The wallet: one row, a violet disc and the XP to spend beside it. */
-:root[data-look="violet"] .wallet {
-    display: flex; align-items: center; gap: 14px;
-    width: 100%; min-height: 72px; padding: 12px 18px 12px 14px; border: 1px solid var(--edge); border-radius: var(--r-card); background: var(--card-fill); text-align: left;
-}
-:root[data-look="violet"] .wallet > i,
-:root[data-look="violet"] .wallet > i.v-only[hidden] { display: grid !important; }
-:root[data-look="violet"] .wallet > i {
-    flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%;
-    background: var(--violet-fill); box-shadow: var(--violet-glow); color: #fff; font-size: 1.35rem;
-}
-:root[data-look="violet"] .wallet > i .ico { --ico-accent: #fff; --ico-dark: #6d4ef0; }
-:root[data-look="violet"] .wallet b { font-size: 2rem; letter-spacing: -0.04em; line-height: 1; }
-:root[data-look="violet"] .wallet span { margin: 0; font-size: 0.94rem; color: var(--ink-2); }
-:root[data-look="violet"] .main:has(.wallet) .page-head { margin-bottom: var(--gap-section); }
-
-/* A card per thing to buy: an icon tile, the name, two quiet lines, then the action. */
-:root[data-look="violet"] .shop { gap: var(--gap-list); }
+:root[data-look="violet"] .shop { gap: var(--gap-group); }
 :root[data-look="violet"] .shop-card { gap: 16px; padding: 18px; }
 :root[data-look="violet"] .shop-top { grid-template-columns: 48px minmax(0, 1fr); gap: 14px; }
 :root[data-look="violet"] .shop-icon { width: 48px; height: 48px; border-radius: var(--r-field); background: var(--surface-2); color: var(--accent-text); font-size: 1.45rem; }
 :root[data-look="violet"] .shop-icon .ico { --ico-accent: var(--accent-text); --ico-dark: var(--surface-2); }
-:root[data-look="violet"] .shop-copy h2 { margin: 1px 0 6px; font-family: var(--font-display); font-stretch: 108%; font-size: var(--title-card); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
-:root[data-look="violet"] .shop-copy p { font-size: 0.94rem; line-height: 1.5; color: var(--ink-2); }
-/* The rest of what a thing does: a caption under its action (flex, past .v-only's revert). */
-:root[data-look="violet"] .shop-card .v-caption.v-only[hidden] { display: flex !important; }
-:root[data-look="violet"] .shop-card .v-caption { margin-top: -4px; }
-:root[data-look="violet"] .shop-foot { gap: 12px; padding-top: 16px; border-top-color: var(--divider); }
-:root[data-look="violet"] .shop-foot .sub { font-size: 0.92rem; line-height: 1.45; color: var(--ink-2); }
-:root[data-look="violet"] .shop-card :is(#buySaver, #buyHoliday) {
-    height: 52px; padding: 0 24px; border: 0; background: var(--ink); color: var(--bg); box-shadow: none; font-weight: 700;
+/* The name and the price on one line; the price drops under a long name. */
+:root[data-look="violet"] .shop-name { gap: 2px 12px; margin: 1px 0 6px; }
+:root[data-look="violet"] :is(.shop-name h2, .shop-price) {
+    margin: 0; font-family: var(--font-display); font-stretch: 108%; font-size: var(--title-card); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15;
 }
-:root[data-look="violet"] .shop-card :is(#buySaver, #buyHoliday):hover { background: #fff; }
-:root[data-look="violet"] .shop-card :is(#buySaver, #buyHoliday):active { transform: scale(0.98); }
-:root[data-look="violet"] .shop-card .status:not(:empty) { padding: 10px 14px; border-radius: var(--r-field); background: var(--surface-2); font-size: 0.9rem; font-weight: 600; }
-:root[data-look="violet"] .shop-card .status.ok { background: var(--ok-soft); color: var(--ok); }
-:root[data-look="violet"] .shop-card .status.bad { background: var(--bad-soft); color: var(--bad); }
+:root[data-look="violet"] .shop-price { color: var(--ink); font-variant-numeric: tabular-nums; }
+:root[data-look="violet"] .shop-copy p { font-size: 0.94rem; line-height: 1.5; color: var(--ink-2); }
 
-/* The holiday: how long as the segmented control (the price under each), when as a field. */
-:root[data-look="violet"] .holiday-form { gap: 16px; }
-:root[data-look="violet"] .holiday-len > button { height: auto; min-height: 56px; padding: 6px 8px; font-size: 0.95rem; }
-:root[data-look="violet"] .holiday-len > button small { font-size: 0.76rem; color: var(--ink-2); }
-:root[data-look="violet"] .holiday-len > button.on small { color: var(--accent-text); }
-:root[data-look="violet"] .holiday-date-control { height: 56px; border: 1px solid var(--edge); border-radius: var(--r-field); background: var(--surface-2); transition: border-color var(--dur) ease, box-shadow var(--dur) ease; }
+/* The start day: the field, the picked day in the middle, the calendar beside it. */
+:root[data-look="violet"] .week-start { gap: 8px; }
+:root[data-look="violet"] .holiday-date-control {
+    height: 56px; border: 1px solid var(--edge); border-radius: var(--r-field); background: var(--surface-2);
+    transition: border-color var(--dur) ease, box-shadow var(--dur) ease;
+}
 :root[data-look="violet"] .holiday-date-control:hover { border-color: var(--edge-strong); }
 :root[data-look="violet"] .holiday-date-control:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px rgba(var(--violet-rgb), 0.28); }
-:root[data-look="violet"] .holiday-date-display { font-size: 1.05rem; font-weight: 600; }
-/* What is booked: a row each in the raised fill. */
+:root[data-look="violet"] .holiday-date-control:has(input:disabled) { opacity: 0.6; }
+:root[data-look="violet"] .holiday-date-display { gap: 10px; font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+:root[data-look="violet"] .holiday-date-display i { flex: none; font-size: 1.25rem; color: var(--accent-text); }
+:root[data-look="violet"] .holiday-date-display .ico { width: 22px; height: 22px; --ico-accent: var(--accent-text); --ico-dark: var(--surface-2); }
+
+/* The line under the day, and the actions. */
+:root[data-look="violet"] .shop-foot { gap: 14px; padding-top: 16px; border-top-color: var(--divider); }
+:root[data-look="violet"] .shop-line { font-size: 0.98rem; line-height: 1.45; color: var(--ink-2); }
+:root[data-look="violet"] .shop-line.is-strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+:root[data-look="violet"] .shop-line.is-warn { color: var(--warn); }
+:root[data-look="violet"] .shop-line .v-spin { flex: none; width: 18px; height: 18px; border-width: 2px; }
+:root[data-look="violet"] .shop-line a { color: var(--accent-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:root[data-look="violet"] .shop-acts { gap: 10px; }
+:root[data-look="violet"] .shop-acts .btn { height: 52px; padding: 0 24px; }
+/* Paying and saving the account are the light button (money and account steps). */
+:root[data-look="violet"] .shop-card :is(#weekBuy, #weekSave) { border: 0; background: var(--ink); color: var(--bg); box-shadow: none; font-weight: 700; }
+:root[data-look="violet"] .shop-card :is(#weekBuy, #weekSave):hover { background: #fff; }
+:root[data-look="violet"] .shop-card :is(#weekBuy, #weekSave):active { transform: scale(0.98); }
+:root[data-look="violet"] .shop-card #weekBuy:disabled { opacity: 1; background: var(--surface-2); color: var(--ink-3); cursor: not-allowed; }
+
+/* The notes under the button: the icon, then the words (a caption, section 3's recipe). */
+:root[data-look="violet"] .shop-notes { gap: 8px; margin-top: -2px; }
+:root[data-look="violet"] .shop-note { gap: 8px; font-size: 0.88rem; line-height: 19px; color: var(--ink-2); text-wrap: pretty; }
+:root[data-look="violet"] .shop-note i { flex: none; margin-top: 1px; font-size: 17px; color: var(--accent-text); }
+:root[data-look="violet"] .shop-note .ico { width: 17px; height: 17px; --ico-accent: var(--accent-text); --ico-dark: var(--surface); }
+/* A week that starts today can't be undone: said in ink, by an amber mark. */
+:root[data-look="violet"] .shop-note.is-warn { color: var(--ink); }
+:root[data-look="violet"] .shop-note:is(.is-warn, .is-test) i { color: var(--warn); }
+
+/* What just happened: paid and cancelled in green, a tap that failed in red, a refund plain. */
+:root[data-look="violet"] .shop-card .status:not(:empty) { padding: 12px 14px; border-radius: var(--r-field); background: var(--surface-2); color: var(--ink); font-size: 0.92rem; font-weight: 600; line-height: 1.45; }
+:root[data-look="violet"] .shop-card .status.ok { background: var(--ok-soft); color: var(--ok); }
+:root[data-look="violet"] .shop-card .status.bad { background: var(--v-bad-tint); color: var(--bad); }
+
+/* What is booked: a raised row each, Cancel at its end; refunded ones read quieter. */
 :root[data-look="violet"] .bookings { gap: 8px; }
-:root[data-look="violet"] .booking { min-height: 60px; padding: 8px 8px 8px 16px; border-radius: var(--r-row); background: var(--surface-2); }
-:root[data-look="violet"] .booking .sub { color: var(--ink-2); }
-:root[data-look="violet"] .booking .btn { height: 44px; }
-:root[data-look="violet"] .shop-earn { margin: var(--gap-group) 4px 0; font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); }
+:root[data-look="violet"] .booking { gap: 10px; min-height: 60px; padding: 9px 8px 9px 14px; border-radius: var(--r-row); background: var(--surface-2); }
+:root[data-look="violet"] .booking > div { min-width: 0; }
+:root[data-look="violet"] .booking b { font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; text-wrap: balance; }
+:root[data-look="violet"] .booking .sub { margin-top: 2px; font-size: 0.82rem; line-height: 1.4; color: var(--ink-2); }
+:root[data-look="violet"] .booking.is-over b { color: var(--ink-2); }
+:root[data-look="violet"] .booking .btn { flex: none; height: 44px; padding: 0 14px; }
+
+/* The savers, under the card. */
+:root[data-look="violet"] .shop-earn { gap: 8px; margin: 2px 4px 0; font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); }
+:root[data-look="violet"] .shop-earn i { flex: none; margin-top: 2px; font-size: 18px; color: var(--accent-text); }
+:root[data-look="violet"] .shop-earn .ico { width: 18px; height: 18px; --ico-accent: var(--accent-text); --ico-dark: var(--bg); }
+
+@media (min-width: 601px) {
+    :root[data-look="violet"] .shop-card { padding: 22px; }
+}
+@media (max-width: 600px) {
+    :root[data-look="violet"] .shop-acts { flex-direction: column; }
+}
+
+/* ---- Stripe's return page (payment.html): public, signed-out visitors only ---- */
+:root[data-look="violet"] body:has(> main.pay) > :is(header.wrap, footer.wrap) { width: min(var(--wrap), calc(100% - 36px)); }
+:root[data-look="violet"] body:has(> main.pay) > main.pay { width: min(720px, calc(100% - 36px)); }
+:root[data-look="violet"] body:has(> main.pay) header .nav .logo { display: inline-flex; align-items: center; min-height: 44px; }
+:root[data-look="violet"] body:has(> main.pay) > footer.foot { margin-top: 56px; }
+:root[data-look="violet"] .pay-card { display: grid; justify-items: start; margin-top: clamp(8px, 6vh, 64px); }
+:root[data-look="violet"] .pay-mark { width: 64px; height: 64px; margin-bottom: 22px; background: var(--violet-fill); box-shadow: var(--violet-glow); color: var(--on-violet); font-size: 1.9rem; }
+:root[data-look="violet"] .pay-mark.is-back { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink-2); }
+:root[data-look="violet"] main.pay h1.display { font-size: clamp(var(--title-m), 6vw, 3.4rem); letter-spacing: -0.04em; line-height: 1.02; }
+:root[data-look="violet"] main.pay .lead { margin-top: 12px; max-width: 34ch; font-size: 1.05rem; line-height: 1.55; }
+:root[data-look="violet"] .pay-open { margin-top: 28px; }
+:root[data-look="violet"] .pay-open .btn { height: 52px; padding: 0 26px; }
 
 /* ---- 10f. Premium (upgrade.html, pricing.html) ----------------------------
    The intro paywall's presentation: a band of photos under a round glass way
@@ -3884,10 +3952,6 @@
     :root[data-look="violet"] .fp-skel-card :is(b, span) { animation: none; }
 }
 
-/* The shop's own confirm: spending is the money step, so its button is the light one too. */
-:root[data-look="violet"] body:has(.shop) dialog.app-notice .app-notice__actions .btn.accent:not(.is-danger) { border: 0; background: var(--ink); color: var(--bg); box-shadow: none; font-weight: 700; }
-:root[data-look="violet"] body:has(.shop) dialog.app-notice .app-notice__actions .btn.accent:not(.is-danger):hover { background: #fff; }
-
 /* ==========================================================================
    11. Account and info: Settings, Log in, the Gym finder, the Admin panel,
    the public pages (Privacy, Terms, Credits, Collaborations, Contact) and the
@@ -4019,13 +4083,14 @@
 /* A two-tone icon (icons.js) in a tile inside a button: brotein's .btn svg
    would hold it at 15px; it takes the tile's size, as the glyphs do. */
 :root[data-look="violet"] :is(.settings .v-tile, #adminCard > a.btn > i.ph) .ico { width: 1em; height: 1em; }
-/* Contact is closed: the row says so instead of a chevron. */
+/* Contact is closed: the row says so instead of a chevron. The note may
+   shrink and wrap (French at 320 px pushed the page wider than the screen). */
 :root[data-look="violet"] #privacy .row > a.btn.is-off { opacity: 1; color: var(--ink-3); }
 :root[data-look="violet"] #privacy .row > a.btn.is-off > .v-tile { color: var(--ink-3); }
 :root[data-look="violet"] #privacy .row > a.btn.is-off::before { display: none; }
 :root[data-look="violet"] #privacy .row > a.btn.is-off::after {
-    content: attr(title); width: auto; height: auto; border-radius: 0; background: none; -webkit-mask: none; mask: none;
-    color: var(--ink-3); font-size: 0.82rem; font-weight: 500;
+    content: attr(title); flex: 0 1 auto; min-width: 0; width: auto; height: auto; border-radius: 0; background: none; -webkit-mask: none; mask: none;
+    color: var(--ink-3); font-size: 0.82rem; font-weight: 500; text-align: right;
 }
 
 /* Delete: the heading in the error colour, the button on the page, the
@@ -4537,6 +4602,9 @@
 :root[data-look="violet"] body:has(:is(.legal, main.cr, .collab, .chatbox)) > :is(header.wrap, main, footer.wrap) { width: min(var(--wrap), calc(100% - 36px)); }
 :root[data-look="violet"] body:has(:is(.legal, main.cr)) > main:is(.wraps, .cr) { width: min(720px, calc(100% - 36px)); }
 :root[data-look="violet"] body:has(:is(.legal, main.cr, .collab, .chatbox)) > main h1.display { font-size: clamp(var(--title-m), 6vw, 3.4rem); letter-spacing: -0.04em; line-height: 1.02; }
+/* A one-word title wider than a phone (German "Datenschutzerklärung") breaks
+   instead of scrolling the page sideways. */
+:root[data-look="violet"] body:has(:is(.legal, main.cr, .collab, .chatbox)) > main h1.display { overflow-wrap: anywhere; hyphens: auto; }
 :root[data-look="violet"] body:has(:is(.legal, main.cr, .collab, .chatbox)) > main .lead { margin-top: 10px; max-width: 46ch; font-size: 1.02rem; line-height: 1.55; }
 :root[data-look="violet"] body:has(:is(.legal, main.cr, .collab, .chatbox)) > footer.foot { margin-top: 56px; }
 
@@ -5472,4 +5540,483 @@
     :root[data-look="violet"] main.intro .iv-tour.is-ww :is(.is-without, .is-with, .is-with .iv-mascot) { animation: none !important; }
     :root[data-look="violet"] main.intro :is(.iv-status, .iv-found-in, .iv-fact-in, .iv-row, .iv-chev, .iv-tick, .iv-plan, .iv-orb-tick) { transition: none !important; }
     :root[data-look="violet"] main.intro :is(.iv-row, .iv-plan, .btn.iv-btn):active { transform: none; }
+}
+
+/* ==========================================================================
+   13. Duels: the Duels page (duels.html, duels.js), Home's duel card and
+       friends' challenges, the duel row on the workout finish card, the
+       challenge sheet, a friend's lifts and the result screen with its story
+       card. The approved mockup (zz-duels-*.html) class for class, prefix
+       zd-; every colour, radius, size and curve is a token from section 1.
+       The default look draws these with brotein.css's own pieces only.
+   ========================================================================== */
+
+/* ---- 13a. faces and the split bar ----
+   The split bar is the progress recipe (10px, the violet fade on a sunken
+   track) in two with a gap: yours in violet, theirs the track. --me is your
+   share of the points (duels.js). */
+:root[data-look="violet"] .zd-face { width: 48px; height: 48px; border-radius: 50%; }
+:root[data-look="violet"] .zd-bar { display: flex; gap: 3px; height: 10px; }
+:root[data-look="violet"] .zd-bar > i { flex: 0 0 calc(var(--me, 50%) - 1.5px); border-radius: var(--r-pill); background: var(--violet-fade); }
+:root[data-look="violet"] .zd-bar > s { flex: 1 1 0; border-radius: var(--r-pill); background: var(--bg-2); }
+:root[data-look="violet"] .v-feature .zd-bar > s { background: rgba(255, 255, 255, 0.16); }
+/* Two faces, the second over the first's edge (Home's rows, the result banner;
+   the sheet and the finish row size their own). */
+:root[data-look="violet"] .zd-pair { display: flex; flex: none; }
+:root[data-look="violet"] .zd-pair .av { width: 40px; height: 40px; box-shadow: 0 0 0 2px var(--surface); }
+:root[data-look="violet"] .zd-pair .av + .av { margin-left: -10px; }
+
+/* ---- 13b. Home ----
+   The duel's holder (#duelHome) comes after the To-dos. On a phone the hub is
+   one column ordered by brotein.css (the To-dos 1, friends 3, requests 4), so
+   it takes the To-dos' place in the order and follows them. */
+:root[data-look="violet"] .social.hub .zd-hub { order: 1; }
+/* Inside it a plain stack (block, so brotein.css's order for .requests does
+   not reach the challenge cards): 14px apart, the duel 10px more below them. */
+:root[data-look="violet"] .zd-hub > * + * { margin-top: 14px; }
+:root[data-look="violet"] .zd-hub > .zd-more { margin-top: 2px; }
+:root[data-look="violet"] .zd-home { margin-top: 10px; }
+:root[data-look="violet"] .zd-hub > * + .zd-home { margin-top: 24px; }
+:root[data-look="violet"] .zd-home .todo-head { margin-bottom: 10px; }
+:root[data-look="violet"] .zd-card {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 12px;
+    padding: 18px; border: 1px solid var(--edge); border-radius: var(--r-card); background: var(--card-fill);
+    color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent;
+    transition: transform var(--dur-fast) ease;
+}
+:root[data-look="violet"] .zd-card:active { transform: scale(0.99); }
+:root[data-look="violet"] .zd-side { display: flex; align-items: center; gap: 12px; min-width: 0; }
+:root[data-look="violet"] .zd-side.is-them { flex-direction: row-reverse; text-align: right; }
+:root[data-look="violet"] .zd-who { display: grid; min-width: 0; }
+:root[data-look="violet"] .zd-who small { overflow: hidden; font-size: 0.86rem; font-weight: 600; line-height: 1.2; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; }
+:root[data-look="violet"] .zd-who b {
+    font-family: var(--font-display); font-stretch: 108%; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em;
+    line-height: 1.05; font-variant-numeric: tabular-nums;
+}
+/* A narrow phone (under 375px): smaller faces and scores, so two four-digit
+   scores keep apart and off the faces. */
+@media (max-width: 374px) {
+    :root[data-look="violet"] .zd-card .zd-face { width: 40px; height: 40px; }
+    :root[data-look="violet"] .zd-side { gap: 8px; }
+    :root[data-look="violet"] .zd-who b { font-size: 1.55rem; }
+}
+:root[data-look="violet"] .zd-card .zd-bar { grid-column: 1 / -1; }
+:root[data-look="violet"] .zd-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
+:root[data-look="violet"] .zd-foot b { font-size: 0.95rem; font-weight: 600; }
+/* Last week's result and next week's duel: one row, a pair of faces, two lines, the RP. */
+:root[data-look="violet"] .zd-card.is-row { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; }
+:root[data-look="violet"] .zd-row-t { display: grid; flex: 1; gap: 2px; min-width: 0; }
+:root[data-look="violet"] .zd-row-t b { font-size: 1.02rem; font-weight: 600; line-height: 1.3; }
+:root[data-look="violet"] .zd-row-t small { font-size: 0.86rem; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* Under 375 px a result in German, French or Spanish ("Duell gewonnen") has no
+   room beside the RP chip: the chip goes under the two lines. */
+@media (max-width: 374px) {
+    :root[data-look="violet"] .zd-card.is-row:has(> .v-chip) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 8px; }
+    :root[data-look="violet"] .zd-card.is-row:has(> .v-chip) > .zd-pair { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+    :root[data-look="violet"] .zd-card.is-row:has(> .v-chip) > .zd-row-t { grid-column: 2; grid-row: 1; }
+    :root[data-look="violet"] .zd-card.is-row:has(> .v-chip) > .v-chip { grid-column: 2; grid-row: 2; justify-self: start; }
+    :root[data-look="violet"] .zd-card.is-row:has(> .v-chip) > .v-chev { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+}
+/* A friend's challenge: the friend-request card (.requests, .req: its 14.4px
+   heading, 40px face, name line and grey second line), the two answers on a
+   row of their own at 44px, a refusal under them. */
+:root[data-look="violet"] .zd-ask .req { border-bottom: 0; padding-bottom: 4px; }
+:root[data-look="violet"] .zd-ask .req-who b { display: block; font-size: 0.92rem; font-weight: 600; color: var(--ink); }
+/* The reward line wraps where a translation is too long to fit (German at
+   320px), instead of the request card's cut-off line. */
+:root[data-look="violet"] .zd-ask .req-who span { overflow: visible; text-overflow: clip; white-space: normal; }
+:root[data-look="violet"] .zd-ask-acts { display: flex; gap: 10px; margin-top: 10px; }
+:root[data-look="violet"] .zd-ask-acts > .btn { flex: 1 1 0; }
+:root[data-look="violet"] .zd-ask-done { margin: 0; padding: 4px 0; font-size: 0.95rem; font-weight: 600; color: var(--ink); }
+:root[data-look="violet"] .zd-err { margin: 10px 0 0; min-height: 0; }
+:root[data-look="violet"] .zd-more { display: flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--accent-text); font-size: 0.92rem; font-weight: 600; }
+
+/* ---- 13c. the Duels page ----
+   Each block a step apart; a section heading (.v-sec) keeps its 28px above. */
+:root[data-look="violet"] .zd-body > :is(.zd-ask, .zd-banner, .zd-live, .zd-state, .zd-skel) { margin-bottom: var(--gap-list); }
+/* A heading's words on the right ("02/11 to 08/11", "7 won, 3 lost") stay on
+   one line; where they do not fit beside it (a long translation, a narrow
+   phone) they go under the heading rather than breaking. */
+:root[data-look="violet"] .zd-body .v-sec { flex-wrap: wrap; row-gap: 2px; }
+:root[data-look="violet"] .zd-body .v-sec > span { white-space: nowrap; }
+/* The live duel: the plain violet light (.v-feature, .v-photo), the two faces
+   large with the scores under them, the "v" on the faces' middle. */
+:root[data-look="violet"] .zd-live { display: grid; gap: 18px; padding: 18px 18px 20px; }
+/* A long name puts the chip under the title rather than breaking the name. */
+:root[data-look="violet"] .zd-live-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+:root[data-look="violet"] .zd-live-top h2 {
+    min-width: 0; margin: 0; font-family: var(--font-display); font-stretch: 108%; font-size: var(--title-card); font-weight: 800;
+    letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: break-word;
+}
+:root[data-look="violet"] .zd-live .v-chip { background: rgba(255, 255, 255, 0.12); box-shadow: none; color: var(--on-violet); }
+:root[data-look="violet"] .zd-live .v-chip i { color: var(--on-violet); }
+:root[data-look="violet"] .zd-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+:root[data-look="violet"] .zd-player { display: grid; justify-items: center; gap: 2px; min-width: 0; text-align: center; }
+:root[data-look="violet"] .zd-player .av { width: 76px; height: 76px; margin-bottom: 6px; }
+:root[data-look="violet"] .zd-player b {
+    font-family: var(--font-display); font-stretch: 112%; font-size: 2.6rem; font-weight: 800; letter-spacing: -0.04em;
+    line-height: 1; font-variant-numeric: tabular-nums;
+}
+:root[data-look="violet"] .zd-player small { max-width: 100%; overflow: hidden; font-size: 0.92rem; font-weight: 600; color: var(--on-violet-2); text-overflow: ellipsis; white-space: nowrap; }
+:root[data-look="violet"] .zd-v { font-family: var(--font-display); font-stretch: 108%; font-size: 1rem; font-weight: 700; color: var(--on-violet-2); }
+:root[data-look="violet"] .zd-live .zd-vs { align-items: start; }
+:root[data-look="violet"] .zd-live .zd-v { display: grid; place-items: center; height: 76px; }
+:root[data-look="violet"] .zd-live-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: -6px 0 0; font-size: 0.92rem; color: var(--on-violet-2); }
+:root[data-look="violet"] .zd-live-foot b { font-weight: 600; color: var(--on-violet); }
+/* Their face opens their 3 best lifts. */
+:root[data-look="violet"] button.zd-player {
+    justify-self: center; margin: 0; padding: 0 6px; border: 0; border-radius: var(--r-row); background: none;
+    color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+:root[data-look="violet"] button.zd-player .av { transition: transform var(--dur-fast) ease; }
+:root[data-look="violet"] button.zd-player:active .av { transform: scale(0.95); }
+:root[data-look="violet"] button.zd-player:focus-visible { outline: 2px solid var(--on-violet); outline-offset: 4px; }
+
+/* Your 3 best lifts: a row each, what the set was, the gain in light violet, the points. */
+:root[data-look="violet"] .zd-lifts .v-row { padding-right: 16px; }
+:root[data-look="violet"] .zd-gain { font-size: 0.9rem; font-weight: 600; color: var(--accent-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root[data-look="violet"] .zd-pts { display: grid; justify-items: end; min-width: 52px; }
+:root[data-look="violet"] .zd-pts b {
+    font-family: var(--font-display); font-stretch: 108%; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.03em;
+    line-height: 1; font-variant-numeric: tabular-nums;
+}
+:root[data-look="violet"] .zd-pts small { margin-top: 3px; font-size: 0.74rem; color: var(--ink-3); }
+:root[data-look="violet"] .zd-lifts .zd-capped { color: var(--accent-text); }
+/* A lift a guard kept out: muted on a dashed rim, its reason under it on a tap. */
+:root[data-look="violet"] .zd-flag > .v-row { border-style: dashed; border-color: var(--edge-strong); background: transparent; }
+:root[data-look="violet"] .zd-flag > .v-row :is(.v-row-t b, .zd-gain) { color: var(--ink-2); }
+:root[data-look="violet"] .zd-flag > .v-row .zd-pts b { color: var(--ink-3); }
+:root[data-look="violet"] .zd-why { margin: 10px 4px 2px; }
+/* How points work and what is left to do: the grey note with its icon. */
+:root[data-look="violet"] .zd-note { margin-top: var(--gap-group); }
+:root[data-look="violet"] .zd-note b { font-weight: 600; color: var(--ink); }
+/* The result to see: the tinted row with both faces, their ring the row's tint. */
+:root[data-look="violet"] .zd-banner .zd-pair .av { width: 36px; height: 36px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--surface), rgb(var(--violet-rgb)) 14%); }
+:root[data-look="violet"] .zd-banner .zd-pair .av + .av { margin-left: -9px; }
+:root[data-look="violet"] .zd-banner .v-row-t b { font-weight: 600; }
+
+/* Friends, next week, last week and past duels: a face where a row keeps its icon tile. */
+:root[data-look="violet"] :is(.zd-friends, .zd-past) .v-row { gap: 12px; min-height: 64px; padding: 10px 12px; }
+:root[data-look="violet"] :is(.zd-friends, .zd-past) .av { width: 44px; height: 44px; }
+:root[data-look="violet"] .zd-friends .btn.sm { padding: 0 16px; }
+:root[data-look="violet"] .zd-friends em { font-size: 0.86rem; font-weight: 600; }
+:root[data-look="violet"] .zd-score { font-size: 0.92rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root[data-look="violet"] .zd-past .tag { min-width: 52px; justify-content: center; }
+:root[data-look="violet"] .zd-past .tag:not(.good) { color: var(--ink-2); }
+/* A narrow phone (under 375px): a past duel's score sits over its tag, so a
+   long tag ("Gewonnen", "Ganado") still fits beside the name. */
+@media (max-width: 374px) {
+    :root[data-look="violet"] .zd-past .v-row:has(> .tag) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; }
+    :root[data-look="violet"] .zd-past .v-row:has(> .tag) > :is(.av, .v-row-t) { grid-row: 1 / 3; }
+    :root[data-look="violet"] .zd-past .v-row:has(> .tag) > .zd-score { grid-column: 3; grid-row: 1; align-self: end; justify-self: end; }
+    :root[data-look="violet"] .zd-past .v-row:has(> .tag) > .tag { grid-column: 3; grid-row: 2; align-self: start; justify-self: end; }
+}
+:root[data-look="violet"] .zd-waiting { margin-top: var(--gap-section); }
+
+/* Loading, nothing this week, no friends, a failure: one kind line on a quiet card. */
+:root[data-look="violet"] .zd-skel { display: grid; gap: var(--gap-list); }
+:root[data-look="violet"] .zd-skel > .sub { margin: 0 0 4px; }
+:root[data-look="violet"] .zd-skel .v-skel { display: block; }
+:root[data-look="violet"] .zd-skel .v-skel.is-card { height: 292px; border-radius: var(--r-feature); }
+:root[data-look="violet"] .zd-skel .v-skel.is-row { height: 64px; border-radius: var(--r-row); }
+:root[data-look="violet"] .zd-state .btn { margin-top: 4px; }
+
+/* ---- 13d. the sheets: challenge a friend, a friend's lifts ---- */
+:root[data-look="violet"] .zd-sheet .sheet-card { display: grid; gap: 0; }
+:root[data-look="violet"] .zd-sheet .zd-pair { margin: 2px 0 16px; }
+:root[data-look="violet"] .zd-sheet .zd-pair .av { width: 56px; height: 56px; box-shadow: 0 0 0 3px var(--surface); }
+:root[data-look="violet"] .zd-sheet .zd-pair .av + .av { margin-left: -12px; }
+:root[data-look="violet"] .zd-sheet h3 { margin: 0 0 6px; }
+:root[data-look="violet"] .zd-sheet .sheet-lead { margin: 0 0 18px; font-size: 1rem; font-weight: 600; color: var(--ink); }
+:root[data-look="violet"] .zd-sheet .sheet-lead.is-quiet { margin: 8px 0 6px; font-weight: 500; color: var(--ink-2); }
+:root[data-look="violet"] .zd-sheet .v-caption { margin-bottom: 14px; }
+:root[data-look="violet"] .zd-sheet .v-chip { justify-self: start; margin-bottom: 22px; }
+/* A reward too long for one line (German at 320px) wraps inside the chip
+   instead of running past the sheet's edge. */
+:root[data-look="violet"] .zd-sheet .v-chip.is-xp { max-width: 100%; height: auto; min-height: 30px; padding: 7px 11px; line-height: 1.25; white-space: normal; }
+:root[data-look="violet"] .zd-sheet .zd-err { margin: -8px 0 14px; }
+/* The sheet's action: the full-width 52px pill (section 3, sheets). */
+:root[data-look="violet"] .zd-sheet .sheet-actions { margin: 0 0 4px; }
+:root[data-look="violet"] .zd-sheet .sheet-actions > .btn { width: 100%; text-decoration: none; }
+:root[data-look="violet"] .zd-sheet .zd-lifts { margin: 12px 0 6px; }
+/* On a computer the sheet is a card in the middle: its close button stays. */
+@media (min-width: 1081px) {
+    :root[data-look="violet"] .zd-sheet .sheet-top { display: flex; justify-content: flex-end; margin: -14px -10px 0 0; }
+    :root[data-look="violet"] .zd-sheet .sheet-handle { display: none; }
+}
+
+/* ---- 13e. the workout finish card: the duel row ----
+   One tappable row on the streak box's recipe (the sunken fill, 14px
+   corners, 18px above): the two faces, today's points, who leads, an arrow.
+   White words only; the card already has its violet. */
+:root[data-look="violet"] .zd-done {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; margin: 18px 0 0; padding: 12px 14px;
+    border-radius: 14px; background: var(--bg-2); color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent;
+    transition: transform var(--dur-fast) ease;
+}
+:root[data-look="violet"] .zd-done:active { transform: scale(0.99); }
+:root[data-look="violet"] .zd-done .zd-pair .av { width: 32px; height: 32px; box-shadow: 0 0 0 2px var(--bg-2); }
+:root[data-look="violet"] .zd-done .zd-pair .av + .av { margin-left: -8px; }
+:root[data-look="violet"] .zd-done-t { flex: 1; display: grid; gap: 2px; min-width: 0; }
+:root[data-look="violet"] .zd-done-t b { display: flex; align-items: baseline; gap: 6px; font-size: 0.92rem; font-weight: 600; color: var(--ink-2); }
+:root[data-look="violet"] .zd-done-t b.is-none { font-size: 1rem; color: var(--ink); }
+:root[data-look="violet"] .zd-done-t .zd-num {
+    font-family: var(--font-display); font-stretch: 108%; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em;
+    line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums;
+}
+:root[data-look="violet"] .zd-done-t small { font-size: 0.86rem; line-height: 1.3; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* ---- 13f. the result screen and its story card ----
+   A view of its own (the page and the dock step aside): the close and the RP
+   on top, the 9:16 card the share picture copies, Share under the thumb. The
+   card shrinks on a short screen so Share (and Rematch) stay in view:
+   --zd-chrome is everything above and below it (top bar, gaps, buttons,
+   padding), the safe areas of the home-screen app come off as well. */
+:root[data-look="violet"] .zd-share {
+    display: grid; grid-template-rows: auto 1fr auto; gap: 14px; width: min(100%, 480px); min-height: 100dvh; margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) 18px calc(env(safe-area-inset-bottom, 0px) + 20px);
+}
+:root[data-look="violet"] .zd-share-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+:root[data-look="violet"] .zd-story {
+    position: relative; isolation: isolate; overflow: hidden; container: zd-story / inline-size;
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; justify-items: center;
+    align-self: center; justify-self: center; aspect-ratio: 9 / 16; margin: 0;
+    width: min(100%, max(260px, calc((100dvh - var(--zd-chrome, 210px) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 9 / 16)));
+    padding: 26px 22px 24px; border-radius: var(--r-feature); background: var(--v-plain); color: var(--on-violet); text-align: center; box-shadow: var(--shadow-pop);
+}
+:root[data-look="violet"] .zd-story::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(90% 55% at 50% 42%, rgba(var(--violet-rgb), 0.38), rgba(var(--violet-rgb), 0) 70%);
+}
+:root[data-look="violet"] .zd-story .zd-logo { width: 104px; height: auto; opacity: 0.95; }
+/* A long one word title (German "Unentschieden") breaks, hyphenated, rather than widening the card. */
+:root[data-look="violet"] .zd-story h1 {
+    align-self: end; margin: 0 0 22px; font-family: var(--font-display); font-stretch: 112%; font-size: 2.65rem; font-weight: 800;
+    letter-spacing: -0.04em; line-height: 0.98; text-wrap: balance; overflow-wrap: anywhere; hyphens: auto;
+}
+/* The winner's larger face and number say who won; no story ring, which
+   would read as "tap to see a story". Scores share a line under the faces. */
+:root[data-look="violet"] .zd-story .zd-vs { width: 100%; align-items: end; }
+:root[data-look="violet"] .zd-story .zd-v { align-self: center; }
+:root[data-look="violet"] .zd-story .zd-player .av { width: 92px; height: 92px; }
+:root[data-look="violet"] .zd-story .zd-player.is-less .av { width: 72px; height: 72px; }
+:root[data-look="violet"] .zd-story .zd-player b { font-size: 3rem; }
+:root[data-look="violet"] .zd-story .zd-player.is-less b { font-size: 2rem; color: var(--on-violet-2); }
+:root[data-look="violet"] .zd-story .zd-week { margin: 20px 0 0; font-size: 1rem; font-weight: 600; }
+:root[data-look="violet"] .zd-story .zd-week small { display: block; margin-top: 4px; font-size: 0.86rem; font-weight: 500; color: var(--on-violet-2); }
+:root[data-look="violet"] .zd-story .zd-site { align-self: end; margin: 24px 0 0; font-size: 0.82rem; font-weight: 600; color: var(--on-violet-2); }
+/* A card under 300px wide (its content under 256px: a short phone, or the
+   home-screen app's safe areas) has a smaller title and less air, so a title
+   on two or three lines still leaves the site line inside the card. */
+@container zd-story (max-width: 255px) {
+    :root[data-look="violet"] .zd-story h1 { margin-bottom: 14px; font-size: 2.1rem; }
+    :root[data-look="violet"] .zd-story .zd-week { margin-top: 14px; }
+    :root[data-look="violet"] .zd-story .zd-site { margin-top: 14px; }
+}
+:root[data-look="violet"] .zd-share-acts { display: grid; gap: 10px; }
+/* Lost, with Rematch under Share: one more button (58px) and its gap. */
+:root[data-look="violet"] .zd-share:has([data-duel-act="rematch"]:not([hidden])) { --zd-chrome: 278px; }
+/* A duel that paid no RP because a side did not finish: one caption under the
+   card, centred under it. Its two lines (and the gap) come off the card too. */
+:root[data-look="violet"] .zd-unpaid { justify-content: center; max-width: 340px; justify-self: center; text-align: left; }
+:root[data-look="violet"] .zd-share:has(.zd-unpaid) { --zd-chrome: 266px; }
+:root[data-look="violet"] .zd-share:has(.zd-unpaid):has([data-duel-act="rematch"]:not([hidden])) { --zd-chrome: 334px; }
+
+/* ---- 13g. less motion ---- */
+@media (prefers-reduced-motion: reduce) {
+    :root[data-look="violet"] :is(.zd-card, .zd-done, button.zd-player .av) { transition: none; }
+    :root[data-look="violet"] :is(.zd-card, .zd-done):active,
+    :root[data-look="violet"] button.zd-player:active .av { transform: none; }
+}
+
+/* ==========================================================================
+   14. Ranked: the Ranked page (ranked.html, ranked.js). Phone first: the
+       round back, the title and the season; your rank (the badge large, the
+       rank, RP, a bar to the next rank, one line on how to earn more); this
+       week's RP; the ranks in a strip; how RP works; the top 100 with your
+       own row pinned above the dock when you are below it. From 1081px (the
+       rail shows) your side and the top 100 sit in two columns. The badges
+       beside names and in toasts are section 3's.
+   ========================================================================== */
+
+/* ---- 14a. the page ---- */
+:root[data-look="violet"] .rk { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+/* The page takes focus after Try again (tabindex="-1"): no ring round all of it. */
+:root[data-look="violet"] .rk:focus { outline: none; }
+:root[data-look="violet"] .rk-body,
+:root[data-look="violet"] .rk-mine { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap-section); align-items: start; min-width: 0; }
+:root[data-look="violet"] .rk .v-sec { margin-top: 0; }
+:root[data-look="violet"] .rk .v-sec > span { font-variant-numeric: tabular-nums; }
+:root[data-look="violet"] .rk-closed { justify-self: stretch; padding: 30px 22px 32px; }
+:root[data-look="violet"] .rk-closed p { text-wrap: balance; }
+/* Not on yet: three of the badges side by side, the middle one larger. */
+:root[data-look="violet"] .rk-closed-art { display: flex; align-items: center; justify-content: center; gap: 2px; margin-bottom: 6px; }
+:root[data-look="violet"] .rk-closed-art img { object-fit: cover; opacity: 0.75; filter: saturate(0.8); }
+:root[data-look="violet"] .rk-closed-art img:nth-child(2) { opacity: 1; filter: drop-shadow(0 8px 14px rgba(var(--scrim-rgb), 0.5)); }
+:root[data-look="violet"] .rk-fail { display: grid; justify-items: start; gap: 12px; }
+
+/* ---- 14b. your rank: the badge on a soft violet light, the rank under it ---- */
+:root[data-look="violet"] .rk-hero {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: grid; justify-items: center; padding: 14px 20px 20px; text-align: center;
+    border: 1px solid var(--edge); border-radius: var(--r-feature); background: var(--card-fill);
+}
+:root[data-look="violet"] .rk-hero::before {
+    content: ""; position: absolute; z-index: -1; left: 50%; top: -84px; width: 340px; height: 280px; transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(var(--violet-rgb), 0.3), rgba(var(--violet-rgb), 0)); pointer-events: none;
+}
+/* The badges are wider than tall: a 168x120 window on the square picture keeps all of it. */
+:root[data-look="violet"] .rk-hero-art { display: grid; place-items: center; width: 168px; height: 120px; }
+:root[data-look="violet"] .rk-hero-art > * { grid-area: 1 / 1; }
+:root[data-look="violet"] .rk-hero-badge { width: 168px; height: 120px; object-fit: cover; filter: drop-shadow(0 12px 18px rgba(var(--scrim-rgb), 0.5)); }
+:root[data-look="violet"] .rk-hero-badge.is-in { animation: rk-arrive var(--dur-slow) var(--ease-out) both; }
+@keyframes rk-arrive { from { opacity: 0; transform: translateY(6px) scale(0.92); } }
+:root[data-look="violet"] .rk-rank {
+    margin: 4px 0 0; font-family: var(--font-display); font-stretch: 112%; font-size: var(--title-m); font-weight: 800;
+    letter-spacing: -0.04em; line-height: 1.02; overflow-wrap: anywhere; text-wrap: balance;
+}
+:root[data-look="violet"] .rk-rp { margin: 6px 0 0; color: var(--ink-2); font-size: 1rem; line-height: 1.4; }
+:root[data-look="violet"] .rk-rp b { color: var(--ink); font-family: var(--font-display); font-stretch: 108%; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+/* The bar: the fill slides in from the left, so its round end stays round. */
+:root[data-look="violet"] .rk-bar { justify-self: stretch; height: 10px; margin-top: 20px; overflow: hidden; border-radius: var(--r-pill); background: var(--bg-2); }
+:root[data-look="violet"] .rk-bar > i {
+    display: block; height: 100%; border-radius: inherit; background: var(--violet-fade);
+    transform: translateX(calc((var(--p, 0) - 1) * 100%)); transition: transform var(--dur-slow) var(--ease-out);
+}
+:root[data-look="violet"] .rk-foot {
+    justify-self: stretch; display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    min-height: 1.45em; margin: 10px 0 0; color: var(--ink-2); font-size: 0.92rem; line-height: 1.45; text-align: left;
+}
+:root[data-look="violet"] .rk-foot b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+:root[data-look="violet"] .rk-place { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* One line on how to earn more, and last season's result: notes under a rule. */
+:root[data-look="violet"] .rk-note { justify-self: stretch; margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--divider); text-align: left; }
+:root[data-look="violet"] .rk-note:not([hidden]) ~ .rk-note { margin-top: 8px; padding-top: 0; border-top: 0; }
+:root[data-look="violet"] .rk-note i .ico { --ico-accent: var(--accent-text); --ico-dark: var(--surface); }
+
+/* ---- 14c. this week: a row each, the RP in violet, a skipped day's cost in red ---- */
+:root[data-look="violet"] .rk-week-list .v-row { min-height: 60px; }
+:root[data-look="violet"] .rk-week-list em { font-weight: 600; font-variant-numeric: tabular-nums; }
+:root[data-look="violet"] .rk-week-list em.is-up { color: var(--accent-text); }
+:root[data-look="violet"] .rk-week-list em.is-down { color: var(--bad); }
+:root[data-look="violet"] .rk-week-list .v-tile.is-skip { color: var(--ink-2); }
+/* Nothing to list: one kind line on a quiet card, as the look's empty states. */
+:root[data-look="violet"] .rk-none {
+    padding: 16px 18px; border: 1px solid var(--edge); border-radius: var(--r-row); background: var(--card-fill);
+    color: var(--ink-2); font-size: 0.92rem; line-height: 1.5; list-style: none;
+}
+:root[data-look="violet"] .rk-train { margin-top: 16px; }
+
+/* ---- 14d. the ranks: a strip to swipe on a phone, a grid from 600px ----
+   A step is 104px, so its 94px inside holds "Grandmaster" (86px) on one line. */
+:root[data-look="violet"] .rk-ladder {
+    position: relative; display: flex; gap: 8px; margin: 0 -18px; padding: 2px 18px 4px; list-style: none;
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+}
+:root[data-look="violet"] .rk-ladder::-webkit-scrollbar { display: none; }
+:root[data-look="violet"] .rk-step {
+    flex: none; display: grid; justify-items: center; align-content: start; gap: 2px; width: 104px; padding: 10px 4px 12px;
+    border: 1px solid var(--edge); border-radius: var(--r-row); background: var(--card-fill); text-align: center; scroll-snap-align: center;
+}
+:root[data-look="violet"] .rk-step img { width: 64px; height: 48px; margin-bottom: 4px; object-fit: cover; }
+:root[data-look="violet"] .rk-step b { max-width: 100%; color: var(--ink); font-size: 0.86rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+:root[data-look="violet"] .rk-step small { color: var(--ink-2); font-size: 0.78rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+:root[data-look="violet"] .rk-step.is-me { border-color: var(--tint-edge); background: var(--tint-fill); }
+:root[data-look="violet"] .rk-step.is-me b { color: var(--accent-text); }
+:root[data-look="violet"] .rk-step.is-ahead img { opacity: 0.6; filter: saturate(0.55); }
+
+/* ---- 14e. how RP works: a quiet card that opens ---- */
+:root[data-look="violet"] .rk-how { border: 1px solid var(--edge); border-radius: var(--r-card); background: var(--card-fill); }
+:root[data-look="violet"] .rk-how > summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 14px 0 20px;
+    border-radius: inherit; cursor: pointer; font-weight: 600; list-style: none; -webkit-tap-highlight-color: transparent;
+}
+:root[data-look="violet"] .rk-how > summary::-webkit-details-marker { display: none; }
+:root[data-look="violet"] .rk-rules { display: grid; gap: 14px; margin: 0; padding: 2px 20px 20px; list-style: none; }
+:root[data-look="violet"] .rk-rules li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; color: var(--ink-2); font-size: 0.93rem; line-height: 1.5; }
+:root[data-look="violet"] .rk-rules i { margin-top: 2px; color: var(--accent-text); font-size: 19px; }
+:root[data-look="violet"] .rk-rules i .ico { --ico-accent: var(--accent-text); --ico-dark: var(--surface); }
+
+/* ---- 14f. the top 100: one card, rows ruled with soft dividers ---- */
+:root[data-look="violet"] .rk-board { margin: 0; padding: 4px; list-style: none; border: 1px solid var(--edge); border-radius: var(--r-card); background: var(--card-fill); }
+:root[data-look="violet"] .rk-board > li + li { border-top: 1px solid var(--divider); }
+:root[data-look="violet"] .rk-board > li.is-me,
+:root[data-look="violet"] .rk-board > li.is-me + li { border-top-color: transparent; }
+:root[data-look="violet"] .rk-board > .rk-none { margin: 0; border: 0; background: none; }
+/* RP shows as a bare number (the label says "RP"), so names keep the room. */
+:root[data-look="violet"] .rk-row {
+    display: grid; grid-template-columns: 32px 36px minmax(0, 1fr) 28px auto; align-items: center; gap: 8px;
+    min-height: 60px; padding: 8px 12px 8px 8px; border-radius: var(--r-row); color: var(--ink); text-decoration: none;
+    -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-fast) ease;
+}
+:root[data-look="violet"] a.rk-row:hover { background: var(--hover); }
+:root[data-look="violet"] a.rk-row:active { background: var(--press); }
+:root[data-look="violet"] .rk-pos {
+    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+    color: var(--ink-2); font-family: var(--font-display); font-stretch: 108%; font-size: 0.95rem; font-weight: 800;
+    letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+/* The first three on a violet disc, the number in ink (8:1; the violet text was 4.3:1). */
+:root[data-look="violet"] .rk-row.is-top .rk-pos { background: var(--accent-soft); color: var(--ink); }
+:root[data-look="violet"] .rk-row .av { width: 36px; height: 36px; font-size: 0.78rem; }
+:root[data-look="violet"] .rk-who { display: grid; min-width: 0; }
+:root[data-look="violet"] .rk-name { overflow: hidden; font-weight: 500; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-look="violet"] .rk-tier { overflow: hidden; color: var(--ink-2); font-size: 0.8rem; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-look="violet"] .rk-tier.is-olympian { color: var(--accent-text); font-weight: 600; }
+:root[data-look="violet"] .rk-pts { color: var(--ink-2); font-size: 0.9rem; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Your row: tinted. Below the top 100 it rests after the list, and while the
+   list fills the screen it is pinned above the dock (ranked.js adds .is-stuck,
+   so it never sits on the first places as the list scrolls into view). A
+   place past 100 is wider ("1,204"): its column grows to fit. */
+:root[data-look="violet"] .rk-row.is-me { background: var(--tint-fill); box-shadow: inset 0 0 0 1px var(--tint-edge); }
+:root[data-look="violet"] .rk-row.is-me .rk-name { color: var(--accent-text); font-weight: 600; }
+:root[data-look="violet"] .rk-row.is-me .rk-pts { color: var(--ink); font-weight: 600; }
+/* On the tint your place needs full ink to stay readable (a top 3 place keeps its disc). */
+:root[data-look="violet"] .rk-row.is-me:not(.is-top) .rk-pos { color: var(--ink); }
+:root[data-look="violet"] .rk-row.is-pinned { grid-template-columns: minmax(32px, auto) 36px minmax(0, 1fr) 28px auto; padding-left: 12px; }
+:root[data-look="violet"] .rk-row.is-pinned .rk-pos { width: auto; min-width: 32px; font-size: 0.9rem; }
+:root[data-look="violet"] .rk-row.is-pinned.is-stuck {
+    position: sticky; z-index: 2; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 10px);
+    box-shadow: inset 0 0 0 1px var(--tint-edge), var(--shadow-pop);
+}
+/* A row reached with Tab scrolls clear of the dock and your pinned row. */
+:root[data-look="violet"] .rk-board .rk-row { scroll-margin-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 90px); }
+:root[data-look="violet"] .rk-gap { display: block; height: 24px; margin: 4px 0; text-align: center; }
+:root[data-look="violet"] .rk-gap::before { content: ""; display: inline-block; width: 4px; height: 4px; margin-top: 10px; border-radius: 50%; background: var(--ink-3); box-shadow: -10px 0 0 var(--ink-3), 10px 0 0 var(--ink-3); }
+
+/* ---- 14g. loading: skeletons that hold the page's shape ---- */
+:root[data-look="violet"] .rk-skel { display: block; }
+/* The season line and your RP keep the height their text will have. */
+:root[data-look="violet"] .rk-skel.is-line { display: inline-block; vertical-align: middle; width: 190px; max-width: 100%; height: 16px; margin: 0; border-radius: 8px; }
+:root[data-look="violet"] :is(.rk-hero, .rk-board) .rk-skel {
+    background: linear-gradient(100deg, var(--surface-2) 30%, var(--line-2) 50%, var(--surface-2) 70%) 0 0 / 300% 100%;
+}
+:root[data-look="violet"] .rk-skel.is-badge { width: 112px; height: 76px; border-radius: 30px; }
+:root[data-look="violet"] .rk-skel.is-name { width: 150px; height: 36px; margin: 2px auto; border-radius: 12px; }
+:root[data-look="violet"] .rk-skel.is-short { width: 96px; height: 25px; margin: 2px auto; border-radius: 8px; }
+:root[data-look="violet"] .rk-skel.is-note { width: 220px; max-width: 100%; height: 14px; margin: 3px 0 2px; border-radius: 7px; }
+:root[data-look="violet"] .rk-skel.is-row { height: 60px; border-radius: var(--r-row); list-style: none; }
+:root[data-look="violet"] .rk-skel.is-step { flex: none; width: 104px; height: 130px; border-radius: var(--r-row); list-style: none; }
+:root[data-look="violet"] .rk-skel.is-line-row { height: 40px; margin: 10px; border-radius: 12px; list-style: none; }
+:root[data-look="violet"] .rk-board > .rk-skel + .rk-skel { border-top: 0; }
+
+/* ---- 14h. bigger screens and less motion ---- */
+@media (min-width: 600px) {
+    :root[data-look="violet"] .rk-ladder { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); margin: 0; padding: 0; overflow: visible; }
+    :root[data-look="violet"] .rk-step { width: auto; }
+    :root[data-look="violet"] .rk-skel.is-step { width: auto; }
+}
+@media (min-width: 1081px) {
+    :root[data-look="violet"] .rk-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); column-gap: 32px; }
+    /* Your side starts at the top and rides along beside the long list: 24px
+       from the top when it fits the window, else once its end shows, 24px
+       above the bottom (ranked.js keeps --rk-mine-h, its height). */
+    :root[data-look="violet"] .rk-mine { position: sticky; align-self: start; top: min(24px, calc(100vh - var(--rk-mine-h, 0px) - 24px)); }
+    :root[data-look="violet"] .rk-row.is-pinned.is-stuck { bottom: 24px; }
+    :root[data-look="violet"] .rk-board .rk-row { scroll-margin-bottom: 100px; }
+    :root[data-look="violet"] :is(.rk-closed, .rk-fail) { max-width: 640px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    :root[data-look="violet"] :is(.rk-bar > i, a.rk-row) { transition: none; }
+    :root[data-look="violet"] .rk-hero-badge.is-in { animation: none; }
 }
