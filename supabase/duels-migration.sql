@@ -303,6 +303,9 @@ create table if not exists public.duel_awards (
     created_at timestamptz not null default now(),
     primary key (duel_id, user_id)
 );
+-- A side that was paid nothing because Ranked was not open for it on the
+-- duel week's Sunday (set by ranked_duel_award(), Ranked section).
+alter table public.duel_awards add column if not exists ranked_locked boolean not null default false;
 create index if not exists duel_awards_user_idx on public.duel_awards (user_id);
 
 -- Gender and age as they were at a member's first duel. A later change can
@@ -422,6 +425,72 @@ begin
 end;
 $$;
 
+-- The kilograms a standard of 1.0 means for a profile (duel_profile()'s
+-- answer): the reference weight scaled by body weight, by gender and by age,
+-- every number from duel_rules().
+create or replace function public.duel_scale(p_profile jsonb)
+returns numeric
+language sql
+immutable
+set search_path = ''
+as $$
+    select (r.v ->> 'ref_bw')::numeric
+           * power((p_profile ->> 'bodyweight')::numeric / (r.v ->> 'ref_bw')::numeric, (r.v ->> 'allometric')::numeric)
+           * case when p_profile ->> 'gender' = 'female' then (r.v ->> 'women')::numeric else 1 end
+           * greatest(0.5, 1 - (r.v ->> 'age_decline')::numeric
+                      * greatest(0, coalesce((p_profile ->> 'age')::integer, 0) - (r.v ->> 'age_from')::integer))
+      from (select public.duel_rules() as v) r;
+$$;
+
+-- A member's big lifts from p_from to p_to (sets stamped before p_as_of), one
+-- row per lift with a set that counts. The one reader of strength: duel_bar()
+-- and the rank placement (ranked_strength(), Ranked section) both use it.
+--   sets      how many of its sets count
+--   level_kg  its second-best set (its only set when there is one) over its
+--             standard, read as kilograms
+--   level     the same as Duels reads it: divided by lb when the barbell
+--             lifts only make sense in pounds
+--   pounds    whether that reading was made (never for the pull-up)
+create or replace function public.duel_lift_levels(p_user uuid, p_from date, p_to date, p_as_of timestamptz,
+                                                   p_bw numeric, p_scale numeric)
+returns table (big text, sets integer, level_kg numeric, level numeric, pounds boolean)
+language sql
+stable
+security definer set search_path = ''
+as $$
+    with r as (
+        select (x.v ->> 'level_max')::numeric as lv_max, (x.v ->> 'lb')::numeric as lb, (x.v ->> 'kg_min')::numeric as kg_min
+          from (select public.duel_rules() as v) x
+    ), named as materialized (   -- duel_big() once per set; a weight under 1 g is none
+        select public.duel_big(s.exercise) as big,
+               case when s.weight_kg < r.kg_min then 0 else s.weight_kg end as weight_kg, s.reps
+          from public.set_logs s cross join r
+         where s.user_id = p_user
+           and s.log_date between p_from and p_to
+           and s.created_at < p_as_of
+    ), sets as (
+        select n.big,
+               public.duel_set_value(case when n.big = 'pull-up' then 'reps' else 'loaded' end, n.weight_kg, n.reps, p_bw) as value
+          from named n
+         where n.big is not null
+    ), ranked as (
+        select x.big, x.value, row_number() over (partition by x.big order by x.value desc) as rn,
+               count(*) over (partition by x.big) as n
+          from sets x
+         where x.value > 0
+    ), levels as (
+        select k.big, k.n, k.big <> 'pull-up' as loaded, k.value / (30 * public.duel_standard(k.big) * p_scale) as level
+          from ranked k
+         where k.rn = least(2, k.n)
+    ), gm as (   -- big barbell lifts that only make sense in pounds are read in pounds
+        select exp(avg(ln(l.level))) as g from levels l where l.loaded
+    )
+    select l.big, l.n::integer, l.level,
+           case when l.loaded and g.g > r.lv_max and g.g / r.lb <= r.lv_max then l.level / r.lb else l.level end,
+           coalesce(l.loaded and g.g > r.lv_max and g.g / r.lb <= r.lv_max, false)
+      from levels l cross join gm g cross join r;
+$$;
+
 -- {bar, level, source, bodyweight, pounds} for a member's duel week: the gain
 -- % worth 100 points, from the sets logged before Monday 00:00 UTC (before
 -- p_as_of when that is earlier, for a preview). With no big lift, the level
@@ -439,8 +508,6 @@ declare
     prof jsonb := public.duel_profile(p_user, p_week);
     bw numeric := (prof ->> 'bodyweight')::numeric;
     lv_max numeric := (r ->> 'level_max')::numeric;
-    lb numeric := (r ->> 'lb')::numeric;
-    kg_min numeric := (r ->> 'kg_min')::numeric;
     scale numeric;
     level_ln numeric;
     pounds boolean;
@@ -449,44 +516,13 @@ declare
     fraction numeric;
     bar numeric;
 begin
-    scale := (r ->> 'ref_bw')::numeric * power(bw / (r ->> 'ref_bw')::numeric, (r ->> 'allometric')::numeric)
-             * case when prof ->> 'gender' = 'female' then (r ->> 'women')::numeric else 1 end
-             * greatest(0.5, 1 - (r ->> 'age_decline')::numeric
-                        * greatest(0, coalesce((prof ->> 'age')::integer, 0) - (r ->> 'age_from')::integer));
+    scale := public.duel_scale(prof);
 
     -- Each big lift's second-best set in the 8 weeks before (its only set when
     -- there is one), as a multiple of its standard.
-    with named as materialized (   -- duel_big() once per set; a weight under 1 g is none
-        select public.duel_big(s.exercise) as big,
-               case when s.weight_kg < kg_min then 0 else s.weight_kg end as weight_kg, s.reps
-          from public.set_logs s
-         where s.user_id = p_user
-           and s.log_date between p_week - 7 * (r ->> 'strength_weeks')::integer and p_week - 1
-           and s.created_at < as_of
-    ), sets as (
-        select n.big,
-               public.duel_set_value(case when n.big = 'pull-up' then 'reps' else 'loaded' end, n.weight_kg, n.reps, bw) as value
-          from named n
-         where n.big is not null
-    ), ranked as (
-        select x.big, x.value, row_number() over (partition by x.big order by x.value desc) as rn,
-               count(*) over (partition by x.big) as n
-          from sets x
-         where x.value > 0
-    ), levels as (
-        select k.big, k.big <> 'pull-up' as loaded, k.value / (30 * public.duel_standard(k.big) * scale) as level
-          from ranked k
-         where k.rn = least(2, k.n)
-    ), gm as (   -- big barbell lifts that only make sense in pounds are read in pounds
-        select exp(avg(ln(l.level))) as g from levels l where l.loaded
-    ), readings as (
-        select case when l.loaded and g.g > lv_max and g.g / lb <= lv_max then l.level / lb else l.level end as level,
-               l.loaded and g.g > lv_max and g.g / lb <= lv_max as in_pounds
-          from levels l cross join gm g
-    )
-    select avg(ln(x.level)) filter (where x.level <= lv_max), coalesce(bool_or(x.in_pounds), false)
+    select avg(ln(x.level)) filter (where x.level <= lv_max), coalesce(bool_or(x.pounds), false)
       into level_ln, pounds
-      from readings x;
+      from public.duel_lift_levels(p_user, p_week - 7 * (r ->> 'strength_weeks')::integer, p_week - 1, as_of, bw, scale) x;
 
     if level_ln is null then
         source := 'time';
@@ -505,6 +541,8 @@ end;
 $$;
 
 revoke execute on function public.duel_profile(uuid, date) from public, anon, authenticated;
+revoke execute on function public.duel_scale(jsonb) from public, anon;
+revoke execute on function public.duel_lift_levels(uuid, date, date, timestamptz, numeric, numeric) from public, anon, authenticated;
 revoke execute on function public.duel_bar(uuid, date, timestamptz) from public, anon, authenticated;
 
 
@@ -938,9 +976,11 @@ end;
 $$;
 
 -- A duel for the pages, from one side: {id, week_start, week_end, phase,
--- days_left, lock_at, me, them, lead, result, xp}.
+-- days_left, lock_at, me, them, lead, result, xp, ranked_locked}.
 --   phase  upcoming (next week), live (today is in the week), waiting (the
 --          week is over, the result comes at lock_at), settled
+--   ranked_locked  a settled duel that paid this side nothing because Ranked
+--          was not open for it on the week's Sunday
 create or replace function public.duel_view(p_duel uuid, p_me uuid, p_today date, p_lifts boolean)
 returns jsonb
 language plpgsql
@@ -972,14 +1012,14 @@ begin
             them_side := them_side - 'lifts';
         end if;
     end if;
-    select a.result, a.xp into award from public.duel_awards a where a.duel_id = p_duel and a.user_id = p_me;
+    select a.result, a.xp, a.ranked_locked into award from public.duel_awards a where a.duel_id = p_duel and a.user_id = p_me;
     return jsonb_build_object(
         'id', d.id, 'week_start', d.week_start, 'week_end', d.week_start + 6, 'phase', phase,
         'days_left', case when phase = 'live' then d.week_start + 6 - p_today else 0 end,
         'lock_at', public.duel_lock_at(d.week_start),
         'me', me_side, 'them', them_side,
         'lead', coalesce((me_side ->> 'score')::integer, 0) - coalesce((them_side ->> 'score')::integer, 0),
-        'result', award.result, 'xp', award.xp);
+        'result', award.result, 'xp', award.xp, 'ranked_locked', coalesce(award.ranked_locked, false));
 end;
 $$;
 

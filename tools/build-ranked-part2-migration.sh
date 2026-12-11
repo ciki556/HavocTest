@@ -1,9 +1,13 @@
 #!/bin/sh
 # Rebuilds supabase/ranked-part2-migration.sql from supabase/schema.sql, so
 # the two never drift. Run from the site root after changing anything that
-# Ranked Part 2 touches in schema.sql (the ranked rules and the walk, the
-# saved week, the hooks, the shop), then open zz-part2-sql.html on the local
-# server to test it in a real Postgres. Never edit the migration by hand.
+# Ranked Part 2 touches in schema.sql (the saved week, the hooks, the shop),
+# then open zz-part2-sql.html on the local server to test it in a real
+# Postgres. Never edit the migration by hand. The ranked rules, the walk and
+# the duel award are not in it: they are in ranked-migration.sql alone, which
+# is the Ranked section of schema.sql word for word. The calendar guard is in
+# it (at the end), so the run order brings Part 3's rule on taking a done
+# workout back.
 set -e
 S=supabase/schema.sql
 O=supabase/ranked-part2-migration.sql
@@ -21,25 +25,17 @@ cat <<'HEAD'
 -- tools/build-ranked-part2-migration.sh from schema.sql: edit schema.sql and
 -- rebuild.
 --
--- In this file, in order: the ranked rules and the walk as Part 2 leaves
--- them, and the end of Part 1's RP-to-spend mirror; the saved week (the
--- payments, the switch and the functions the two edge functions call); the
--- hooks (workouts and duels pay rank points, nothing pays XP); the shop.
+-- In this file, in order: the saved week (the payments, the switch and the
+-- functions the two edge functions call); the hooks (workouts and duels pay
+-- rank points, nothing pays XP); the shop; the calendar guard (a done
+-- workout can be taken back on the day only, so Ranked's placement and
+-- charges stand). The ranked rules, the walk and the duel award are in
+-- ranked-migration.sql alone: the walk reads tables only that file makes.
 -- Re-running an older migration afterwards (streaks, daily tasks, referrals,
--- duels, ranked) changes nothing: they hold the same text.
+-- food plan, duels, ranked) changes nothing: they hold the same text.
 
 -- ==========================================================================
--- Ranked: the rules, the walk and the duel award as Part 2 leaves them
--- ==========================================================================
 HEAD
-need "-- Every number the rules use, in one place. lines and skip_cost follow ladder." '$$;'
-printf '\n'
-need "-- One member's season, worked out from the start: the walk." 'revoke execute on function public.ranked_walk'
-printf '\n'
-need "-- A duel week's RP for one side:" 'revoke execute on function public.ranked_duel_award'
-printf '\n'
-need "-- Part 1's RP-to-spend mirror is gone" 'alter table public.ranked_members drop column if exists wallet_paid;'
-printf '\n\n-- ==========================================================================\n'
 need '-- Saved week and payments' '-- End of saved week (also in ranked-part2-migration.sql)'
 cat <<'HOOKS'
 
@@ -81,6 +77,19 @@ SHOP
 need '-- Everything the shop page shows: the saved week' 'grant execute on function public.shop_state'
 printf '\n'
 need '-- Savers and holidays were sold for XP until 10/11/2026.' 'grant execute on function public.cancel_holiday'
+cat <<'GUARD'
+
+
+-- ==========================================================================
+-- The calendar guard: a done workout is taken back on the day only
+-- ==========================================================================
+
+GUARD
+need 'create or replace function public.guard_calendar_log()' '$$;'
+printf '\n'
+need 'drop trigger if exists guard_calendar_log on public.calendar_logs;' '    for each row execute function public.guard_calendar_log();'
+printf '\n'
+need '-- Deletes have a trigger of their own' '    for each row execute function public.guard_calendar_log();'
 printf "\n\nnotify pgrst, 'reload schema';\n"
 } > "$O"
 echo "wrote $O ($(wc -l < "$O" | tr -d ' ') lines)"

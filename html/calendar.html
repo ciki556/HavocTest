@@ -588,6 +588,19 @@
             return `${y}-${m}-${d}`;
         }
 
+        // A done workout can be taken back on its day and the day after, no
+        // later: Ranked works out the placement and the skipped days from the
+        // done days, so the server refuses older ones (guard_calendar_log,
+        // which counts days in UTC). Checked by this phone's date and by UTC,
+        // so the page never offers an untick the server would refuse.
+        function untickClosed(dateKey) {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const serverYesterday = new Date();
+            serverYesterday.setUTCDate(serverYesterday.getUTCDate() - 1);
+            return dateKey < formatDateKey(yesterday) || dateKey < serverYesterday.toISOString().slice(0, 10);
+        }
+
         function getWeekDates(baseDate, offsetWeeks = 0) {
             const monday = new Date(baseDate);
             monday.setHours(0, 0, 0, 0);
@@ -1450,6 +1463,7 @@
                     if (isFuture) disabledAttrs = 'disabled title="Can\'t mark a future workout done yet"';
                     if (isBeforeRegistration) disabledAttrs = 'disabled title="Cannot mark workouts before account registration"';
                     if (isMissed) disabledAttrs = 'disabled title="This workout is missed and cannot be marked done"';
+                    if (log.workout_done && untickClosed(dateKey)) disabledAttrs = 'disabled title="This workout is done and can no longer be unticked"';
 
                     // Today gets the workout logger; "Mark done" stays as the quick option.
                     const isToday = formatDateKey(date) === formatDateKey(today);
@@ -1515,8 +1529,8 @@
             if (doneBtn && !doneBtn.disabled) {
                 doneBtn.addEventListener('click', async () => {
                     const nowDone = !log.workout_done;
-                    await upsertCalendarLog(dateKey, { workout_done: nowDone });
-                    if (nowDone) {
+                    const saved = await upsertCalendarLog(dateKey, { workout_done: nowDone });
+                    if (saved && nowDone) {
                         await window.BroteinXP?.grantWorkoutDoneXp(dateKey);
                         await window.BroteinXP?.claim();
                         await maybeAwardWeekCompleteXp(date);
@@ -1524,6 +1538,7 @@
                     openDayModal(index);
                     renderWeekFromState();
                     refreshStreak();
+                    if (!saved) showDoneSaveError();
                 });
             }
 
@@ -1557,7 +1572,9 @@
                     }
                     status.textContent = '';
                     status.classList.remove('is-error');
-                    await upsertCalendarLog(dateKey, { weight_kg: value });
+                    if (await upsertCalendarLog(dateKey, { weight_kg: value })) return;
+                    status.textContent = 'Could not save. Try again.';
+                    status.classList.add('is-error');
                 });
             }
         }
@@ -1898,11 +1915,12 @@
             return { rows: data || [], ready: true };
         }
 
+        // Saves a change to one day; true when the server kept it.
         async function upsertCalendarLog(dateKey, patch) {
-            if (!currentUserId) return;
+            if (!currentUserId) return false;
             if (userRegistrationDate && dateKey < formatDateKey(userRegistrationDate)) {
                 console.warn('Attempt to save calendar log before user registration date blocked:', dateKey);
-                return;
+                return false;
             }
             // Block saving for missed workouts (past scheduled training days that are not already marked done)
             try {
@@ -1917,25 +1935,40 @@
                     // meal on that day is still fine.
                     if (scheduled && !existing.workout_done && patch.workout_done) {
                         console.warn('Attempt to save calendar log for missed workout blocked:', dateKey);
-                        return;
+                        return false;
                     }
                 }
             } catch (e) {
                 // if anything fails, don't block the save
                 console.error('upsertCalendarLog miss-check failed:', e);
             }
-            const existing = calendarLogsByDate[dateKey] || { workout_done: false, weight_kg: null };
-            const merged = { ...existing, ...patch };
-            calendarLogsByDate[dateKey] = merged;
+            const before = calendarLogsByDate[dateKey];
+            calendarLogsByDate[dateKey] = { ...(before || { workout_done: false, weight_kg: null }), ...patch };
 
-            const { error } = await window.broteinSupabase.from('calendar_logs').upsert({
-                user_id: currentUserId,
-                log_date: dateKey,
-                workout_done: merged.workout_done,
-                weight_kg: merged.weight_kg
-            }, { onConflict: 'user_id,log_date' });
+            // Only what changed is sent: a weigh-in never touches the day's
+            // tick, even on a day this page did not load.
+            const { error } = await window.broteinSupabase.from('calendar_logs').upsert(
+                { user_id: currentUserId, log_date: dateKey, ...patch },
+                { onConflict: 'user_id,log_date' }
+            );
+            if (!error) return true;
 
-            if (error) console.error('Could not save calendar log:', error.message);
+            // Refused or never sent: the page goes back to what is saved.
+            console.error('Could not save calendar log:', error.message);
+            if (before) calendarLogsByDate[dateKey] = before;
+            else delete calendarLogsByDate[dateKey];
+            return false;
+        }
+
+        // Shown under the Done button after its save failed.
+        function showDoneSaveError() {
+            const toggle = document.querySelector('#dayModalBody .modal-done-toggle');
+            if (!toggle) return;
+            const message = document.createElement('p');
+            message.className = 'reschedule-status is-error';
+            message.setAttribute('role', 'alert');
+            message.textContent = 'Could not save. Try again.';
+            toggle.after(message);
         }
 
         // ---- Background push ----

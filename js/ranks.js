@@ -233,6 +233,7 @@
     let newest = null;          // the newest answer that came
     let newestClock = 0;        // ... and the device's clock when it came (Date.now())
     let lockTimer = null;       // the site's one timer: it runs only while that answer is locked
+    let endWaits = 0;           // waits for the lock's end in a row
 
     function announce(answer) {
         document.dispatchEvent(new CustomEvent('brotein:rank', { detail: { mine: answer } }));
@@ -241,19 +242,24 @@
     // While the newest answer is locked it is announced again every
     // LOCK_TICK_MS, as the time left moves. The last stretch is one wait for
     // the lock's end: your rank is then asked for again, no sooner than
-    // LOCK_RETRY_MS after the last ask. The first answer that is not locked
-    // stops the timer.
+    // LOCK_RETRY_MS after the last ask. An answer that still says locked is
+    // waited on twice as long as the one before, up to the tick's pace, so a
+    // lock that does not open on time is never asked about every second. The
+    // first answer that is not locked stops the timer.
     function watchLock() {
         clearTimeout(lockTimer);
         lockTimer = null;
         const left = newest && newest.locked === true ? lockLeft(newest) : null;
+        if (left == null || left > LOCK_TICK_MS) endWaits = 0;
         if (left == null) return;
         if (left > LOCK_TICK_MS) {
             lockTimer = setTimeout(lockTick, LOCK_TICK_MS);
             return;
         }
+        const pace = Math.min(LOCK_TICK_MS, LOCK_RETRY_MS * 2 ** endWaits);
         const sinceAsked = performance.now() - askedAt;
-        lockTimer = setTimeout(lockOver, Math.ceil(Math.max(left, LOCK_RETRY_MS - sinceAsked)));
+        endWaits += 1;
+        lockTimer = setTimeout(lockOver, Math.ceil(Math.max(left, pace - sinceAsked)));
     }
 
     function lockTick() {

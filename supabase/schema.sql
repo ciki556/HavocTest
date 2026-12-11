@@ -4372,6 +4372,19 @@ set search_path = ''
 set timezone = 'UTC'
 as $$
 begin
+    -- A done workout is taken back (unticked, or its day deleted) in the
+    -- window a tick has and no later: Ranked's placement day and its skipped-
+    -- day charges are worked out from the done days, so taking an old one
+    -- back would move the placement and undo the charges since. A deleted
+    -- account's rows go by cascade, run as the table's owner: not checked.
+    if tg_op = 'DELETE' then
+        if current_user in ('authenticated', 'anon') and old.workout_done
+           and (old.log_date < current_date - 1 or old.log_date > current_date + 1) then
+            raise exception 'A workout can only be unticked on the day';
+        end if;
+        return old;
+    end if;
+
     if current_user in ('authenticated', 'anon') then
         if tg_op = 'INSERT' then
             new.xp_awarded := false;
@@ -4396,6 +4409,14 @@ begin
                                        where c.user_id = new.user_id and c.log_date = new.log_date and c.workout_done)
                      else not old.workout_done end) then
             raise exception 'A workout can only be ticked off on the day';
+        end if;
+
+        -- An untick arrives as an UPDATE, the pages' upsert too (by its
+        -- conflict path), so the INSERT half of an upsert is never refused
+        -- for it.
+        if tg_op = 'UPDATE' and old.workout_done and not new.workout_done
+           and (old.log_date < current_date - 1 or old.log_date > current_date + 1) then
+            raise exception 'A workout can only be unticked on the day';
         end if;
 
         -- Eaten meals (food-plan.html) count only on the day too, but the
@@ -4433,6 +4454,13 @@ $$;
 drop trigger if exists guard_calendar_log on public.calendar_logs;
 create trigger guard_calendar_log
     before insert or update on public.calendar_logs
+    for each row execute function public.guard_calendar_log();
+
+-- Deletes have a trigger of their own, so that running an older file again
+-- (it makes the one above, for inserts and updates) leaves it in place.
+drop trigger if exists guard_calendar_log_delete on public.calendar_logs;
+create trigger guard_calendar_log_delete
+    before delete on public.calendar_logs
     for each row execute function public.guard_calendar_log();
 
 
@@ -5721,6 +5749,9 @@ create table if not exists public.duel_awards (
     created_at timestamptz not null default now(),
     primary key (duel_id, user_id)
 );
+-- A side that was paid nothing because Ranked was not open for it on the
+-- duel week's Sunday (set by ranked_duel_award(), Ranked section).
+alter table public.duel_awards add column if not exists ranked_locked boolean not null default false;
 create index if not exists duel_awards_user_idx on public.duel_awards (user_id);
 
 -- Gender and age as they were at a member's first duel. A later change can
@@ -5840,6 +5871,72 @@ begin
 end;
 $$;
 
+-- The kilograms a standard of 1.0 means for a profile (duel_profile()'s
+-- answer): the reference weight scaled by body weight, by gender and by age,
+-- every number from duel_rules().
+create or replace function public.duel_scale(p_profile jsonb)
+returns numeric
+language sql
+immutable
+set search_path = ''
+as $$
+    select (r.v ->> 'ref_bw')::numeric
+           * power((p_profile ->> 'bodyweight')::numeric / (r.v ->> 'ref_bw')::numeric, (r.v ->> 'allometric')::numeric)
+           * case when p_profile ->> 'gender' = 'female' then (r.v ->> 'women')::numeric else 1 end
+           * greatest(0.5, 1 - (r.v ->> 'age_decline')::numeric
+                      * greatest(0, coalesce((p_profile ->> 'age')::integer, 0) - (r.v ->> 'age_from')::integer))
+      from (select public.duel_rules() as v) r;
+$$;
+
+-- A member's big lifts from p_from to p_to (sets stamped before p_as_of), one
+-- row per lift with a set that counts. The one reader of strength: duel_bar()
+-- and the rank placement (ranked_strength(), Ranked section) both use it.
+--   sets      how many of its sets count
+--   level_kg  its second-best set (its only set when there is one) over its
+--             standard, read as kilograms
+--   level     the same as Duels reads it: divided by lb when the barbell
+--             lifts only make sense in pounds
+--   pounds    whether that reading was made (never for the pull-up)
+create or replace function public.duel_lift_levels(p_user uuid, p_from date, p_to date, p_as_of timestamptz,
+                                                   p_bw numeric, p_scale numeric)
+returns table (big text, sets integer, level_kg numeric, level numeric, pounds boolean)
+language sql
+stable
+security definer set search_path = ''
+as $$
+    with r as (
+        select (x.v ->> 'level_max')::numeric as lv_max, (x.v ->> 'lb')::numeric as lb, (x.v ->> 'kg_min')::numeric as kg_min
+          from (select public.duel_rules() as v) x
+    ), named as materialized (   -- duel_big() once per set; a weight under 1 g is none
+        select public.duel_big(s.exercise) as big,
+               case when s.weight_kg < r.kg_min then 0 else s.weight_kg end as weight_kg, s.reps
+          from public.set_logs s cross join r
+         where s.user_id = p_user
+           and s.log_date between p_from and p_to
+           and s.created_at < p_as_of
+    ), sets as (
+        select n.big,
+               public.duel_set_value(case when n.big = 'pull-up' then 'reps' else 'loaded' end, n.weight_kg, n.reps, p_bw) as value
+          from named n
+         where n.big is not null
+    ), ranked as (
+        select x.big, x.value, row_number() over (partition by x.big order by x.value desc) as rn,
+               count(*) over (partition by x.big) as n
+          from sets x
+         where x.value > 0
+    ), levels as (
+        select k.big, k.n, k.big <> 'pull-up' as loaded, k.value / (30 * public.duel_standard(k.big) * p_scale) as level
+          from ranked k
+         where k.rn = least(2, k.n)
+    ), gm as (   -- big barbell lifts that only make sense in pounds are read in pounds
+        select exp(avg(ln(l.level))) as g from levels l where l.loaded
+    )
+    select l.big, l.n::integer, l.level,
+           case when l.loaded and g.g > r.lv_max and g.g / r.lb <= r.lv_max then l.level / r.lb else l.level end,
+           coalesce(l.loaded and g.g > r.lv_max and g.g / r.lb <= r.lv_max, false)
+      from levels l cross join gm g cross join r;
+$$;
+
 -- {bar, level, source, bodyweight, pounds} for a member's duel week: the gain
 -- % worth 100 points, from the sets logged before Monday 00:00 UTC (before
 -- p_as_of when that is earlier, for a preview). With no big lift, the level
@@ -5857,8 +5954,6 @@ declare
     prof jsonb := public.duel_profile(p_user, p_week);
     bw numeric := (prof ->> 'bodyweight')::numeric;
     lv_max numeric := (r ->> 'level_max')::numeric;
-    lb numeric := (r ->> 'lb')::numeric;
-    kg_min numeric := (r ->> 'kg_min')::numeric;
     scale numeric;
     level_ln numeric;
     pounds boolean;
@@ -5867,44 +5962,13 @@ declare
     fraction numeric;
     bar numeric;
 begin
-    scale := (r ->> 'ref_bw')::numeric * power(bw / (r ->> 'ref_bw')::numeric, (r ->> 'allometric')::numeric)
-             * case when prof ->> 'gender' = 'female' then (r ->> 'women')::numeric else 1 end
-             * greatest(0.5, 1 - (r ->> 'age_decline')::numeric
-                        * greatest(0, coalesce((prof ->> 'age')::integer, 0) - (r ->> 'age_from')::integer));
+    scale := public.duel_scale(prof);
 
     -- Each big lift's second-best set in the 8 weeks before (its only set when
     -- there is one), as a multiple of its standard.
-    with named as materialized (   -- duel_big() once per set; a weight under 1 g is none
-        select public.duel_big(s.exercise) as big,
-               case when s.weight_kg < kg_min then 0 else s.weight_kg end as weight_kg, s.reps
-          from public.set_logs s
-         where s.user_id = p_user
-           and s.log_date between p_week - 7 * (r ->> 'strength_weeks')::integer and p_week - 1
-           and s.created_at < as_of
-    ), sets as (
-        select n.big,
-               public.duel_set_value(case when n.big = 'pull-up' then 'reps' else 'loaded' end, n.weight_kg, n.reps, bw) as value
-          from named n
-         where n.big is not null
-    ), ranked as (
-        select x.big, x.value, row_number() over (partition by x.big order by x.value desc) as rn,
-               count(*) over (partition by x.big) as n
-          from sets x
-         where x.value > 0
-    ), levels as (
-        select k.big, k.big <> 'pull-up' as loaded, k.value / (30 * public.duel_standard(k.big) * scale) as level
-          from ranked k
-         where k.rn = least(2, k.n)
-    ), gm as (   -- big barbell lifts that only make sense in pounds are read in pounds
-        select exp(avg(ln(l.level))) as g from levels l where l.loaded
-    ), readings as (
-        select case when l.loaded and g.g > lv_max and g.g / lb <= lv_max then l.level / lb else l.level end as level,
-               l.loaded and g.g > lv_max and g.g / lb <= lv_max as in_pounds
-          from levels l cross join gm g
-    )
-    select avg(ln(x.level)) filter (where x.level <= lv_max), coalesce(bool_or(x.in_pounds), false)
+    select avg(ln(x.level)) filter (where x.level <= lv_max), coalesce(bool_or(x.pounds), false)
       into level_ln, pounds
-      from readings x;
+      from public.duel_lift_levels(p_user, p_week - 7 * (r ->> 'strength_weeks')::integer, p_week - 1, as_of, bw, scale) x;
 
     if level_ln is null then
         source := 'time';
@@ -5923,6 +5987,8 @@ end;
 $$;
 
 revoke execute on function public.duel_profile(uuid, date) from public, anon, authenticated;
+revoke execute on function public.duel_scale(jsonb) from public, anon;
+revoke execute on function public.duel_lift_levels(uuid, date, date, timestamptz, numeric, numeric) from public, anon, authenticated;
 revoke execute on function public.duel_bar(uuid, date, timestamptz) from public, anon, authenticated;
 
 
@@ -6356,9 +6422,11 @@ end;
 $$;
 
 -- A duel for the pages, from one side: {id, week_start, week_end, phase,
--- days_left, lock_at, me, them, lead, result, xp}.
+-- days_left, lock_at, me, them, lead, result, xp, ranked_locked}.
 --   phase  upcoming (next week), live (today is in the week), waiting (the
 --          week is over, the result comes at lock_at), settled
+--   ranked_locked  a settled duel that paid this side nothing because Ranked
+--          was not open for it on the week's Sunday
 create or replace function public.duel_view(p_duel uuid, p_me uuid, p_today date, p_lifts boolean)
 returns jsonb
 language plpgsql
@@ -6390,14 +6458,14 @@ begin
             them_side := them_side - 'lifts';
         end if;
     end if;
-    select a.result, a.xp into award from public.duel_awards a where a.duel_id = p_duel and a.user_id = p_me;
+    select a.result, a.xp, a.ranked_locked into award from public.duel_awards a where a.duel_id = p_duel and a.user_id = p_me;
     return jsonb_build_object(
         'id', d.id, 'week_start', d.week_start, 'week_end', d.week_start + 6, 'phase', phase,
         'days_left', case when phase = 'live' then d.week_start + 6 - p_today else 0 end,
         'lock_at', public.duel_lock_at(d.week_start),
         'me', me_side, 'them', them_side,
         'lead', coalesce((me_side ->> 'score')::integer, 0) - coalesce((them_side ->> 'score')::integer, 0),
-        'result', award.result, 'xp', award.xp);
+        'result', award.result, 'xp', award.xp, 'ranked_locked', coalesce(award.ranked_locked, false));
 end;
 $$;
 
@@ -7013,9 +7081,10 @@ grant execute on function public.mark_duel_pushed(jsonb) to service_role;
 -- Ranked: rank points (RP), yearly seasons, ranks and the top 100
 -- ==========================================================================
 -- The same text is ranked-migration.sql and the Ranked section of schema.sql.
--- As a migration: run it in the Supabase SQL editor after schema.sql (with
--- Part 2: after duels-migration.sql, then ranked-part2-migration.sql). Safe
--- to run again.
+-- As a migration: run it in the Supabase SQL editor after schema.sql and
+-- duels-migration.sql, then ranked-part2-migration.sql. Safe to run again.
+-- The placement reads Duels' strength functions and ranked_duel_award() marks
+-- the duel's own award row: run duels-migration.sql first.
 --
 -- A season is an ISO year of Monday-to-Sunday weeks (Season 2027 runs from
 -- Monday 04/01/2027 to Sunday 02/01/2028). The first season, the Preseason,
@@ -7028,19 +7097,24 @@ grant execute on function public.mark_duel_pushed(jsonb) to service_role;
 --                        logged on at least one; paid on the second day
 --   awards               duels (later runs and events), in ranked_awards,
 --                        written by the function that settles them
---   a skipped day        a day your plan had training (or a session moved
---                        there) that passed with no workout and no holiday.
---                        Once you have a rank, the first one each week is
---                        free and the next two cost 1 RP at Bronze and
---                        Silver, 2 at Gold and 1 more for every rank above
---                        (8 at Universal); later ones that week cost nothing.
---                        A week with no workout and no holiday day counts
---                        as at least three, whatever the plan says (the
---                        extra ones are charged on its Sunday).
---                        While you have trained in the last 14 days a
---                        skipped day never takes you below your rank's line.
--- Your rank shows after 3 workouts in the season. Olympian is a place, not a
--- line: the best 100 Universals in the top 100. Every season starts at 0.
+--   a skipped day        with a plan: a training day (or a session moved
+--                        there) that passed with no workout and no holiday;
+--                        without one: every third day in a row without
+--                        training. Once you have a rank each costs 8 RP
+--                        below Diamond and 16 RP from Diamond up, at the
+--                        rank held when it is charged. RP stops at 0 and the
+--                        rank follows RP down. A week with no workout and no
+--                        holiday day counts as at least three, for a week
+--                        you held a rank from its Monday (the extra ones
+--                        are charged on its Sunday). Days before
+--                        ranked_config.skips_from are never charged.
+-- Ranked opens 7 x 24 hours after the account was made (accounts from before
+-- ranked_config.lock_from are never locked). Until then nothing earns RP;
+-- workouts still count towards the rank. With Ranked open and 3 workouts in
+-- the season you are placed once by strength, Bronze to Platinum, from the
+-- big lifts of the last 8 weeks, and your RP is raised to that rank's line.
+-- Olympian is a place, not a line: the best 100 Universals in the top 100.
+-- Every season starts at 0 and places again.
 -- Daily tasks, full weeks and achievements earn nothing and never count for
 -- the rank.
 -- Equal RP: whoever got there first is ahead, then who was placed first,
@@ -7058,9 +7132,11 @@ grant execute on function public.mark_duel_pushed(jsonb) to service_role;
 --   ranked_duel_award(...)       once per side of a settled duel
 --   ranked_award(...)            runs and events, later
 --   ranked_is_placed(user)       the referral gate
+-- Inside: ranked_unlocks_at(), ranked_first_day() and ranked_open() are the
+-- lock; ranked_strength() and ranked_placement() the first rank.
 -- A saved week (the shop) is a holiday row: the walk reads it like any
 -- holiday. A request that pays two members (a duel) awards and settles them
--- in user id order. Nothing here reads or needs the Duels tables.
+-- in user id order.
 -- ==========================================================================
 
 -- When ranks started: the Monday of the week this file first ran.
@@ -7073,8 +7149,23 @@ revoke all privileges on table public.ranked_config from public, anon, authentic
 insert into public.ranked_config (id, first_day)
 values (true, current_date - (extract(isodow from current_date)::integer - 1))
 on conflict (id) do nothing;
+-- The two "not before" dates, each set once by the first run of these rules
+-- (the end of this section).
+alter table public.ranked_config add column if not exists lock_from timestamptz;   -- accounts made before it are never locked
+alter table public.ranked_config add column if not exists skips_from date;         -- skipped days before it cost nothing
 
--- Every number the rules use, in one place. lines and skip_cost follow ladder.
+-- Every number the rules use, in one place. lines and skip_cost follow ladder; place_scores follows its first ranks.
+--   skip_free, skip_cap, safe_days   the older rules, off: a free first skipped
+--                 day a week (1), at most this many charged a week (2), no
+--                 drop below the rank's line while trained in the last days (14)
+--   idle_skips    a week with no workout and no holiday counts as at least
+--                 this many skipped days
+--   lock_days     days after an account is made before Ranked opens (0: no lock)
+--   placement     workouts in the season before a rank
+--   place_scores  the strength score where each first rank starts; its length
+--                 is the cap (four numbers: never above Platinum); one number
+--                 turns placement by strength off
+--   place_lifts, place_sets, place_typo, place_unsure   ranked_strength()
 create or replace function public.ranked_rules()
 returns jsonb
 language sql
@@ -7083,12 +7174,16 @@ set search_path = ''
 as $$
     select '{
         "ladder": ["bronze", "silver", "gold", "platinum", "emerald", "diamond", "master", "grandmaster", "universal"],
-        "lines": [0, 150, 900, 1800, 2450, 3000, 3350, 3750, 4000],
-        "skip_cost": [1, 1, 2, 3, 4, 5, 6, 7, 8],
+        "lines": [0, 400, 900, 1800, 2450, 3000, 3350, 3750, 4000],
+        "skip_cost": [8, 8, 8, 8, 8, 16, 16, 16, 16],
         "workout_sets": 8, "workout_tick": 1,
         "kept_rp": 20, "kept_days": 2, "kept_set_days": 1,
-        "skip_free": 1, "skip_cap": 2, "safe_days": 14,
-        "placement": 3, "olympians": 100,
+        "skip_free": 0, "skip_cap": 7, "safe_days": 0, "idle_skips": 3,
+        "lock_days": 7,
+        "placement": 3, "place_each_season": true,
+        "place_scores": [1, 1.35, 1.8, 2.2], "place_lifts": 3, "place_sets": 2, "place_typo": 5,
+        "place_unsure": "silver",
+        "olympians": 100,
         "duel_finish": 10, "duel_per": 50, "duel_bonus_wins": 12
     }'::jsonb;
 $$;
@@ -7157,7 +7252,7 @@ create table if not exists public.ranked_members (
     workouts integer not null default 0,
     placed_on date,
     rp_since date,                         -- the day RP last changed: ties go to whoever got there first
-    earned integer not null default 0,     -- every RP gained this season, before skipped days
+    earned integer not null default 0,     -- every RP gained this season, before skipped days and without the placement
     lost integer not null default 0,       -- RP skipped days took
     last_workout date,
     week jsonb not null default '{}'::jsonb,  -- this week, for the Ranked page
@@ -7173,6 +7268,8 @@ create table if not exists public.ranked_members (
 create index if not exists ranked_members_board_idx on public.ranked_members (season, rp desc);
 alter table public.ranked_members enable row level security;
 revoke all privileges on table public.ranked_members from public, anon, authenticated;
+-- rp = earned + placed_rp - lost.
+alter table public.ranked_members add column if not exists placed_rp integer not null default 0;  -- RP the placement added this season
 
 -- RP that comes from outside the training days: duels now, runs and events
 -- later. Written only by ranked_award() / ranked_duel_award(), once per ref.
@@ -7204,6 +7301,32 @@ create table if not exists public.ranked_hidden (
 alter table public.ranked_hidden enable row level security;
 revoke all privileges on table public.ranked_hidden from public, anon, authenticated;
 
+-- When Ranked opened for a member who came in under the lock: written once.
+create table if not exists public.ranked_starts (
+    user_id uuid primary key references auth.users (id) on delete cascade,
+    unlocks_at timestamptz not null,    -- auth.users.created_at + lock_days x 24 hours
+    first_day date not null,            -- the member's date at that moment: the first day that counts
+    created_at timestamptz not null default now()
+);
+alter table public.ranked_starts enable row level security;
+revoke all privileges on table public.ranked_starts from public, anon, authenticated;
+
+-- The rank a member's season starts at, from their lifts: one row per member and season, written once.
+create table if not exists public.ranked_placements (
+    user_id uuid not null references auth.users (id) on delete cascade,
+    season integer not null,
+    rank text not null check (rank in ('bronze', 'silver', 'gold', 'platinum', 'emerald', 'diamond', 'master', 'grandmaster', 'universal')),
+    score numeric(5, 3) not null,                -- 1.000 (nothing to read) to 2.600, as measured
+    unsure boolean not null default false,       -- kilograms or pounds could not be told: the rank was held at place_unsure
+    lifts jsonb not null default '[]'::jsonb,    -- the lifts that counted, best first: [{lift, level, sets}]
+    facts jsonb not null default '{}'::jsonb,    -- what was read: {from, to, bodyweight, gender, age, pounds, logged}
+    placed_on date not null,                     -- the member's date when it was worked out
+    created_at timestamptz not null default now(),
+    primary key (user_id, season)
+);
+alter table public.ranked_placements enable row level security;
+revoke all privileges on table public.ranked_placements from public, anon, authenticated;
+
 
 -- One member's ranked rows are only ever written under this lock, so two
 -- requests cannot work the same member out at once. p_wait false only tries:
@@ -7227,10 +7350,204 @@ $$;
 revoke execute on function public.ranked_lock(uuid, boolean) from public, anon, authenticated;
 
 
+-- The lock: Ranked opens lock_days x 24 hours after the account was made
+-- (auth.users.created_at, which no member can write), by the server's clock.
+-- The moment it opens (or opened) for a member, or null when the lock never
+-- applied to them: an account from before ranked_config.lock_from, or a gap
+-- in the data (nobody is locked by one). Once the member's first counted day
+-- is stored the stored moment answers, so a later change of lock_days never
+-- locks again a member whose RP already counts. Hours, not days: a session
+-- time zone can never make it 167 or 169.
+create or replace function public.ranked_unlocks_at(p_user uuid)
+returns timestamptz
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select coalesce(
+        (select s.unlocks_at from public.ranked_starts s where s.user_id = p_user),
+        (select u.created_at + make_interval(hours => 24 * (public.ranked_rules() ->> 'lock_days')::integer)
+           from auth.users u
+          where u.id = p_user
+            and (public.ranked_rules() ->> 'lock_days')::integer > 0
+            and u.created_at >= (select c.lock_from from public.ranked_config c)));
+$$;
+
+-- The first day that counts for a member who came in under the lock: null
+-- when never locked (the season's own first day applies), 'infinity' while
+-- still locked. Else the stored day, or, between the unlock and the first
+-- settle, the day that settle will store: the member's own date at the
+-- unlock moment (the sum member_today() makes for now).
+create or replace function public.ranked_first_day(p_user uuid)
+returns date
+language sql
+stable
+security definer set search_path = ''
+as $$
+    select coalesce(
+        (select s.first_day from public.ranked_starts s where s.user_id = p_user),
+        (select case when now() < x.opens then 'infinity'::date
+                     else ((x.opens at time zone 'utc') + make_interval(mins => coalesce(
+                              (select p.utc_offset_minutes from public.profiles p where p.id = p_user), 0)::integer))::date end
+           from (select public.ranked_unlocks_at(p_user) as opens) x
+          where x.opens is not null));
+$$;
+
+-- Stores a member's first counted day once the lock is over: once, so a
+-- stored time zone that moves afterwards (summer time, travel, a forged
+-- offset) never changes which days counted. Called under ranked_lock().
+create or replace function public.ranked_open(p_user uuid)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    opens timestamptz;
+begin
+    if exists (select 1 from public.ranked_starts s where s.user_id = p_user) then return; end if;
+    opens := public.ranked_unlocks_at(p_user);
+    if opens is null or now() < opens then return; end if;
+    insert into public.ranked_starts (user_id, unlocks_at, first_day)
+    values (p_user, opens, public.ranked_first_day(p_user))
+    on conflict (user_id) do nothing;
+end;
+$$;
+
+revoke execute on function public.ranked_unlocks_at(uuid) from public, anon, authenticated;
+revoke execute on function public.ranked_first_day(uuid) from public, anon, authenticated;
+revoke execute on function public.ranked_open(uuid) from public, anon, authenticated;
+
+
+-- The placement score: {score, rank, unsure, lifts, facts} for a member on a
+-- day, from the big lifts logged in the 8 weeks up to and including it, read
+-- through Duels' strength model (duel_profile(), duel_scale() and
+-- duel_lift_levels(): never a copy of the standards).
+--   A lift counts with place_sets sets or more. Above place_typo times its
+--   standard it is a slip and is left out; else it counts between 1 and
+--   Duels' level_max. A profile in kilograms is read as typed; one in pounds
+--   the way Duels reads it, and when that does not settle the unit of a lift
+--   that counts, the start is held at place_unsure (the score stays as
+--   measured).
+--   score   the geometric mean of the best place_lifts lifts; a missing one
+--           counts as 1, so less data never gives more
+--   rank    the last of place_scores the score reaches
+--   lifts   the lifts that counted, best first: [{lift, level, sets}]
+--   facts   what was read: {from, to, bodyweight, gender, age, pounds, logged}
+create or replace function public.ranked_strength(p_user uuid, p_day date)
+returns jsonb
+language plpgsql
+stable
+security definer set search_path = ''
+as $$
+declare
+    rules jsonb := public.ranked_rules();
+    duel jsonb := public.duel_rules();
+    ladder text[] := array(select j.x from jsonb_array_elements_text(rules -> 'ladder') with ordinality j(x, n) order by j.n);
+    n_lifts integer := (rules ->> 'place_lifts')::integer;
+    prof jsonb := public.duel_profile(p_user, p_day + 1);
+    bw numeric := (prof ->> 'bodyweight')::numeric;
+    read_from date := p_day - (7 * (duel ->> 'strength_weeks')::integer - 1);
+    in_lbs boolean := coalesce((select p.weight_unit = 'lbs' from public.profiles p where p.id = p_user), false);
+    taken jsonb;
+    v_log numeric;                     -- the sum of ln(level) over the lifts taken
+    v_unsure boolean;
+    v_pounds boolean;
+    v_logged integer;
+    v_score numeric;
+    v_place integer;
+begin
+    with levels as materialized (
+        select x.big, x.sets, x.pounds, case when in_lbs then x.level else x.level_kg end as lv
+          from public.duel_lift_levels(p_user, read_from, p_day, now(), bw, public.duel_scale(prof)) x
+    ), counted as (
+        select l.big, l.sets,
+               least((duel ->> 'level_max')::numeric, greatest(1, l.lv)) as level,
+               in_lbs and l.big <> 'pull-up' and not l.pounds as unit_unknown
+          from levels l
+         where l.sets >= (rules ->> 'place_sets')::integer and l.lv <= (rules ->> 'place_typo')::numeric
+    ), best as (
+        select c.big, c.sets, c.level, c.unit_unknown, row_number() over (order by c.level desc, c.big collate "C") as place
+          from counted c
+    )
+    select coalesce((select jsonb_agg(jsonb_build_object('lift', b.big, 'level', round(b.level, 3), 'sets', b.sets) order by b.place)
+                       from best b where b.place <= n_lifts), '[]'::jsonb),
+           coalesce((select sum(ln(b.level)) from best b where b.place <= n_lifts), 0),
+           coalesce((select bool_or(b.unit_unknown) from best b where b.place <= n_lifts), false),
+           coalesce((select bool_or(l.pounds) from levels l), false),
+           (select count(*)::integer from levels l)
+      into taken, v_log, v_unsure, v_pounds, v_logged;
+
+    v_score := round(exp(v_log / n_lifts), 3);
+    select greatest(1, count(*))::integer into v_place
+      from jsonb_array_elements_text(rules -> 'place_scores') j(x) where j.x::numeric <= v_score;
+    if v_unsure then
+        v_place := least(v_place, coalesce(array_position(ladder, rules ->> 'place_unsure'), v_place));
+    end if;
+    return jsonb_build_object(
+        'score', v_score, 'rank', ladder[v_place], 'unsure', v_unsure, 'lifts', taken,
+        'facts', jsonb_build_object('from', read_from, 'to', p_day, 'bodyweight', bw, 'gender', prof ->> 'gender',
+                                    'age', (prof ->> 'age')::integer, 'pounds', v_pounds, 'logged', v_logged));
+end;
+$$;
+
+-- The rank a member's season starts at, or null when no placement applies to
+-- that season. The stored row; else, for the season p_today is in, worked
+-- out now with ranked_strength() and stored: once, so logging, deleting or
+-- editing anything afterwards never changes it.
+--   place_scores with one number   null: placement by strength is off
+--   place_each_season false        only a member's first row ever counts,
+--                                  and no second one is made
+--   p_today null                   reads only (my_rank()): the walk, under
+--                                  the member's lock, is what works it out
+-- A placement that cannot be worked out never breaks the walk: a warning,
+-- nothing stored, tried again at the next settle.
+create or replace function public.ranked_placement(p_user uuid, p_season integer, p_today date)
+returns text
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+    rules jsonb := public.ranked_rules();
+    v_first integer;
+    v_rank text;
+    read jsonb;
+begin
+    if p_user is null or p_season is null or jsonb_array_length(rules -> 'place_scores') < 2 then return null; end if;
+    if not (rules ->> 'place_each_season')::boolean then
+        select min(p.season) into v_first from public.ranked_placements p where p.user_id = p_user;
+        if v_first <> p_season then return null; end if;
+    end if;
+    select p.rank into v_rank from public.ranked_placements p where p.user_id = p_user and p.season = p_season;
+    if found then return v_rank; end if;
+    if p_today is null or p_season <> extract(isoyear from p_today)::integer then return null; end if;
+    begin
+        read := public.ranked_strength(p_user, p_today);
+        insert into public.ranked_placements (user_id, season, rank, score, unsure, lifts, facts, placed_on)
+        values (p_user, p_season, read ->> 'rank', (read ->> 'score')::numeric, (read ->> 'unsure')::boolean,
+                read -> 'lifts', read -> 'facts', p_today)
+        on conflict (user_id, season) do nothing;
+    exception when others then
+        raise warning 'ranked_placement: no placement for % in season %: % (%)', p_user, p_season, sqlerrm, sqlstate;
+        return null;
+    end;
+    return (select p.rank from public.ranked_placements p where p.user_id = p_user and p.season = p_season);
+end;
+$$;
+
+revoke execute on function public.ranked_strength(uuid, date) from public, anon, authenticated;
+revoke execute on function public.ranked_placement(uuid, integer, date) from public, anon, authenticated;
+
+
 -- One member's season, worked out from the start: the walk. p_today is the
 -- member's own date; days before it are final enough to charge, today never
 -- is. Writes the ranked_members row and returns it; its best (the season's
--- best rank so far) never goes down.
+-- best rank so far) never goes down. Days before the member's first counted
+-- day (the lock) earn nothing; the placement's floor is applied on the walk's
+-- own placement day and kept apart in placed_rp.
+-- There is no ledger of charges: every call works the whole season out from
+-- the logs and writes the result over the row, under the member's lock, so a
+-- refresh, a second device or a changed time zone can never charge a day
+-- twice. p_today enters once, as "is this day over".
 create or replace function public.ranked_walk(p_user uuid, p_season integer, p_today date)
 returns public.ranked_members
 language plpgsql
@@ -7249,11 +7566,15 @@ declare
     skip_free integer := (rules ->> 'skip_free')::integer;
     skip_cap integer := (rules ->> 'skip_cap')::integer;
     safe_days integer := (rules ->> 'safe_days')::integer;
+    idle_skips integer := (rules ->> 'idle_skips')::integer;
     placement integer := (rules ->> 'placement')::integer;
     s date;
     e date;
     t date;
     this_week date;
+    first_on date;                     -- the member's first counted day (the lock): null never locked, 'infinity' still locked
+    counts_from date;                  -- the first day that earns
+    skips_from date;                   -- skipped days before it cost nothing
     lays jsonb;
     lay_n integer := 0;
     lay_at integer := 0;
@@ -7264,11 +7585,14 @@ declare
     r record;
     a jsonb;
     k integer;
-    prev1 boolean := false;            -- a workout the day before
-    prev2 boolean := false;            -- and two days before
+    no_plan boolean;
+    due boolean;                       -- no plan: the third day in a row without training
+    near1 boolean := false;            -- a workout or a due day the day before
+    near2 boolean := false;            -- and two days before
     v_rp integer := 0;
     v_earned integer := 0;
     v_lost integer := 0;
+    v_lift integer := 0;               -- RP the placement added
     v_workouts integer := 0;
     v_placed date;
     v_last date;
@@ -7282,6 +7606,8 @@ declare
     wk_costed integer := 0;
     wk_holiday boolean := false;       -- a booked holiday day this week
     items jsonb := '[]'::jsonb;
+    start_rank text;                   -- the rank the placement starts the season at
+    start_line integer;
     planned boolean;
     missed integer;                    -- today's own costed skipped day (0 or 1)
     charges integer;                   -- costed skipped days charged today
@@ -7301,6 +7627,9 @@ begin
     e := public.ranked_season_start(p_season + 1) - 1;
     t := least(p_today, e);
     this_week := p_today - (extract(isodow from p_today)::integer - 1);
+    first_on := public.ranked_first_day(p_user);
+    counts_from := greatest(s, coalesce(first_on, s));
+    skips_from := coalesce((select g.skips_from from public.ranked_config g), s);
 
     select array_agg(j.x order by j.n) into ladder from jsonb_array_elements_text(rules -> 'ladder') with ordinality j(x, n);
     select array_agg(j.x::integer order by j.n) into lines from jsonb_array_elements_text(rules -> 'lines') with ordinality j(x, n);
@@ -7336,12 +7665,12 @@ begin
                 or (m.rescheduled_date >= p_today and m.rescheduled_date <= e
                     and m.rescheduled_date - m.original_date <= 21));
 
-        -- Every booked holiday day in the season (cancelled ones do not count).
+        -- Every booked holiday day of the days walked (cancelled ones do not count).
         select coalesce(array_agg(sp.starts_on + g.i), '{}') into holidays
           from public.shop_purchases sp
          cross join lateral generate_series(0, sp.days - 1) as g(i)
          where sp.user_id = p_user and sp.item = 'holiday' and sp.cancelled_at is null
-           and sp.starts_on <= t and sp.starts_on + sp.days - 1 >= s;
+           and sp.starts_on <= t and sp.starts_on + sp.days - 1 >= s - 16;
 
         -- Day by day, from 16 days before the season (for the last workout
         -- and the no-plan rule) to its last day so far. The days with sets
@@ -7382,15 +7711,21 @@ begin
                 lay_at := lay_at + 1;
             end loop;
 
-            if r.d >= s then
-                if r.d = s or extract(isodow from r.d) = 1 then
+            -- No plan: every third day in a row without training is due.
+            no_plan := not coalesce(jsonb_typeof(lay_now -> 'layout') = 'array', false);
+            due := no_plan and not r.done and not (r.d = any(holidays)) and not near1 and not near2;
+
+            -- Workouts count towards the rank from the season's first day,
+            -- locked days included; they earn from the first counted day.
+            if r.d >= s and r.done then v_workouts := v_workouts + 1; end if;
+
+            if r.d >= counts_from then
+                if r.d = counts_from or extract(isodow from r.d) = 1 then
                     wk_days := 0; wk_sets := 0; wk_kept := false; wk_skips := 0; wk_costed := 0; wk_holiday := false;
                 end if;
                 if r.d = any(holidays) then wk_holiday := true; end if;
 
                 if r.done then
-                    v_workouts := v_workouts + 1;
-                    if v_placed is null and v_workouts >= placement then v_placed := r.d; end if;
                     gain := case when r.sets then w_sets else w_tick end;
                     v_rp := v_rp + gain;
                     v_earned := v_earned + gain;
@@ -7425,6 +7760,24 @@ begin
                     end loop;
                 end if;
 
+                -- The placement day: the first counted day with the season's
+                -- workouts behind it (it need not be a workout day). After the
+                -- day's own RP, the placement raises RP to its rank's line; what
+                -- it adds is kept apart from the RP earned.
+                if v_placed is null and v_workouts >= placement then
+                    v_placed := r.d;
+                    start_rank := public.ranked_placement(p_user, p_season, p_today);
+                    start_line := lines[array_position(ladder, start_rank)];
+                    if start_line > v_rp then
+                        v_lift := start_line - v_rp;
+                        v_rp := start_line;
+                        v_since := r.d;
+                        if r.d >= this_week then
+                            items := items || jsonb_build_object('d', r.d, 'kind', 'place', 'rp', v_lift, 'rank', start_rank);
+                        end if;
+                    end if;
+                end if;
+
                 if v_placed is not null then
                     v_rank := 1;
                     for k in 2 .. array_length(lines, 1) loop
@@ -7433,21 +7786,22 @@ begin
                     v_best := greatest(v_best, v_rank);
                 end if;
 
-                -- Skipped days, charged once the day is over and you have a rank:
-                -- a training day with no workout, and on the Sunday of a week
+                -- Skipped days, charged once the day is over and you have a rank
+                -- (never on the placement day, never before skips_from): a
+                -- training day with no workout, and on the Sunday of a week
                 -- with no workout and no holiday day, as many more as make the
-                -- week skip_free + skip_cap skipped days, whatever the plan says
-                -- (so a plan with one or two days cannot turn the cost off).
-                if v_placed is not null and v_placed < r.d and r.d < p_today then
+                -- week idle_skips skipped days, whatever the plan says (so a
+                -- plan with one or two days cannot turn the cost off), for a
+                -- week the rank was held from its Monday.
+                if v_placed is not null and v_placed < r.d and r.d < p_today and r.d >= skips_from then
                     missed := 0;
                     if not r.done and not (r.d = any(holidays)) then
-                        if lay_now is not null and jsonb_typeof(lay_now -> 'layout') = 'array' then
+                        if no_plan then
+                            planned := due;
+                        else
                             planned := r.d = any(moved_to)
                                        or (coalesce((lay_now -> 'layout' ->> (extract(isodow from r.d)::integer - 1))::boolean, false)
                                            and not (r.d = any(forgiven)));
-                        else
-                            -- No plan: a day is due when the two before it had nothing.
-                            planned := not prev1 and not prev2;
                         end if;
                         if planned then
                             wk_skips := wk_skips + 1;
@@ -7465,13 +7819,17 @@ begin
                         end if;
                     end if;
                     charges := missed;
-                    if extract(isodow from r.d) = 7 and wk_days = 0 and not wk_holiday then
-                        charges := charges + least(skip_cap - wk_costed - missed, greatest(0, skip_free + skip_cap - wk_skips));
+                    if extract(isodow from r.d) = 7 and wk_days = 0 and not wk_holiday
+                       and v_placed < r.d - 6 and r.d - 6 >= skips_from then
+                        charges := charges + greatest(0, least(skip_cap, greatest(wk_skips, idle_skips) - skip_free) - wk_costed - missed);
                     end if;
+                    -- Each charge is the price of the rank held at that moment,
+                    -- and never more than is there: RP stops at 0.
                     for j in 1 .. charges loop
                         wk_costed := wk_costed + 1;
                         cost := costs[v_rank];
-                        floor_rp := case when v_last is not null and r.d - v_last <= safe_days then lines[v_rank] else 0 end;
+                        floor_rp := case when safe_days > 0 and v_last is not null and r.d - v_last <= safe_days
+                                         then lines[v_rank] else 0 end;
                         take := least(cost, greatest(0, v_rp - floor_rp));
                         if take > 0 then
                             v_rp := v_rp - take;
@@ -7486,7 +7844,7 @@ begin
                         -- in this week's list.
                         if r.d >= this_week or (r.d = this_week - 1 and take > 0) then
                             items := items || jsonb_build_object('d', r.d, 'kind', 'skip', 'rp', -take,
-                                                                 'note', case when take < cost then 'protected'
+                                                                 'note', case when take < cost and safe_days > 0 then 'protected'
                                                                               when j > missed then 'inactive' end);
                         end if;
                     end loop;
@@ -7494,8 +7852,8 @@ begin
             end if;
 
             if r.done then v_last := r.d; end if;
-            prev2 := prev1;
-            prev1 := r.done;
+            near2 := near1;
+            near1 := r.done or due;
         end loop;
     end if;
 
@@ -7518,9 +7876,9 @@ begin
     -- so looking at the page again writes nothing.
     if result.settled_on = p_today
        and (result.rp, result.rank, result.best, result.workouts, result.placed_on, result.rp_since, result.earned,
-            result.lost, result.last_workout, result.week)
+            result.lost, result.placed_rp, result.last_workout, result.week)
            is not distinct from (v_rp, new_rank, new_best, v_workouts, v_placed, v_since, v_earned,
-                                 v_lost, v_last, new_week) then
+                                 v_lost, v_lift, v_last, new_week) then
         return result;
     end if;
 
@@ -7533,6 +7891,7 @@ begin
            rp_since = v_since,
            earned = v_earned,
            lost = v_lost,
+           placed_rp = v_lift,
            last_workout = v_last,
            week = new_week,
            settled_on = p_today,
@@ -7689,6 +8048,7 @@ begin
         return null;
     end if;
     perform public.ranked_lock(p_user, true);
+    perform public.ranked_open(p_user);
     -- Last season leaves a row behind if anything was done in it (the loop
     -- below works it out).
     if not exists (select 1 from public.ranked_members m where m.user_id = p_user and m.season = y - 1)
@@ -7760,7 +8120,12 @@ $$;
 revoke execute on function public.ranked_settle_top(integer, integer, integer) from public, anon, authenticated;
 
 
--- What the Ranked page and the profile header show about you.
+-- What Home, the Ranked page and the profile show about you. locked,
+-- unlocks_at and now are the lock (the countdown runs on the server's two
+-- moments, so a phone with a wrong clock shows the right time left);
+-- placement is the rank your season started at, the RP that added and its
+-- day; place_top the highest rank a placement can give (null when placement
+-- by strength is off).
 create or replace function public.my_rank(p_today date default null)
 returns jsonb
 language plpgsql
@@ -7783,11 +8148,16 @@ declare
     next_rank text;
     next_at integer;
     v_last record;
+    opens timestamptz;
+    start_rank text;
+    tops integer := jsonb_array_length(rules -> 'place_scores');
 begin
     if me is null then raise exception 'You must be logged in'; end if;
     today := public.caller_today(me, p_today);
     y := extract(isoyear from today)::integer;
     v_row := public.ranked_settle(me, today);
+    opens := public.ranked_unlocks_at(me);
+    start_rank := case when v_row.placed_on is not null then public.ranked_placement(me, y, null) end;
     select array_agg(j.x order by j.n) into ladder from jsonb_array_elements_text(rules -> 'ladder') with ordinality j(x, n);
     select array_agg(j.x::integer order by j.n) into lines from jsonb_array_elements_text(rules -> 'lines') with ordinality j(x, n);
     select array_agg(j.x::integer order by j.n) into costs from jsonb_array_elements_text(rules -> 'skip_cost') with ordinality j(x, n);
@@ -7823,10 +8193,16 @@ begin
 
     return jsonb_build_object(
         'season', public.ranked_season_info(y),
+        'locked', coalesce(now() < opens, false),
+        'unlocks_at', opens,
+        'now', now(),
         'rank', shown,
         'rp', coalesce(v_row.rp, 0),
         'best', coalesce(v_row.best, 'unranked'),
         'placed', v_row.placed_on is not null,
+        'placement', case when start_rank is null then null
+                          else jsonb_build_object('rank', start_rank, 'rp', v_row.placed_rp, 'on', v_row.placed_on) end,
+        'place_top', case when tops > 1 then ladder[tops] end,
         'workouts', coalesce(v_row.workouts, 0),
         'workouts_needed', greatest(0, (rules ->> 'placement')::integer - coalesce(v_row.workouts, 0)),
         'line', case when v_row.placed_on is null then null else lines[idx] end,
@@ -7837,12 +8213,13 @@ begin
         'total', coalesce(st.total, 0),
         'universal', coalesce(st.universal, 0),
         'olympian_cut', st.cut,
-        'protected_until', case when v_row.placed_on is not null and v_row.last_workout is not null
+        'protected_until', case when (rules ->> 'safe_days')::integer > 0
+                                     and v_row.placed_on is not null and v_row.last_workout is not null
                                 then v_row.last_workout + (rules ->> 'safe_days')::integer end,
         'week', coalesce(v_row.week, '{}'::jsonb),
         'ladder', (select jsonb_agg(jsonb_build_object('rank', ladder[k], 'from', lines[k], 'skip', costs[k]) order by k)
                      from generate_series(1, array_length(ladder, 1)) k),
-        'rules', rules - 'ladder' - 'lines' - 'skip_cost',
+        'rules', rules - 'ladder' - 'lines' - 'skip_cost' - 'place_scores',
         'last_season', case when v_last.season is null then null
                             else public.ranked_season_info(v_last.season)
                                  || jsonb_build_object('rank', v_last.final_rank, 'position', v_last.final_position) end
@@ -7854,7 +8231,9 @@ revoke execute on function public.my_rank(date) from public, anon;
 grant execute on function public.my_rank(date) to authenticated;
 
 
--- The top 100 (or fewer) this season, and where you are.
+-- The top 100 (or fewer) this season, and where you are: me is {position,
+-- rank, rp, placed, workouts_needed, locked, unlocks_at}. A member whose
+-- Ranked is still locked, or who has no rank yet, is in no row and no total.
 create or replace function public.ranked_leaderboard(p_limit integer default 100, p_today date default null)
 returns jsonb
 language plpgsql
@@ -7871,6 +8250,7 @@ declare
     st record;
     v_place integer;
     v_rows jsonb;
+    opens timestamptz;
 begin
     if me is null then raise exception 'You must be logged in'; end if;
     today := public.caller_today(me, p_today);
@@ -7881,6 +8261,7 @@ begin
     perform public.ranked_settle_top(y - 1, 150, 25);
     perform public.ranked_settle_top(y, lim + 50, 25);
     v_row := public.ranked_settle(me, today);
+    opens := public.ranked_unlocks_at(me);
 
     select s.total, s.universal, s.cut into st from public.ranked_stats(y) s;
     v_place := public.ranked_place(me, y);
@@ -7905,7 +8286,9 @@ begin
                          else v_row.rank end,
             'rp', coalesce(v_row.rp, 0),
             'placed', v_row.placed_on is not null,
-            'workouts_needed', greatest(0, (rules ->> 'placement')::integer - coalesce(v_row.workouts, 0))),
+            'workouts_needed', greatest(0, (rules ->> 'placement')::integer - coalesce(v_row.workouts, 0)),
+            'locked', coalesce(now() < opens, false),
+            'unlocks_at', opens),
         'total', coalesce(st.total, 0),
         'universal', coalesce(st.universal, 0),
         'olympian_cut', st.cut
@@ -7968,15 +8351,16 @@ revoke execute on function public.rank_badges(text[], date) from public, anon;
 grant execute on function public.rank_badges(text[], date) to authenticated;
 
 
--- PART 2 HOOK. Has this member a rank this season (3 workouts)? For the
--- referral gate.
+-- PART 2 HOOK. Has this member a rank this season (Ranked open and 3
+-- workouts)? For the referral gate.
 create or replace function public.ranked_is_placed(p_user uuid)
 returns boolean
 language sql
 stable
 security definer set search_path = ''
 as $$
-    select count(*) >= (public.ranked_rules() ->> 'placement')::integer
+    select not coalesce(now() < public.ranked_unlocks_at(p_user), false)
+           and count(*) >= (public.ranked_rules() ->> 'placement')::integer
       from public.calendar_logs c
      where c.user_id = p_user and c.workout_done
        and c.log_date between public.ranked_season_first_day(extract(isoyear from public.member_today(p_user))::integer)
@@ -8038,6 +8422,10 @@ $$;
 -- other than the member, and counts at most duel_bonus_wins (12) times a
 -- season against the same person. The RP lands on the Sunday of the duel's
 -- week, in that week's season. Returns the RP stored.
+-- A side for which Ranked was not open on that Sunday (its first counted day
+-- is later) is paid nothing, and the duel's own award row says why
+-- (duel_awards.ranked_locked). Such a loser gives the winner no win bonus
+-- either, and a bonus refused for that is not counted against the 12.
 create or replace function public.ranked_duel_award(p_user uuid, p_ref text, p_week_end date, p_opponent uuid,
                                                     p_score integer, p_opp_score integer, p_finished boolean, p_won boolean,
                                                     p_opp_finished boolean default false)
@@ -8054,6 +8442,14 @@ declare
 begin
     if p_user is null or p_week_end is null then return 0; end if;
     perform public.ranked_lock(p_user, true);
+    perform public.ranked_open(p_user);
+    if public.ranked_first_day(p_user) > sunday then
+        update public.duel_awards a set ranked_locked = true where a.user_id = p_user and a.duel_id::text = p_ref;
+        return 0;
+    end if;
+    if bonus and not coalesce(public.ranked_first_day(p_opponent) <= sunday, true) then
+        bonus := false;
+    end if;
     if bonus and (select count(*) from public.ranked_awards aw
                    where aw.user_id = p_user and aw.season = y and aw.source = 'duel'
                      and aw.opponent = p_opponent and aw.bonus) >= (public.ranked_rules() ->> 'duel_bonus_wins')::integer then
@@ -8101,6 +8497,25 @@ drop function if exists public.ranked_config_mirror();
 alter table public.ranked_config drop column if exists mirror_from;
 alter table public.ranked_config drop column if exists wallet_mirror;
 alter table public.ranked_members drop column if exists wallet_paid;
+
+-- The first run of these rules on a database (lock, placement, 8 and 16 RP,
+-- Silver at 400): open seasons are worked out again under them at the next
+-- read, and the two "not before" dates are kept for good. No RP is written
+-- here, and nobody's RP is lower after that next read: every charge for a day
+-- before skips_from (the latest date it is anywhere on Earth at this moment)
+-- is dropped, and the placement only adds. Accounts made before lock_from
+-- (now) are never locked.
+update public.ranked_members m
+   set settled_on = null,
+       best = 'unranked',
+       rank = case when m.placed_on is null then 'unranked' else public.ranked_rank_for(m.rp) end
+ where not m.closed
+   and exists (select 1 from public.ranked_config c where c.skips_from is null);
+
+update public.ranked_config
+   set lock_from = coalesce(lock_from, now()),
+       skips_from = coalesce(skips_from, ((now() at time zone 'utc') + interval '14 hours')::date)
+ where lock_from is null or skips_from is null;
 
 -- End of Ranked (also in ranked-migration.sql)
 

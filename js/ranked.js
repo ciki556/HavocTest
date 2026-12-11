@@ -4,8 +4,10 @@
 // so this page only shows it, with nothing stored. Your rank comes through
 // ranks.js, which also tells its state (Ranked still locked, no rank yet, a
 // rank) and counts the lock down: the page draws again when ranks.js
-// announces an answer ('brotein:rank') and never polls. Every value from the
-// database is checked, and escaped before it goes into markup.
+// announces an answer ('brotein:rank') and never polls. Back on the page
+// (the Back button, or the app shown again after a while) it loads again.
+// Every value from the database is checked, and escaped before it goes into
+// markup.
 (function () {
     'use strict';
 
@@ -25,6 +27,7 @@
     const PLACE_SHOWN = 0.5;            // the hero shows your place while it is in this top share of the list
     const FACES_AHEAD = '600px 0px';    // faces are drawn this far before they scroll into view
     const PIN_ROOM = 34;                // px of list above your pinned row before it pins
+    const STALE_MS = 60 * 1000;         // shown again after this long, the page loads again
     const FAIL = 'Could not load ranks. Check your connection and try again.';
     // Every number the copy uses comes from my_rank() (its rules and its
     // ladder), never from here.
@@ -557,6 +560,8 @@
             ['ph-sword', fill('Duels: when you both finish with 2 workouts, you each get {finish} RP, plus 1 for every {per} duel points you score. Win and add 1 for every {per} duel points your friend scores, up to {wins} wins a season against the same friend.',
                 { finish: num(r.duel_finish), per: num(r.duel_per), wins: num(r.duel_bonus_wins) })],
             ['ph-calendar-x', [priceText(m), idleText(m)].filter(Boolean).join(' ')],
+            // Without a plan the walk counts every third day of a gap as a skipped training day.
+            ['ph-calendar-slash', t('Without a plan, every third day in a row without a workout counts as a skipped day.')],
             ['ph-shield-check', t("If your RP falls below your rank's start, you drop a rank. RP never goes below 0. A saved week from the shop covers its 7 days. Savers keep your streak only.")],
             ['ph-ranking', startRule(m)],
             ['ph-trophy', fill('Olympian is the best {olympians} Universals.', { olympians: num(r.olympians) })],
@@ -674,8 +679,11 @@
         else document.addEventListener('DOMContentLoaded', resolve, { once: true });
     });
 
+    let spoken = null;      // the language the page's words were last put together in
+
     // loading (skeletons), page, closed (not on yet) or fail (Try again).
     function show(state) {
+        spoken = lang();
         $('main').setAttribute('aria-busy', String(state === 'loading'));
         $('rkBody').hidden = state === 'closed' || state === 'fail';
         $('rkClosed').hidden = state !== 'closed';
@@ -723,8 +731,34 @@
     }
 
     let busy = false;
-    let shown = null;       // your rank as it is on the page, once the page is drawn
+    let shown = null;       // what the page shows once it is drawn: your rank (m) and the top 100 (b)
     let latest = null;      // the newest answer ranks.js announced
+    let loadedAt = 0;       // when the page last began to load, by the device's clock
+
+    // What a load brought, checked. On a page already drawn, what did not
+    // come again stays as it was (offline on the way back); an answer that
+    // came and cannot be read is an error, as on the first load.
+    function readLoad(mine, board, was) {
+        return {
+            m: mine ? cleanMine(mine) : (was && was.m),
+            b: board.error ? (was && was.b) : cleanBoard(board.data),
+            missed: board.error ? board.error.message : (mine ? '' : 'no answer for your rank')
+        };
+    }
+
+    // Draws what a load brought; without your rank or the top 100, the fail state.
+    function drawLoad(got, face, today) {
+        if (!got.m || !got.b) {
+            console.warn('Could not load ranks:', got.missed || 'unexpected answer');
+            show('fail');
+            return;
+        }
+        if (got.missed) console.warn('Could not load ranks again:', got.missed);
+        myFace = face;
+        shown = { m: got.m, b: got.b };
+        render(got.m, got.b, today);
+        show('page');
+    }
 
     // announced: an answer ranks.js has just announced. The page is drawn
     // around it and only the top 100 is asked for again; without one, your
@@ -732,6 +766,8 @@
     async function load(announced) {
         if (busy) return;
         busy = true;
+        loadedAt = Date.now();
+        const was = shown;
         shown = null;
         // Try again hides while it loads: focus goes back to it, or to the page.
         const refocus = document.activeElement === $('rkRetry');
@@ -761,17 +797,7 @@
                 show('closed');
                 return;
             }
-            const m = cleanMine(mine);
-            const b = board.error ? null : cleanBoard(board.data);
-            if (!m || !b) {
-                console.warn('Could not load ranks:', board.error ? board.error.message : (mine ? 'unexpected answer' : 'no answer for your rank'));
-                show('fail');
-                return;
-            }
-            myFace = face;
-            shown = m;
-            render(m, b, today);
-            show('page');
+            drawLoad(readLoad(mine, board, was), face, today);
         } finally {
             busy = false;
             if (refocus) ($('rkFail').hidden ? $('main') : $('rkRetry')).focus();
@@ -786,8 +812,29 @@
     document.addEventListener('brotein:rank', (event) => {
         latest = (event.detail && event.detail.mine) || latest;
         if (busy || !shown || !latest) return;
-        if (latest !== shown.raw) load(latest);
-        else if (shown.locked) renderProgress(shown);
+        if (latest !== shown.m.raw) load(latest);
+        else if (shown.m.locked) renderProgress(shown.m);
+    });
+
+    // A new language: the words this script puts together are made again,
+    // once i18n.js has switched over (it is deferred, so its own listener
+    // runs after this one). A theme change is announced the same way, so the
+    // page is drawn again only when the language is another one.
+    document.addEventListener('languagechange', () => setTimeout(() => {
+        if (lang() === spoken) return;
+        spoken = lang();
+        if (!$('rkFail').hidden) $('rkError').textContent = t(FAIL);
+        if (shown && !busy) render(shown.m, shown.b, dayKey(new Date()));
+    }));
+
+    // RP changes on other pages and on the server (a workout, a duel that
+    // ended, a skipped day), so the page loads again on the ways back to it:
+    // the Back button (the browser keeps the page as it was), and the app or
+    // tab shown again after a while. By the device's clock on purpose: a
+    // phone that slept counts. Both can fire together; load() runs once.
+    window.addEventListener('pageshow', (event) => { if (event.persisted) load(); });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && Date.now() - loadedAt > STALE_MS) load();
     });
 
     // From 1081px your side sticks by its height (.rk-mine in css/violet.css, section 14).

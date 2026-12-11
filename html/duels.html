@@ -53,6 +53,14 @@
         :root:not([data-look="violet"]) .zd-bar > s { flex: 1 1 0; border-radius: var(--r-pill); background: var(--bg-2); }
         :root:not([data-look="violet"]) .zd-pair { display: inline-flex; gap: 4px; flex: none; }
         :root:not([data-look="violet"]) :is(.zd-gain, .zd-pts, .zd-score) { white-space: nowrap; }
+        /* A narrow phone (under 375px): a past duel's score sits over its tag,
+           as in the violet look, so a long tag ("Ganado", "Gewonnen") fits. */
+        @media (max-width: 374px) {
+            :root:not([data-look="violet"]) .zd-past .v-row:has(> .tag) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; }
+            :root:not([data-look="violet"]) .zd-past .v-row:has(> .tag) > :is(.av, .v-row-t) { grid-row: 1 / 3; }
+            :root:not([data-look="violet"]) .zd-past .v-row:has(> .tag) > .zd-score { grid-column: 3; grid-row: 1; align-self: end; justify-self: end; }
+            :root:not([data-look="violet"]) .zd-past .v-row:has(> .tag) > .tag { grid-column: 3; grid-row: 2; align-self: start; justify-self: end; }
+        }
         :root:not([data-look="violet"]) .zd-pts small { margin-left: 4px; color: var(--ink-3); }
         :root:not([data-look="violet"]) .zd-why { margin: 6px 4px; color: var(--ink-2); font-size: 0.88rem; }
         :root:not([data-look="violet"]) .zd-note { margin: 12px 0 0; color: var(--ink-2); font-size: 0.88rem; }

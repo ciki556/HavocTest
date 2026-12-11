@@ -1512,6 +1512,10 @@ a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
 .rank-ico-name { display: inline-block; flex: none; width: 32px; height: 24px; object-fit: cover; vertical-align: middle; }
 .rank-tag { white-space: nowrap; }
 .rank-tag .rank-ico-name { margin: -4px 3px -4px 0; }
+/* The Ranked board's rows (ranked.js): in the default look a long name and
+   the rank after it wrap instead of widening the page. The violet look keeps
+   both on one line and cuts them short (violet.css, Ranked). */
+.rk-name, .rk-tier { overflow-wrap: anywhere; }
 
 /* The hub: today's session, the chain and who has written sit in the side
    column. On one column they come straight after the row of faces. */
@@ -1556,8 +1560,9 @@ a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
    rank and the RP on a pill that opens Ranked. Locked or without a rank yet it
    leads with an icon. Hidden until the rank has answered. */
 .hello-rank { grid-column: 1; grid-row: 1 / span 2; justify-self: start; align-self: center; position: relative; display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; min-height: 40px; padding: 4px 13px 4px 7px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink-2); font-size: 0.88rem; font-weight: 600; line-height: 1.2; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-/* A 44 px tall tap box around the 40 px pill. */
-.hello-rank::after { content: ""; position: absolute; inset: -2px 0; }
+/* A 44 px tall tap box around the 40 px pill. It is laid out from inside the
+   pill's 1 px rim, so 3 px above and below make the 2 px each side needs. */
+.hello-rank::after { content: ""; position: absolute; inset: -3px -1px; }
 .hello-rank:hover { border-color: var(--line-2); }
 .hello-rank:active { background: var(--bg-2); }
 .hello-rank > .rank-ico-name { margin: 0; }
@@ -1575,6 +1580,11 @@ a.streak-savers:hover { background: var(--accent); color: var(--accent-ink); }
 .hello-rank-t > span { font-variant-numeric: tabular-nums; }
 .hello-rank-t > span b { color: var(--ink); font-weight: 700; }
 .hello-rank-t small { font-size: inherit; }
+/* On the smallest phones the pill is a touch tighter, so its longest name over
+   its RP ("Gran maestro") is whole at 320 px. */
+@media (max-width: 359px) {
+    .hello-rank { gap: 6px; padding-right: 10px; }
+}
 .hello > .hello-bell { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 /* Friends who trained today (home.js): their faces and a count, left of the
    bell; under your rank on phones. It opens a sheet that names them. */
@@ -1636,7 +1646,7 @@ html:has(#helloBar) { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 6
    phone the badge stands for the rank's name; on the smallest phones the
    number stands alone, and a lock or the Ranked mark has no words. */
 .hello-bar .hello-rank { flex: 0 1 auto; min-height: 34px; margin-right: auto; padding: 0 11px 0 5px; gap: 6px; font-size: 0.84rem; }
-.hello-bar .hello-rank::after { inset: -5px 0; }
+.hello-bar .hello-rank::after { inset: -6px -1px; }
 .hello-bar .hello-rank-t > b { font-size: 0.92rem; }
 @media (max-width: 479px) {
     .hello-bar .hello-rank:is(.is-placed, .is-locked) .hello-rank-t > b { display: none; }

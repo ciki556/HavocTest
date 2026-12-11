@@ -4,419 +4,14 @@
 -- tools/build-ranked-part2-migration.sh from schema.sql: edit schema.sql and
 -- rebuild.
 --
--- In this file, in order: the ranked rules and the walk as Part 2 leaves
--- them, and the end of Part 1's RP-to-spend mirror; the saved week (the
--- payments, the switch and the functions the two edge functions call); the
--- hooks (workouts and duels pay rank points, nothing pays XP); the shop.
+-- In this file, in order: the saved week (the payments, the switch and the
+-- functions the two edge functions call); the hooks (workouts and duels pay
+-- rank points, nothing pays XP); the shop; the calendar guard (a done
+-- workout can be taken back on the day only, so Ranked's placement and
+-- charges stand). The ranked rules, the walk and the duel award are in
+-- ranked-migration.sql alone: the walk reads tables only that file makes.
 -- Re-running an older migration afterwards (streaks, daily tasks, referrals,
--- duels, ranked) changes nothing: they hold the same text.
-
--- ==========================================================================
--- Ranked: the rules, the walk and the duel award as Part 2 leaves them
--- ==========================================================================
--- Every number the rules use, in one place. lines and skip_cost follow ladder.
-create or replace function public.ranked_rules()
-returns jsonb
-language sql
-immutable
-set search_path = ''
-as $$
-    select '{
-        "ladder": ["bronze", "silver", "gold", "platinum", "emerald", "diamond", "master", "grandmaster", "universal"],
-        "lines": [0, 150, 900, 1800, 2450, 3000, 3350, 3750, 4000],
-        "skip_cost": [1, 1, 2, 3, 4, 5, 6, 7, 8],
-        "workout_sets": 8, "workout_tick": 1,
-        "kept_rp": 20, "kept_days": 2, "kept_set_days": 1,
-        "skip_free": 1, "skip_cap": 2, "safe_days": 14,
-        "placement": 3, "olympians": 100,
-        "duel_finish": 10, "duel_per": 50, "duel_bonus_wins": 12
-    }'::jsonb;
-$$;
-
--- One member's season, worked out from the start: the walk. p_today is the
--- member's own date; days before it are final enough to charge, today never
--- is. Writes the ranked_members row and returns it; its best (the season's
--- best rank so far) never goes down.
-create or replace function public.ranked_walk(p_user uuid, p_season integer, p_today date)
-returns public.ranked_members
-language plpgsql
-security definer set search_path = ''
-as $$
-declare
-    rules jsonb := public.ranked_rules();
-    ladder text[];
-    lines integer[];
-    costs integer[];
-    w_sets integer := (rules ->> 'workout_sets')::integer;
-    w_tick integer := (rules ->> 'workout_tick')::integer;
-    kept_rp integer := (rules ->> 'kept_rp')::integer;
-    kept_days integer := (rules ->> 'kept_days')::integer;
-    kept_set_days integer := (rules ->> 'kept_set_days')::integer;
-    skip_free integer := (rules ->> 'skip_free')::integer;
-    skip_cap integer := (rules ->> 'skip_cap')::integer;
-    safe_days integer := (rules ->> 'safe_days')::integer;
-    placement integer := (rules ->> 'placement')::integer;
-    s date;
-    e date;
-    t date;
-    this_week date;
-    lays jsonb;
-    lay_n integer := 0;
-    lay_at integer := 0;
-    lay_now jsonb := null;
-    moved_to date[];
-    forgiven date[];
-    holidays date[];
-    r record;
-    a jsonb;
-    k integer;
-    prev1 boolean := false;            -- a workout the day before
-    prev2 boolean := false;            -- and two days before
-    v_rp integer := 0;
-    v_earned integer := 0;
-    v_lost integer := 0;
-    v_workouts integer := 0;
-    v_placed date;
-    v_last date;
-    v_since date;
-    v_rank integer := 0;
-    v_best integer := 0;
-    wk_days integer := 0;
-    wk_sets integer := 0;
-    wk_kept boolean := false;
-    wk_skips integer := 0;
-    wk_costed integer := 0;
-    wk_holiday boolean := false;       -- a booked holiday day this week
-    items jsonb := '[]'::jsonb;
-    planned boolean;
-    missed integer;                    -- today's own costed skipped day (0 or 1)
-    charges integer;                   -- costed skipped days charged today
-    gain integer;
-    take integer;
-    cost integer;
-    floor_rp integer;
-    new_rank text;
-    new_best text;
-    new_week jsonb;
-    result public.ranked_members;
-begin
-    if p_user is null or p_season is null or p_today is null then return null; end if;
-    perform public.ranked_lock(p_user, true);
-
-    s := public.ranked_season_first_day(p_season);
-    e := public.ranked_season_start(p_season + 1) - 1;
-    t := least(p_today, e);
-    this_week := p_today - (extract(isodow from p_today)::integer - 1);
-
-    select array_agg(j.x order by j.n) into ladder from jsonb_array_elements_text(rules -> 'ladder') with ordinality j(x, n);
-    select array_agg(j.x::integer order by j.n) into lines from jsonb_array_elements_text(rules -> 'lines') with ordinality j(x, n);
-    select array_agg(j.x::integer order by j.n) into costs from jsonb_array_elements_text(rules -> 'skip_cost') with ordinality j(x, n);
-
-    if t >= s then
-        -- Every layout up to the last day walked, oldest first (as streak_for).
-        select coalesce(jsonb_agg(jsonb_build_object('from', tl.effective_from, 'layout', to_jsonb(tl.layout))
-                                  order by tl.effective_from), '[]'::jsonb)
-          into lays
-          from public.training_layouts tl
-         where tl.user_id = p_user and tl.effective_from <= t;
-        lay_n := jsonb_array_length(lays);
-
-        -- Moved sessions, as streak_for() counts them: a move is live while
-        -- its new date is a rest day in the plan and the session there is
-        -- done, or still ahead and no more than three weeks after the
-        -- original. A live move makes the new date a training day and
-        -- forgives the original. Only moves that touch this season's days
-        -- can matter, and one still ahead counts only inside the season, so
-        -- a session moved into the next season cannot hold a day open past
-        -- the close (done there, it still counts, as for the streak).
-        select coalesce(array_agg(m.rescheduled_date), '{}'), coalesce(array_agg(m.original_date), '{}')
-          into moved_to, forgiven
-          from public.calendar_reschedules m
-         where m.user_id = p_user
-           and isfinite(m.original_date) and isfinite(m.rescheduled_date)
-           and (m.original_date between s and t or m.rescheduled_date between s and t)
-           and not coalesce((public.layout_on(p_user, m.rescheduled_date))[extract(isodow from m.rescheduled_date)::integer], false)
-           and ((m.rescheduled_date <= p_today
-                 and exists (select 1 from public.calendar_logs c
-                              where c.user_id = p_user and c.log_date = m.rescheduled_date and c.workout_done))
-                or (m.rescheduled_date >= p_today and m.rescheduled_date <= e
-                    and m.rescheduled_date - m.original_date <= 21));
-
-        -- Every booked holiday day in the season (cancelled ones do not count).
-        select coalesce(array_agg(sp.starts_on + g.i), '{}') into holidays
-          from public.shop_purchases sp
-         cross join lateral generate_series(0, sp.days - 1) as g(i)
-         where sp.user_id = p_user and sp.item = 'holiday' and sp.cancelled_at is null
-           and sp.starts_on <= t and sp.starts_on + sp.days - 1 >= s;
-
-        -- Day by day, from 16 days before the season (for the last workout
-        -- and the no-plan rule) to its last day so far. The days with sets
-        -- are found one index probe per day (a loose index scan), so a
-        -- member with very many sets on a day costs no more than any other.
-        for r in
-            select (s - 16) + g.i as d,
-                   c.log_date is not null as done,
-                   c.log_date is not null and c.log_date = any (sd.days) as sets,
-                   aw.list as awards
-              from generate_series(0, t - (s - 16)) as g(i)
-              left join public.calendar_logs c
-                     on c.user_id = p_user and c.log_date = (s - 16) + g.i and c.workout_done
-              cross join (select array(
-                  with recursive d as (
-                      (select x.log_date from public.set_logs x
-                        where x.user_id = p_user and x.log_date >= s
-                        order by x.log_date limit 1)
-                      union all
-                      select (select x.log_date from public.set_logs x
-                               where x.user_id = p_user and x.log_date > d.log_date
-                               order by x.log_date limit 1)
-                        from d
-                       where d.log_date <= t)
-                  select d.log_date from d where d.log_date <= t) as days) sd
-              left join (select x.awarded_on,
-                                jsonb_agg(jsonb_build_object('kind', x.source, 'rp', x.rp) order by x.id) as list
-                           from public.ranked_awards x
-                          where x.user_id = p_user and x.season = p_season and x.rp > 0
-                            and x.awarded_on between s and t
-                          group by x.awarded_on) aw
-                     on aw.awarded_on = (s - 16) + g.i
-             order by g.i
-        loop
-            -- Step to the layout that was in force on this day.
-            while lay_at < lay_n and (lays -> lay_at ->> 'from')::date <= r.d loop
-                lay_now := lays -> lay_at;
-                lay_at := lay_at + 1;
-            end loop;
-
-            if r.d >= s then
-                if r.d = s or extract(isodow from r.d) = 1 then
-                    wk_days := 0; wk_sets := 0; wk_kept := false; wk_skips := 0; wk_costed := 0; wk_holiday := false;
-                end if;
-                if r.d = any(holidays) then wk_holiday := true; end if;
-
-                if r.done then
-                    v_workouts := v_workouts + 1;
-                    if v_placed is null and v_workouts >= placement then v_placed := r.d; end if;
-                    gain := case when r.sets then w_sets else w_tick end;
-                    v_rp := v_rp + gain;
-                    v_earned := v_earned + gain;
-                    v_since := r.d;
-                    if r.d >= this_week then
-                        items := items || jsonb_build_object('d', r.d, 'kind', case when r.sets then 'workout' else 'tick' end, 'rp', gain);
-                    end if;
-                    wk_days := wk_days + 1;
-                    if r.sets then wk_sets := wk_sets + 1; end if;
-                    if not wk_kept and wk_days >= kept_days and wk_sets >= kept_set_days then
-                        wk_kept := true;
-                        v_rp := v_rp + kept_rp;
-                        v_earned := v_earned + kept_rp;
-                        if r.d >= this_week then
-                            items := items || jsonb_build_object('d', r.d, 'kind', 'week', 'rp', kept_rp);
-                        end if;
-                    end if;
-                end if;
-
-                if r.awards is not null then
-                    for k in 0 .. jsonb_array_length(r.awards) - 1 loop
-                        a := r.awards -> k;
-                        gain := (a ->> 'rp')::integer;
-                        v_rp := v_rp + gain;
-                        v_earned := v_earned + gain;
-                        v_since := r.d;
-                        -- A duel lands on its week's Sunday but is paid after the
-                        -- week, so last Sunday's duels are in this week's list.
-                        if r.d >= this_week or (r.d = this_week - 1 and a ->> 'kind' = 'duel') then
-                            items := items || jsonb_build_object('d', r.d, 'kind', a ->> 'kind', 'rp', gain);
-                        end if;
-                    end loop;
-                end if;
-
-                if v_placed is not null then
-                    v_rank := 1;
-                    for k in 2 .. array_length(lines, 1) loop
-                        if v_rp >= lines[k] then v_rank := k; end if;
-                    end loop;
-                    v_best := greatest(v_best, v_rank);
-                end if;
-
-                -- Skipped days, charged once the day is over and you have a rank:
-                -- a training day with no workout, and on the Sunday of a week
-                -- with no workout and no holiday day, as many more as make the
-                -- week skip_free + skip_cap skipped days, whatever the plan says
-                -- (so a plan with one or two days cannot turn the cost off).
-                if v_placed is not null and v_placed < r.d and r.d < p_today then
-                    missed := 0;
-                    if not r.done and not (r.d = any(holidays)) then
-                        if lay_now is not null and jsonb_typeof(lay_now -> 'layout') = 'array' then
-                            planned := r.d = any(moved_to)
-                                       or (coalesce((lay_now -> 'layout' ->> (extract(isodow from r.d)::integer - 1))::boolean, false)
-                                           and not (r.d = any(forgiven)));
-                        else
-                            -- No plan: a day is due when the two before it had nothing.
-                            planned := not prev1 and not prev2;
-                        end if;
-                        if planned then
-                            wk_skips := wk_skips + 1;
-                            if wk_skips <= skip_free then
-                                if r.d >= this_week then
-                                    items := items || jsonb_build_object('d', r.d, 'kind', 'skip', 'rp', 0, 'note', 'free');
-                                end if;
-                            elsif wk_costed >= skip_cap then
-                                if r.d >= this_week then
-                                    items := items || jsonb_build_object('d', r.d, 'kind', 'skip', 'rp', 0, 'note', 'cap');
-                                end if;
-                            else
-                                missed := 1;
-                            end if;
-                        end if;
-                    end if;
-                    charges := missed;
-                    if extract(isodow from r.d) = 7 and wk_days = 0 and not wk_holiday then
-                        charges := charges + least(skip_cap - wk_costed - missed, greatest(0, skip_free + skip_cap - wk_skips));
-                    end if;
-                    for j in 1 .. charges loop
-                        wk_costed := wk_costed + 1;
-                        cost := costs[v_rank];
-                        floor_rp := case when v_last is not null and r.d - v_last <= safe_days then lines[v_rank] else 0 end;
-                        take := least(cost, greatest(0, v_rp - floor_rp));
-                        if take > 0 then
-                            v_rp := v_rp - take;
-                            v_lost := v_lost + take;
-                            v_since := r.d;
-                            v_rank := 1;
-                            for k in 2 .. array_length(lines, 1) loop
-                                if v_rp >= lines[k] then v_rank := k; end if;
-                            end loop;
-                        end if;
-                        -- Last Sunday's charges are made on the Monday, so they are
-                        -- in this week's list.
-                        if r.d >= this_week or (r.d = this_week - 1 and take > 0) then
-                            items := items || jsonb_build_object('d', r.d, 'kind', 'skip', 'rp', -take,
-                                                                 'note', case when take < cost then 'protected'
-                                                                              when j > missed then 'inactive' end);
-                        end if;
-                    end loop;
-                end if;
-            end if;
-
-            if r.done then v_last := r.d; end if;
-            prev2 := prev1;
-            prev1 := r.done;
-        end loop;
-    end if;
-
-    -- The row, locked, so two settles at once cannot write over each other.
-    insert into public.ranked_members (user_id, season) values (p_user, p_season) on conflict do nothing;
-    select m.* into result from public.ranked_members m
-     where m.user_id = p_user and m.season = p_season for update;
-
-    new_rank := case when v_placed is null then 'unranked' else ladder[v_rank] end;
-    new_best := case when v_best = 0 then 'unranked' else ladder[v_best] end;
-    -- The season's best rank only goes up: a workout unticked and ticked
-    -- again must not say "New rank" twice.
-    if coalesce(array_position(ladder, result.best), 0) > v_best then
-        new_best := result.best;
-    end if;
-    new_week := case when p_today <= e
-                     then jsonb_build_object('from', this_week, 'workouts', wk_days, 'kept', wk_kept, 'items', items)
-                     else '{}'::jsonb end;
-    -- Worked out already today with the same answer: the row stays as it is,
-    -- so looking at the page again writes nothing.
-    if result.settled_on = p_today
-       and (result.rp, result.rank, result.best, result.workouts, result.placed_on, result.rp_since, result.earned,
-            result.lost, result.last_workout, result.week)
-           is not distinct from (v_rp, new_rank, new_best, v_workouts, v_placed, v_since, v_earned,
-                                 v_lost, v_last, new_week) then
-        return result;
-    end if;
-
-    update public.ranked_members m
-       set rp = v_rp,
-           rank = new_rank,
-           best = new_best,
-           workouts = v_workouts,
-           placed_on = v_placed,
-           rp_since = v_since,
-           earned = v_earned,
-           lost = v_lost,
-           last_workout = v_last,
-           week = new_week,
-           settled_on = p_today,
-           settled_at = now()
-     where m.user_id = p_user and m.season = p_season
-    returning * into result;
-    return result;
-end;
-$$;
-
-revoke execute on function public.ranked_walk(uuid, integer, date) from public, anon, authenticated;
-
--- A duel week's RP for one side: finished (2+ workouts) pays 10 plus 1 for
--- every duel_per (50) of your points, rounded; a win adds 1 for every
--- duel_per of the loser's points. Not finished pays 0 (ranked_duel_award
--- passes "both sides finished").
-create or replace function public.ranked_duel_rp(p_score integer, p_opp_score integer, p_finished boolean, p_won boolean)
-returns integer
-language sql
-immutable
-set search_path = ''
-as $$
-    select case when not coalesce(p_finished, false) then 0
-                else ((public.ranked_rules() ->> 'duel_finish')::integer * (public.ranked_rules() ->> 'duel_per')::integer
-                      + greatest(coalesce(p_score, 0), 0)
-                      + case when coalesce(p_won, false) then greatest(coalesce(p_opp_score, 0), 0) else 0 end
-                      + (public.ranked_rules() ->> 'duel_per')::integer / 2)
-                     / (public.ranked_rules() ->> 'duel_per')::integer end;
-$$;
-
--- PART 2 HOOK. One side of a settled duel; Duels' settle calls it once for
--- each side, with all 9 arguments, then ranked_settle() for each (in user id
--- order). A duel pays only when both sides finished (2+ workouts each; the
--- 9th argument: left out, it counts as not finished, so nothing is paid).
--- The win bonus needs a win, points from the loser and a named opponent
--- other than the member, and counts at most duel_bonus_wins (12) times a
--- season against the same person. The RP lands on the Sunday of the duel's
--- week, in that week's season. Returns the RP stored.
-create or replace function public.ranked_duel_award(p_user uuid, p_ref text, p_week_end date, p_opponent uuid,
-                                                    p_score integer, p_opp_score integer, p_finished boolean, p_won boolean,
-                                                    p_opp_finished boolean default false)
-returns integer
-language plpgsql
-security definer set search_path = ''
-as $$
-declare
-    sunday date := p_week_end + (7 - extract(isodow from p_week_end)::integer);
-    y integer := extract(isoyear from sunday)::integer;
-    bonus boolean := coalesce(p_won, false) and coalesce(p_finished, false)
-                     and coalesce(p_opp_finished, false) and coalesce(p_opp_score, 0) > 0
-                     and p_opponent is not null and p_opponent is distinct from p_user;
-begin
-    if p_user is null or p_week_end is null then return 0; end if;
-    perform public.ranked_lock(p_user, true);
-    if bonus and (select count(*) from public.ranked_awards aw
-                   where aw.user_id = p_user and aw.season = y and aw.source = 'duel'
-                     and aw.opponent = p_opponent and aw.bonus) >= (public.ranked_rules() ->> 'duel_bonus_wins')::integer then
-        bonus := false;
-    end if;
-    return public.ranked_award(p_user, 'duel', p_ref, sunday,
-                               public.ranked_duel_rp(p_score, p_opp_score,
-                                                     coalesce(p_finished, false) and coalesce(p_opp_finished, false), bonus),
-                               p_opponent, bonus);
-end;
-$$;
-
-revoke execute on function public.ranked_duel_rp(integer, integer, boolean, boolean) from public, anon;
-revoke execute on function public.ranked_duel_award(uuid, text, date, uuid, integer, integer, boolean, boolean, boolean) from public, anon, authenticated;
-
--- Part 1's RP-to-spend mirror is gone (10/11/2026); dropped here for a database
--- that ran the first version of this file. After the new ranked_walk above: a
--- walk still naming a dropped column would fail when it runs.
-drop trigger if exists ranked_config_mirror on public.ranked_config;
-drop function if exists public.ranked_config_mirror();
-alter table public.ranked_config drop column if exists mirror_from;
-alter table public.ranked_config drop column if exists wallet_mirror;
-alter table public.ranked_members drop column if exists wallet_paid;
-
+-- food plan, duels, ranked) changes nothing: they hold the same text.
 
 -- ==========================================================================
 -- Saved week and payments
@@ -1945,6 +1540,109 @@ $$;
 
 revoke execute on function public.cancel_holiday(bigint, date) from public, anon;
 grant execute on function public.cancel_holiday(bigint, date) to authenticated;
+
+
+-- ==========================================================================
+-- The calendar guard: a done workout is taken back on the day only
+-- ==========================================================================
+
+create or replace function public.guard_calendar_log()
+returns trigger
+language plpgsql
+set search_path = ''
+set timezone = 'UTC'
+as $$
+begin
+    -- A done workout is taken back (unticked, or its day deleted) in the
+    -- window a tick has and no later: Ranked's placement day and its skipped-
+    -- day charges are worked out from the done days, so taking an old one
+    -- back would move the placement and undo the charges since. A deleted
+    -- account's rows go by cascade, run as the table's owner: not checked.
+    if tg_op = 'DELETE' then
+        if current_user in ('authenticated', 'anon') and old.workout_done
+           and (old.log_date < current_date - 1 or old.log_date > current_date + 1) then
+            raise exception 'A workout can only be unticked on the day';
+        end if;
+        return old;
+    end if;
+
+    if current_user in ('authenticated', 'anon') then
+        if tg_op = 'INSERT' then
+            new.xp_awarded := false;
+        elsif new.xp_awarded is distinct from old.xp_awarded then
+            raise exception 'XP is awarded by the server';
+        elsif new.log_date <> old.log_date or new.user_id <> old.user_id then
+            raise exception 'A logged day cannot be moved to another date';
+        end if;
+
+        -- Only a fresh tick is checked. The pages save with an upsert, which
+        -- arrives here as an INSERT even when the day is already there, so a
+        -- weigh-in on an old day that was done long ago must still go through.
+        -- A weigh-in outside 20 to 400 kg can only be a typo.
+        if new.weight_kg is not null and (new.weight_kg < 20 or new.weight_kg > 400) then
+            raise exception 'Enter a weight between 20 and 400 kg';
+        end if;
+
+        if new.workout_done
+           and (new.log_date < current_date - 1 or new.log_date > current_date + 1)
+           and (case when tg_op = 'INSERT'
+                     then not exists (select 1 from public.calendar_logs c
+                                       where c.user_id = new.user_id and c.log_date = new.log_date and c.workout_done)
+                     else not old.workout_done end) then
+            raise exception 'A workout can only be ticked off on the day';
+        end if;
+
+        -- An untick arrives as an UPDATE, the pages' upsert too (by its
+        -- conflict path), so the INSERT half of an upsert is never refused
+        -- for it.
+        if tg_op = 'UPDATE' and old.workout_done and not new.workout_done
+           and (old.log_date < current_date - 1 or old.log_date > current_date + 1) then
+            raise exception 'A workout can only be unticked on the day';
+        end if;
+
+        -- Eaten meals (food-plan.html) count only on the day too, but the
+        -- menu also lets you tick yesterday, and on an evening west of UTC
+        -- (Texas after about 19:00) yesterday is two days back by the
+        -- server's clock, hence the - 2. An INSERT with an empty list is not
+        -- checked: the workout and weight upserts arrive as an INSERT with
+        -- the default '{}' even when the day has meals, and their DO UPDATE
+        -- leaves meals_done alone.
+        if (new.log_date < current_date - 2 or new.log_date > current_date + 1)
+           and (case when tg_op = 'INSERT'
+                     then cardinality(new.meals_done) > 0
+                          and new.meals_done is distinct from coalesce(
+                              (select c.meals_done from public.calendar_logs c
+                                where c.user_id = new.user_id and c.log_date = new.log_date), '{}')
+                     else new.meals_done is distinct from old.meals_done end) then
+            raise exception 'Meals can only be ticked off on the day';
+        end if;
+    end if;
+
+    -- updated_at is when the workout or the weigh-in was logged (the friend
+    -- feed shows a training day at that time), so ticking off a meal alone
+    -- leaves it where it was.
+    if tg_op = 'UPDATE'
+       and new.meals_done is distinct from old.meals_done
+       and (new.workout_done, new.weight_kg, new.xp_awarded) is not distinct from (old.workout_done, old.weight_kg, old.xp_awarded) then
+        new.updated_at := old.updated_at;
+    else
+        new.updated_at := now();
+    end if;
+    return new;
+end;
+$$;
+
+drop trigger if exists guard_calendar_log on public.calendar_logs;
+create trigger guard_calendar_log
+    before insert or update on public.calendar_logs
+    for each row execute function public.guard_calendar_log();
+
+-- Deletes have a trigger of their own, so that running an older file again
+-- (it makes the one above, for inserts and updates) leaves it in place.
+drop trigger if exists guard_calendar_log_delete on public.calendar_logs;
+create trigger guard_calendar_log_delete
+    before delete on public.calendar_logs
+    for each row execute function public.guard_calendar_log();
 
 
 notify pgrst, 'reload schema';

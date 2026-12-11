@@ -93,6 +93,19 @@ set search_path = ''
 set timezone = 'UTC'
 as $$
 begin
+    -- A done workout is taken back (unticked, or its day deleted) in the
+    -- window a tick has and no later: Ranked's placement day and its skipped-
+    -- day charges are worked out from the done days, so taking an old one
+    -- back would move the placement and undo the charges since. A deleted
+    -- account's rows go by cascade, run as the table's owner: not checked.
+    if tg_op = 'DELETE' then
+        if current_user in ('authenticated', 'anon') and old.workout_done
+           and (old.log_date < current_date - 1 or old.log_date > current_date + 1) then
+            raise exception 'A workout can only be unticked on the day';
+        end if;
+        return old;
+    end if;
+
     if current_user in ('authenticated', 'anon') then
         if tg_op = 'INSERT' then
             new.xp_awarded := false;
@@ -117,6 +130,14 @@ begin
                                        where c.user_id = new.user_id and c.log_date = new.log_date and c.workout_done)
                      else not old.workout_done end) then
             raise exception 'A workout can only be ticked off on the day';
+        end if;
+
+        -- An untick arrives as an UPDATE, the pages' upsert too (by its
+        -- conflict path), so the INSERT half of an upsert is never refused
+        -- for it.
+        if tg_op = 'UPDATE' and old.workout_done and not new.workout_done
+           and (old.log_date < current_date - 1 or old.log_date > current_date + 1) then
+            raise exception 'A workout can only be unticked on the day';
         end if;
 
         -- Eaten meals (food-plan.html) count only on the day too, but the
