@@ -110,7 +110,7 @@
 
         if (person) {
             const shown = person.name || '@' + person.username;
-            document.title = `Brotein | ${shown}'s achievements`;
+            document.title = `HAVOC | ${shown}'s achievements`;
             $('pageTitle').textContent = 'Achievements';
             $('whose').textContent = person.name
                 ? person.name + ' · @' + person.username

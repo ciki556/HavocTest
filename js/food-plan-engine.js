@@ -60,7 +60,7 @@
     const LEFTOVER_LIMIT = { 15: 3, 30: 3, 60: 2, 0: 2 };
     // Tuna is the fish here highest in mercury. FDA/EPA advice: 2 to 3 servings
     // (113 g) of light tuna a week, or 1 of tuna steak, so a gram of steak counts
-    // three times against one weekly budget that the meals Brotein chooses keep to.
+    // three times against one weekly budget that the meals HAVOC chooses keep to.
     const TUNA = { 'tuna-tinned': 1, 'tuna-steak': 3 };
     const TUNA_WEEK_G = 340;
     const LEFTOVER_DAYS = [0, 2, 4, 1, 3, 5];          // Monday, Wednesday, Friday first; never Sunday
@@ -818,7 +818,7 @@
                 const info = next ? infos.get(next) : null;
                 const how = rec.how[d][s];
                 let ok = !!info && fitsOk(info, c.a) && (info.meals.includes(slot) || (MAINS.includes(slot) && info.meals.some((m) => MAINS.includes(m))));
-                // Time is re-checked from today on, and only for meals Brotein chose.
+                // Time is re-checked from today on, and only for meals HAVOC chose.
                 if (ok && d >= c.todayIndex && (how === 'e' || how === 's') && !timeOk(info, c.a.time, slot)) ok = false;
                 if (ok && next === id) return;
                 if (ok) {
@@ -955,7 +955,7 @@
     }
 
     // 6. Variety, after the meals are chosen: a recipe that shows up more often
-    // than the pool needs gives one of its meals (one Brotein just chose) to a
+    // than the pool needs gives one of its meals (one HAVOC just chose) to a
     // recipe used less, straight or by trading places with another day's meal.
     function repair(c, rec, newly) {
         const groups = [MAINS, ['breakfast'], ['snack']].filter((group) => group.every((slot) => c.slots.includes(slot)));
@@ -1217,7 +1217,7 @@
     }
 
     // Protein, once the meals are chosen. The day furthest out of its band
-    // (under the target, or more than a fifth over it) changes one meal Brotein
+    // (under the target, or more than a fifth over it) changes one meal HAVOC
     // just chose: for a recipe the week doesn't use yet, or by trading places
     // with that meal on another day, whichever brings the days it touches
     // nearest their band (a gram short counts double), then nearest a tenth

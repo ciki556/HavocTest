@@ -669,10 +669,10 @@ function createFoodWeekPdf({ row, week, lang }) {
 
     const credits = [[t('Plans are for information, not medical advice. Talk to a doctor before you start a new routine.'), true]];
     if (week.days.some((day) => day.meals.some((meal) => meal.recipe && meal.recipe.src === 'unitools'))) {
-        credits.push([t('Recipes marked * are adapted from UniTools (theunitools.com/en/data), CC BY-SA 4.0. The rest are by Brotein.'), true]);
+        credits.push([t('Recipes marked * are adapted from UniTools (theunitools.com/en/data), CC BY-SA 4.0. The rest are by HAVOC.'), true]);
     }
     credits.push([t('Calories and macros worked out from USDA FoodData Central.'), true]);
-    block('Brotein', credits);
+    block('HAVOC', credits);
 
     return doc;
 }

@@ -161,7 +161,7 @@
             const { error } = await db.auth.updateUser({ email: address }, { emailRedirectTo: new URL('/html/settings.html?saved=email', location.href).href });
             if (!error) return { error: null };
             if (error.code === 'email_exists' || /already been registered/i.test(error.message)) {
-                return { error: { code: 'email_exists', message: t('That email already belongs to a Brotein account. Use a different email.') } };
+                return { error: { code: 'email_exists', message: t('That email already belongs to a HAVOC account. Use a different email.') } };
             }
             if (error.code === 'email_address_invalid' || /invalid format|validate email/i.test(error.message)) {
                 return { error: { code: 'email_address_invalid', message: t('Enter a valid email.') } };
@@ -246,7 +246,7 @@
             result = { kind, ok: true, message: kind === 'google' ? t('Account saved. Log in with Google on any device.') : t('Your email is confirmed.') };
             if (kind === 'google') finishSave('google');
         } else if (/identity_already_exists/i.test(code) || /already linked/i.test(description)) {
-            result = { kind, ok: false, message: t('That Google account already belongs to a Brotein account. Use a different Google account or your email.') };
+            result = { kind, ok: false, message: t('That Google account already belongs to a HAVOC account. Use a different Google account or your email.') };
         } else if (/manual_linking/i.test(code) || /manual linking/i.test(description)) {
             result = { kind, ok: false, message: t('Saving with Google is switched off on the server right now. Use your email.') };
         } else {

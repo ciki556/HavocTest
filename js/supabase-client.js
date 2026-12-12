@@ -1,4 +1,4 @@
-// Supabase connection for Brotein.
+// Supabase connection for HAVOC.
 // Fill these in from Supabase dashboard -> Project Settings -> API.
 // The anon (public) key is meant to be used in the browser; never put the service_role key here.
 const SUPABASE_URL = 'https://hpemrvjavsvvfxrnifgn.supabase.co';
@@ -73,17 +73,7 @@ try {
             }
             return result;
         };
-        const MAX_SESSION_MS = 2 * 60 * 60 * 1000;
-        const IDLE_SESSION_MS = 30 * 60 * 1000;
-        const GUARD_PREFIX = 'brotein_session_guard:';
-        let activeGuardKey = null;
-        let guardState = null;
-        let signingOutForExpiry = false;
-        let lastGuardWriteAt = 0;
         let presenceHeartbeat = null;
-        // An account the intro made that is not saved yet: no Google or email,
-        // or an email but no password (gate.js isUnsaved).
-        let activeIsUnsaved = false;
 
         function updatePresenceHeartbeat() {
             // Nobody is looking while the app is in the background, and moving
@@ -114,131 +104,26 @@ try {
             presenceHeartbeat = null;
         }
 
-        function sessionGuardKey(session) {
-            let sessionId = '';
-            try {
-                const payload = session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-                sessionId = JSON.parse(atob(payload)).session_id || '';
-            } catch (error) {
-                // Fall back to a per-user key if the token payload is unavailable.
-            }
-            return GUARD_PREFIX + session.user.id + ':' + sessionId;
-        }
-
-        function readGuard(key) {
-            try {
-                const value = JSON.parse(localStorage.getItem(key) || 'null');
-                if (value && Number.isFinite(value.startedAt) && Number.isFinite(value.lastActiveAt)) return value;
-            } catch (error) {
-                // Start a fresh local timer if browser storage is unavailable.
-            }
-            const now = Date.now();
-            return { startedAt: now, lastActiveAt: now };
-        }
-
-        function saveGuard() {
-            if (!activeGuardKey || !guardState) return;
-            try {
-                localStorage.setItem(activeGuardKey, JSON.stringify(guardState));
-                lastGuardWriteAt = Date.now();
-            } catch (error) {
-                // Supabase session policy remains the authoritative expiry control.
-            }
-        }
-
-        // This page as gate.js names it ("/home" is home.html), to come back to.
-        function currentPage() {
-            const raw = location.pathname.split('/').pop() || 'index.html';
-            return (/\.html$/i.test(raw) ? raw : raw + '.html') + location.search + location.hash;
-        }
-
-        async function expireSession() {
-            if (signingOutForExpiry) return;
-            // An account that is not saved yet (or saved with an email but no
-            // password yet) lives only in this session, so signing it out would
-            // lose it for good. While the access code exists, the intro's code
-            // screen asks for it again instead and the session stays; without
-            // the code there is nothing to ask.
-            if (activeIsUnsaved) {
-                if (!window.BroteinAccess || !window.BroteinAccess.on) {
-                    guardState = { startedAt: Date.now(), lastActiveAt: Date.now() };
-                    saveGuard();
-                    return;
-                }
-                if (!window.BroteinAccess.ok()) return;   // already locked: the code screen is open
-                signingOutForExpiry = true;
-                try {
-                    localStorage.removeItem('brotein_access_ok');
-                    if (activeGuardKey) localStorage.removeItem(activeGuardKey);
-                } catch (error) {
-                    // No storage: the code screen still opens.
-                }
-                stopPresenceHeartbeat();
-                window.location.replace('/index.html?access=1&next=' + encodeURIComponent(currentPage()));
-                return;
-            }
-            signingOutForExpiry = true;
-            try {
-                localStorage.removeItem('brotein_current_user');
-                localStorage.removeItem('brotein_access_ok');
-                if (activeGuardKey) localStorage.removeItem(activeGuardKey);
-                // Only this browser: the member's other devices stay signed in.
-                await window.broteinSupabase.auth.signOut({ scope: 'local' });
-            } catch (error) {
-                // Redirect even if the browser is offline.
-            } finally {
-                window.location.replace('/html/login.html?expired=1');
-            }
-        }
-
-        function checkSessionAge() {
-            if (!guardState) return;
-            const now = Date.now();
-            if (now - guardState.startedAt >= MAX_SESSION_MS || now - guardState.lastActiveAt >= IDLE_SESSION_MS) {
-                expireSession();
-            }
-        }
-
-        function noteActivity() {
-            if (!guardState) return;
-            checkSessionAge();
-            if (signingOutForExpiry) return;
-            guardState.lastActiveAt = Date.now();
-            if (Date.now() - lastGuardWriteAt >= 10000) saveGuard();
+        // No automatic sign-out: a member stays signed in until they press
+        // Log out or Supabase ends the session (gate.js checks it). The old
+        // 2-hour / 30-minute timers left keys behind; they are tidied once.
+        try {
+            Object.keys(localStorage)
+                .filter((key) => key.indexOf('brotein_session_guard:') === 0)
+                .forEach((key) => localStorage.removeItem(key));
+        } catch (error) {
+            // No storage: nothing to tidy.
         }
 
         window.broteinSupabase.auth.onAuthStateChange((event, session) => {
-            const user = session && session.user;
-            activeIsUnsaved = Boolean(user && (window.BroteinAccess && window.BroteinAccess.isUnsaved
-                ? window.BroteinAccess.isUnsaved(user) : user.is_anonymous));
             if (!session) {
                 stopPresenceHeartbeat();
                 // Signed out: the access code (gate.js, login.html) is asked again next time.
                 if (event === 'SIGNED_OUT') { try { localStorage.removeItem('brotein_access_ok'); } catch (error) { /* no storage */ } }
-                if (activeGuardKey) localStorage.removeItem(activeGuardKey);
-                activeGuardKey = null;
-                guardState = null;
                 return;
             }
 
             startPresenceHeartbeat();
-
-            const key = sessionGuardKey(session);
-            if (key !== activeGuardKey) {
-                activeGuardKey = key;
-                let storedGuard = null;
-                try {
-                    storedGuard = localStorage.getItem(key);
-                } catch (error) {
-                    storedGuard = null;
-                }
-                guardState = readGuard(key);
-                if (!storedGuard) {
-                    guardState = { startedAt: Date.now(), lastActiveAt: Date.now() };
-                    saveGuard();
-                }
-            }
-            checkSessionAge();
         });
 
         window.broteinSupabase.auth.getSession().then(({ data: { session }, error }) => {
@@ -249,22 +134,6 @@ try {
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden && presenceHeartbeat) updatePresenceHeartbeat();
         });
-
-        ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach((eventName) => {
-            window.addEventListener(eventName, noteActivity, { passive: true });
-        });
-        window.addEventListener('storage', (event) => {
-            if (event.key === activeGuardKey && event.newValue) {
-                try {
-                    guardState = JSON.parse(event.newValue);
-                } catch (error) {
-                    checkSessionAge();
-                }
-            }
-        });
-        window.addEventListener('focus', checkSessionAge);
-        document.addEventListener('visibilitychange', checkSessionAge);
-        window.setInterval(checkSessionAge, 30000);
     }
 } catch (error) {
     console.error('Supabase is not configured:', error.message);

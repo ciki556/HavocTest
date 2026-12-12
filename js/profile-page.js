@@ -1164,7 +1164,7 @@
         if (!data) return missing('Nobody here', fill('Nobody goes by @{name}.', { name: wanted }));
 
         model = toModel(data);
-        document.title = `Brotein | ${model.name || '@' + model.username}`;
+        document.title = `HAVOC | ${model.name || '@' + model.username}`;
         // The flame beside the name: the streak came with the profile. Admins
         // wear the crown whatever their streak, so the flag goes along.
         if (window.BroteinStreak) window.BroteinStreak.know(model.username, model.streakCurrent, model.isAdmin);

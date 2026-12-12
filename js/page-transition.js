@@ -47,7 +47,7 @@
     const PLACES = {
         'home.html': [0, 0],
         'calendar.html': [1, 0], 'plan.html': [1, 0], 'food-plan.html': [1, 0], 'gym-finder.html': [1, 0], 'calculators.html': [1, 0],
-        'exercises.html': [1, 0], 'duels.html': [1, 0], 'ranked.html': [1, 0], 'my-plans.html': [1, 1], 'workout-builder.html': [1, 1],
+        'exercises.html': [1, 0], 'duels.html': [1, 0], 'ranked.html': [1, 0], 'toolbox.html': [1, 0], 'my-plans.html': [1, 1], 'workout-builder.html': [1, 1],
         'workout.html': [2, 0],
         'social.html': [3, 0],
         'dashboard.html': [4, 0],
@@ -276,7 +276,7 @@
         overlay.setAttribute('aria-hidden', 'true');
         const word = document.createElement('span');
         word.className = 'pt-word';
-        word.textContent = 'BROTEIN';
+        word.textContent = 'HAVOC';
         overlay.appendChild(word);
         document.body.appendChild(overlay);
         return overlay;

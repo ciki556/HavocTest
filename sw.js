@@ -1,4 +1,4 @@
-// Brotein's service worker. It makes the home-screen app fast and gives it an
+// HAVOC's service worker. It makes the home-screen app fast and gives it an
 // answer without a connection:
 //   pages        answered from the phone at once and refreshed in the
 //                background, so a tap never waits for the network. A deploy
@@ -16,16 +16,16 @@
 // stylesheet it asks for is stored too. If one is missing (new versions, or a
 // page never opened since the worker was installed) the page comes from the
 // network instead, so a page never runs with scripts it was not built for.
-const ASSETS = 'brotein-assets-v8';
-const PAGES = 'brotein-pages-v6';
+const ASSETS = 'brotein-assets-v9';
+const PAGES = 'brotein-pages-v7';
 const OFFLINE = '/html/offline';
-const OFFLINE_ICON = '/photos/broteinico-192.png?v=1';
+const OFFLINE_ICON = '/photos/havoc-icon-192.png?v=1';
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
 // The intro a new person starts on, then the tab pages and the Tools pages,
 // ready before their first tap.
 const SHELLS = ['/index.html', '/html/home.html', '/html/workout.html', '/html/social.html', '/html/dashboard.html', '/html/calendar.html',
     '/html/plan.html', '/html/food-plan.html', '/html/gym-finder.html', '/html/calculators.html', '/html/exercises.html', '/html/duels.html',
-    '/html/ranked.html'];
+    '/html/ranked.html', '/html/toolbox.html'];
 // Never treated as pages.
 const SKIP = /^\/(models|supabase|tools)\//;
 
@@ -169,10 +169,10 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
     let message = {};
     try { message = event.data ? event.data.json() : {}; } catch (error) { /* fall back to the defaults */ }
-    event.waitUntil(self.registration.showNotification(message.title || 'Brotein', {
+    event.waitUntil(self.registration.showNotification(message.title || 'HAVOC', {
         body: message.body || '',
-        icon: '/photos/broteinico-192.png?v=1',
-        badge: '/photos/broteinico-192.png?v=1',
+        icon: '/photos/havoc-icon-192.png?v=1',
+        badge: '/photos/havoc-icon-192.png?v=1',
         tag: message.tag || 'brotein',
         data: { url: pagePath(message.url) }
     }));

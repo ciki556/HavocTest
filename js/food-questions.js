@@ -1,6 +1,6 @@
 // The food plan questions (food-plan.html): before a food plan is built, a few
 // questions about how the member eats, one screen at a time, as a chat like
-// the intro's (intro.js): Brotein asks in a bubble beside the app icon, your
+// the intro's (intro.js): HAVOC asks in a bubble beside the app icon, your
 // last answer sits above it as your own.
 //
 //   q-goal, q-days, q-gender, q-body   only when the app doesn't know them yet
@@ -657,7 +657,7 @@
         line.className = 'intro-status status' + (kind ? ' ' + kind : '');
     }
 
-    const avatar = (size = 32) => `<img class="intro-avatar" src="/photos/broteinico-192.png" alt="" width="${size}" height="${size}" decoding="async">`;
+    const avatar = (size = 32) => `<img class="intro-avatar" src="/photos/havoc-icon-192.png?v=1" alt="" width="${size}" height="${size}" decoding="async">`;
 
     // ---- the chat ---------------------------------------------------------------------
     function heightText(body, unit) {
@@ -700,7 +700,7 @@
         return t(labelFor(key, answers[key]));
     }
 
-    // Your last answer, as your own bubble above Brotein's next message.
+    // Your last answer, as your own bubble above HAVOC's next message.
     // Questions opened from the check screen have none.
     function echoFor(step) {
         if (editing) return '';

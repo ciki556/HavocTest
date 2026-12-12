@@ -1,11 +1,11 @@
-// The intro (index.html): what someone new sees when they open Brotein, one
+// The intro (index.html): what someone new sees when they open HAVOC, one
 // screen at a time, like an app.
 //
-//   code      the access code, first, while Brotein is in testing
+//   code      the access code, first, while HAVOC is in testing
 //   relock    the code again for an account that is not saved yet, after a
 //             break (the automatic logout sends it here instead of logging out)
-//   welcome   what Brotein does: Build my plan, or log in
-//   q-name ... q-body   nine questions, one to a screen, as a chat: Brotein
+//   welcome   what HAVOC does: Build my plan, or log in
+//   q-name ... q-body   nine questions, one to a screen, as a chat: HAVOC
 //             asks in a bubble, your last answer sits above as your own
 //   building  the plan being built, step by step, each with what it found
 //   preview   the week the answers make: Day 1's first two exercises open,
@@ -263,8 +263,8 @@
     // The status line while Cloudflare asks for a tap on the paywall.
     const tapLine = () => t('Cloudflare needs one tap to check you are a person.');
 
-    const avatar = (size = 32) => `<img class="intro-avatar" src="/photos/broteinico-192.png" alt="" width="${size}" height="${size}" decoding="async">`;
-    const logo = () => '<img class="intro-logo" src="/photos/broteinlogo.png?v=1" alt="Brotein" height="28" decoding="async">';
+    const avatar = (size = 32) => `<img class="intro-avatar" src="/photos/havoc-icon-192.png?v=1" alt="" width="${size}" height="${size}" decoding="async">`;
+    const logo = () => '<img class="intro-logo" src="/photos/havoc-logo.png?v=1" alt="HAVOC" width="40" height="40" decoding="async">';
 
     // ---- moving between screens ---------------------------------------------------
     let current = null;
@@ -431,7 +431,7 @@
     }
 
     // ---- the chat ---------------------------------------------------------------
-    // Your last answer, as your own bubble above Brotein's next message.
+    // Your last answer, as your own bubble above HAVOC's next message.
     function echoFor(step) {
         const index = QUESTION_STEPS.findIndex((entry) => entry.step === step);
         const previous = QUESTION_STEPS[index - 1];
@@ -504,8 +504,8 @@
         const name = relock ? memberName() : '';
         const title = !relock ? say('Enter the access code') : name ? say('Welcome back, {name}.', { name }) : say('Welcome back.');
         const lead = relock
-            ? 'Brotein is in testing, so the access code is asked again after a break. Your plan and progress are safe.'
-            : 'Brotein is in testing. Enter the code you were given to continue.';
+            ? 'HAVOC is in testing, so the access code is asked again after a break. Your plan and progress are safe.'
+            : 'HAVOC is in testing. Enter the code you were given to continue.';
         return {
             body: `<div class="intro-code">
                 ${logo()}
@@ -586,7 +586,7 @@
                 <div class="intro-welcome-main">
                     <h1 class="display intro-hero" tabindex="-1">${say('Less thinking, more lifting.')}</h1>
                     <p class="lead">${say('Answer nine quick questions and get a training week built around your goal, your kit and your time.')}</p>
-                    <ul class="hide" aria-label="${escapeHtml(t('What Brotein does'))}">${FEATURES.map((feature) => `<li>${say(feature.title)}</li>`).join('')}</ul>
+                    <ul class="hide" aria-label="${escapeHtml(t('What HAVOC does'))}">${FEATURES.map((feature) => `<li>${say(feature.title)}</li>`).join('')}</ul>
                     ${ios}
                 </div>
             </div>`,
@@ -602,7 +602,7 @@
     }
 
     // ---- the welcome's belt -------------------------------------------------------
-    // What Brotein does, as small cards drawn like the app's own screens (with
+    // What HAVOC does, as small cards drawn like the app's own screens (with
     // made-up numbers), on two rows running past in opposite directions:
     // training and food on top, progress, friends and the tools below. On a
     // short screen the top row carries every card alone (brotein.css). Each
@@ -931,7 +931,7 @@
             <div class="intro-ios">
                 <i class="ph ph-hand-tap" aria-hidden="true"></i>
                 <div>
-                    <p>${say('On iPhone? Add Brotein to your Home Screen first, so it opens like an app and keeps you logged in.')}</p>
+                    <p>${say('On iPhone? Add HAVOC to your Home Screen first, so it opens like an app and keeps you logged in.')}</p>
                     <button type="button" class="link intro-ios-how" id="introHow">${say('Show me how')}</button>
                 </div>
             </div>` : '';
@@ -949,11 +949,11 @@
             sheet.setAttribute('aria-modal', 'true');
             sheet.setAttribute('aria-labelledby', 'introHomeScreenTitle');
             sheet.innerHTML = `<div class="sheet-card intro-a2hs">
-                <h3 id="introHomeScreenTitle">${say('Add Brotein to your Home Screen')}</h3>
+                <h3 id="introHomeScreenTitle">${say('Add HAVOC to your Home Screen')}</h3>
                 <ol>
                     <li><span>${say('Tap the Share button at the bottom of Safari.')}</span><i class="ph ph-export" aria-hidden="true"></i></li>
                     <li><span>${say('Choose Add to Home Screen.')}</span><i class="ph ph-plus-square" aria-hidden="true"></i></li>
-                    <li><span>${say('Open Brotein from your Home Screen and start there.')}</span></li>
+                    <li><span>${say('Open HAVOC from your Home Screen and start there.')}</span></li>
                 </ol>
                 <div class="sheet-actions"><button type="button" class="btn accent wide" data-action="cancel">${say('Got it')}</button></div>
             </div>`;
@@ -1277,7 +1277,7 @@
         const answers = engineAnswers();
         const key = JSON.stringify(answers);
         if (targetsFor.key !== key || !targetsFor.promise) {
-            const loaded = window.BroteinFoodEngine ? Promise.resolve() : loadScript('/js/food-plan-engine.js?v=2');
+            const loaded = window.BroteinFoodEngine ? Promise.resolve() : loadScript('/js/food-plan-engine.js?v=3');
             const entry = { key, promise: null, value: null };
             entry.promise = loaded.then(() => {
                 const result = window.BroteinFoodEngine.targets({
@@ -1713,7 +1713,7 @@
                         ${after('Stays free', 'ph-check', ['Your plan, with swaps and moved days', "Today's workout and everything you log", 'The exercise library', 'Your streak, calendar and profile', 'Friends and chats'])}
                     </div>
                 </section>
-                <p class="intro-fine">${say("The pictures are Brotein's own screens. Names and numbers in them are examples, apart from your plan and your food targets.")}</p>
+                <p class="intro-fine">${say("The pictures are HAVOC's own screens. Names and numbers in them are examples, apart from your plan and your food targets.")}</p>
             </div>`,
             bar: `<p class="intro-bar-note">${say('7 days free. Nothing to pay today.')}</p>
                 <button type="button" class="btn accent wide intro-main" id="introNext">${say('Continue')}</button>`,
@@ -2108,7 +2108,7 @@
     // with the intro; loadView() fetches them only if they aren't there yet.
     // If they cannot load, the screens above are drawn.
     let VIEW = null;
-    const VIEW_SCRIPTS = ['/js/intro-photos.js?v=2', '/js/intro-violet.js?v=2'];
+    const VIEW_SCRIPTS = ['/js/intro-photos.js?v=2', '/js/intro-violet.js?v=3'];
     function loadView() {
         const loaded = window.BroteinIntroPhotos && window.BroteinIntroViolet;
         return (loaded ? Promise.resolve() : Promise.all(VIEW_SCRIPTS.map(loadScript))).then(() => {

@@ -1,0 +1,6 @@
+/* Tools (html/toolbox.html): the hub the dock's Tools opens. Short hero, then quiet groups,
+   most used first. Everything else comes from the kit in css/havoc.css. */
+.tb-hero .k-cta { max-width: 360px; }
+.tb-group + .tb-group { padding-top: 28px; }
+.tb-out { padding-bottom: 8px; }
+.tb .k-row-end { color: var(--muted); }

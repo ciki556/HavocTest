@@ -1,0 +1,192 @@
+/* HAVOC startup (ported from zz-havoc/concept-11/startup/startup.css). Plays once per launch,
+   from js/startup.js: the long reveal the first time ever, a short flash after. */
+/* Havoc startup animation (Floodlight II). Pairs with startup.js (window.HavocStartup).
+   Every class is prefixed .hs-. Colours follow the colorway: --scene-light (the lamp),
+   falling back to --you, then the default amber. The logo tile is shown exactly as supplied:
+   only its box moves (position, scale, opacity, clip); every light sits around or behind it. */
+
+/* Before the overlay is mounted (autoplay from <head>): black, nothing of the app shows. */
+html.hs-booting { background: #000; }
+html.hs-booting body { visibility: hidden; }
+
+.hs-overlay {
+  --hs-light: var(--scene-light, var(--you, #FFB547));
+  --hs-text: var(--text, #F3F1EC);
+  --hs-muted: var(--muted, #A0A2A8);
+  --hs-tile: clamp(124px, 42cqmin, 184px);
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: hidden;
+  container-type: size;
+  visibility: visible;
+  pointer-events: auto;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  contain: layout paint style;
+}
+/* Inside a demo frame (root is not <body>): fill the frame, not the window. */
+.hs-overlay.hs-in-frame { position: absolute; }
+.hs-overlay.is-leaving { pointer-events: none; }
+
+.hs-backdrop { position: absolute; inset: 0; background: #000; }
+
+/* The floodlight: a soft cone from a lamp above the top edge, pivoting on the lamp. */
+.hs-beam {
+  position: absolute;
+  left: 50%;
+  top: -6cqh;
+  width: 130cqw;
+  height: 104cqh;
+  margin-left: -65cqw;
+  transform-origin: 50% 0;
+  filter: blur(9px); /* on the outer box, so the cut cone below gets soft edges */
+  mix-blend-mode: screen;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.hs-beam::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--hs-light) 46%, transparent) 0%,
+    color-mix(in srgb, var(--hs-light) 20%, transparent) 38%,
+    color-mix(in srgb, var(--hs-light) 6%, transparent) 70%,
+    transparent 92%);
+  clip-path: polygon(47.5% 0, 52.5% 0, 72% 100%, 28% 100%);
+}
+/* The lamp itself, a hot spot at the top edge. */
+.hs-lamp {
+  position: absolute;
+  left: 50%;
+  top: -40px;
+  width: 220px;
+  height: 90px;
+  margin-left: -110px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side,
+    color-mix(in srgb, var(--hs-light) 38%, #fff) 0%,
+    color-mix(in srgb, var(--hs-light) 55%, transparent) 40%,
+    transparent 100%);
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+
+/* Particles: points of light inside the beam. The box, pivot and cone match .hs-beam
+   (startup.js turns it with the beam), so no point ever sits outside the light. */
+.hs-motes {
+  position: absolute;
+  left: 50%;
+  top: -6cqh;
+  width: 130cqw;
+  height: 104cqh;
+  margin-left: -65cqw;
+  transform-origin: 50% 0;
+  clip-path: polygon(47.5% 0, 52.5% 0, 72% 100%, 28% 100%);
+  pointer-events: none;
+}
+.hs-mote {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--hs-light) 45%, #fff);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--hs-light) 70%, transparent);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* The mark: the logo tile with the word under it, a little above the middle. */
+.hs-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 10cqh;
+}
+.hs-mark {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  will-change: transform, opacity;
+}
+.hs-halo {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--hs-tile) / 2);
+  width: calc(var(--hs-tile) * 2.6);
+  height: calc(var(--hs-tile) * 2.6);
+  margin: calc(var(--hs-tile) * -1.3) 0 0 calc(var(--hs-tile) * -1.3);
+  border-radius: 50%;
+  /* an eased fall-off, so the glow has no visible rim */
+  background: radial-gradient(closest-side,
+    color-mix(in srgb, var(--hs-light) 30%, transparent) 0%,
+    color-mix(in srgb, var(--hs-light) 17%, transparent) 24%,
+    color-mix(in srgb, var(--hs-light) 7%, transparent) 50%,
+    color-mix(in srgb, var(--hs-light) 2%, transparent) 74%,
+    transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+/* Anamorphic flare: a thin line of light that runs out from behind the tile. */
+.hs-streak {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--hs-tile) / 2);
+  width: 150cqw;
+  height: 2px;
+  margin: -1px 0 0 -75cqw;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent 0%,
+    color-mix(in srgb, var(--hs-light) 55%, transparent) 30%,
+    color-mix(in srgb, var(--hs-light) 30%, #fff) 50%,
+    color-mix(in srgb, var(--hs-light) 55%, transparent) 70%,
+    transparent 100%);
+  box-shadow: 0 0 14px 2px color-mix(in srgb, var(--hs-light) 45%, transparent);
+  opacity: 0;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+.hs-tile {
+  position: relative;
+  width: var(--hs-tile);
+  height: var(--hs-tile);
+  border-radius: 0;
+  background: #000;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--hs-light) 12%, transparent),
+    0 24px 70px -24px color-mix(in srgb, var(--hs-light) 55%, transparent);
+  opacity: 0;
+  will-change: transform, opacity, clip-path;
+}
+.hs-tile img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.hs-word {
+  margin-top: calc(var(--hs-tile) * 0.14);
+  font: 400 calc(var(--hs-tile) * 0.22)/1 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  letter-spacing: .3em;
+  text-indent: .3em; /* keeps the tracked word centred */
+  text-transform: uppercase;
+  color: var(--hs-text);
+  text-shadow: 0 0 24px color-mix(in srgb, var(--hs-light) 40%, transparent);
+  white-space: nowrap;
+  opacity: 0;
+}
+.hs-skip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  margin: 0;
+  font: 600 12px/16px 'Hanken Grotesk', system-ui, sans-serif;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--hs-muted);
+  opacity: 0;
+}

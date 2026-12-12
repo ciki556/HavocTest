@@ -1,6 +1,6 @@
 // The shop sells one thing: a saved week (PART2-SPEC 5.7). Seven days in a
 // row on which the streak waits and skipped days cost no rank points, one a
-// calendar month, paid on Stripe's own checkout page, so Brotein never sees a
+// calendar month, paid on Stripe's own checkout page, so HAVOC never sees a
 // card. What is for sale, what is booked and which days are free come from
 // shop_state() in SQL; buying, coming back from Stripe and cancelling go
 // through the checkout edge function (supabase/functions/checkout). Nothing
@@ -19,7 +19,7 @@
     const OPENING_MS = 8e3;                     // a tap that opened nothing gives the card back
     const RECHECK_MS = 3e3;                     // coming back to the page asks at most this often
     const FINAL = ['paid', 'refund_due', 'refunded', 'disputed', 'expired', 'none'];
-    const OFFLINE = "Couldn't reach Brotein. Check your connection and try again.";
+    const OFFLINE = "Couldn't reach HAVOC. Check your connection and try again.";
     const ERROR = 'Something went wrong. Try again.';
 
     let state = null;          // shop_state()

@@ -5,32 +5,41 @@ every page. Run from the site root: python3 tools/stamp-shared.py [files...]"""
 import re, sys, glob
 
 HEAD = """<!-- head -->
-    <link rel="icon" type="image/x-icon" href="/photos/broteinico.ico">
-    <link rel="manifest" href="/manifest.json?v=6">
-    <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/photos/broteinico-apple-180.png?v=2">
+    <link rel="icon" type="image/x-icon" href="/photos/havoc.ico?v=1">
+    <link rel="manifest" href="/manifest.json?v=7">
+    <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/photos/havoc-icon-180.png?v=1">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Brotein">
+    <meta name="apple-mobile-web-app-title" content="HAVOC">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#36312e">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#36312e">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#000000">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+    <meta name="color-scheme" content="dark">
     <link rel="preconnect" href="https://hpemrvjavsvvfxrnifgn.supabase.co" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
-    <link rel="stylesheet" href="/css/violet.css?v=2">
-    <link rel="stylesheet" href="/css/page-transition.css?v=14">
-    <script src="/js/appearance.js?v=12"></script>
-    <script src="/js/page-transition.js?v=20"></script>
-    <script src="/js/i18n.js?v=28" defer></script>
-    <script src="/js/gate.js?v=9"></script>
+    <link rel="stylesheet" href="/css/violet.css?v=3">
+    <link rel="stylesheet" href="/css/havoc.css?v=1">
+    <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
+    <link rel="stylesheet" href="/css/startup.css?v=1">
+    <script src="/js/appearance.js?v=13"></script>
+    <script src="/js/page-transition.js?v=21"></script>
+    <script src="/js/i18n.js?v=29" defer></script>
+    <script src="/js/gate.js?v=10"></script>
+    <script src="/js/havoc-motion.js?v=1"></script>
+    <script src="/js/startup.js?v=1"></script>
+    <script src="/js/havoc-icons.js?v=1"></script>
+    <script src="/js/scenes.js?v=1"></script>
+    <script src="/js/havoc-ui.js?v=1"></script>
+    <script src="/js/havoc-dock.js?v=1" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->"""
 
 RAIL = """<!-- rail -->
         <aside class="rail" aria-label="Menu">
-            <a class="logo" href="/html/home.html"><img src="/photos/broteinlogo.png?v=1" alt="Brotein" loading="lazy" decoding="async"></a>
+            <a class="logo" href="/html/home.html"><img src="/photos/havoc-logo.png?v=1" alt="HAVOC" width="44" height="44" decoding="async"></a>
             <span class="rail-cap">Do</span>
             <a href="/html/workout.html" data-tab="today"><i class="ph ph-play"></i> Today</a>
             <a href="/html/calendar.html" data-tool data-note="Your week, weigh-ins and moved sessions"><i class="ph ph-calendar-blank"></i> Calendar</a>
@@ -47,6 +56,7 @@ RAIL = """<!-- rail -->
             <a href="/html/gym-finder.html" data-tool data-note="Gyms near you and their hours today"><i class="ph ph-map-pin"></i> Gym finder</a>
             <a href="/html/calculators.html" data-tool data-note="BMI, calories and eating for a goal"><i class="ph ph-calculator"></i> Calculators</a>
             <a href="/html/shop.html" class="phone-only"><i class="ph ph-storefront"></i> Shop</a>
+            <a href="/html/toolbox.html"><i class="ph ph-toolbox"></i> All tools</a>
             <div class="grow"></div>
             <a href="/html/upgrade.html" id="upgradeLink" hidden><i class="ph ph-sparkle"></i> Go Premium</a>
             <a href="/html/admin.html" id="adminLink" hidden><i class="ph ph-shield-check"></i> Admin panel</a>
@@ -69,7 +79,7 @@ RAIL = """<!-- rail -->
 HEADER = """<!-- header -->
     <header class="wrap">
         <nav class="nav" aria-label="Main">
-            <a class="logo" href="/index.html"><img src="/photos/broteinlogo.png" alt="Brotein"></a>
+            <a class="logo" href="/index.html"><img src="/photos/havoc-logo.png?v=1" alt="HAVOC" width="40" height="40"></a>
             <div class="links">
                 <a href="/html/pricing.html">Pricing</a>
                 <a href="/html/collaborations.html">Collaborations</a>
@@ -78,7 +88,7 @@ HEADER = """<!-- header -->
             <div class="acts">
                 <a class="btn quiet sm guest-only" href="/html/login.html">Log in</a>
                 <a class="btn accent sm guest-only" href="/index.html">Build my plan</a>
-                <a class="btn accent sm member-only" href="/html/home.html">Open Brotein <i class="ph ph-arrow-right"></i></a>
+                <a class="btn accent sm member-only" href="/html/home.html">Open HAVOC <i class="ph ph-arrow-right"></i></a>
             </div>
         </nav>
     </header>
@@ -86,14 +96,9 @@ HEADER = """<!-- header -->
 
 FOOT = """<!-- foot -->
     <footer class="wrap foot">
-        <a class="logo" href="/index.html"><img src="/photos/broteinlogo.png" alt="Brotein"></a>
+        <a class="logo" href="/index.html"><img src="/photos/havoc-logo.png?v=1" alt="HAVOC" width="40" height="40"></a>
         <nav aria-label="Footer"><a href="/html/collaborations.html">Collaborations</a><a class="is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Contact</a><a href="/html/credits.html">Credits</a><a href="/html/privacy.html">Privacy</a><a href="/html/tos.html">Terms</a></nav>
-        <div class="theme-seg" role="group" aria-label="Appearance">
-            <button type="button" data-theme-pick="light">Light</button>
-            <button type="button" data-theme-pick="dark">Dark</button>
-            <button type="button" data-theme-pick="auto">Auto</button>
-        </div>
-        <small class="copyright">© 2026 Brotein. All rights reserved.</small>
+        <small class="copyright">© 2026 HAVOC. All rights reserved.</small>
     </footer>
     <!-- /foot -->"""
 

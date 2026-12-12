@@ -498,7 +498,7 @@
     if (main) {
         const copyright = document.createElement('small');
         copyright.className = 'sub page-copyright';
-        copyright.textContent = '© 2026 Brotein. All rights reserved.';
+        copyright.textContent = '© 2026 HAVOC. All rights reserved.';
         copyright.style.cssText = 'display:block;margin-top:28px;padding-top:14px;border-top:1px solid var(--line)';
         main.appendChild(copyright);
     }

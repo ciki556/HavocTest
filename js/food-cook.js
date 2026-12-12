@@ -228,7 +228,7 @@
 
     function creditsHtml() {
         const recipe = recipeOf();
-        const words = recipe && recipe.src === 'unitools' ? t('Recipe adapted from UniTools, CC BY-SA 4.0.') : t('Recipe by Brotein.');
+        const words = recipe && recipe.src === 'unitools' ? t('Recipe adapted from UniTools, CC BY-SA 4.0.') : t('Recipe by HAVOC.');
         return escapeHtml(words) + (lock ? ' ' + escapeHtml(t('Your screen stays on while you cook.')) : '');
     }
     function drawCredits() {

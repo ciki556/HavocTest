@@ -1624,12 +1624,12 @@
             parts.push('<p>' + say('Recipe adapted from {unitools}, {licence}.', {}, {
                 unitools: '<a href="https://theunitools.com/en/data" target="_blank" rel="noopener" data-no-translate>UniTools</a>',
                 licence: '<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" data-no-translate>CC BY-SA 4.0</a>'
-            }) + (changed ? ' ' + escapeHtml(t('Changed by Brotein:')) + ' <span data-no-translate>' + escapeHtml(keepUnits(changed)) + '</span>' : '') + '</p>');
+            }) + (changed ? ' ' + escapeHtml(t('Changed by HAVOC:')) + ' <span data-no-translate>' + escapeHtml(keepUnits(changed)) + '</span>' : '') + '</p>');
         } else {
-            parts.push('<p>' + escapeHtml(t('Recipe by Brotein.')) + '</p>');
+            parts.push('<p>' + escapeHtml(t('Recipe by HAVOC.')) + '</p>');
         }
         parts.push('<p>' + escapeHtml(t('Calories and macros worked out from USDA FoodData Central.')) + '</p>');
-        if (language() !== 'en' && !text.fallback && text.checked === false) parts.push('<p>' + escapeHtml(t('Translated by Brotein, not yet checked.')) + '</p>');
+        if (language() !== 'en' && !text.fallback && text.checked === false) parts.push('<p>' + escapeHtml(t('Translated by HAVOC, not yet checked.')) + '</p>');
         return parts.join('');
     }
 

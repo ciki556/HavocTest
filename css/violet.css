@@ -1,4 +1,7 @@
-/* Violet look: the whole look in one stylesheet. Warm charcoal with a soft
+/* HAVOC note: the violet colours below now read the HAVOC variables (--you, --you-soft,
+   --you-rgb from css/havoc.css, which loads after this file and re-points the rest).
+   The internal name data-look="violet" stays (page scripts branch on it).
+   Violet look: the whole look in one stylesheet. Warm charcoal with a soft
    fade from the top, one violet accent used sparingly, violet fills that fade
    softly into white, round faces and round arrow-only back buttons, photo-led
    cards, glass only on photos. Switched on by data-look="violet" on <html>
@@ -62,21 +65,21 @@
     --ring-cut: #2f2b29;                 /* the ring cut around a face that overlaps a photo */
 
     /* The accent. Locked below, so a colour picked in Settings never replaces it. */
-    --accent: #7552f5; --accent-strong: #6545e8; --accent-ink: #ffffff;
-    --accent-text: #bba8ff;              /* violet words and icons on dark (5.9:1 on a card) */
+    --accent: var(--you); --accent-strong: var(--you); --accent-ink: #ffffff;
+    --accent-text: var(--you-soft);              /* violet words and icons on dark (5.9:1 on a card) */
     --accent-soft: rgba(var(--violet-rgb), 0.18);
-    --violet-2: #a48cff;                 /* the light violet: rings, marks, a dot that must show */
+    --violet-2: var(--you-soft);                 /* the light violet: rings, marks, a dot that must show */
     --violet-rgb: 139, 108, 255;         /* tints: rgba(var(--violet-rgb), x) */
-    --focus: #bba8ff;
+    --focus: var(--you-soft);
 
     /* Violet recipes: four fills, one ring, one glow. */
-    --violet-fill: linear-gradient(180deg, #7f5ff8, #6545e8);          /* buttons, the bar, picked segments, ticks */
-    --violet-fill-hover: linear-gradient(180deg, #7352f2, #5a3bdc);
-    --violet-mark: linear-gradient(180deg, #a891ff, #7552f5);          /* done days, flames, done checks */
-    --violet-fade: linear-gradient(90deg, #7552f5 0%, #a48cff 55%, #f4f0ff 100%);   /* every progress fill */
-    --violet-orb: radial-gradient(120% 120% at 30% 20%, #9a80ff 0%, #7552f5 45%, #5b3ce0 100%);   /* Today */
-    --violet-ring: conic-gradient(from 210deg, #7552f5, #a48cff, #f4f0ff, #a48cff, #7552f5);       /* a new story */
-    --violet-glow: 0 8px 22px rgba(117, 82, 245, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    --violet-fill: linear-gradient(180deg, var(--you), var(--you));          /* buttons, the bar, picked segments, ticks */
+    --violet-fill-hover: linear-gradient(180deg, var(--you), var(--you));
+    --violet-mark: linear-gradient(180deg, var(--you), var(--you));          /* done days, flames, done checks */
+    --violet-fade: linear-gradient(90deg, var(--you) 0%, var(--you-soft) 55%, var(--you-soft) 100%);   /* every progress fill */
+    --violet-orb: radial-gradient(120% 120% at 30% 20%, var(--you) 0%, var(--you) 45%, var(--you) 100%);   /* Today */
+    --violet-ring: conic-gradient(from 210deg, var(--you), var(--you-soft), var(--you-soft), var(--you-soft), var(--you));       /* a new story */
+    --violet-glow: 0 8px 22px rgba(var(--you-rgb), 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
     --on-violet: #ffffff;                /* words on violet; a second line keeps .9 (never less) */
     --on-violet-2: rgba(255, 255, 255, 0.9);
 
@@ -134,8 +137,8 @@
 /* The accent stays violet whatever was picked in Settings: the accent swatches
    (data-accent, 0,3,0 in brotein.css) and a custom colour (inline on <html>). */
 :root[data-look="violet"] {
-    --accent: #7552f5 !important; --accent-strong: #6545e8 !important; --accent-ink: #ffffff !important;
-    --accent-text: #bba8ff !important; --accent-soft: rgba(139, 108, 255, 0.18) !important;
+    --accent: var(--you) !important; --accent-strong: var(--you) !important; --accent-ink: var(--you-ink) !important;
+    --accent-text: var(--you-soft) !important; --accent-soft: rgba(var(--you-rgb), 0.16) !important;
 }
 
 /* Background options to choose from (prototype: ?bg=1 to 4). Each is the page,
@@ -169,7 +172,7 @@
 /* The plain violet light that stands in for a missing photo (the profile's,
    the food plan's and .v-photo's cards without one). */
 :root[data-look="violet"] {
-    --v-plain: radial-gradient(120% 95% at 20% 0%, rgba(164, 140, 255, 0.42), rgba(117, 82, 245, 0.16) 48%, rgba(117, 82, 245, 0.05) 80%), #2b2733;
+    --v-plain: radial-gradient(120% 95% at 20% 0%, rgba(var(--you-rgb), 0.42), rgba(var(--you-rgb), 0.16) 48%, rgba(var(--you-rgb), 0.05) 80%), #2b2733;
 }
 /* Error words on --bad-soft (14%) over a card come out at 4.2:1; on this
    8% tint they keep 4.7:1. For error boxes and red chips on cards. */
@@ -245,11 +248,11 @@
 :root[data-look="violet"] :where(.card.flat, .panel.flat, .box, .macro, .ach) { border: 1px solid var(--edge); background: var(--surface); }
 :root[data-look="violet"] :where(.box, .macro, .ach) { border-radius: var(--r-row); }
 /* The recommended plan on Pricing: the violet card, white words. */
-:root[data-look="violet"] .tier.rec { border-color: transparent; background: var(--violet-fill); box-shadow: 0 14px 34px rgba(117, 82, 245, 0.3); color: var(--on-violet); }
+:root[data-look="violet"] .tier.rec { border-color: transparent; background: var(--violet-fill); box-shadow: 0 14px 34px rgba(var(--you-rgb), 0.3); color: var(--on-violet); }
 :root[data-look="violet"] .tier.rec :is(.sub, li) { color: var(--on-violet-2); opacity: 1; }
 :root[data-look="violet"] .tier.rec li i { color: #fff; }
-:root[data-look="violet"] .tier.rec .btn { background: #fff; color: #5a3be0; }
-:root[data-look="violet"] .tier.rec .btn:hover { background: #f1edff; }
+:root[data-look="violet"] .tier.rec .btn { background: #fff; color: var(--you); }
+:root[data-look="violet"] .tier.rec .btn:hover { background: var(--you-soft); }
 
 /* ---- buttons ----
    Primary is violet with a soft sheen and glow; the plain .btn is the light
@@ -365,13 +368,13 @@
 :where(:root[data-look="violet"] input[type="checkbox"]:not([role="switch"]):checked) {
     border-color: transparent; background: var(--i-check-white) center / 16px no-repeat, var(--violet-fill);
 }
-:where(:root[data-look="violet"] input[type="radio"]:checked) { border: 7px solid #8f74ff; background: #fff; }
+:where(:root[data-look="violet"] input[type="radio"]:checked) { border: 7px solid var(--you); background: #fff; }
 :where(:root[data-look="violet"] input:is([type="checkbox"], [type="radio"]):disabled) { opacity: 0.45; cursor: not-allowed; }
 :root[data-look="violet"] {
     --i-check-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 12.5 10 17 18.5 8' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 /* A slider: violet up to the thumb. */
-:where(:root[data-look="violet"] input[type="range"]) { accent-color: #8f74ff; }
+:where(:root[data-look="violet"] input[type="range"]) { accent-color: var(--you); }
 
 /* A switch: a checkbox with role="switch", a button with role="switch", or .v-switch. 52 x 32. */
 :root[data-look="violet"] :is(input[role="switch"], .v-switch) {
@@ -405,7 +408,7 @@
 :root[data-look="violet"] :where(.seg, .toggle, .theme-seg, .scope, .v-seg) > :where(button, a, label, span):hover { color: var(--ink); }
 :root[data-look="violet"] .v-seg > * { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.9rem; white-space: nowrap; }
 :root[data-look="violet"] :is(.theme-seg button[aria-pressed="true"], .scope button.on, .v-seg > .on, .v-seg > [aria-selected="true"], .v-seg > [aria-pressed="true"]) {
-    background: var(--violet-fill); color: var(--on-violet); box-shadow: 0 6px 16px rgba(117, 82, 245, 0.3);
+    background: var(--violet-fill); color: var(--on-violet); box-shadow: 0 6px 16px rgba(var(--you-rgb), 0.3);
 }
 :root[data-look="violet"] :is(.seg > .on, .toggle > .is-active) { background: var(--accent-soft); color: var(--accent-text); box-shadow: none; }
 :root[data-look="violet"] :is(.seg > .on, .toggle > .is-active, .scope button.on, .v-seg > .on) :is(small, span, em, b) { color: inherit; }
@@ -709,7 +712,7 @@
 :root[data-look="violet"] .v-tile { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--r-field); background: var(--surface-2); color: var(--accent-text); font-size: 1.3rem; }
 :root[data-look="violet"] .v-tile .ico { --ico-accent: var(--accent-text); --ico-dark: var(--surface-2); }
 :root[data-look="violet"] .v-tile.is-violet { border-radius: 50%; background: var(--violet-fill); color: #fff; }
-:root[data-look="violet"] .v-tile.is-violet .ico { --ico-accent: #fff; --ico-dark: #6d4ef0; }
+:root[data-look="violet"] .v-tile.is-violet .ico { --ico-accent: #fff; --ico-dark: var(--you); }
 :root[data-look="violet"] .v-chev { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2); color: var(--ink-2); }
 :root[data-look="violet"] .v-chev::before { content: ""; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--i-caret-right) center / contain no-repeat; mask: var(--i-caret-right) center / contain no-repeat; }
 
@@ -777,7 +780,7 @@
 }
 :root[data-look="violet"] .tabbar a.is-today {
     background: var(--violet-orb);
-    box-shadow: 0 10px 26px rgba(117, 82, 245, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    box-shadow: 0 10px 26px rgba(var(--you-rgb), 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 /* ---- the Tools menu (phone) ----
@@ -864,13 +867,13 @@
    ========================================================================== */
 
 /* A ticked set keeps white text readable across its whole width. */
-:root[data-look="violet"] .set.done { background: linear-gradient(90deg, #6141e4, #7a5cf5); }
+:root[data-look="violet"] .set.done { background: linear-gradient(90deg, #6141e4, var(--you)); }
 /* Done marks: violet that lifts toward white at the top. */
 :root[data-look="violet"] :is(.chain-mark.done, .streak-grid i.done) {
     background: var(--violet-mark);
 }
 :root[data-look="violet"] .task-card.is-done .task-check {
-    border-color: #8a6cff; background: var(--violet-mark);
+    border-color: var(--you); background: var(--violet-mark);
 }
 
 /* Your rank's pill at the top and in the compact bar (home.js): the look's
@@ -906,7 +909,7 @@
 :root[data-look="violet"] .friends-row { gap: 14px; }
 :root[data-look="violet"] .fr { position: relative; width: 70px; gap: 12px; color: var(--ink); }
 :root[data-look="violet"] .fr .presence-avatar { padding: 5px; border-radius: 50%; background: transparent; }
-:root[data-look="violet"] .fr.has-new .presence-avatar { background: #7552f5; }
+:root[data-look="violet"] .fr.has-new .presence-avatar { background: var(--you); }
 :root[data-look="violet"] .fr.has-story .presence-avatar { background: var(--violet-ring); }
 :root[data-look="violet"] .fr.has-story.is-seen .presence-avatar { background: var(--line-2); }
 :root[data-look="violet"] :is(.fr .av, .story-self__avatar .av) { width: 60px; height: 60px; border-radius: 50%; outline: 0; box-shadow: 0 0 0 3px var(--bg); }
@@ -1139,7 +1142,7 @@
 :root[data-look="violet"].wk-live #wkBody .set.done .no { background: var(--accent-soft); color: var(--accent-text); }
 :root[data-look="violet"].wk-live #wkBody .set.done input { background: rgba(255, 255, 255, 0.04); color: var(--ink-2); font-weight: 600; }
 :root[data-look="violet"].wk-live #wkBody .set.done label span { color: var(--ink-3); }
-:root[data-look="violet"].wk-live #wkBody .set.done .tick { border-color: transparent; background: linear-gradient(180deg, #8a6cff, #6545e8); color: #fff; box-shadow: 0 6px 16px rgba(117, 82, 245, 0.35); }
+:root[data-look="violet"].wk-live #wkBody .set.done .tick { border-color: transparent; background: linear-gradient(180deg, var(--you), var(--you)); color: #fff; box-shadow: 0 6px 16px rgba(var(--you-rgb), 0.35); }
 :root[data-look="violet"].wk-live #wkBody .set.is-next { border-color: var(--accent); }
 :root[data-look="violet"].wk-live #wkBody .ex.is-current .set.is-next { background: var(--surface-2); }
 :root[data-look="violet"].wk-live #wkBody .set.is-next input { background: rgba(255, 255, 255, 0.07); }
@@ -1161,7 +1164,7 @@
 :root[data-look="violet"] #wbar .wbar-in {
     position: relative; overflow: hidden; min-height: 76px; margin: 0 auto; padding: 12px 12px 12px 22px; border-radius: 30px;
     background: var(--violet-fill); color: #fff; pointer-events: auto;
-    box-shadow: 0 18px 40px rgba(var(--scrim-rgb), 0.55), 0 8px 24px rgba(117, 82, 245, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    box-shadow: 0 18px 40px rgba(var(--scrim-rgb), 0.55), 0 8px 24px rgba(var(--you-rgb), 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 :root[data-look="violet"] #wbar .wbar-big { color: #fff; font-size: 1.65rem; line-height: 30px; }
 :root[data-look="violet"] #wbar .wbar-big .dim { color: rgba(255, 255, 255, 0.72); }
@@ -1170,16 +1173,16 @@
 :root[data-look="violet"] #wbar .wbar-sub.is-bad { color: #ffd7d2; }
 /* Filled white buttons on the violet: Tick, Skip, Finish, and Start's play. */
 :root[data-look="violet"] #wbar :is(.wbar-tick, .wbar-finish, .wbar-skip) {
-    height: 52px; border: 0; border-radius: var(--r-pill); background: #fff; color: #5a3be0; box-shadow: none;
+    height: 52px; border: 0; border-radius: var(--r-pill); background: #fff; color: var(--you); box-shadow: none;
     font-size: 1.04rem; font-weight: 700;
 }
-:root[data-look="violet"] #wbar :is(.wbar-tick, .wbar-finish):hover { background: #f1edff; }
+:root[data-look="violet"] #wbar :is(.wbar-tick, .wbar-finish):hover { background: var(--you-soft); }
 :root[data-look="violet"] #wbar .wbar-tick { padding: 0 20px 0 16px; }
-:root[data-look="violet"] #wbar :is(.wbar-tick, .wbar-finish):active { background: #e6deff; transform: scale(0.98); }
+:root[data-look="violet"] #wbar :is(.wbar-tick, .wbar-finish):active { background: var(--you-soft); transform: scale(0.98); }
 
 /* Start: play, the day, the first set, an arrow. */
 :root[data-look="violet"] #wbar .wbar-start { grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; padding: 12px 22px 12px 12px; cursor: pointer; }
-:root[data-look="violet"] .wbar-play { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #fff; color: #6545e8; }
+:root[data-look="violet"] .wbar-play { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #fff; color: var(--you); }
 :root[data-look="violet"] .wbar-play svg { width: 22px; height: 22px; margin-left: 2px; fill: currentColor; }
 :root[data-look="violet"] #wbar .wbar-start .wbar-big { font-size: 1.4rem; line-height: 26px; }
 :root[data-look="violet"] #wbar .wbar-first { display: flex; white-space: nowrap; }
@@ -1195,9 +1198,9 @@
 :root[data-look="violet"] #wbar .wbar-clock .wbar-time { display: block; min-width: 2.6ch; margin-top: 1px; font-family: var(--font-display); font-size: 2.5rem; line-height: 40px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 :root[data-look="violet"] .wbar-next { overflow: hidden; font-size: 0.94rem; line-height: 19px; font-weight: 700; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 :root[data-look="violet"] #wbar .wbar-skip { height: 48px; padding: 0 16px 0 18px; font-size: 0.94rem; }
-:root[data-look="violet"] #wbar button.wbar-in:active .wbar-skip { background: #e6deff; }
-:root[data-look="violet"] .wbar-line { position: absolute; left: 20px; right: 20px; bottom: 9px; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(24, 14, 60, 0.28); }
-:root[data-look="violet"] .wbar-line i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--left, 0%); border-radius: inherit; background: linear-gradient(90deg, #a48cff, #f4f0ff 70%, #fff); }
+:root[data-look="violet"] #wbar button.wbar-in:active .wbar-skip { background: var(--you-soft); }
+:root[data-look="violet"] .wbar-line { position: absolute; left: 20px; right: 20px; bottom: 9px; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(0, 0, 0, 0.28); }
+:root[data-look="violet"] .wbar-line i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--left, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--you-soft), var(--you-soft) 70%, #fff); }
 
 @media (max-width: 1080px) {
     :root[data-look="violet"].wk-start.wk-has-collage .vx-collage { margin: -20px -18px -24px; }
@@ -1247,7 +1250,7 @@
     --vp-glass: rgba(var(--scrim-rgb), 0.58);
     --vp-glass-edge: rgba(255, 255, 255, 0.14);
     --vp-on-photo: #ddd6cf;
-    --vp-fill: linear-gradient(180deg, #8f74ff, #6545e8);
+    --vp-fill: linear-gradient(180deg, var(--you), var(--you));
     --vp-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 3.5L10.5 8 6 12.5' fill='none' stroke='%23cdc5bc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
@@ -1369,7 +1372,7 @@
 /* Calendar: Month | Year in violet, round days. */
 :root[data-look="violet"] .op-seg { padding: 4px; border: 1px solid var(--line); background: var(--surface); }
 :root[data-look="violet"] .op-seg button { height: 40px; padding: 0 18px; font-weight: 600; }
-:root[data-look="violet"] .op-seg button[aria-pressed="true"] { background: var(--vp-fill); color: #fff; box-shadow: 0 6px 16px rgba(117, 82, 245, 0.3); }
+:root[data-look="violet"] .op-seg button[aria-pressed="true"] { background: var(--vp-fill); color: #fff; box-shadow: 0 6px 16px rgba(var(--you-rgb), 0.3); }
 :root[data-look="violet"] .card.op-cal-card { padding: 14px 14px 16px; border-radius: 28px; }
 :root[data-look="violet"] .op-cal-head { margin: 0 0 8px; }
 :root[data-look="violet"] .op-cal-head h3 { font-size: 1.15rem; }
@@ -1377,14 +1380,14 @@
 :root[data-look="violet"] .op-arrow[disabled] { background: none; color: var(--line-2); }
 :root[data-look="violet"] .op-day b { position: relative; width: 38px; height: 38px; border-radius: 50%; font-weight: 500; }
 :root[data-look="violet"] .op-day.is-done b { background: var(--vp-fill); color: #fff; font-weight: 700; }
-:root[data-look="violet"] .op-day.is-plan b { outline: 0; box-shadow: inset 0 0 0 2px rgba(164, 140, 255, 0.7); color: var(--ink); font-weight: 600; }
+:root[data-look="violet"] .op-day.is-plan b { outline: 0; box-shadow: inset 0 0 0 2px rgba(var(--you-rgb), 0.7); color: var(--ink); font-weight: 600; }
 :root[data-look="violet"] .op-day.is-rest b { background: none; color: var(--ink-2); }
 :root[data-look="violet"] .op-day.is-rest b::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--ink-3); opacity: 0.7; }
 :root[data-look="violet"] .op-day.is-before b { color: var(--ink-3); opacity: 0.6; }
 :root[data-look="violet"] .op-day.is-today b { box-shadow: inset 0 0 0 2.5px var(--accent-text); background: var(--accent-soft); color: var(--accent-text); }
 :root[data-look="violet"] .op-day.is-today.is-done b { background: var(--vp-fill); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-text); color: #fff; }
 :root[data-look="violet"] .op-key i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
-:root[data-look="violet"] .op-key i.p { outline: 0; background: none; box-shadow: inset 0 0 0 2px rgba(164, 140, 255, 0.7); }
+:root[data-look="violet"] .op-key i.p { outline: 0; background: none; box-shadow: inset 0 0 0 2px rgba(var(--you-rgb), 0.7); }
 :root[data-look="violet"] .op-key i.r { width: 6px; height: 6px; margin: 0 2px; background: var(--ink-3); box-shadow: none; }
 :root[data-look="violet"] .op-year { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
 :root[data-look="violet"] .op-mini { padding: 8px 6px 6px; border-radius: 14px; }
@@ -1425,7 +1428,7 @@
 /* Achievements: the next one on a card, the newest as a row of its own. */
 :root[data-look="violet"] .op-next { grid-template-columns: 56px minmax(0, 1fr); gap: 4px 14px; padding: 18px; border: 1px solid var(--edge); border-radius: 24px; background: var(--card-fill); }
 :root[data-look="violet"] .op-next-ic { width: 56px; height: 56px; border-radius: 50%; background: var(--vp-fill); color: #fff; font-size: 1.6rem; }
-:root[data-look="violet"] .op-next-ic .ico { --ico-accent: #fff; --ico-dark: #6d4ef0; }
+:root[data-look="violet"] .op-next-ic .ico { --ico-accent: #fff; --ico-dark: var(--you); }
 :root[data-look="violet"] .op-next b { font-size: 1.12rem; font-weight: 700; }
 :root[data-look="violet"] .op-next small { font-size: 0.9rem; color: var(--ink-2); }
 :root[data-look="violet"] .op-next-bar { grid-column: 1 / -1; margin-top: 12px; }
@@ -1552,16 +1555,16 @@
 /* Personal bests: four tiles, each with a round icon, the longest streak in violet. */
 :root[data-look="violet"] .pp-bests { gap: 10px; margin: 0; border: 0; background: none; }
 :root[data-look="violet"] .pp-bests > div { padding: 14px 16px 16px; border: 1px solid var(--edge); border-radius: 22px; background: var(--card-fill); }
-:root[data-look="violet"] .pp-bests > div:first-child { border-color: transparent; background: linear-gradient(160deg, #8f74ff, #6545e8); box-shadow: 0 10px 26px rgba(117, 82, 245, 0.3); color: #fff; }
+:root[data-look="violet"] .pp-bests > div:first-child { border-color: transparent; background: linear-gradient(160deg, var(--you), var(--you)); box-shadow: 0 10px 26px rgba(var(--you-rgb), 0.3); color: #fff; }
 :root[data-look="violet"] .pp-bests > div:first-child :is(span:not(.vp-disc), em, b small) { color: rgba(255, 255, 255, 0.8); }
 :root[data-look="violet"] .pp-bests .vp-disc { display: grid; place-items: center; width: 42px; height: 42px; margin: 0 0 12px; border-radius: 50%; background: var(--surface-2); color: var(--accent-text); font-size: 1.35rem; font-weight: 400; line-height: 1; }
 :root[data-look="violet"] .vp-disc .ico { --ico-accent: var(--accent-text); --ico-dark: var(--surface-2); }
 :root[data-look="violet"] .pp-bests > div:first-child .vp-disc { background: rgba(255, 255, 255, 0.2); color: #fff; }
-:root[data-look="violet"] .pp-bests > div:first-child .vp-disc .ico { --ico-accent: #fff; --ico-dark: #7a5cf5; }
+:root[data-look="violet"] .pp-bests > div:first-child .vp-disc .ico { --ico-accent: #fff; --ico-dark: var(--you); }
 :root[data-look="violet"] .pp-bests b { font-size: 2.15rem; }
 :root[data-look="violet"] .pp-bests > div > span:not(.vp-disc) { margin-top: 6px; font-weight: 500; }
 :root[data-look="violet"] .pp-bests em { margin-top: 4px; }
-:root[data-look="violet"] .pp-longest.card { border-color: transparent; background: linear-gradient(160deg, #8f74ff, #6545e8); color: #fff; }
+:root[data-look="violet"] .pp-longest.card { border-color: transparent; background: linear-gradient(160deg, var(--you), var(--you)); color: #fff; }
 :root[data-look="violet"] .pp-longest span, :root[data-look="violet"] .pp-longest b small { color: rgba(255, 255, 255, 0.85); }
 :root[data-look="violet"] .pp-note.card { border: 1px solid var(--edge); background: var(--card-fill); }
 
@@ -1585,13 +1588,13 @@
 :root[data-look="violet"] .vp-chip b { display: block; font-size: 0.98rem; font-weight: 600; line-height: 1.25; }
 :root[data-look="violet"] .vp-chip small { display: block; margin-top: 1px; font-size: 0.78rem; color: var(--vp-on-photo); }
 :root[data-look="violet"] .vp-medal { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--vp-fill); color: #fff; font-size: 1.15rem; }
-:root[data-look="violet"] .vp-medal .ico { --ico-accent: #fff; --ico-dark: #6d4ef0; }
+:root[data-look="violet"] .vp-medal .ico { --ico-accent: #fff; --ico-dark: var(--you); }
 :root[data-look="violet"] .pp-case .pp-next {
     grid-template-columns: 56px minmax(0, 1fr); gap: 14px; margin-top: 10px; padding: 18px;
     border: 1px solid var(--edge); border-radius: 24px; background: var(--card-fill);
 }
 :root[data-look="violet"] .pp-medal.is-next { width: 56px; height: 56px; border: 0; background: var(--vp-fill); color: #fff; font-size: 1.6rem; }
-:root[data-look="violet"] .pp-page .pp-medal.is-next .ico { --ico-accent: #fff; --ico-dark: #6d4ef0; }
+:root[data-look="violet"] .pp-page .pp-medal.is-next .ico { --ico-accent: #fff; --ico-dark: var(--you); }
 :root[data-look="violet"] .pp-next b { font-size: 1.12rem; font-weight: 700; }
 :root[data-look="violet"] .pp-next small { font-size: 0.9rem; color: var(--ink-2); }
 :root[data-look="violet"] .pp-tally .tally-track { height: 10px; }
@@ -2111,7 +2114,7 @@
 :root[data-look="violet"] .story-editor__tool:hover { background: rgba(var(--scrim-rgb), 0.75); }
 :root[data-look="violet"] .story-editor__tool:focus-visible, :root[data-look="violet"] .story-editor__done:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 :root[data-look="violet"] .story-editor__edit { background: rgba(var(--scrim-rgb), 0.6); }
-:root[data-look="violet"] .story-editor__done { height: 44px; padding: 0 18px; background: #fff; color: #5a3be0; }
+:root[data-look="violet"] .story-editor__done { height: 44px; padding: 0 18px; background: #fff; color: var(--you); }
 :root[data-look="violet"] .story-controls { gap: 14px; padding: 14px; border: 1px solid var(--edge); border-radius: var(--r-row); background: var(--bg-2); }
 /* Colour dots: 34px, each with a 44px tap box. */
 :root[data-look="violet"] .story-swatches { gap: 10px; }
@@ -2127,7 +2130,7 @@
 :root[data-look="violet"] .story-remove:hover { background: var(--bad-soft); color: var(--bad); }
 :root[data-look="violet"] :is(.story-bg-toggle, .story-remove, .story-size input):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 :root[data-look="violet"] .story-size { color: var(--ink-2); }
-:root[data-look="violet"] .story-size input { height: 44px; accent-color: #8f74ff; }
+:root[data-look="violet"] .story-size input { height: 44px; accent-color: var(--you); }
 :root[data-look="violet"] .progress-story-status { color: var(--ink-2); }
 :root[data-look="violet"] .progress-story-status.is-error { color: var(--bad); }
 :root[data-look="violet"] .progress-story-compose__actions .btn { height: 50px; }
@@ -2183,9 +2186,9 @@
     position: relative; isolation: isolate; overflow: hidden; border-color: transparent; color: var(--ink);
     background: var(--tint-fill); box-shadow: inset 0 0 0 1px var(--tint-edge);
 }
-:root[data-look="violet"] .referrals-page .referral-reward #claimRewardButton { height: 52px; border-radius: var(--r-block); background: #fff; box-shadow: var(--violet-glow); color: #5a3be0; font-size: 1rem; font-weight: 700; }
-:root[data-look="violet"] .referrals-page .referral-reward #claimRewardButton:hover { background: #f1edff; }
-:root[data-look="violet"] .referrals-page .referral-reward #claimRewardButton:active { background: #e6deff; transform: scale(0.98); }
+:root[data-look="violet"] .referrals-page .referral-reward #claimRewardButton { height: 52px; border-radius: var(--r-block); background: #fff; box-shadow: var(--violet-glow); color: var(--you); font-size: 1rem; font-weight: 700; }
+:root[data-look="violet"] .referrals-page .referral-reward #claimRewardButton:hover { background: var(--you-soft); }
+:root[data-look="violet"] .referrals-page .referral-reward #claimRewardButton:active { background: var(--you-soft); transform: scale(0.98); }
 
 /* A friend's code: the field and a quiet filled button (the code's Copy link leads the page). */
 :root[data-look="violet"] .referrals-page .referral-form { gap: 10px; }
@@ -3076,7 +3079,7 @@
 :root[data-look="violet"] .fp-tabs { gap: 2px; margin-bottom: var(--gap-group); padding: 4px; border-color: var(--line); background: var(--surface); }
 :root[data-look="violet"] .fp-tabs button { min-height: 44px; color: var(--ink-2); transition: background-color var(--dur) ease, color var(--dur) ease; }
 :root[data-look="violet"] .fp-tabs button:hover { color: var(--ink); }
-:root[data-look="violet"] .fp-tabs button[aria-selected="true"] { background: var(--violet-fill); color: var(--on-violet); box-shadow: 0 6px 16px rgba(117, 82, 245, 0.3); }
+:root[data-look="violet"] .fp-tabs button[aria-selected="true"] { background: var(--violet-fill); color: var(--on-violet); box-shadow: 0 6px 16px rgba(var(--you-rgb), 0.3); }
 
 /* ---- the week strip: Workout's row of days on a soft strip ----
    The date in a circle, the weekday and the day's calories under it; the
@@ -3100,7 +3103,7 @@
 :root[data-look="violet"] .fp-strip button.is-today:not(.is-on) .fp-strip-n { background: var(--accent-soft); color: var(--accent-text); box-shadow: 0 0 0 2px var(--accent); }
 :root[data-look="violet"] .fp-strip button.is-today .fp-strip-d { color: var(--accent-text); }
 :root[data-look="violet"] .fp-strip button.is-on { border: 0; background: none; color: var(--ink); }
-:root[data-look="violet"] .fp-strip button.is-on .fp-strip-n { background: var(--violet-fill); color: var(--on-violet); box-shadow: 0 6px 14px rgba(117, 82, 245, 0.35); }
+:root[data-look="violet"] .fp-strip button.is-on .fp-strip-n { background: var(--violet-fill); color: var(--on-violet); box-shadow: 0 6px 14px rgba(var(--you-rgb), 0.35); }
 :root[data-look="violet"] .fp-strip button.is-on.is-today .fp-strip-n { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-text); }
 :root[data-look="violet"] .fp-strip button.is-on .fp-strip-d { color: var(--ink); }
 :root[data-look="violet"] .fp-strip button.is-on.is-today .fp-strip-d { color: var(--accent-text); }
@@ -3159,7 +3162,7 @@
 :root[data-look="violet"] .fp-meal .fp-tick > span { width: 44px; height: 44px; border: 2px solid rgba(255, 255, 255, 0.45); transition: background-color var(--dur) ease, border-color var(--dur) ease, transform var(--dur-fast) ease; }
 :root[data-look="violet"] .fp-tick:active > span { transform: scale(0.94); }
 :root[data-look="violet"] .fp-meal .fp-tick svg { width: 20px; height: 20px; }
-:root[data-look="violet"] .fp-tick.is-on > span { border-color: transparent; background: var(--violet-fill); color: var(--on-violet); box-shadow: 0 6px 16px rgba(117, 82, 245, 0.35); }
+:root[data-look="violet"] .fp-tick.is-on > span { border-color: transparent; background: var(--violet-fill); color: var(--on-violet); box-shadow: 0 6px 16px rgba(var(--you-rgb), 0.35); }
 :root[data-look="violet"] .fp-tick:focus-visible > span { outline-color: var(--focus); }
 
 /* Photos: a soft violet light under them; the food icon stays when one fails. */
@@ -3391,7 +3394,7 @@
 :root[data-look="violet"] .fp-pk-day b { font-stretch: 108%; font-size: 1.1rem; }
 :root[data-look="violet"] .fp-pk-dots i { background: rgba(255, 255, 255, 0.2); }
 :root[data-look="violet"] .fp-pk-dots i.is-on { background: var(--violet-2); }
-:root[data-look="violet"] .fp-pk-day.is-cur { background: var(--violet-fill); color: var(--on-violet-2); box-shadow: 0 6px 16px rgba(117, 82, 245, 0.3); }
+:root[data-look="violet"] .fp-pk-day.is-cur { background: var(--violet-fill); color: var(--on-violet-2); box-shadow: 0 6px 16px rgba(var(--you-rgb), 0.3); }
 :root[data-look="violet"] .fp-pk-day.is-cur b { color: var(--on-violet); }
 :root[data-look="violet"] .fp-pk-day.is-cur .fp-pk-dots i { background: rgba(255, 255, 255, 0.4); }
 :root[data-look="violet"] .fp-pk-day.is-cur .fp-pk-dots i.is-on { background: #fff; }
@@ -3468,18 +3471,18 @@
 :root[data-look="violet"] .fp-tline .fp-tbar { top: 0; bottom: 0; left: 0; height: auto; border-radius: inherit; background: var(--violet-fade); }
 :root[data-look="violet"] .fp-timer.is-on {
     border-color: transparent; background: var(--violet-fill); color: var(--on-violet);
-    box-shadow: 0 18px 40px rgba(var(--scrim-rgb), 0.45), 0 8px 24px rgba(117, 82, 245, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    box-shadow: 0 18px 40px rgba(var(--scrim-rgb), 0.45), 0 8px 24px rgba(var(--you-rgb), 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
-:root[data-look="violet"] .fp-timer.is-on .fp-tline { background: rgba(24, 14, 60, 0.28); }
-:root[data-look="violet"] .fp-timer.is-on .fp-tbar { background: linear-gradient(90deg, #a48cff, #f4f0ff 70%, #fff); }
+:root[data-look="violet"] .fp-timer.is-on .fp-tline { background: rgba(0, 0, 0, 0.28); }
+:root[data-look="violet"] .fp-timer.is-on .fp-tbar { background: linear-gradient(90deg, var(--you-soft), var(--you-soft) 70%, #fff); }
 :root[data-look="violet"] .fp-timer.is-on .fp-clock { color: #fff; }
 :root[data-look="violet"] .fp-timer.is-on small { color: var(--on-violet-2); }
 /* +1 min on the violet: a dark veil under white words (about 6.4:1), never a white one. */
-:root[data-look="violet"] .fp-timer.is-on .fp-plus { background: rgba(24, 14, 60, 0.28); color: #fff; }
-:root[data-look="violet"] .fp-timer.is-on .fp-plus:hover { background: rgba(24, 14, 60, 0.36); }
-:root[data-look="violet"] .fp-timer.is-on .fp-play { background: #fff; color: #5a3be0; box-shadow: none; }
-:root[data-look="violet"] .fp-timer.is-on .fp-play:hover { background: #f1edff; }
-:root[data-look="violet"] .fp-timer.is-on .fp-play:active { background: #e6deff; }
+:root[data-look="violet"] .fp-timer.is-on .fp-plus { background: rgba(0, 0, 0, 0.28); color: #fff; }
+:root[data-look="violet"] .fp-timer.is-on .fp-plus:hover { background: rgba(0, 0, 0, 0.36); }
+:root[data-look="violet"] .fp-timer.is-on .fp-play { background: #fff; color: var(--you); box-shadow: none; }
+:root[data-look="violet"] .fp-timer.is-on .fp-play:hover { background: var(--you-soft); }
+:root[data-look="violet"] .fp-timer.is-on .fp-play:active { background: var(--you-soft); }
 :root[data-look="violet"] .fp-timer.is-on :focus-visible { outline-color: #fff; }
 /* Time is up: the tinted card, the clock and the words light violet, the line gone. */
 :root[data-look="violet"] .fp-timer.is-done { border-color: var(--tint-edge); background: var(--tint-fill); }
@@ -3632,7 +3635,7 @@
 
 /* Building your week: the marks spin in light violet and fill when done. */
 :root[data-look="violet"] .fq .intro-building .intro-title { font-stretch: 112%; font-size: 2rem; letter-spacing: -0.04em; }
-:root[data-look="violet"] .fq .intro-building-face .intro-avatar { display: block; border: 0; border-radius: 50%; box-shadow: 0 0 0 6px var(--accent-soft), 0 12px 32px rgba(117, 82, 245, 0.35); }
+:root[data-look="violet"] .fq .intro-building-face .intro-avatar { display: block; border: 0; border-radius: 50%; box-shadow: 0 0 0 6px var(--accent-soft), 0 12px 32px rgba(var(--you-rgb), 0.35); }
 :root[data-look="violet"] .fq .intro-build-mark { border-color: rgba(var(--violet-rgb), 0.25); border-top-color: var(--accent-text); }
 :root[data-look="violet"] .fq .intro-build li.is-done .intro-build-mark { border-color: transparent; background: var(--i-check-white) center / 14px no-repeat, var(--violet-fill); }
 :root[data-look="violet"] .fq .intro-build li.is-done .intro-build-mark::after { content: none; }
@@ -3791,7 +3794,7 @@
 :root[data-look="violet"] .up .plan-choice-opt[aria-checked="true"]:has(.plan-choice-save) { padding-top: 46px; }
 :root[data-look="violet"] .up .plan-choice-opt[aria-checked="true"] .plan-choice-save { top: -1px; left: -1px; right: -1px; }
 :root[data-look="violet"] .up .plan-choice-opt[aria-checked="true"] .plan-choice-price [data-local-price] { color: var(--accent-text); }
-:root[data-look="violet"] .up .plan-choice-opt[aria-checked="true"]::after { content: ""; right: 17px; border: 0; background: var(--i-check-white) center / 16px no-repeat, var(--violet-fill); box-shadow: 0 4px 12px rgba(117, 82, 245, 0.35); }
+:root[data-look="violet"] .up .plan-choice-opt[aria-checked="true"]::after { content: ""; right: 17px; border: 0; background: var(--i-check-white) center / 16px no-repeat, var(--violet-fill); box-shadow: 0 4px 12px rgba(var(--you-rgb), 0.35); }
 :root[data-look="violet"] .up .plan-choice-opt[aria-disabled="true"] { opacity: 0.6; }
 :root[data-look="violet"] .up .plan-choice-opt:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
@@ -4515,7 +4518,7 @@
 :root[data-look="violet"] .console-nav::-webkit-scrollbar { display: none; }
 :root[data-look="violet"] .console-nav button { flex: none; height: 44px; padding: 0 16px; color: var(--ink-2); font-weight: 600; transition: background-color var(--dur) ease, color var(--dur) ease; }
 :root[data-look="violet"] .console-nav button:hover { color: var(--ink); }
-:root[data-look="violet"] .console-nav button.on { background: var(--violet-fill); color: var(--on-violet); box-shadow: 0 6px 16px rgba(117, 82, 245, 0.3); }
+:root[data-look="violet"] .console-nav button.on { background: var(--violet-fill); color: var(--on-violet); box-shadow: 0 6px 16px rgba(var(--you-rgb), 0.3); }
 :root[data-look="violet"] .console-nav button i { font-size: 1.1rem; }
 :root[data-look="violet"] .console-nav em { min-width: 20px; padding: 1px 7px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: 0.74rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 :root[data-look="violet"] .console-nav em:empty { display: none; }
@@ -4534,7 +4537,7 @@
 :root[data-look="violet"] [data-panel] .panel-head h2 { font-family: var(--font-display); font-stretch: 108%; font-size: var(--title-card); font-weight: 800; letter-spacing: -0.02em; }
 :root[data-look="violet"] [data-panel] .chip-row { gap: 6px; }
 :root[data-look="violet"] .chart rect { fill: var(--violet-2); }
-:root[data-look="violet"] .chart rect:hover { fill: #f4f0ff; }
+:root[data-look="violet"] .chart rect:hover { fill: var(--you-soft); }
 :root[data-look="violet"] .chart .base { stroke: var(--divider); }
 :root[data-look="violet"] .chart-legend { color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
@@ -4715,22 +4718,22 @@
    styles lose to these). The app icon, one line, one violet button.
    -------------------------------------------------------------------------- */
 
-:root[data-look="violet"] body:has(> main > img:first-child[src*="broteinico-192"]) { box-sizing: border-box; color: var(--ink); font-family: "Geist", system-ui, -apple-system, sans-serif; }
-:root[data-look="violet"] body:has(> main > img:first-child[src*="broteinico-192"]) > main { max-width: 340px; }
-:root[data-look="violet"] body:has(> main > img:first-child[src*="broteinico-192"]) > main > img { width: 76px; height: 76px; border-radius: 20px; box-shadow: 0 0 0 1px var(--edge-strong), 0 18px 40px rgba(var(--scrim-rgb), 0.5); }
-:root[data-look="violet"] body:has(> main > img:first-child[src*="broteinico-192"]) > main > h1 {
+:root[data-look="violet"] body:has(> main > img:first-child[src*="havoc-logo"]) { box-sizing: border-box; color: var(--ink); font-family: var(--body); }
+:root[data-look="violet"] body:has(> main > img:first-child[src*="havoc-logo"]) > main { max-width: 340px; }
+:root[data-look="violet"] body:has(> main > img:first-child[src*="havoc-logo"]) > main > img { width: 76px; height: 76px; border-radius: 20px; box-shadow: 0 0 0 1px var(--edge-strong), 0 18px 40px rgba(var(--scrim-rgb), 0.5); }
+:root[data-look="violet"] body:has(> main > img:first-child[src*="havoc-logo"]) > main > h1 {
     margin: 26px 0 8px; font-family: "Archivo", system-ui, -apple-system, sans-serif; font-stretch: 108%; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1;
 }
-:root[data-look="violet"] body:has(> main > img:first-child[src*="broteinico-192"]) > main > p { margin: 0 0 26px; color: var(--ink-2); font-size: 1rem; line-height: 1.55; }
-:root[data-look="violet"] body:has(> main > img:first-child[src*="broteinico-192"]) > main > a {
+:root[data-look="violet"] body:has(> main > img:first-child[src*="havoc-logo"]) > main > p { margin: 0 0 26px; color: var(--ink-2); font-size: 1rem; line-height: 1.55; }
+:root[data-look="violet"] body:has(> main > img:first-child[src*="havoc-logo"]) > main > a {
     height: 52px; padding: 0 28px; border-radius: var(--r-pill); background: var(--violet-fill); color: var(--on-violet); box-shadow: var(--violet-glow); font-size: 1rem;
     transition: background-color var(--dur) ease, transform var(--dur-fast) ease;
 }
-:root[data-look="violet"] body:has(> main > img:first-child[src*="broteinico-192"]) > main > a:hover { background: var(--violet-fill-hover); }
-:root[data-look="violet"] body:has(> main > img:first-child[src*="broteinico-192"]) > main > a:active { transform: scale(0.98); }
-:root[data-look="violet"] body:has(> main > img:first-child[src*="broteinico-192"]) > main > a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+:root[data-look="violet"] body:has(> main > img:first-child[src*="havoc-logo"]) > main > a:hover { background: var(--violet-fill-hover); }
+:root[data-look="violet"] body:has(> main > img:first-child[src*="havoc-logo"]) > main > a:active { transform: scale(0.98); }
+:root[data-look="violet"] body:has(> main > img:first-child[src*="havoc-logo"]) > main > a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
-    :root[data-look="violet"] body:has(> main > img:first-child[src*="broteinico-192"]) > main > a { transition: none; }
+    :root[data-look="violet"] body:has(> main > img:first-child[src*="havoc-logo"]) > main > a { transition: none; }
 }
 
 /* ==========================================================================

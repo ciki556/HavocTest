@@ -469,8 +469,8 @@
             $('feedList').innerHTML = scope === 'all'
                 ? '<div class="empty-card"><b>Nobody has posted yet.</b><p>Be the first. Write something above.</p></div>'
                 : (friends.length
-                    ? '<div class="empty-card"><b>Quiet for now.</b><p>Write something above, or switch to Everyone to see what the rest of Brotein is saying.</p></div>'
-                    : '<div class="empty-card"><b>No friends yet.</b><p>Find people by their username, or switch to Everyone to see what the rest of Brotein is saying.</p></div>');
+                    ? '<div class="empty-card"><b>Quiet for now.</b><p>Write something above, or switch to Everyone to see what the rest of HAVOC is saying.</p></div>'
+                    : '<div class="empty-card"><b>No friends yet.</b><p>Find people by their username, or switch to Everyone to see what the rest of HAVOC is saying.</p></div>');
             return;
         }
 
@@ -610,7 +610,7 @@
         chatReportStatus.classList.add('is-success');
         chatReportStatus.textContent = data === 'already_reported'
             ? 'You have already reported this person. The moderation team has your report.'
-            : 'Report submitted. Thank you for helping keep Brotein safe.';
+            : 'Report submitted. Thank you for helping keep HAVOC safe.';
         chatReportSubmit.textContent = data === 'already_reported' ? 'Already reported' : 'Submitted';
     });
 
@@ -1200,7 +1200,7 @@
         // An accepted request leaves the bell's panel too.
         loadNotifications();
         if (action === 'accept' && (!refreshedFriends || !refreshedFriends.some((friend) => friend.username.toLowerCase() === u.toLowerCase()))) {
-            window.alert('The request was accepted, but Brotein could not confirm the friendship in your friends list. Refresh the page and check again.');
+            window.alert('The request was accepted, but HAVOC could not confirm the friendship in your friends list. Refresh the page and check again.');
         }
         if ($('search') && $('search').value.trim()) await runSearch($('search').value);
         if (action === 'accept') loadFeed();

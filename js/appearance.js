@@ -22,8 +22,11 @@
     // own violet accent, so the theme and accent picked in Settings stay saved
     // for the default look but are not painted. '' brings the default look back.
     var LOOK = 'violet';
-    // The fade's top colour (--strip in violet.css), behind the clock in the home-screen app.
-    var LOOK_STRIP = '#36312e';
+    // HAVOC (css/havoc.css on top of violet.css) is dark only: light mode and the
+    // accent colours are "coming soon" in Settings. The saved choices are kept
+    // untouched so colorways can use them later. The strip behind the clock in
+    // the home-screen app is the page's black.
+    var LOOK_STRIP = '#000000';
 
     function validHex(value) {
         return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
@@ -352,6 +355,8 @@
     }
 
     window.BroteinAppearance = {
+        // Light mode and accents are not offered yet (Settings shows "coming soon").
+        darkOnly: Boolean(LOOK),
         THEMES: THEMES,
         ACCENTS: ACCENTS,
         LANGUAGES: LANGUAGES,

@@ -174,7 +174,7 @@
             const box = document.createElement('div');
             box.className = 'iv-splash';
             box.setAttribute('aria-hidden', 'true');
-            box.innerHTML = `<img src="/photos/broteinlogo.png?v=1" alt="" width="200" height="81" decoding="async"><span class="iv-splash-bar"></span><p>${say('Less thinking, more lifting.')}</p>`;
+            box.innerHTML = `<img src="/photos/havoc-logo.png?v=1" alt="" width="120" height="120" decoding="async"><span class="iv-splash-bar"></span><p>${say('Less thinking, more lifting.')}</p>`;
             document.body.appendChild(box);
             let gone = false;
             const leave = () => {
@@ -219,8 +219,8 @@
             const name = relock ? api.memberName() : '';
             const title = !relock ? say('Enter your access code') : name ? say('Welcome back, {name}.', { name }) : say('Welcome back.');
             const line = relock
-                ? say('Brotein is in testing, so the access code is asked again after a break. Your plan and progress are safe.')
-                : say('Brotein is in testing. Use the 6-digit code you were given.');
+                ? say('HAVOC is in testing, so the access code is asked again after a break. Your plan and progress are safe.')
+                : say('HAVOC is in testing. Use the 6-digit code you were given.');
             const boxes = Array.from({ length: 6 }, (_, index) => `<span class="iv-box" data-i="${index}" aria-hidden="true"></span>`).join('');
             return {
                 wide: true,
@@ -265,7 +265,7 @@
                 wide: true,
                 body: `<div class="iv-welcome">
                     <div class="iv-welcome-photo" aria-hidden="true"><img src="${src(1000)}" srcset="${src(700)} 700w, ${src(1000)} 1000w, ${src(1600)} 1600w" sizes="100vw" alt="" decoding="async" fetchpriority="high"></div>
-                    <img class="iv-wordmark" src="/photos/broteinlogo.png?v=1" alt="Brotein" width="64" height="26" decoding="async">
+                    <img class="iv-wordmark" src="/photos/havoc-logo.png?v=1" alt="HAVOC" width="40" height="40" decoding="async">
                     <div class="iv-welcome-words">
                         <p class="iv-kicker">${say('Built from your answers')}</p>
                         ${heading(say('A training week built around you.'))}
@@ -976,13 +976,13 @@
             return `<div class="iv-ww">
                 ${heading(say('Less guessing. More lifting.'))}
                 <div class="iv-ww-stage">
-                    <section class="iv-ww-card is-without" aria-label="${esc(t('Without Brotein'))}">
-                        <h2>${say('Without Brotein')}</h2>
+                    <section class="iv-ww-card is-without" aria-label="${esc(t('Without HAVOC'))}">
+                        <h2>${say('Without HAVOC')}</h2>
                         <ul>${row('x', 'Guessing what to train')}${row('x', 'Plans that ignore your week')}${row('x', "Forgetting last week's weights")}${row('x', 'Workouts that run too long')}</ul>
                         ${SHAKER_SAD}
                     </section>
-                    <section class="iv-ww-card is-with" aria-label="${esc(t('With Brotein'))}">
-                        <h2>${say('With Brotein')}</h2>
+                    <section class="iv-ww-card is-with" aria-label="${esc(t('With HAVOC'))}">
+                        <h2>${say('With HAVOC')}</h2>
                         <ul>${row('check', 'A plan built from your answers')}${row('check', "Last time's weights, filled in")}${row('check', 'Sessions that fit your time')}${row('check', 'Moves that fit your kit')}</ul>
                         ${SHAKER_HAPPY}
                     </section>

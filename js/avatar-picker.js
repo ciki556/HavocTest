@@ -170,7 +170,7 @@
             '</div>' +
             '<p class="pic-err" role="alert" hidden><i class="ph ph-warning-circle" aria-hidden="true"></i><span></span></p>' +
             '<button type="button" class="btn quiet wide pic-cancel" data-sheet-cancel>Cancel</button>' +
-            '<p class="pic-foot"><i class="ph ph-lock-key" aria-hidden="true"></i><span>Everyone on Brotein can see your photo. Location and camera details are removed.</span></p>');
+            '<p class="pic-foot"><i class="ph ph-lock-key" aria-hidden="true"></i><span>Everyone on HAVOC can see your photo. Location and camera details are removed.</span></p>');
     }
 
     function showBlocked() {

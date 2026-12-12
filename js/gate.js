@@ -45,11 +45,11 @@
     }
 
     // ---- temporary: the access code -------------------------------------
-    // While Brotein is in testing, a signed-in member also needs to have
+    // While HAVOC is in testing, a signed-in member also needs to have
     // entered the access code. The code counts for one login only: it is
     // saved with the id of the Supabase login session, and every new login
-    // gets a new id, so after any logout (the button, the automatic logout,
-    // Supabase ending the session, five wrong codes) the code is asked again.
+    // gets a new id, so after any logout (the button, Supabase ending the
+    // session, five wrong codes) the code is asked again.
     // Without it every member page goes to that step: login.html for a saved
     // account, the intro's code screen for an account that is not saved yet.
     //
@@ -350,7 +350,10 @@
         });
     }
 
-    if (!route()) return;
+    // startup.js reads this: a page that is leaving lets the next one play the startup.
+    var stays = route();
+    window.BroteinAccess.leaving = !stays;
+    if (!stays) return;
 
     // A token can be stale. Once Supabase has loaded, make sure it still stands.
     // Only when Supabase has dropped the login: offline, or while it cannot be

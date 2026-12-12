@@ -22,7 +22,7 @@
 (function () {
     'use strict';
     const LINK = '/html/duels.html';
-    const LOGO = '/photos/broteinlogo.png?v=1';
+    const LOGO = '/photos/havoc-logo.png?v=1';
     const HOME_CARDS = 2;          // challenges shown on Home before "{n} more on Duels"
     const ACCEPTED_MS = 3000;      // how long "Duel on." stays before the card redraws
     const LEVEL = Math.log(1.2);   // bars within 20 % of yours are "about level"
@@ -852,7 +852,7 @@
         const margin = marginText(v);
         const player = (p, extra) => `<div class="zd-player${extra}">${face(p)}<b>${whole(p.score)}</b><small data-no-translate>${escapeHtml(firstName(p))}</small></div>`;
         return `<figure class="zd-story">
-            <img class="zd-logo" src="${LOGO}" alt="Brotein" width="457" height="185">
+            <img class="zd-logo" src="${LOGO}" alt="HAVOC" width="457" height="185">
             <h1 id="duelResultTitle" data-no-translate>${escapeHtml(storyTitle(v))}</h1>
             <div class="zd-vs">${player(mineSide, lost ? ' is-less' : '')}<span class="zd-v" aria-hidden="true">v</span>${player(them, ' is-them' + (won ? ' is-less' : ''))}</div>
             <p class="zd-week" data-no-translate>${escapeHtml(weekText(v.week_start, v.week_end))}${margin ? `<small>${escapeHtml(margin)}</small>` : ''}</p>
