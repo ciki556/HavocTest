@@ -1206,7 +1206,7 @@
     // exercise-index.json itself.
     function exerciseLib() {
         const ready = () => window.BroteinExercises.ready();
-        return window.BroteinExercises ? ready() : loadScript('/js/exercise-library.js?v=10').then(ready);
+        return window.BroteinExercises ? ready() : loadScript('/js/exercise-library.js?v=11').then(ready);
     }
 
     // The photo sizes, about twice the size they show at: the preview's pair,

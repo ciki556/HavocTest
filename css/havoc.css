@@ -475,10 +475,24 @@ body.k-no-dock .k-page { padding-bottom: calc(var(--safe-bottom) + 32px); }
   display: flex; align-items: center; gap: 4px;
   min-height: calc(var(--safe-top) + 60px);
   padding: calc(var(--safe-top) + 8px) 8px 8px 8px;
-  background: linear-gradient(#000 72%, rgba(0, 0, 0, 0));
+  /* A hard edge: solid black, a 1px hairline drawn inside the box (no layout shift), nothing
+     see-through below it, so rows scrolling under the bar never show half-dimmed. */
+  background: #000; box-shadow: inset 0 -1px 0 var(--k-line);
+  transition: background-color 180ms linear, box-shadow 180ms linear;
 }
-.k-top.is-over { position: absolute; left: 0; right: 0; background: linear-gradient(rgba(0, 0, 0, .72), rgba(0, 0, 0, 0)); }
-.k-top.is-over.is-stuck { position: fixed; max-width: var(--frame); margin: 0 auto; background: linear-gradient(#000 72%, rgba(0, 0, 0, 0)); }
+/* At scroll 0 over a lit scene: see-through, the fade stays inside the bar's own box. */
+.k-top.is-over { position: absolute; left: 0; right: 0; background: linear-gradient(rgba(0, 0, 0, .72), rgba(0, 0, 0, 0)); box-shadow: none; }
+.k-top.is-over.is-stuck { position: fixed; max-width: var(--frame); margin: 0 auto; background: #000; box-shadow: inset 0 -1px 0 var(--k-line); }
+/* Every other bar that pins to the top: the same solid black, hairline, no frosted glass.
+   (0,3,x) so it beats violet.css's glass on Home's compact bar. Exercises' chip bar has its
+   own copy in havoc-exercises.css (it also covers the notch above it). */
+:root[data-look="violet"]:root :is(.wo-log-head, main.intro .intro-top, body.pub-page > header.wrap) {
+  background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 -1px 0 var(--k-line);
+}
+:root[data-look="violet"]:root .hello-bar {
+  background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: var(--k-line);
+}
+@media (prefers-reduced-motion: reduce) { .k-top { transition: none; } }
 /* Headings the kit focuses when a sheet or dialog opens are not controls: no focus ring. */
 .k-focus-target:focus, .k-focus-target:focus-visible { outline: none; box-shadow: none; }
 .k-top-logo { display: grid; place-items: center; width: 44px; height: 44px; margin-left: 8px; flex: none; }

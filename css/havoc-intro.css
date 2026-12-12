@@ -25,7 +25,7 @@
 :root[data-look] main.intro .intro-top {
   position: sticky; top: 0; z-index: 30; height: auto;
   padding-top: var(--safe-top);
-  background: linear-gradient(var(--hv-bg) 70%, rgba(0, 0, 0, 0));
+  /* Solid black, hairline: the shared pinned-bar rule in havoc.css. */
 }
 :root[data-look] main.intro .intro-top-in {
   display: flex; align-items: center; gap: 8px;

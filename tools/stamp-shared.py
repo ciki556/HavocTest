@@ -20,7 +20,7 @@ HEAD = """<!-- head -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
     <link rel="stylesheet" href="/css/violet.css?v=4">
-    <link rel="stylesheet" href="/css/havoc.css?v=4">
+    <link rel="stylesheet" href="/css/havoc.css?v=5">
     <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
     <link rel="stylesheet" href="/css/startup.css?v=1">
     <script src="/js/appearance.js?v=13"></script>

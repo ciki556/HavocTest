@@ -91,7 +91,7 @@ html.in-workout .vdock, html.in-workout .dock-scrim { display: none !important; 
 /* ---------- the logging page ---------- */
 .wo-log-head {
   position: sticky; top: 0; z-index: 25; padding: calc(var(--safe-top) + 12px) 12px 12px;
-  background: rgba(0, 0, 0, .94); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  /* Solid black, hairline, no blur: the shared pinned-bar rule in havoc.css. */
   -webkit-user-select: none; user-select: none;
 }
 .wo-log-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
