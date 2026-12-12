@@ -85,6 +85,8 @@
     const offer = () => (state && state.saved_week) || null;
     const weekDays = () => Number(offer() && offer().days) || WEEK_DAYS;
     const price = () => money(offer().price_cents, offer().currency);
+    // HAVOC's icons (js/havoc-icons.js through HavocUI); nothing when the kit is missing.
+    const icon = (name) => (window.HavocUI ? window.HavocUI.icon(name) : '');
     const startsToday = (day) => day === offer().earliest || day === dayKey(new Date());
     const span = (row) => row && isDay(row.starts_on) && isDay(row.ends_on);
 
@@ -182,7 +184,7 @@
         const hold = offer().pending;
         return {
             line: fill("Your payment for {from} to {to} isn't finished.", { from: dayMonth(hold.starts_on), to: dayMonth(hold.ends_on) }),
-            tone: 'strong', buy: t('Continue to payment'), buyOn: !checking, release: true, rule: hold.starts_on, notes: true,
+            tone: 'strong', buy: t('Continue to payment'), buyOn: !checking, release: true, rule: hold.starts_on, notes: true, week: hold.starts_on,
         };
     }
     // After the tap, until Stripe's page opens.
@@ -193,12 +195,20 @@
     function paint() {
         const v = view();
         const sw = offer();
-        $('weekCard').setAttribute('aria-busy', String(cardMode() === 'loading'));
-        $('weekPrice').textContent = sw ? price() : '';
+        const loading = cardMode() === 'loading';
+        $('weekCard').setAttribute('aria-busy', String(loading));
+        paintFrame(loading);
+        const kicker = sw ? fill('{price}, one a month', { price: price() }) : t('One a month');
+        if ($('weekPrice').textContent !== kicker) $('weekPrice').textContent = kicker;
+        const week = v.date ? pick : (v.week || '');
+        $('weekPick').hidden = !week;
         $('weekStartField').hidden = !v.date;
         if (v.date) paintDate();
-        paintLine(v.line || '', v.tone || '', Boolean(v.spin), Boolean(v.mail));
+        paintStrip(week, Boolean(v.date && v.tone === 'warn'));
+        paintLine(v.line || '', v.tone || '', Boolean(v.spin), Boolean(v.mail), Boolean(v.retry));
         paintButton($('weekBuy'), v.buy, v.buyOn);
+        // A refused day: the button goes quiet, so the warm line and the day picker lead.
+        $('weekBuy').className = v.date && v.tone === 'warn' ? 'k-btn is-block shop-buy-off' : 'k-cta';
         $('weekSave').hidden = !v.save;
         paintButton($('weekRelease'), v.release ? t('Pick another day') : '', true);
         // Off only while a check it asked for is on its way: a tap that comes
@@ -212,6 +222,44 @@
         $('weekNotes').hidden = !v.notes;
         paintBookings();
         paintSavers();
+    }
+    // Loading: the skeleton in the page's shapes; after that, the page itself.
+    function paintFrame(loading) {
+        const shown = $('shopSkel').hidden;
+        $('shopSkel').hidden = !loading;
+        if (!loading && !shown && window.HavocUI) setTimeout(() => window.HavocUI.paintScenes(document.querySelector('.shop-hero')), 0);
+        document.querySelectorAll('[data-shop-main]').forEach((el) => {
+            if (el.id === 'weekCard') el.hidden = loading;
+        });
+        $('bookedSection').hidden = loading || !state;
+        const top = document.querySelector('.shop-page .k-top');
+        if (top) top.classList.toggle('is-over', !loading);
+    }
+    // The seven days the week covers, lit (or quiet when that day can't be had).
+    function paintStrip(start, off) {
+        const strip = $('weekStrip');
+        const key = isDay(start) ? [start, weekDays(), off, lang(), dayKey(new Date())].join('|') : '';
+        if (strip.dataset.key === key) return;
+        strip.dataset.key = key;
+        strip.classList.toggle('is-off', off);
+        if (!key) {
+            strip.replaceChildren();
+            return;
+        }
+        const today = dayKey(new Date());
+        const cells = [];
+        for (let i = 0; i < weekDays(); i += 1) {
+            const day = addDays(start, i);
+            const cell = document.createElement('li');
+            if (day === today) cell.className = 'is-today';
+            const name = document.createElement('span');
+            name.textContent = parseDay(day).toLocaleDateString(lang(), { weekday: 'narrow' });
+            const date = document.createElement('b');
+            date.textContent = String(parseDay(day).getDate());
+            cell.append(name, date);
+            cells.push(cell);
+        }
+        strip.replaceChildren(...cells);
     }
     function paintButton(button, label, on) {
         button.hidden = !label;
@@ -230,9 +278,12 @@
     }
     // The line under the date control (strong: the dates; warn: why that day
     // can't be had); the support address in it is a link.
-    function paintLine(text, tone, spin, mail) {
-        $('weekLine').className = 'shop-line' + (tone ? ' is-' + tone : '');
+    function paintLine(text, tone, spin, mail, banner) {
+        $('weekLine').className = 'shop-say' + (tone ? ' is-' + tone : '') + (banner ? ' is-banner' : '');
         $('weekSpin').hidden = !spin;
+        const mark = $('weekLineIcon');
+        mark.hidden = !banner;
+        if (banner && !mark.firstChild) mark.innerHTML = icon('warning');
         const words = $('weekLineText');
         if (words.textContent === text) return;
         const at = mail ? text.indexOf(SUPPORT) : -1;
@@ -251,9 +302,12 @@
         note.hidden = !day;
         if (!day) return;
         const today = startsToday(day);
-        const icon = 'ph ' + (today ? 'ph-warning-circle' : 'ph-info');
-        const glyph = note.querySelector('i');
-        if (glyph.className !== icon) glyph.className = icon;
+        const glyph = $('weekRuleIcon');
+        const mark = today ? 'warning' : 'info';
+        if (glyph.dataset.shopIcon !== mark) {
+            glyph.dataset.shopIcon = mark;
+            glyph.innerHTML = icon(mark);
+        }
         note.classList.toggle('is-warn', today);
         const words = today ? t("It starts today, so it can't be cancelled in the shop.") : t('Cancel for a full refund until it starts.');
         if ($('weekRuleText').textContent !== words) $('weekRuleText').textContent = words;
@@ -270,15 +324,29 @@
         paintStatus();
     }
     function paintStatus() {
-        const line = $('weekStatus');
         const text = status ? status.text() : '';
-        if (line.textContent !== text) line.textContent = text;
-        line.className = 'status' + (text && status.kind ? ' ' + status.kind : '');
+        const bad = Boolean(text) && status.kind === 'bad';
+        writeStatus($('weekStatus'), bad ? '' : text, bad ? '' : (status && status.kind) || '', status && status.kind === 'ok' ? 'check' : 'info');
+        writeStatus($('weekFail'), bad ? text : '', '', 'warning');
+    }
+    function writeStatus(line, text, kind, mark) {
+        line.className = (line.id === 'weekFail' ? 'shop-fail' : 'shop-status') + (kind ? ' ' + kind : '');
+        if (line.textContent === text && (line.dataset.mark || '') === (text ? mark : '')) return;
+        line.dataset.mark = text ? mark : '';
+        if (!text) {
+            line.replaceChildren();
+            return;
+        }
+        const words = document.createElement('span');
+        words.textContent = text;
+        line.innerHTML = icon(mark);
+        line.appendChild(words);
     }
     // A cancel is tapped at the foot of the card: its answer is scrolled into view.
     function reveal() {
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        $('weekStatus').scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+        const line = $('weekStatus').textContent ? $('weekStatus') : $('weekFail');
+        line.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
     }
 
     // Keyboard focus: a request turns its button off (Chrome then drops the
@@ -313,16 +381,31 @@
         const rows = weeks.map((w) => ({ day: w.starts_on, draw: () => weekRow(w) }))
             .concat(holidays.map((h) => ({ day: h.starts_on, draw: () => holidayRow(h) })))
             .sort((a, b) => (a.day < b.day ? -1 : (a.day > b.day ? 1 : 0)));
-        list.replaceChildren(...rows.map((row) => row.draw()));
-        list.hidden = rows.length === 0;
+        if (rows.length) {
+            list.replaceChildren(...rows.map((row) => row.draw()));
+        } else {
+            const none = document.createElement('li');
+            none.className = 'shop-none';
+            const words = document.createElement('p');
+            words.className = 'k-small';
+            words.textContent = t('Nothing booked. A saved week you buy shows here, with its dates.');
+            none.appendChild(words);
+            list.replaceChildren(none);
+        }
+        $('bookedCount').textContent = rows.length ? rows.length.toLocaleString(lang()) : '';
     }
     function weekRow(week) {
         const id = 'week-' + Number(week.id);
         const cancel = week.status === 'upcoming' && week.can_cancel === true;
         const note = week.test === true ? sentences(weekNote(week.status, cancel), t('Test payment.')) : weekNote(week.status, cancel);
         const title = fill('Saved week, {from} to {to}', { from: dayMonth(week.starts_on), to: dayMonth(week.ends_on) });
-        const row = bookingRow(id, title, note, ['refunding', 'refunded', 'disputed'].includes(week.status));
-        if (cancel) row.appendChild(cancelButton(id, week.id));
+        const row = bookingRow(id, title, note, ['refunding', 'refunded', 'disputed'].includes(week.status), 'calendarStar');
+        if (cancel) {
+            const end = document.createElement('span');
+            end.className = 'k-row-end';
+            end.appendChild(cancelButton(id, week.id));
+            row.firstChild.appendChild(end);
+        }
         return row;
     }
     function weekNote(rowStatus, cancel) {
@@ -340,26 +423,33 @@
         const title = fill('Holiday, {n} days, {from} to {to}', {
             n: (Number(holiday.days) || 0).toLocaleString(lang()), from: dayMonth(holiday.starts_on), to: dayMonth(holiday.ends_on),
         });
-        return bookingRow('holiday-' + Number(holiday.id), title, holiday.status === 'active' ? t('On holiday now') : t('Booked'), false);
+        return bookingRow('holiday-' + Number(holiday.id), title, holiday.status === 'active' ? t('On holiday now') : t('Booked'), false, 'calendar');
     }
-    function bookingRow(id, title, note, over) {
+    function bookingRow(id, title, note, over, mark) {
         const row = document.createElement('li');
-        row.className = 'booking' + (over ? ' is-over' : '');
-        const words = document.createElement('div');
+        const inner = document.createElement('div');
+        inner.className = 'k-row' + (over ? ' is-over' : '');
+        const glyph = document.createElement('span');
+        glyph.className = 'k-row-icon';
+        glyph.setAttribute('aria-hidden', 'true');
+        glyph.innerHTML = icon(mark);
+        const words = document.createElement('span');
+        words.className = 'k-row-text';
         const name = document.createElement('b');
         name.id = id;
+        name.tabIndex = -1;
         name.textContent = title;
-        const sub = document.createElement('p');
-        sub.className = 'sub';
+        const sub = document.createElement('span');
         sub.textContent = note;
         words.append(name, sub);
-        row.appendChild(words);
+        inner.append(glyph, words);
+        row.appendChild(inner);
         return row;
     }
     function cancelButton(labelId, weekId) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'btn quiet sm';
+        button.className = 'k-btn shop-cancel';
         // The dialog's own words: "Stornieren" in German, never "Abbrechen" (dismiss).
         button.textContent = t('Cancel week');
         button.dataset.cancel = String(Number(weekId));
@@ -376,6 +466,8 @@
         if (n === 1) text = t('You have 1 streak saver.') + ' ' + t('Ten sessions in a row earn one.');
         if (n > 1) text = fill('You have {n} streak savers.', { n: n.toLocaleString(lang()) }) + ' ' + t('Ten sessions in a row earn one.');
         if ($('saversText').textContent !== text) $('saversText').textContent = text;
+        $('saversCount').textContent = n.toLocaleString(lang());
+        $('saversCount').classList.toggle('is-lit', n > 0);
     }
 
     // ---- shop_state -------------------------------------------------------
@@ -722,7 +814,7 @@
     let byKeyboard = false;
     function typing(event) {
         const shown = event.type === 'keydown' || (event.type === 'focus' && byKeyboard);
-        event.currentTarget.closest('.holiday-date-control').classList.toggle('is-typing', shown);
+        event.currentTarget.closest('.shop-start').classList.toggle('is-typing', shown);
     }
     // A mouse click on the date control opens the calendar (a tap already does).
     function openPicker(event) {
@@ -744,6 +836,14 @@
         load(false);
     }
 
+    // The kit's icons in the static markup (the back arrow, the notes, the date face).
+    function paintIcons() {
+        $('shopBack').innerHTML = icon('caretLeft');
+        document.querySelectorAll('[data-shop-icon]').forEach((el) => {
+            if (!el.firstChild) el.innerHTML = icon(el.dataset.shopIcon);
+        });
+    }
+    paintIcons();
     $('weekStart').addEventListener('input', pickDay);
     $('weekStart').addEventListener('change', pickDay);
     $('weekStart').addEventListener('click', openPicker);

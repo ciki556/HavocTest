@@ -386,6 +386,10 @@
         const img = $('rkBadge');
         const skeleton = $('rkBadgeSkel');
         const url = RANKS.badgeUrl(key, false);
+        const art = img.parentElement;
+        art.classList.toggle('is-metal', key === 'gold');
+        art.style.setProperty('--rk-mask', `url("${url}")`);
+        art.classList.toggle('is-locked', key === 'unranked');
         if (img.getAttribute('src') === url) return;
         const done = () => {
             skeleton.hidden = true;
@@ -415,6 +419,7 @@
     }
 
     function renderHero(m, today) {
+        $('rkHero').classList.toggle('is-locked-card', m.locked);
         showBadge(m.rank);
         $('rkRank').textContent = m.locked ? t('Locked') : rankName(m.rank);
         $('rkPlace').textContent = placeText(m);
@@ -481,31 +486,28 @@
             ` width="${width}" height="${height}" decoding="async"${lazy ? ' loading="lazy"' : ''}>`;
     }
 
-    // Under each badge: where that rank starts, from the ladder the database sent.
+    // Beside each badge: where that rank starts, from the ladder the database sent.
     function stepNote(key, starts, rules) {
-        if (key === 'unranked') return t('Start');
+        if (key === 'unranked') return t('Before your first rank');
         if (key === 'olympian') return fill('Best {n} Universals', { n: num(rules.olympians) });
-        return starts.has(key) ? fill('{n} RP', { n: num(starts.get(key)) }) : '';
+        return starts.has(key) ? fill('From {n} RP', { n: num(starts.get(key)) }) : '';
     }
 
-    // On a phone the strip scrolls sideways: start with your rank in the middle.
-    function centreStep() {
-        const strip = $('rkLadder');
-        const step = strip.querySelector('.is-me');
-        if (!step || strip.scrollWidth <= strip.clientWidth) return;
-        strip.scrollLeft = Math.max(0, step.offsetLeft - (strip.clientWidth - step.offsetWidth) / 2);
-    }
-
+    // All the ranks as an end-credits roll (the mockup): the line on the left,
+    // the badge on the centre axis, the name on the right, highest rank first,
+    // so the season reads upwards. Your own rank is lit.
     function renderLadder(m) {
         const starts = new Map(m.ladder.map((step) => [step.rank, step.from]));
-        const current = RANKS.index(m.rank);
+        const current = m.locked ? -1 : RANKS.index(m.rank);
         const reached = Math.max(current, RANKS.index(m.best));
+        $('rkRollSeason').textContent = seasonName(m.season);
+        $('rkRollEnd').textContent = fill('{n} ranks. Everyone starts again at 0 each season.', { n: num(RANKS.KEYS.length) });
         $('rkLadder').innerHTML = RANKS.KEYS.map((key, i) => {
             const cls = 'rk-step' + (i === current ? ' is-me' : '') + (i > reached ? ' is-ahead' : '');
-            return `<li class="${cls}"${i === current ? ' aria-current="step"' : ''}>${badgeImg(key, 64, 48, '', true)}` +
-                `<b>${escapeHtml(rankName(key))}</b><small>${escapeHtml(stepNote(key, starts, m.rules))}</small></li>`;
-        }).join('');
-        centreStep();
+            const you = i === current ? `<small class="rk-step-you">${escapeHtml(fill('You, {n} RP', { n: num(m.rp) }))}</small>` : '';
+            return `<li class="${cls}"${i === current ? ' aria-current="step"' : ''}><span class="rk-step-line">${escapeHtml(stepNote(key, starts, m.rules))}</span>` +
+                `${badgeImg(key, 44, 44, '', true)}<span class="rk-step-name"><b>${escapeHtml(rankName(key))}</b>${you}</span></li>`;
+        }).reverse().join('');
     }
 
     // ---- how RP works --------------------------------------------------------------------
@@ -611,8 +613,8 @@
     function rowInner(place, face, name, key, rp) {
         return `<span class="rk-pos">${escapeHtml(num(place))}</span>${faceHtml(face.key, face.url)}` +
             `<span class="rk-who"><span class="rk-name" data-no-translate>${escapeHtml(name)}</span>` +
-            `<span class="rk-tier${key === 'olympian' ? ' is-olympian' : ''}">${escapeHtml(rankName(key))}</span></span>` +
-            `${badgeImg(key, 28, 28, 'rank-ico', true)}<span class="rk-pts">${escapeHtml(num(rp))}</span>`;
+            `<span class="rk-tier${key === 'olympian' ? ' is-olympian' : ''}">${badgeImg(key, 18, 18, 'rank-ico', true)}${escapeHtml(rankName(key))}</span></span>` +
+            `<span class="rk-pts">${escapeHtml(num(rp))}</span>`;
     }
 
     function rowLabel(place, name, key, rp) {
@@ -670,6 +672,61 @@
             : '<li class="rk-none">' + escapeHtml(t('Nobody has a rank yet this season.')) + '</li>';
         watchFaces(list);
         renderPinned(board);
+    }
+
+    // ---- motion: what changed since the last visit ------------------------------------------
+    // The page remembers the rank and RP it last showed (this device only). On
+    // the next visit in the same season: RP that went up counts up (rp-countup),
+    // and a higher rank plays the opening credits (rank-up) once per rank. The
+    // moment of the rank up itself is the workout's crack; this is the credits.
+    // Nothing plays on a first visit, while Ranked is locked, or with motion off
+    // (the modules show their end state then).
+    const SEEN_KEY = 'brotein_ranked_seen';
+
+    function readSeen() {
+        try {
+            const seen = JSON.parse(localStorage.getItem(SEEN_KEY) || 'null');
+            return seen && typeof seen === 'object' && isNum(seen.season) && isNum(seen.rp) ? seen : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function writeSeen(seen) {
+        try {
+            localStorage.setItem(SEEN_KEY, JSON.stringify(seen));
+        } catch (error) {
+            // No storage: nothing is remembered, so nothing plays next time.
+        }
+    }
+
+    function countUp(m, from) {
+        const number = $('rkRp').querySelector('b');
+        if (!number) return;
+        const withBar = m.placed && m.next && m.line != null && m.next.at > m.line;
+        window.HM.play('rp-countup', $('rkHero'), withBar
+            ? { from, to: m.rp, num: number, bar: $('rkBar'), floor: m.line, ceil: m.next.at, step: 0 }
+            : { from, to: m.rp, num: number, bar: document.createElement('span') })
+            // The module writes English digits: the page's own format comes back at the end.
+            .then(() => { if (number.isConnected) number.textContent = num(m.rp); });
+    }
+
+    function playChanges(m) {
+        if (m.locked) return;
+        const was = readSeen();
+        writeSeen({ season: m.season.year, rank: m.rank, rp: m.rp });
+        const HM = window.HM;
+        if (!was || was.season !== m.season.year || !HM) return;
+        if (m.rp > was.rp && HM.get('rp-countup')) countUp(m, int(was.rp));
+        const rose = m.placed && RANKS.KEYS.includes(was.rank) && RANKS.index(m.rank) > RANKS.index(was.rank);
+        const UI = window.HavocUI;
+        if (!rose || !HM.get('rank-up') || !UI || !UI.once(`credits:${m.season.year}:${m.rank}`)) return;
+        HM.play('rank-up', null, {
+            rank: m.rank,
+            name: rankName(m.rank),
+            from: was.rank === 'unranked' ? '' : rankName(was.rank),
+            line: fill('{n} RP', { n: num(m.line != null ? m.line : m.rp) })
+        });
     }
 
     // ---- loading ---------------------------------------------------------------------------
@@ -758,6 +815,7 @@
         shown = { m: got.m, b: got.b };
         render(got.m, got.b, today);
         show('page');
+        playChanges(got.m);
     }
 
     // announced: an answer ranks.js has just announced. The page is drawn

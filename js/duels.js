@@ -8,6 +8,8 @@
 //                            <a class="zd-done" id="doneDuel" href="/html/duels.html" hidden></a>
 //   rpc(name, args)          one RPC: { data, error, missing }
 //   html.*                   the same pieces as markup, for other surfaces
+//   celebrate(view)          the crack for a duel won, once per duel (Home calls it with
+//                            duel_overview().result; the page calls it itself)
 // The Duels page (html/duels.html) runs by itself when #duelsBody is there:
 // the page, the challenge sheet, a friend's lifts and the result screen with
 // its share picture. Before the database update (a function is missing) every
@@ -308,7 +310,7 @@
         const begun = Boolean(c.week_start) && String(c.week_start) <= dayKey(new Date());
         const week = begun ? escapeHtml(weekText(c.week_start, c.week_end))
             : txt('Next week, {start} to {end}', { start: ddmm(c.week_start), end: ddmm(c.week_end) });
-        return `<div class="requests zd-ask" role="region" aria-labelledby="zdAsk-${key}" data-duel-card>
+        return `<div class="requests zd-ask${onPage ? ' du-req' : ''}" role="region" aria-labelledby="zdAsk-${key}" data-duel-card>
             <${level} id="zdAsk-${key}" tabindex="-1" data-no-translate>${txt('{name} wants a duel', { name: firstName(them) })}</${level}>
             <div class="req"><span class="presence-avatar" data-presence="${escapeHtml(them.username || '')}">${face(them)}</span>
                 <div class="req-who"><b data-no-translate>${week}</b>${fromHtml(false)}</div></div>
@@ -440,7 +442,7 @@
     }
 
     // ---- the Duels page: its sections ----------------------------------------------------
-    const page = { token: 0, state: null, why: new Set() };
+    const page = { token: 0, state: null, why: new Set(), liftsTab: 'you' };
     const pageBody = () => document.getElementById('duelsBody');
     function paintPage(html) {
         const el = pageBody();
@@ -457,30 +459,58 @@
         return `<button type="button" class="v-row is-tint zd-banner" data-duel-act="result">${pair(v.me, v.them)}
             <span class="v-row-t"><b data-no-translate>${escapeHtml(resultTitle(v))}</b><small>${txt('See the result')}</small></span><span class="v-chev" aria-hidden="true"></span></button>`;
     }
+    // The split of the poster: the seam leans toward the side that trails
+    // (your share of the points; 50/50 at 0 v 0). Same maths as the mockup.
+    function splitStyle(mine, theirs) {
+        const a = Math.max(0, whole(mine));
+        const b = Math.max(0, whole(theirs));
+        const centre = 50 + ((a + b > 0 ? a / (a + b) : 0.5) - 0.5) * 80;
+        return `--split-top: ${(centre + 7).toFixed(1)}%; --split-mid: ${(centre - 1).toFixed(1)}%; --split-bot: ${(centre - 8).toFixed(1)}%`;
+    }
+    const trailing = (mine, theirs) => (whole(mine) === whole(theirs) ? '' : whole(mine) > whole(theirs) ? ' is-them-trailing' : ' is-you-trailing');
+    // A giant initial lit from its own side: the poster's portrait. Amber on you, blue on them.
+    const litInitial = (person, side) => `<span class="lit-initial lit-${side}" aria-hidden="true"><span class="lit-halo"></span><b data-no-translate>${escapeHtml(initials(person).charAt(0))}</b><span class="lit-name" data-no-translate>${escapeHtml(firstName(person))}</span></span>`;
+    // The two scores' bars under the numbers (duel-bars animates them).
+    function posterBars(mine, theirs) {
+        const a = Math.max(0, whole(mine));
+        const b = Math.max(0, whole(theirs));
+        const share = a + b > 0 ? Math.round((100 * a) / (a + b)) : 50;
+        return `<span class="dc-bars du-bars" aria-hidden="true"><i class="you" style="flex-grow: ${share}"></i><i class="them" style="flex-grow: ${100 - share}"></i></span>`;
+    }
     function liveCard(v) {
         const mineSide = v.me || {};
         const them = v.them || {};
         const name = firstName(them);
         const days = whole(v.days_left);
         const left = days <= 0 ? t('Last day') : days === 1 ? t('1 day left') : fill('{n} days left', { n: days });
-        return `<section class="v-feature zd-live" aria-labelledby="duelLiveTitle">
-            <span class="v-photo" aria-hidden="true"></span>
-            <div class="zd-live-top"><h2 id="duelLiveTitle" data-no-translate>${txt('You v {name}', { name })}</h2>${chip('timer', left)}</div>
-            <div class="zd-vs">
-                <div class="zd-player">${face(mineSide)}<b><span class="hide">${txt('You')} </span>${whole(mineSide.score)}</b></div>
-                <span class="zd-v" aria-hidden="true">v</span>
-                <button type="button" class="zd-player is-tap" data-duel-act="their-lifts" aria-haspopup="dialog">${face(them)}<b>${whole(them.score)}</b><span class="hide" data-no-translate>${txt("{name}'s 3 best lifts", { name })}</span></button>
+        const lead = whole(v.lead);
+        return `<section class="zd-live du-hero" aria-labelledby="duelLiveTitle">
+            <div class="poster du-poster${trailing(mineSide.score, them.score)}" style="${splitStyle(mineSide.score, them.score)}">
+                <div class="poster-side you">${litInitial(page.state && page.state.me && page.state.me.username ? page.state.me : mineSide, 'you')}</div>
+                <div class="poster-side them">${litInitial(them, 'them')}</div>
+                <div class="poster-shard" aria-hidden="true"></div>
+                <div class="poster-copy">
+                    <div class="poster-scores">
+                        <div class="poster-score you"><span class="who">${txt('You')}</span><b class="du-num" data-score="you">${whole(mineSide.score)}</b></div>
+                        <button type="button" class="poster-score them" data-duel-act="their-lifts" aria-haspopup="dialog"><span class="who" data-no-translate>${escapeHtml(name)}</span><b class="du-num" data-score="them">${whole(them.score)}</b><span class="hide" data-no-translate>${txt("{name}'s 3 best lifts", { name })}</span></button>
+                        <p class="poster-unit">${txt('Points this week')}</p>
+                        ${posterBars(mineSide.score, them.score)}
+                    </div>
+                    <div class="poster-foot"><div class="txt">
+                        <div class="poster-status"><span class="du-chip"><i class="ph ph-hourglass" aria-hidden="true"></i><span data-no-translate>${escapeHtml(left)}</span></span><span class="du-chip${lead > 0 ? ' is-you' : lead < 0 ? ' is-them' : ''}" data-lead data-no-translate>${escapeHtml(leadText(v.lead, them))}</span></div>
+                        <h2 class="du-title" id="duelLiveTitle" data-no-translate>${txt('You v {name}', { name })}</h2>
+                        <p class="du-range" data-no-translate>${escapeHtml(weekText(v.week_start, v.week_end))}</p>
+                    </div></div>
+                </div>
             </div>
-            ${splitBar(mineSide.score, them.score, ' is-lg')}
-            <p class="zd-live-foot"><b data-no-translate>${escapeHtml(leadText(v.lead, them))}</b><span data-no-translate>${escapeHtml(weekText(v.week_start, v.week_end))}</span></p>
         </section>`;
     }
     const pointsHtml = (points) => `<span class="zd-pts"><b>${whole(points)}</b><small>${escapeHtml(pointWord(points))}</small></span>`;
     function liftRow(l) {
-        return `<li class="v-row"><span class="v-row-t"><b>${escapeHtml(liftName(l.exercise))}</b><small data-no-translate>${escapeHtml(setText(l))}</small>${l.capped ? `<small class="zd-capped">${txt('Counts as +10% in your first 4 weeks')}</small>` : ''}</span>` +
-            `<span class="zd-gain">${gainText(l.gain)}</span>${pointsHtml(l.points)}</li>`;
+        return `<li class="v-row du-credit"><span class="v-row-t"><b>${escapeHtml(liftName(l.exercise))}</b><small data-no-translate><em class="zd-gain">${gainText(l.gain)}</em>, ${escapeHtml(whole(l.points) + ' ' + pointWord(l.points))}</small>${l.capped ? `<small class="zd-capped">${txt('Counts as +10% in your first 4 weeks')}</small>` : ''}</span>` +
+            `<span class="du-set" data-no-translate>${escapeHtml(setText(l))}</span></li>`;
     }
-    // A lift a guard kept out: muted, 0 points, and why on a tap.
+    // A lift a guard kept out: the same credit row, muted, 0 points, and why on a tap.
     function flagRow(l, bar, index) {
         const key = String(l.lift || l.exercise || index).toLowerCase();
         const id = 'zdWhy' + index;
@@ -488,10 +518,20 @@
         const why = jump ? txt('Jumps over 10% on your 4-week average are kept out, so a typo or a one-off never decides a duel.')
             : txt('A lift can count at most {bar}% a week above where it was 5 to 8 weeks ago.', { bar: barNum(bar) });
         const open = page.why.has(key);
-        return `<li class="zd-flag"><button type="button" class="v-row" data-duel-act="why" data-lift="${escapeHtml(key)}" aria-expanded="${open}" aria-controls="${id}">
-            <span class="v-row-t"><b>${escapeHtml(liftName(l.exercise))}</b><small>${txt(jump ? 'Big jump: kept out this week' : 'Too fast to count this week')}</small></span>
-            <span class="zd-gain">${gainText(l.gain)}</span>${pointsHtml(0)}</button>
+        return `<li class="zd-flag"><button type="button" class="v-row du-credit" data-duel-act="why" data-lift="${escapeHtml(key)}" aria-expanded="${open}" aria-controls="${id}">
+            <span class="v-row-t"><b>${escapeHtml(liftName(l.exercise))}</b><small data-no-translate><em class="zd-gain">${gainText(l.gain)}</em>, ${escapeHtml('0 ' + pointWord(0))}</small><small class="du-flag-why">${txt(jump ? 'Big jump: kept out this week' : 'Too fast to count this week')}</small></span>
+            <i class="ph ph-info" aria-hidden="true"></i></button>
             <p class="v-caption zd-why" id="${id}"${open ? '' : ' hidden'}><i class="ph ph-info" aria-hidden="true"></i><span data-no-translate>${why}</span></p></li>`;
+    }
+    // Their counted lifts on the page's second tab: % and points, never their kilos.
+    function theirRow(l) {
+        return `<li class="v-row du-credit is-them"><span class="v-row-t"><b>${escapeHtml(liftName(l.exercise))}</b><small data-no-translate><em class="zd-gain">${gainText(l.gain)}</em>, ${escapeHtml(whole(l.points) + ' ' + pointWord(l.points))}</small></span>` +
+            `<span class="du-set" data-no-translate>${escapeHtml(whole(l.points))}</span></li>`;
+    }
+    // The two tabs: your lifts or theirs (page.liftsTab keeps the pick through repaints).
+    function liftTabs(name) {
+        const tab = (who, label) => `<button type="button" role="tab" id="duTab-${who}" aria-controls="duLifts-${who}" aria-selected="${page.liftsTab === who}" tabindex="${page.liftsTab === who ? 0 : -1}" data-duel-act="lifts-tab" data-lifts="${who}" data-no-translate>${escapeHtml(label)}</button>`;
+        return `<div class="k-seg du-lift-tabs" role="tablist" aria-label="${escapeHtml(t('Best lifts'))}">${tab('you', t('Your 3 best lifts'))}${tab('them', fill("{name}'s 3 best lifts", { name }))}</div>`;
     }
     const byPoints = (a, b) => (whole(b.points) - whole(a.points)) || (Number(b.gain) - Number(a.gain));
     // Lifts that went up (a gain of 0 or less is left out).
@@ -499,6 +539,7 @@
     function liftsSection(detail, firstWeeks) {
         const mineSide = detail.me || {};
         const them = detail.them || {};
+        const name = firstName(them);
         const lifts = risen(mineSide);
         const clean = lifts.filter((l) => !l.flag);
         // Not counting yet (under 2 days): the 3 that would count.
@@ -508,12 +549,39 @@
         const empty = rows ? '' : note('barbell', txt(firstWeeks ? 'Your first weeks set your averages. Lifts start scoring once they have one.' : 'Your lifts show here once you beat your 4-week average.'));
         const train = mineSide.qualified ? '' : note('calendar-check', escapeHtml(trainText(mineSide.workouts)));
         const bars = barNum(mineSide.bar) && barNum(them.bar) ? note('info', marked('Lifters who are stronger for their size gain slower, so they need smaller jumps. You need +{me}% for 100 points. {name} needs +{them}%.',
-            { me: barNum(mineSide.bar), them: barNum(them.bar), name: firstName(them) })) : '';
-        return heading(t('Your 3 best lifts this week')) + (rows ? `<ul class="v-list zd-lifts">${rows}</ul>` : '') + empty + train + bars;
+            { me: barNum(mineSide.bar), them: barNum(them.bar), name })) : '';
+        const total = rows && mineSide.qualified ? `<p class="du-total" data-no-translate>${txt('Your total, {n} points', { n: whole(mineSide.score) })}</p>` : '';
+        const theirs = (them.lifts || []).filter((l) => !l.flag).sort(byPoints).slice(0, 3);
+        const theirPart = theirs.length
+            ? `<ul class="v-list zd-lifts">${theirs.map(theirRow).join('')}</ul><p class="du-total" data-no-translate>${txt("{name}'s total, {n} points", { name, n: whole(them.score) })}</p>`
+            : note('barbell', txt('No lifts count yet.'));
+        const pane = (who, html) => `<div role="tabpanel" id="duLifts-${who}" aria-labelledby="duTab-${who}"${page.liftsTab === who ? '' : ' hidden'}>${html}</div>`;
+        return heading(t('This week\'s best')) + liftTabs(name) +
+            pane('you', (rows ? `<ul class="v-list zd-lifts">${rows}</ul>` : '') + total + empty + train) +
+            pane('them', theirPart) + bars;
+    }
+    function pickLiftsTab(button) {
+        const who = button.dataset.lifts === 'them' ? 'them' : 'you';
+        page.liftsTab = who;
+        const list = button.closest('[role="tablist"]');
+        if (!list) return;
+        list.querySelectorAll('[role="tab"]').forEach((tab) => {
+            const on = tab.dataset.lifts === who;
+            tab.setAttribute('aria-selected', String(on));
+            tab.tabIndex = on ? 0 : -1;
+        });
+        ['you', 'them'].forEach((side) => {
+            const panel = document.getElementById('duLifts-' + side);
+            if (panel) panel.hidden = side !== who;
+        });
+    }
+    function scoreHtml(mine, theirs) {
+        return `<span class="zd-score du-score" data-no-translate><span class="hide">${txt('{me} to {them}', { me: whole(mine), them: whole(theirs) })}</span>` +
+            `<span aria-hidden="true">${whole(mine)}<small>v</small>${whole(theirs)}</span></span>`;
     }
     function waitingRow(v) {
         return `<ul class="v-list zd-past zd-waiting"><li class="v-row">${face(v.them)}<span class="v-row-t"><b data-no-translate>${txt('Last week v {name}', { name: firstName(v.them) })}</b><small>${txt(resultOnMonday(v) ? 'Result on Monday' : 'Result on Tuesday')}</small></span>
-            <span class="zd-score" data-no-translate>${txt('{me} to {them}', { me: whole(v.me && v.me.score), them: whole(v.them && v.them.score) })}</span></li></ul>`;
+            ${scoreHtml(v.me && v.me.score, v.them && v.them.score)}</li></ul>`;
     }
     function nextSection(n) {
         const them = n.them || {};
@@ -560,7 +628,7 @@
         const rows = (o.past || []).map((p) => {
             const [word, tone] = TAGS[p.result] || TAGS.none;
             const inner = `${face(p.them)}<span class="v-row-t"><b data-no-translate>${escapeHtml(firstName(p.them))}</b><small data-no-translate>${escapeHtml(span(p.week_start, p.week_end))}</small></span>
-                <span class="zd-score" data-no-translate>${txt('{me} to {them}', { me: whole(p.me_score), them: whole(p.them_score) })}</span><span class="tag${tone}">${txt(word)}</span>`;
+                <span class="du-past-end">${scoreHtml(p.me_score, p.them_score)}<span class="tag${tone} du-tag is-${escapeHtml(p.result || 'none')}">${txt(word)}</span></span>`;
             return p.id === unseen ? `<li><button type="button" class="v-row" data-duel-act="result">${inner}</button></li>` : `<li class="v-row">${inner}</li>`;
         }).join('');
         return heading(t('Past duels'), tally) + `<ul class="v-list zd-past">${rows}</ul>`;
@@ -570,10 +638,11 @@
         if (!s) return;
         const o = s.overview;
         const incoming = Array.isArray(o.incoming) ? o.incoming : [];
-        const parts = incoming.map((c, i) => receivedCard(c, true, i));
+        const parts = [];
+        if (o.live) parts.push(liveCard(o.live));
+        incoming.forEach((c, i) => parts.push(receivedCard(c, true, i)));
         if (o.result && RESULTS.includes(o.result.result)) parts.push(resultBanner(o.result));
         if (o.live) {
-            parts.push(liveCard(o.live));
             if (s.detail) parts.push(liftsSection(s.detail, s.firstWeeks));
         } else if (!o.next && !incoming.length) {
             parts.push(`<div class="v-empty empty-card zd-state zd-none"><i class="ph ph-sword" aria-hidden="true"></i><b>${txt('No duel this week.')}</b><p>${txt('Challenge a friend for next week.')}</p></div>`);
@@ -629,6 +698,9 @@
         renderPage();
         focusNext = null;   // the last paint of a load: a target not drawn is not kept for later
         paintRematch();
+        // The last paint of a load: motion plays on what stays on screen.
+        playPoster(page.state.overview.live);
+        celebrate(page.state.overview.result);
     }
     function startPage() {
         const el = pageBody();
@@ -638,6 +710,72 @@
         loadPage(false);
         // Back on the page with the Back button (kept in memory, as it was): asked again, as Home does.
         window.addEventListener('pageshow', (event) => { if (event.persisted) loadPage(true); });
+    }
+
+    // ---- motion: the poster's bars, and the crack for a duel won ----------------------------
+    // The scores this device last showed for a duel, so the bars fill from 0 the
+    // first time a duel is seen and slide from the old split when the score has
+    // changed since (the lead chip pulses on a swap). Same scores: nothing moves.
+    const BARS_KEY = 'brotein_duel_seen';
+    function readBars() {
+        try {
+            const seen = JSON.parse(localStorage.getItem(BARS_KEY) || 'null');
+            return seen && typeof seen === 'object' ? seen : null;
+        } catch (error) {
+            return null;
+        }
+    }
+    function playPoster(live) {
+        const HM = window.HM;
+        const poster = pageBody() && pageBody().querySelector('.du-poster');
+        if (!live || !poster) return;
+        const you = Math.max(0, whole(live.me && live.me.score));
+        const them = Math.max(0, whole(live.them && live.them.score));
+        const was = readBars();
+        try {
+            localStorage.setItem(BARS_KEY, JSON.stringify({ id: String(live.id || ''), you, them }));
+        } catch (error) {
+            // No storage: the bars fill from 0 on every visit.
+        }
+        if (!HM || !HM.get('duel-bars')) return;
+        const same = was && was.id === String(live.id || '');
+        if (same && was.you === you && was.them === them) return;
+        const opts = { you, them, lead: leadText(live.lead, live.them) };
+        if (same) Object.assign(opts, { fromYou: Math.max(0, whole(was.you)), fromThem: Math.max(0, whole(was.them)) });
+        HM.play('duel-bars', poster, opts);
+    }
+    // A duel won: the crack, once per duel on this device (key duel:<id>), the
+    // first time the result is seen, here or on Home (home.js calls
+    // BroteinDuels.celebrate(overview.result)). Never for a loss or a draw.
+    function celebrate(view) {
+        const v = view || null;
+        if (!v || v.result !== 'won' || !v.id) return Promise.resolve(false);
+        const UI = window.HavocUI;
+        if (!window.HavocCrack || !UI) return Promise.resolve(false);
+        // Load the crack files first: the duel is only marked seen once the crack can show,
+        // so a failed load (offline, first launch) keeps the win for the next visit.
+        return window.HavocCrack.load().then((ok) => {
+            if (!ok || !UI.once('duel:' + v.id)) return false;
+            return playWin(v);
+        });
+    }
+    function playWin(v) {
+        const name = firstName(v.them);
+        const mine = whole(v.me && v.me.score);
+        const theirs = whole(v.them && v.them.score);
+        const gap = Math.abs(mine - theirs);
+        // A win because they did not finish the week reads as that, not as a margin.
+        const forfeit = v.them && v.them.qualified === false;
+        const beat = gap ? fill(gap === 1 ? 'You beat {name} by 1 point.' : 'You beat {name} by {n} points.', { name, n: gap }) : '';
+        window.HavocCrack.play({
+            kind: 'duel',
+            kicker: fill('You v {name}', { name }),
+            title: t('Duel won'),
+            value: mine + ' v ' + theirs,
+            line: forfeit ? fill("{name} didn't finish the week.", { name }) : beat,
+            shareText: fill('I won my duel on HAVOC: {me} v {them}.', { me: mine, them: theirs })
+        });
+        return true;
     }
 
     // ---- answering, challenging, cancelling ------------------------------------------------------
@@ -964,17 +1102,26 @@
 
     // ---- the share picture: the story card on a 1080 x 1920 canvas ------------------------------------------
     // Laid out as the approved card (zz-duels-won.html at 354 px, x 3.05), in
-    // the violet look's colours whatever the look. Never kilos or reps.
+    // HAVOC's colours: black, your amber light from the left, the rival's blue
+    // from the right (read from the page's --you-rgb / --them-rgb, so a later
+    // colorway follows), Anton and Hanken Grotesk. Never kilos or reps.
     const STORY = {
-        width: 1080, height: 1920, logo: [381, 79, 317, 128],
+        width: 1080, height: 1920, logo: [450, 70, 180, 180],
         title: { y: 840, size: 129, max: 946, min: 64 },
         big: { r: 140, y: 1111, size: 146, scoreY: 1349, color: '#ffffff' },
         small: { r: 110, y: 1190, size: 98, scoreY: 1373, color: 'rgba(255, 255, 255, 0.9)' },
         columns: [284, 796], name: { y: 1463, size: 45, max: 400 }, v: { y: 1234, size: 49 },
         week: { y: 1596, size: 49 }, margin: { y: 1679, size: 42 }, site: { y: 1816, size: 40 },
-        ink: '#ffffff', ink2: 'rgba(255, 255, 255, 0.9)', base: '#2b2733', tile: '#282523', initial: '#7552f5'
+        ink: '#ffffff', ink2: 'rgba(255, 255, 255, 0.9)', base: '#000000', tile: '#16171b'
     };
-    const FONTS = ['800 129px Archivo', '700 49px Archivo', '600 45px Geist', '500 42px Geist'];
+    const DISPLAY = 'Anton';
+    const BODY = '"Hanken Grotesk"';
+    const FONTS = [`400 129px ${DISPLAY}`, `600 45px ${BODY}`, `500 42px ${BODY}`];
+    // "255, 181, 71" from a --*-rgb variable, or the fallback.
+    function tokenRgb(name, fallback) {
+        const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return /^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(value) ? value : fallback;
+    }
     async function fontsReady() {
         if (!document.fonts) return;
         try {
@@ -1046,7 +1193,7 @@
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.clip();
-        ctx.fillStyle = img ? STORY.tile : STORY.initial;
+        ctx.fillStyle = STORY.tile;
         ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r);
         if (img) {
             // Covers the circle, cropped to a square from the middle.
@@ -1055,7 +1202,7 @@
             const sy = ((img.naturalHeight || img.height) - side) / 2;
             ctx.drawImage(img, sx, sy, side, side, cx - r, cy - r, 2 * r, 2 * r);
         } else {
-            write(ctx, firstName(person).charAt(0).toUpperCase() || '?', cx, cy + r * 0.04, `700 ${Math.round(r * 0.9)}px Geist`, STORY.ink);
+            write(ctx, firstName(person).charAt(0).toUpperCase() || '?', cx, cy + r * 0.04, `400 ${Math.round(r * 0.9)}px ${DISPLAY}`, STORY.ink);
         }
         ctx.restore();
     }
@@ -1068,8 +1215,10 @@
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = S.base;
         ctx.fillRect(0, 0, S.width, S.height);
-        glow(ctx, 0.2 * S.width, 0, 1.2 * S.width, 0.95 * S.height, [[0, 'rgba(164, 140, 255, 0.42)'], [0.48, 'rgba(117, 82, 245, 0.16)'], [0.8, 'rgba(117, 82, 245, 0.05)'], [1, 'rgba(117, 82, 245, 0.05)']]);
-        glow(ctx, 0.5 * S.width, 0.42 * S.height, 0.9 * S.width, 0.55 * S.height, [[0, 'rgba(139, 108, 255, 0.38)'], [0.7, 'rgba(139, 108, 255, 0)'], [1, 'rgba(139, 108, 255, 0)']]);
+        const you = tokenRgb('--you-rgb', '255, 181, 71');
+        const rival = tokenRgb('--them-rgb', '110, 139, 255');
+        glow(ctx, 0.18 * S.width, 0.08 * S.height, 0.9 * S.width, 0.75 * S.height, [[0, `rgba(${you}, 0.5)`], [0.45, `rgba(${you}, 0.12)`], [1, `rgba(${you}, 0)`]]);
+        glow(ctx, 0.82 * S.width, 0.08 * S.height, 0.9 * S.width, 0.75 * S.height, [[0, `rgba(${rival}, 0.45)`], [0.45, `rgba(${rival}, 0.1)`], [1, `rgba(${rival}, 0)`]]);
         const mineSide = view.me || {};
         const them = view.them || {};
         const [logo, mineImg, theirImg] = await Promise.all([loadImage(LOGO, false), withFaces ? faceImage(mineSide) : null, withFaces ? faceImage(them) : null]);
@@ -1081,26 +1230,26 @@
         // The title, made smaller until it fits.
         const title = storyTitle(view);
         let size = S.title.size;
-        setFont(ctx, `800 ${size}px Archivo`, true);
+        setFont(ctx, `400 ${size}px ${DISPLAY}`, false);
         while (size > S.title.min && ctx.measureText(title).width > S.title.max) {
             size -= 4;
-            setFont(ctx, `800 ${size}px Archivo`, true);
+            setFont(ctx, `400 ${size}px ${DISPLAY}`, false);
         }
-        write(ctx, title, S.width / 2, S.title.y, `800 ${size}px Archivo`, S.ink, 0, true);
+        write(ctx, title.toUpperCase(), S.width / 2, S.title.y, `400 ${size}px ${DISPLAY}`, S.ink, 0, false);
         // The winner's face and number are the larger; level, both are.
         const sizes = view.result === 'won' ? [S.big, S.small] : view.result === 'lost' ? [S.small, S.big] : [S.big, S.big];
         [[mineSide, mineImg], [them, theirImg]].forEach(([p, img], i) => {
             const x = S.columns[i];
             const look = sizes[i];
             drawFace(ctx, img, p, x, look.y, look.r);
-            write(ctx, String(whole(p.score)), x, look.scoreY, `800 ${look.size}px Archivo`, look.color, 0, true);
-            write(ctx, firstName(p), x, S.name.y, `600 ${S.name.size}px Geist`, S.ink2, S.name.max);
+            write(ctx, String(whole(p.score)), x, look.scoreY, `400 ${look.size}px ${DISPLAY}`, i ? `rgb(${rival})` : `rgb(${you})`, 0, false);
+            write(ctx, firstName(p), x, S.name.y, `600 ${S.name.size}px ${BODY}`, S.ink2, S.name.max);
         });
-        write(ctx, 'v', S.width / 2, S.v.y, `700 ${S.v.size}px Archivo`, S.ink2, 0, true);
-        write(ctx, weekText(view.week_start, view.week_end), S.width / 2, S.week.y, `600 ${S.week.size}px Geist`, S.ink, 900);
+        write(ctx, 'v', S.width / 2, S.v.y, `600 ${S.v.size}px ${BODY}`, S.ink2, 0, false);
+        write(ctx, weekText(view.week_start, view.week_end), S.width / 2, S.week.y, `600 ${S.week.size}px ${BODY}`, S.ink, 900);
         const margin = marginText(view);
-        if (margin) write(ctx, margin, S.width / 2, S.margin.y, `500 ${S.margin.size}px Geist`, S.ink2, 900);
-        write(ctx, 'brotein.net', S.width / 2, S.site.y, `600 ${S.site.size}px Geist`, S.ink2);
+        if (margin) write(ctx, margin, S.width / 2, S.margin.y, `500 ${S.margin.size}px ${BODY}`, S.ink2, 900);
+        write(ctx, 'brotein.net', S.width / 2, S.site.y, `600 ${S.site.size}px ${BODY}`, S.ink2);
         return canvas;
     }
     function canvasBlob(canvas) {
@@ -1166,6 +1315,7 @@
         send: sendChallenge,
         cancel: cancelChallenge,
         why: toggleWhy,
+        'lifts-tab': pickLiftsTab,
         'their-lifts': openTheirLifts,
         result: (el) => { if (page.state && page.state.overview.result) openResult(page.state.overview.result, el); },
         'close-result': () => closeResult(),
@@ -1191,6 +1341,13 @@
         if (act) act(el, event);
     });
     document.addEventListener('keydown', (event) => {
+        // The lift tabs: arrow keys move between them (the tabs pattern).
+        const tab = event.target && event.target.closest ? event.target.closest('[data-duel-act="lifts-tab"]') : null;
+        if (tab && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+            const next = tab.parentElement.querySelector(`[data-lifts="${tab.dataset.lifts === 'you' ? 'them' : 'you'}"]`);
+            if (next) { event.preventDefault(); pickLiftsTab(next); next.focus(); }
+            return;
+        }
         if (event.key !== 'Escape') return;
         const open = Object.values(sheets).find((s) => s.host.classList.contains('is-open'));
         if (open) closeSheet(open);
@@ -1209,7 +1366,8 @@
         finish,
         rpc: call,
         html: Object.freeze({ received: receivedCard, homeCard, finishRow: finishHtml, story: storyHtml }),
-        storyFile: makeFile
+        storyFile: makeFile,
+        celebrate
     });
     startPage();
 })();

@@ -19,216 +19,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
-    <link rel="stylesheet" href="/css/violet.css?v=3">
-    <link rel="stylesheet" href="/css/havoc.css?v=1">
+    <link rel="stylesheet" href="/css/violet.css?v=4">
+    <link rel="stylesheet" href="/css/havoc.css?v=2">
     <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
     <link rel="stylesheet" href="/css/startup.css?v=1">
     <script src="/js/appearance.js?v=13"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=29" defer></script>
+    <script src="/js/i18n.js?v=30" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=1"></script>
     <script src="/js/startup.js?v=1"></script>
     <script src="/js/havoc-icons.js?v=1"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=1"></script>
-    <script src="/js/havoc-dock.js?v=1" defer></script>
+    <script src="/js/havoc-ui.js?v=2"></script>
+    <script src="/js/havoc-dock.js?v=2" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->
-    <style>
-        .messages-page { display: flex; flex-direction: column; width: 100%; max-width: none; height: 100vh; height: 100dvh; min-height: 0; padding: 16px 24px; overflow: hidden; }
-        .messages-page #socialBody { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-        .messages-page #viewFeed { display: none; }
-        .messages-page #viewMessages { display: grid; flex: 1; height: 100%; min-height: 0; }
-        /* The big Chats title is for phones; beside the rail the page has none. */
-        .messages-page .hello.is-title { display: none; }
-        .view-tabs { display: flex; gap: 8px; flex: none; margin: 0 0 12px; }
-        .view-tabs button { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: var(--r-pill); border: 1.5px solid var(--line-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
-        .view-tabs button:hover { border-color: var(--ink); color: var(--ink); }
-        .view-tabs button.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-        .view-tabs .badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 0.72rem; font-weight: 700; display: grid; place-items: center; }
-        .peopleview { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 14px; align-content: start; width: 100%; max-width: 720px; }
-        .peopleview .requests { margin: 0; }
-        .people-list { margin-top: 12px; }
-        .feedview { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
-        .feedview .feed { max-width: 720px; }
-
-        /* Messages: the list of people on the left, the conversation on the right. */
-        .social-mess { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: 100%; min-height: 0; margin: 0; border-top: 0; overflow: hidden; }
-        .messages-page > .page-copyright { display: none !important; }
-        .social-mess:not(.has-thread) { grid-template-columns: minmax(0, 1fr); }
-        .social-mess:not(.has-thread) .thread { display: none; }
-        .social-mess .thread-picker { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--line); }
-        .social-mess:not(.has-thread) .thread-picker { border-right: 0; }
-        .social-mess .thread-search { position: relative; flex: 0 0 auto; margin: 12px 12px 0; }
-        .social-mess .thread-search i { position: absolute; top: 50%; left: 12px; color: var(--ink-3); font-size: 1.1rem; transform: translateY(-50%); pointer-events: none; }
-        .social-mess .thread-search .inp { width: 100%; height: 44px; padding-left: 40px; }
-        .social-mess .lst { border-right: 0; }
-        .messages-page.is-chat-open #viewMessages { grid-template-columns: minmax(0, 1fr); }
-        .messages-page.is-chat-open .thread-picker { display: none; }
-        .social-mess .thread-picker .ci + .ci { border-top: 1px solid var(--line); border-radius: 0; }
-        .social-mess .thread-picker .ci.has-unread { border: 1px solid var(--accent); border-radius: 12px; }
-        .social-mess .ci .ci-preview { display: flex; align-items: center; gap: 5px; min-width: 0; }
-        .social-mess .ci .ci-preview-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .social-mess .ci .ci-receipt { display: inline-flex; flex: 0 0 auto; align-items: center; color: var(--ink-3); font-size: 0.82rem; line-height: 1; }
-        .social-mess .ci .ci-receipt.is-seen { color: var(--accent-text); }
-        .social-mess .ci .ci-receipt i { display: block; min-width: 0; width: auto; height: auto; padding: 0; border-radius: 0; background: transparent; color: inherit; font-size: 0.82rem; font-style: normal; font-weight: normal; line-height: 1; }
-        .social-mess .lst { padding: 12px; }
-        .social-mess .ci { padding: 11px 12px; border-radius: 12px; gap: 12px; }
-        .social-mess .ci .av { width: 40px; height: 40px; border-radius: 12px; font-size: 0.8rem; }
-        .social-mess .ci b { font-size: 0.94rem; }
-        /* The open chat. --chat-bg is whatever the thread sits on: the panel here,
-           the page itself once it fills a phone screen (below). */
-        .social-mess .thread { --chat-bg: var(--surface); }
-        .social-mess .chat-back { display: grid; flex: 0 0 44px; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font: inherit; font-size: 1.35rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-        .social-mess .chat-back:hover, .social-mess .chat-back:active { background: var(--bg-2); }
-        /* Header: back arrow, face with the online dot, name and flame over
-           "@username, [badge] rank", the report flag on the right, a hairline under it. */
-        .social-mess .th-head { gap: 10px; min-height: 72px; padding: 12px 22px 12px 12px; }
-        .social-mess .th-head .av { width: 40px; height: 40px; border-radius: 12px; font-size: 0.8rem; }
-        .social-mess .th-head .presence-avatar.online::after { border-color: var(--chat-bg); }
-        .social-mess .chat-who { flex: 1; min-width: 0; }
-        .social-mess .chat-name { display: flex; align-items: center; min-width: 0; font-size: 1rem; font-weight: 600; line-height: 1.2; }
-        .social-mess .chat-name .who-link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        /* One line: a long handle (.chat-at) is cut short, the rank after it never is. */
-        .social-mess .chat-who .sub { display: flex; align-items: baseline; min-width: 0; margin-top: 2px; font-size: 0.84rem; white-space: nowrap; }
-        .social-mess .chat-who .chat-at { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-        .social-mess .chat-who .sub > [data-rank] { flex: none; }
-        /* Under 360 px both don't fit (a Grandmaster alone fills the line): while
-           a rank shows, the line is the rank alone, badge and name, and the
-           header's parts sit a little closer. The handle stays on the profile. */
-        @media (max-width: 359px) {
-            .social-mess .th-head { gap: 8px; }
-            .social-mess .chat-who .sub:has(.rank-tag) > .chat-at,
-            .social-mess .chat-who .sub .rank-sep { display: none; }
-        }
-        .social-mess .th-head .report-chat-btn { flex: 0 0 44px; width: 44px; height: 44px; margin-left: 0; }
-        /* Bubbles: rounded, with a small corner on the sender's side. Wide on a
-           phone, held to a readable line on a big screen. */
-        .social-mess .msgs { gap: 8px; padding: 20px 22px; overflow-x: hidden; }
-        .social-mess .b { position: relative; max-width: min(78%, 34rem); padding: 10px 14px; border-radius: 18px; font-size: 0.95rem; line-height: 1.4; }
-        .social-mess .b { touch-action: pan-y; transition: transform 160ms ease; }
-        .social-mess .b.is-swiping { transition: none; }
-        .social-mess .reply-swipe-hint { position: absolute; top: 50%; left: -34px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--bg-2); color: var(--ink-2); opacity: 0; pointer-events: none; transform: translateY(-50%); }
-        .social-mess .reply-swipe-hint i { font-size: 1rem; }
-        .social-mess .b.me .reply-swipe-hint { right: -34px; left: auto; }
-        .social-mess .b.me .reply-swipe-hint i { transform: scaleX(-1); }
-        .social-mess .b.is-swiping .reply-swipe-hint { opacity: 1; }
-        .social-mess .message-reply { display: grid; gap: 2px; min-width: 0; margin: 0 0 7px; padding: 5px 8px; border-left: 2px solid var(--accent); border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--ink) 7%, transparent); font-size: 0.78rem; line-height: 1.3; }
-        .social-mess .message-reply__author { overflow: hidden; color: var(--accent-text); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-        .social-mess .message-reply__text { overflow: hidden; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; }
-        .social-mess .b.me { border-bottom-right-radius: 6px; }
-        .social-mess .chat-reaction { position: absolute; right: 4px; bottom: -8px; z-index: 1; display: inline-flex; align-items: center; gap: 3px; min-height: 24px; margin: 0; padding: 2px 7px; border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--surface); box-shadow: 0 1px 4px rgb(0 0 0 / 18%); color: var(--ink); font-size: 0.82rem; line-height: 1; pointer-events: none; }
-        .social-mess .chat-reaction.is-reacted { border-color: var(--accent); }
-        /* A 💪 just given: the chip pops in, and a small 💪 rises from where the
-           message was double-clicked with a ring of sparks (social-feed.js). */
-        .social-mess .chat-reaction.is-pop { animation: reaction-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
-        .reaction-burst { position: fixed; z-index: 60; width: 0; height: 0; pointer-events: none; }
-        .reaction-burst b { position: absolute; left: 0; top: 0; font-size: 30px; line-height: 1; opacity: 0; animation: reaction-rise 0.65s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
-        .reaction-burst i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0; animation: reaction-spark 0.5s 0.08s ease-out forwards; }
-        .reaction-burst i:nth-child(2) { --a: 0deg; }
-        .reaction-burst i:nth-child(3) { --a: 60deg; }
-        .reaction-burst i:nth-child(4) { --a: 120deg; }
-        .reaction-burst i:nth-child(5) { --a: 180deg; }
-        .reaction-burst i:nth-child(6) { --a: 240deg; }
-        .reaction-burst i:nth-child(7) { --a: 300deg; }
-        @keyframes reaction-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
-        @keyframes reaction-rise {
-            0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
-            30% { transform: translate(-50%, -65%) scale(1.25); opacity: 1; }
-            65% { transform: translate(-50%, -90%) scale(1); opacity: 1; }
-            100% { transform: translate(-50%, -150%) scale(0.9); opacity: 0; }
-        }
-        @keyframes reaction-spark {
-            0% { transform: rotate(var(--a)) translateY(-8px) scale(1); opacity: 1; }
-            100% { transform: rotate(var(--a)) translateY(-28px) scale(0.3); opacity: 0; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .social-mess .chat-reaction.is-pop { animation: none; }
-            .reaction-burst { display: none; }
-        }
-        /* Their bubbles are a tint of the text colour over whatever the thread sits
-           on, so they stand out on the black phone screen and on the desktop panel. */
-        .social-mess .b.them { border-bottom-left-radius: 6px; background: var(--bg-2); background: color-mix(in srgb, var(--ink) 10%, var(--chat-bg)); }
-        .social-mess .day-line { margin: 4px 0; }
-        /* Composer: GIF, a pill-shaped message box and a round Send, all 48 px tall. */
-        .social-mess .composer { padding: 12px 22px; background: var(--chat-bg); }
-        .social-mess .composer .inp { height: 48px; padding: 0 18px; border-radius: var(--r-pill); font-size: 16px; }
-        .social-mess .composer .send-btn { flex: 0 0 48px; width: 48px; height: 48px; padding: 0; }
-        .social-mess .composer .send-btn i { font-size: 1.2rem; }
-        .social-mess .chat-composer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-        .social-mess .message-reply-composer { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 7px 10px; border-left: 2px solid var(--accent); border-radius: 8px; background: var(--bg-2); }
-        .social-mess .message-reply-composer[hidden] { display: none; }
-        .social-mess .message-reply-composer .message-reply { flex: 1; margin: 0; padding: 0 0 0 8px; border-radius: 0; background: transparent; }
-        .social-mess .message-reply-composer > button { display: grid; flex: 0 0 32px; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); font: inherit; cursor: pointer; }
-        .social-mess .message-reply-composer > button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
-        .social-mess .chat-composer-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
-        .social-mess .chat-composer-row .inp { flex: 1; min-width: 0; }
-        .social-mess .chat-gif-btn { flex: 0 0 48px; width: 48px; height: 48px; padding: 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; }
-        .chat-gif-preview { display: flex; flex-wrap: wrap; gap: 8px; max-height: 100px; overflow-y: auto; }
-        .chat-gif-preview[hidden] { display: none; }
-        .chat-gif-preview__item { position: relative; flex: 0 0 auto; width: 88px; height: 58px; overflow: hidden; border-radius: 12px; background: var(--bg-2); }
-        .chat-gif-preview__item img { display: block; width: 100%; height: 100%; object-fit: cover; }
-        /* The remove cross is small to look at, but the whole corner takes the tap. */
-        .chat-gif-preview__item button { position: absolute; top: 0; right: 0; display: grid; place-items: start end; width: 44px; height: 44px; padding: 5px; border: 0; background: transparent; color: var(--ink); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-        .chat-gif-preview__item button i.ph { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); font-size: 0.9rem; }
-        /* A GIF keeps one shape before and after it loads, so a chat opened at
-           its newest message stays there when the pictures arrive. */
-        .social-mess .b .chat-gif { display: block; width: 240px; max-width: 100%; aspect-ratio: 4 / 3; height: auto; margin-top: 7px; border-radius: 12px; object-fit: contain; background: var(--bg-2); }
-        .social-mess .b .chat-gif:first-child { margin-top: 0; }
-        .social-mess .receipt { display: inline-flex; margin: 0; font-size: 0.68rem; }
-        .people-back { display: inline-flex; margin-bottom: 12px; }
-        .typing-indicator { display: flex; align-items: center; gap: 4px; width: fit-content; padding: 12px 14px; border-radius: 18px 18px 18px 6px; background: var(--bg-2); }
-        .typing-indicator i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); animation: typing-bounce 1s infinite ease-in-out; }
-        .typing-indicator i:nth-child(2) { animation-delay: 0.15s; }
-        .typing-indicator i:nth-child(3) { animation-delay: 0.3s; }
-        @keyframes typing-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.55; } 30% { transform: translateY(-4px); opacity: 1; } }
-        @media (prefers-reduced-motion: reduce) { .typing-indicator i { animation: none; opacity: 0.8; } }
-
-        @media (max-width: 1100px) { .feedview { grid-template-columns: 1fr; } }
-        @media (max-width: 1080px) {
-            /* Ends a little above the floating dock, so the two never touch. */
-            .messages-page { display: flex; flex-direction: column; box-sizing: border-box; height: calc(100vh - var(--tabbar-h) - env(safe-area-inset-top)); height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top)); min-height: 0; padding: 8px 12px 10px; overflow: hidden; }
-            .messages-page #socialBody { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-            .messages-page #viewMessages { flex: 1; min-height: 0; height: auto; }
-            .messages-page .hello.is-title { display: grid; flex: none; padding: 0 4px; }
-            .messages-page.is-chat-open .hello.is-title { display: none; }
-        }
-        @media (max-width: 760px) {
-            .messages-page { height: calc(100vh - var(--tabbar-h) - env(safe-area-inset-top)); height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top)); }
-            .social-mess { grid-template-columns: minmax(0, 1fr); grid-template-rows: 66px minmax(0, 1fr); height: 100%; }
-            .social-mess .thread-picker { border-right: 0; }
-            .social-mess .lst { display: flex; flex-flow: row nowrap; align-items: center; gap: 6px; height: 66px; min-height: 0; max-height: 66px; padding: 8px 12px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-            .social-mess .lst::-webkit-scrollbar { display: none; }
-            .social-mess .ci { flex: 0 0 auto; width: max-content; max-width: 190px; padding: 8px; scroll-snap-align: start; }
-            .social-mess .ci div { flex: 0 1 auto; max-width: 125px; }
-            .social-mess .ci b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-            .social-mess .ci div > span { display: none; }
-            .social-mess .thread { min-height: 0; overflow: hidden; }
-            .social-mess .msgs { min-height: 0; padding: 16px 14px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-            .social-mess .composer { flex: 0 0 auto; padding: 10px 12px; }
-            .social-mess:not(.has-thread) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-            .social-mess:not(.has-thread) .lst { display: flex; flex: 1; flex-direction: column; align-items: stretch; gap: 4px; height: auto; min-height: 0; max-height: none; overflow-x: hidden; overflow-y: auto; border-bottom: 0; }
-            .social-mess:not(.has-thread) .ci { flex: 0 0 auto; width: 100%; max-width: none; padding: 11px 12px; scroll-snap-align: none; }
-            .social-mess:not(.has-thread) .ci div > .ci-preview { display: flex; }
-        }
-        @media (max-width: 1080px) {
-            /* The composer keeps the home-indicator gap itself, so its background runs to the bottom edge. */
-            .messages-page.is-chat-open { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100vh; height: 100dvh; min-height: 0; padding: env(safe-area-inset-top) 0 0; overflow: hidden; background: var(--bg); }
-            .shell:has(.messages-page.is-chat-open) .tabbar { display: none; }
-            .messages-page.is-chat-open #socialBody { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-            .messages-page.is-chat-open #viewMessages { flex: 1; grid-template-rows: minmax(0, 1fr); width: 100%; min-height: 0; height: 100%; margin: 0; border: 0; border-radius: 0; background: var(--bg); box-shadow: none; }
-            .messages-page.is-chat-open .social-mess { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-            /* Full screen, the chat sits on the page itself, as in the approved design. */
-            .messages-page.is-chat-open .social-mess .thread { --chat-bg: var(--bg); min-height: 0; }
-            .messages-page.is-chat-open .social-mess .th-head { min-height: 68px; padding: 10px 12px 10px 6px; }
-            .messages-page.is-chat-open .social-mess .msgs { padding: 16px 14px; }
-            .messages-page.is-chat-open .social-mess .composer { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
-        }
-    </style>
+    <link rel="stylesheet" href="/css/havoc-social.css?v=2">
 </head>
-<body>
+<body data-place="chats">
     <a class="skip" href="#main">Skip to content</a>
     <div class="shell">
         <!-- rail -->
@@ -270,22 +80,45 @@
         </nav>
         <!-- /rail -->
 
-        <main class="main messages-page" id="main">
-            <section class="card center" id="guestCard" hidden style="padding:44px 26px">
-                <h1 class="h2">See what your friends are up to</h1>
-                <p class="sub" style="margin:10px 0 22px">Log in to see your feed, your friends and your messages.</p>
-                <a href="/html/login.html" class="btn accent">Log in <i class="ph ph-arrow-right"></i></a>
+        <main class="main k-page soc-page" id="main">
+            <!-- Signed out: the crew is waiting behind Log in. -->
+            <section class="k-hero is-short soc-hero" id="guestCard" aria-labelledby="socGuestTitle" hidden>
+                <div class="k-hero-media" data-scene="bench" data-seed="31" data-lx="250"></div>
+                <div class="k-hero-body">
+                    <p class="k-kicker">Chats</p>
+                    <h1 class="k-hero-title" id="socGuestTitle">Your crew</h1>
+                    <p class="k-hero-line">See what your friends are up to. <span class="muted">Log in to see your feed, your friends and your messages.</span></p>
+                    <a href="/html/login.html" class="k-cta">Log in</a>
+                </div>
             </section>
 
             <div id="socialBody">
-                <!-- The top of Chats on a phone: the title large, Find people
-                     under it, your face (rail.js fills it in). Only with the
-                     chat list showing (social-feed.js). -->
-                <header class="hello is-title" id="chatsHello">
-                    <h1 class="hello-big">Chats</h1>
-                    <a class="hello-pill" href="/html/social.html#people"><i class="ph ph-magnifying-glass v-hide" aria-hidden="true"></i><i class="ph ph-user-plus v-only" aria-hidden="true" hidden></i>Find people</a>
-                    <a class="hello-face" href="/html/dashboard.html" aria-label="Your profile"><span class="avatar me" id="topAvatar"></span></a>
-                </header>
+                <!-- The top of Chats: the bar and the hero. Shown with the chat
+                     list only (social-feed.js hides #chatsHello elsewhere). -->
+                <div class="soc-head" id="chatsHello">
+                    <header class="k-top is-over soc-top">
+                        <a class="k-top-logo" href="/html/home.html"><img src="/photos/havoc-logo.png?v=1" width="44" height="44" alt="HAVOC, go to Home"></a>
+                        <p class="k-top-title is-quiet" aria-hidden="true">Chats</p>
+                        <div class="k-top-actions">
+                            <a class="icon-btn on-scene" href="/html/social.html#people" aria-label="Find people" title="Find people"><span data-soc-icon="userPlus"></span></a>
+                            <button class="icon-btn on-scene" type="button" id="socNewBtn" data-k-open="socNewSheet" aria-label="New chat" title="New chat" aria-haspopup="dialog" aria-controls="socNewSheet"><span data-soc-icon="pencil"></span></button>
+                        </div>
+                    </header>
+                    <!-- Hero: the chat waiting for you and one button to answer it
+                         (js/social-page.js draws it from the real chats). -->
+                    <section class="k-hero is-short soc-hero" aria-labelledby="socTitle">
+                        <div class="k-hero-media" data-scene="bench" data-seed="31" data-lx="250"></div>
+                        <div class="k-hero-body">
+                            <div class="soc-hero-kicker" id="socHeroKicker"><span class="k-skel" style="height:18px;width:42%"></span></div>
+                            <h1 class="k-hero-title" id="socTitle">Chats</h1>
+                            <div class="soc-hero-rest" id="socHeroBody" aria-live="polite" aria-busy="true">
+                                <span class="k-skel k-skel-line" style="width:60%;margin-top:14px"></span>
+                                <span class="k-skel" style="height:52px;margin-top:20px;border-radius:12px"></span>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
                 <div class="feedview" id="viewFeed" hidden>
                     <section aria-labelledby="feedTitle">
                         <h2 class="hide" id="feedTitle">Posts and what your friends are up to</h2>
@@ -321,71 +154,100 @@
                     </section>
                 </div>
 
-                <div class="peopleview" id="viewPeople" hidden>
-                    <a class="btn quiet sm people-back" id="peopleBack" href="/html/home.html"><i class="ph ph-arrow-left" aria-hidden="true"></i> Back</a>
-                    <!-- The violet look's title for People (css/violet.css). -->
-                    <header class="people-head v-only" hidden>
-                        <h1 class="v-title">People</h1>
-                        <p class="sub">Answer requests, find friends and message them.</p>
+                <!-- People: answer requests, find people, message friends. -->
+                <div class="soc-people" id="viewPeople" hidden>
+                    <header class="k-top is-over soc-top">
+                        <a class="icon-btn on-scene" id="peopleBack" href="/html/home.html" aria-label="Back" title="Back"><span data-soc-icon="caretLeft"></span></a>
+                        <p class="k-top-title is-quiet" aria-hidden="true">Friends</p>
                     </header>
-                    <section class="requests" id="requestsCard" hidden>
-                            <h2 id="requestsTitle">Friend request</h2>
-                            <div id="requests"></div>
-                        </section>
-                        <section class="card">
-                            <h2 class="h2">Find people</h2>
-                            <p class="sub">Search by username or name</p>
-                            <input class="inp" id="search" type="search" placeholder="@username" autocomplete="off" aria-label="Search for people" />
-                            <div id="results"></div>
-                        </section>
-                    <section class="card">
-                        <h2 class="h2">Your friends</h2>
-                        <p class="sub">Tap Message to open a chat.</p>
-                        <div class="people-list" id="peopleList"><p class="sub" style="margin:0">Loading</p></div>
+                    <section class="k-hero is-short soc-hero soc-people-hero" aria-labelledby="socPeopleTitle">
+                        <div class="k-hero-media" data-scene="dumbbells" data-seed="31" data-raised></div>
+                        <div class="k-hero-body">
+                            <p class="k-kicker" id="socPeopleKicker"></p>
+                            <h1 class="k-hero-title" id="socPeopleTitle">Friends</h1>
+                            <p class="k-hero-line">Answer requests, find people.</p>
+                            <div class="soc-find" role="search">
+                                <label class="k-search">
+                                    <span class="sr-only">Search for people by username or name</span>
+                                    <span data-soc-icon="search"></span>
+                                    <input class="k-input" id="search" type="search" placeholder="Search @username or name" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-label="Search for people" aria-controls="results">
+                                    <button class="icon-btn k-search-clear" type="button" data-k-clear aria-label="Clear the search" hidden><span data-soc-icon="x"></span></button>
+                                </label>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="k-section soc-results" aria-label="Search results">
+                        <div id="results" aria-live="polite"></div>
+                    </section>
+                    <section class="k-section soc-requests" id="requestsCard" aria-labelledby="requestsTitle" hidden>
+                        <div class="k-section-head"><h2 id="requestsTitle">Friend request</h2></div>
+                        <div id="requests"></div>
+                    </section>
+                    <section class="k-section soc-friends" aria-labelledby="socFriendsTitle">
+                        <div class="k-section-head"><h2 id="socFriendsTitle">Your friends</h2><span class="k-aside" id="socFriendsCount"></span><span class="sr-only">Tap Message to open a chat.</span></div>
+                        <div class="people-list" id="peopleList"><p class="k-small">Loading</p></div>
                     </section>
                 </div>
 
-                <section class="panel mess social-mess" id="viewMessages" aria-label="Messages">
-                    <div class="thread-picker">
-                        <label class="thread-search">
-                            <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
-                            <input class="inp" id="threadSearch" type="search" placeholder="Search friends" aria-label="Search friends" autocomplete="off" />
+                <section class="soc-mess" id="viewMessages" aria-label="Messages">
+                    <div class="soc-picker">
+                        <div class="k-section-head soc-all-head"><h2 id="socAllTitle">All chats</h2><span class="k-aside" id="socCount"></span></div>
+                        <label class="k-search soc-thread-search">
+                            <span class="sr-only">Search friends</span>
+                            <span data-soc-icon="search"></span>
+                            <input class="k-input" id="threadSearch" type="search" placeholder="Search friends" aria-label="Search friends" autocomplete="off" enterkeyhint="search" />
+                            <button class="icon-btn k-search-clear" type="button" data-k-clear aria-label="Clear the search" hidden><span data-soc-icon="x"></span></button>
                         </label>
-                        <div class="lst" id="threadList"></div>
+                        <div class="soc-rows" id="threadList"></div>
+                        <ul class="k-list soc-more" id="socMore" hidden></ul>
                     </div>
-                    <div class="thread">
-                        <!-- The violet look on a computer, with no chat open. -->
-                        <div class="chat-pick v-only" hidden>
-                            <i class="ph ph-chats-circle" aria-hidden="true"></i>
+                    <div class="soc-thread">
+                        <!-- A computer with no chat open. -->
+                        <div class="soc-pick">
+                            <span class="k-empty-light" data-soc-icon="chats"></span>
                             <b>Your chats</b>
                             <p>Pick a friend on the left to open your chat with them.</p>
                         </div>
-                        <div class="th-head" id="head"></div>
-                        <div class="msgs" id="messageList" aria-live="polite"></div>
-                        <p id="chatStatus" role="status"></p>
-                        <form class="composer chat-composer" id="composer" autocomplete="off" hidden>
+                        <div class="th-head soc-th-head" id="head"></div>
+                        <div class="msgs soc-msgs" id="messageList" aria-live="polite"></div>
+                        <p class="soc-status" id="chatStatus" role="status"></p>
+                        <form class="soc-composer" id="composer" autocomplete="off" hidden>
                             <div class="message-reply-composer" id="replyPreview" hidden></div>
                             <div class="chat-gif-preview" id="chatGifPreview" hidden></div>
-                            <div class="chat-composer-row">
-                                <button class="btn quiet chat-gif-btn" type="button" id="chatGifBtn" aria-label="Add a GIF" aria-haspopup="dialog" aria-controls="gifPickerDialog" title="Add a GIF">GIF</button>
-                                <label class="hide" for="text">Message</label>
-                                <input class="inp" id="text" type="text" placeholder="Write a message" maxlength="2000" />
-                                <button class="btn accent send-btn" type="submit" aria-label="Send message" title="Send message"><i class="ph ph-paper-plane-right" aria-hidden="true"></i></button>
+                            <div class="soc-compose-row">
+                                <button class="soc-gif-btn" type="button" id="chatGifBtn" aria-label="Add a GIF" aria-haspopup="dialog" aria-controls="gifPickerDialog" title="Add a GIF">GIF</button>
+                                <label class="sr-only" for="text">Message</label>
+                                <input class="soc-input" id="text" type="text" placeholder="Write a message" maxlength="2000" enterkeyhint="send" />
+                                <button class="soc-send" type="submit" aria-label="Send message" title="Send message"><span data-soc-icon="play"></span></button>
                             </div>
                         </form>
                     </div>
                 </section>
             </div>
         </main>
+
+        <!-- New chat: pick a friend. -->
+        <div class="k-overlay" id="socNewSheet" hidden>
+            <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="socNewTitle">
+                <span class="k-grabber" aria-hidden="true"></span>
+                <div class="k-sheet-head">
+                    <h2 id="socNewTitle" tabindex="-1">New chat</h2>
+                    <button class="icon-btn" type="button" data-k-close="socNewSheet" aria-label="Close"><span data-soc-icon="x"></span></button>
+                </div>
+                <ul class="k-list" id="socNewList"></ul>
+                <a class="k-ghost soc-sheet-ghost" href="/html/social.html#people" data-soc-find>Find people to add</a>
+            </div>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/ranks.js?v=2"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/streak.js?v=21"></script>
-    <script src="/js/social-feed.js?v=101"></script>
-    <script src="/js/rail.js?v=28"></script>
+    <script src="/js/streak.js?v=22"></script>
+    <script src="/js/social-feed.js?v=103"></script>
+    <script src="/js/social-page.js?v=2"></script>
+    <script src="/js/rail.js?v=29"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

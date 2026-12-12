@@ -1,0 +1,176 @@
+/* Settings (html/settings.html, js/settings.js): page-only styles in the HAVOC kit.
+   Quiet ruled rows; amber only for you and the one main button. Colours only from
+   the variables in css/havoc.css. */
+
+/* ---------- what shows when ---------- */
+.set-page [hidden] { display: none !important; }
+/* An account that is not saved: the hero says what to do, so the title goes. */
+body.set-unsaved .set-title { display: none; }
+
+/* ---------- title and who you are ---------- */
+.set-title h1 { margin-top: 4px; }
+.set-me { display: flex; align-items: center; gap: 14px; margin-top: 20px; }
+.set-face {
+  flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; overflow: hidden;
+  background: var(--surface-2); color: var(--text); font: 600 20px/1 var(--body); text-decoration: none;
+  box-shadow: 0 0 0 2px var(--you), 0 0 18px rgba(var(--you-rgb), .35);
+}
+.set-face > svg, .set-face > img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.set-me-text { flex: 1; min-width: 0; }
+.set-me-text > b { display: block; font: 600 18px/24px var(--body); overflow-wrap: anywhere; }
+.set-me-text > span { display: block; font: 400 14px/20px var(--body); color: var(--muted); overflow-wrap: anywhere; }
+.set-me-text .rank-tag { display: inline-flex; align-items: center; gap: 4px; vertical-align: bottom; white-space: nowrap; }
+.set-me-text .rank-tag img { width: 18px; height: 18px; }
+.set-me-edit { flex: none; min-height: 44px; padding: 0 16px; }
+
+/* ---------- banner after saving ---------- */
+.set-banner-wrap { padding-top: 20px; }
+.set-banner .ic { flex: none; color: var(--success); }
+.set-banner.is-bad { background: rgba(255, 77, 94, .1); }
+.set-banner.is-bad .ic { color: var(--danger); }
+.set-banner:focus { outline: none; }   /* focused only to keep screen readers in place */
+
+/* ---------- loading and error ---------- */
+.set-loading .k-skel-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; }
+.set-skel-title { width: 30%; height: 22px; }
+.set-skel-disc { width: 24px; height: 24px; border-radius: 50%; flex: none; }
+.set-skel-text { flex: 1; }
+.set-skel-block { height: 120px; margin-top: 28px; border-radius: var(--radius); }
+.set-w30 { width: 30%; } .set-w40 { width: 40%; } .set-w50 { width: 50%; } .set-w60 { width: 60%; } .set-w70 { width: 70%; }
+.set-retry { margin-top: 12px; }
+
+/* ---------- rows ---------- */
+.set-note { margin-top: 12px; max-width: 40ch; }
+.set-lead { margin: -2px 0 12px; max-width: 40ch; }
+.set-row-note { color: var(--muted); }
+.set-small-btn { min-height: 44px; padding: 0 16px; }
+.set-small-btn[disabled] { opacity: .4; }
+.set-num { font-variant-numeric: tabular-nums; }
+.k-row.is-off { opacity: .5; }
+.set-page .k-row.is-danger, .set-page .k-row.is-danger .k-row-icon { color: var(--danger-text); }
+.set-page button.k-row { width: 100%; font: inherit; color: inherit; text-align: start; border: 0; cursor: pointer; }
+#accountEmail, #accountUsername { overflow-wrap: anywhere; }
+
+/* Status lines: empty takes no room, ok and bad in their colours. */
+.set-status { margin: 10px 0 0; }
+.set-status:empty { display: none; }
+.set-status.is-ok { color: var(--success); }
+.set-status.is-bad { color: var(--danger-text); }
+#statsStatus.is-ok { color: var(--success); }
+
+/* ---------- Appearance: coming soon, nothing to tap ---------- */
+.k-row.is-soon { cursor: default; }
+.k-row.is-soon .k-row-text b { color: var(--muted); }
+.set-soon { background: rgba(243, 241, 236, .08); color: var(--muted); white-space: nowrap; }
+.set-swatch { display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--you); box-shadow: 0 0 12px rgba(var(--you-rgb), .45); }
+.set-lang { margin-top: 20px; }
+.set-lang .k-select > span:last-child { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: grid; color: var(--muted); pointer-events: none; }
+
+/* Body stats and language: the label grows to a 44px target, so the whole field is tappable. */
+.set-stats .k-label, .set-lang .k-label { display: flex; align-items: flex-end; min-height: 44px; padding-bottom: 4px; margin-bottom: 0; cursor: pointer; }
+.set-stats .k-field, .set-lang { cursor: pointer; }
+.set-stats { display: grid; gap: 4px; }
+
+/* ---------- Subscription ---------- */
+.set-plan { padding: 18px 16px 16px; }
+.set-plan-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.set-plan-price { display: flex; align-items: baseline; gap: 6px; }
+.set-price { font: 400 36px/1 var(--display); letter-spacing: .01em; color: var(--text); font-weight: 400; }
+.set-plan.is-lit .set-price:not(.is-free) { color: var(--you); text-shadow: 0 0 20px rgba(var(--you-rgb), .35); }
+.set-per { font: 600 14px/20px var(--body); color: var(--muted); }
+.set-plan-note { margin: 14px 0 0; font: 400 15px/22px var(--body); color: var(--text); overflow-wrap: anywhere; }
+.set-plan-note .plan-note-line { display: block; margin-top: 6px; font-size: 14px; line-height: 20px; color: var(--muted); }
+.set-plan-btn { margin-top: 16px; width: 100%; }
+
+/* ---------- Body stats ---------- */
+.set-weight { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 8px; align-items: center; }
+.set-weight .k-seg, #statGender { min-height: 52px; }
+.set-weight .k-seg button, #statGender button { min-height: 44px; }
+.set-stats .k-pair .k-unit .k-input { padding-right: 60px; }
+.set-stats .k-pair { min-width: 0; }
+.set-stats .k-pair > * { min-width: 0; }
+
+/* ---------- Leaving: set apart, at the end ---------- */
+.set-leave { padding-top: 40px; }
+
+/* ---------- Sheets ---------- */
+.set-sheet-text { margin: 0 0 12px; font: 400 16px/24px var(--body); color: var(--text); }
+.set-sheet-text.is-muted { color: var(--muted); }
+.set-code { font-weight: 600; letter-spacing: .06em; }
+.set-delete-form { margin-top: 8px; display: grid; gap: 10px; }
+.set-delete-form .k-btn { min-height: 52px; }
+.set-at-wrap { position: relative; display: block; }
+.set-at { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); font: 600 17px/1 var(--body); pointer-events: none; }
+.set-at-wrap .k-input { padding-left: 36px; }
+#sheet-username .k-ghost { min-height: 44px; }
+.k-sheet h2[tabindex="-1"]:focus { outline: none; }
+.set-body .k-section, .set-hero { scroll-margin-top: calc(var(--safe-top) + 64px); }
+
+/* ---------- Hero, only for an account that is not saved ---------- */
+.set-hero .k-hero-body { padding-top: calc(var(--safe-top) + 88px); }
+.set-hero .k-hero-media { top: calc(var(--safe-top) - 72px); }
+.set-page .set-hero .k-hero-title { font-size: clamp(44px, calc(44px + (100vw - 375px) * .5), 60px); overflow-wrap: anywhere; }
+.set-return { display: flex; align-items: flex-start; gap: 8px; margin: 14px 0 0; font: 600 14px/20px var(--body); }
+.set-return .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.set-return.is-ok, .set-return.is-ok .ic { color: var(--success); }
+.set-return.is-bad { color: var(--danger-text); }
+.set-return.is-bad .ic { color: var(--danger); }
+
+/* The Save your account form (account.js) drawn in the kit: Google is the screen's one
+   amber button, email is the quiet way. Steps keep their own buttons and links. */
+:root .set-page #save-account .save-acct[data-context="settings"] { display: grid; gap: 8px; margin-top: 16px; }
+:root .set-page #save-account .save-acct[data-context="settings"] .btn {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+  min-height: 56px; height: auto; padding: 0 52px; border: 0; border-radius: var(--radius-btn);
+  background: var(--surface); color: var(--text); font: 600 17px/22px var(--body); box-shadow: none;
+}
+:root .set-page #save-account .save-acct[data-context="settings"] :is(.save-acct-google, .btn.accent) {
+  background: var(--you); color: var(--you-ink); box-shadow: 0 0 40px rgba(var(--you-rgb), .28);
+}
+:root .set-page #save-account .save-acct[data-context="settings"] > .btn.quiet:not(.save-acct-google) {
+  min-height: 44px; padding: 0 44px; background: none; color: var(--text);
+  text-decoration: underline; text-decoration-color: rgba(243, 241, 236, .35); text-underline-offset: 4px; font-size: 15px;
+}
+:root .set-page #save-account .save-acct[data-context="settings"] > .btn.quiet:not(.save-acct-google) > i { position: static; transform: none; width: auto; height: auto; font-size: 18px; }
+:root .set-page #save-account .save-acct[data-context="settings"] .btn:hover { filter: brightness(1.05); }
+:root .set-page #save-account .save-acct[data-context="settings"] .btn:active { filter: brightness(.85); transform: scale(.98); }
+:root .set-page #save-account .save-acct[data-context="settings"] .btn:disabled { opacity: .45; }
+:root .set-page #save-account .save-acct[data-context="settings"] .btn > :is(.save-acct-g, i) {
+  position: absolute; top: 50%; left: 18px; display: grid; place-items: center; width: 24px; height: 24px; transform: translateY(-50%); font-size: 20px;
+}
+:root .set-page #save-account .save-acct[data-context="settings"] .save-acct-g.is-logo { border-radius: 50%; background: #fff; padding: 3px; }
+:root .set-page #save-account .save-acct[data-context="settings"] .save-acct-g.is-logo svg { width: 100%; height: 100%; display: block; }
+:root .set-page #save-account .save-acct[data-context="settings"] > h3 { margin: 0; font: 400 24px/28px var(--display); text-transform: uppercase; }
+:root .set-page #save-account .save-acct[data-context="settings"] .save-acct-lead { font: 400 15px/22px var(--body); color: var(--muted); }
+:root .set-page #save-account .save-acct[data-context="settings"] .save-acct-lead b { color: var(--text); }
+:root .set-page #save-account .save-acct[data-context="settings"] .save-acct-note { font: 400 14px/20px var(--body); color: var(--muted); }
+:root .set-page #save-account .save-acct[data-context="settings"] .field label { display: block; margin: 0 0 6px; font: 600 14px/20px var(--body); color: var(--text); }
+:root .set-page #save-account .save-acct[data-context="settings"] :is(.field input, .inp) {
+  display: block; width: 100%; min-height: 52px; height: 52px; padding: 0 16px; border: 0; border-radius: var(--radius-btn);
+  background: var(--k-input); color: var(--text); font: 600 17px/24px var(--body); box-shadow: inset 0 0 0 1px var(--k-line);
+}
+:root .set-page #save-account .save-acct[data-context="settings"] :is(.field input, .inp):focus { outline: none; box-shadow: inset 0 0 0 2px var(--you); }
+:root .set-page #save-account .save-acct[data-context="settings"] .save-acct-code input { height: 64px; font: 400 28px/1 var(--display); letter-spacing: .3em; text-align: center; }
+:root .set-page #save-account .save-acct[data-context="settings"] .save-acct-text {
+  min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: 600 15px/20px var(--body);
+  text-decoration: underline; text-decoration-color: rgba(243, 241, 236, .35); text-underline-offset: 4px; cursor: pointer;
+}
+:root .set-page #save-account .save-acct[data-context="settings"] .status { margin: 0; font: 600 14px/20px var(--body); }
+:root .set-page #save-account .save-acct[data-context="settings"] .status:empty { display: none; }
+:root .set-page #save-account .save-acct[data-context="settings"] .status.error { color: var(--danger-text); }
+:root .set-page #save-account .save-acct[data-context="settings"] .status.success { color: var(--success); }
+:root .set-page #save-account .save-acct[data-context="settings"] .save-acct-done {
+  display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); color: var(--text); font: 600 15px/22px var(--body);
+}
+:root .set-page #save-account .save-acct[data-context="settings"] .save-acct-done i { color: var(--success); }
+
+/* ---------- Computer ---------- */
+@media (min-width: 1081px) {
+  .set-hero .k-hero-body { padding-top: 120px; }
+}
+
+/* ---------- Review fixes ---------- */
+/* violet.css hides #languageNote; the HAVOC page shows it under the select. */
+/* Its :is() list counts as (1,1,0), so the id is doubled to outrank it. */
+:root[data-look="violet"] #languageNote#languageNote { display: block !important; }
+/* The copyright line keeps the page's side padding. */

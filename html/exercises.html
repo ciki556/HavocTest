@@ -20,25 +20,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
-    <link rel="stylesheet" href="/css/violet.css?v=3">
-    <link rel="stylesheet" href="/css/havoc.css?v=1">
+    <link rel="stylesheet" href="/css/violet.css?v=4">
+    <link rel="stylesheet" href="/css/havoc.css?v=2">
     <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
     <link rel="stylesheet" href="/css/startup.css?v=1">
     <script src="/js/appearance.js?v=13"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=29" defer></script>
+    <script src="/js/i18n.js?v=30" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=1"></script>
     <script src="/js/startup.js?v=1"></script>
     <script src="/js/havoc-icons.js?v=1"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=1"></script>
-    <script src="/js/havoc-dock.js?v=1" defer></script>
+    <script src="/js/havoc-ui.js?v=2"></script>
+    <script src="/js/havoc-dock.js?v=2" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->
+    <link rel="stylesheet" href="/css/havoc-exercises.css?v=1">
 </head>
-<body>
+<body data-place="tools" data-dock-name="Forms">
     <a class="skip" href="#main">Skip to content</a>
     <div class="shell">
         <!-- rail -->
@@ -80,33 +81,70 @@
         </nav>
         <!-- /rail -->
 
-        <main class="main mid" id="main">
-            <div class="page-head">
-                <div>
-                    <h1>Exercise forms</h1>
-                    <p class="sub">Search any exercise and see how to do it.</p>
+        <main class="main k-page exf" id="main" tabindex="-1">
+            <!-- Read out by screen readers; outside the list so it is heard while the list is hidden. -->
+            <p class="sr-only" id="exMsg" role="status" aria-live="polite">Loading exercises</p>
+            <header class="k-top is-over">
+                <a class="icon-btn on-scene exf-back" href="/html/toolbox.html" aria-label="Back to Tools"><span data-exf-icon="caretLeft"></span></a>
+                <p class="k-top-title is-quiet" aria-hidden="true">Exercise forms</p>
+            </header>
+
+            <!-- Short hero: the search is the one thing to do here, so it sits where the button would. -->
+            <section class="k-hero is-short exf-hero" aria-labelledby="exTitle">
+                <div class="k-hero-media" data-scene="rack" data-seed="31"></div>
+                <div class="k-hero-body">
+                    <h1 class="k-hero-title is-long" id="exTitle">Exercise forms</h1>
+                    <p class="k-hero-line">Search any exercise and see how to do it.</p>
+                    <form class="exf-searchform" role="search" id="exForm">
+                        <label class="k-search">
+                            <span class="sr-only">Search exercises</span>
+                            <span data-exf-icon="search"></span>
+                            <input class="k-input ex-search" id="exSearch" type="search" placeholder="Search exercises" aria-label="Search exercises"
+                                autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+                            <button class="icon-btn k-search-clear" type="button" data-k-clear aria-label="Clear the search" hidden><span data-exf-icon="x"></span></button>
+                        </label>
+                    </form>
                 </div>
+            </section>
+
+            <!-- The body parts stay with the list while it scrolls. -->
+            <div class="exf-chipbar">
+                <div class="k-chips" id="exParts" role="group" aria-label="Body part" data-k-single></div>
             </div>
 
-            <section class="card ex-library" aria-label="Exercises">
-                <label class="ex-search-wrap">
-                    <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
-                    <input class="inp ex-search" id="exSearch" type="search" placeholder="Search exercises" aria-label="Search exercises"
-                        autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
-                </label>
-                <div class="chip-row ex-parts" id="exParts" role="group" aria-label="Body part"></div>
-                <p class="ex-msg" id="exMsg" role="status" aria-live="polite">Loading exercises</p>
-                <ul class="ex-results is-grid" id="exResults"></ul>
-                <div class="ex-more" id="exMore" hidden><button class="btn quiet sm" id="exMoreBtn" type="button">Show more</button></div>
+            <section class="k-section exf-results" id="exList" aria-labelledby="exResH">
+                <div class="k-section-head"><h2 id="exResH">All exercises</h2><span class="k-aside" id="exCount" data-no-translate></span></div>
+                <ul class="k-list exf-list" id="exResults"></ul>
+                <div class="exf-none" id="exNone" hidden>
+                    <p class="exf-none-big">No exercises match.</p>
+                    <p class="k-small" id="exNoneTip">Try fewer words.</p>
+                    <div class="k-btn-row exf-none-actions">
+                        <button class="k-btn" type="button" id="exNoneClear">Clear the search</button>
+                        <button class="k-btn" type="button" id="exNoneAll" hidden>Every body part</button>
+                    </div>
+                </div>
+                <div class="exf-more" id="exMore" hidden><button class="k-btn is-block" type="button" id="exMoreBtn">Show more</button></div>
+            </section>
+
+            <!-- Loading: the same shapes as the list, no numbers. -->
+            <section class="k-section exf-loading" id="exLoading" aria-busy="true" aria-label="Loading exercises">
+                <div class="exf-skel-chips" aria-hidden="true"><span class="k-skel"></span><span class="k-skel"></span><span class="k-skel"></span><span class="k-skel"></span></div>
+                <div id="exSkel" aria-hidden="true"></div>
+            </section>
+
+            <!-- The list did not arrive. -->
+            <section class="k-section exf-error" id="exError" hidden>
+                <div class="k-banner" role="alert"><span data-exf-icon="warning"></span><span>Couldn't load the exercises. Check your connection and try again.</span></div>
+                <button class="k-btn is-block exf-retry" type="button" id="exRetry">Try again</button>
             </section>
         </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
-    <script src="/js/exercise-library.js?v=9"></script>
-    <script src="/js/exercises.js?v=3"></script>
-    <script src="/js/rail.js?v=28"></script>
+    <script src="/js/exercise-library.js?v=10"></script>
+    <script src="/js/exercises.js?v=4"></script>
+    <script src="/js/rail.js?v=29"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

@@ -20,74 +20,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
-    <link rel="stylesheet" href="/css/violet.css?v=3">
-    <link rel="stylesheet" href="/css/havoc.css?v=1">
+    <link rel="stylesheet" href="/css/violet.css?v=4">
+    <link rel="stylesheet" href="/css/havoc.css?v=2">
     <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
     <link rel="stylesheet" href="/css/startup.css?v=1">
     <script src="/js/appearance.js?v=13"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=29" defer></script>
+    <script src="/js/i18n.js?v=30" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=1"></script>
     <script src="/js/startup.js?v=1"></script>
     <script src="/js/havoc-icons.js?v=1"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=1"></script>
-    <script src="/js/havoc-dock.js?v=1" defer></script>
+    <script src="/js/havoc-ui.js?v=2"></script>
+    <script src="/js/havoc-dock.js?v=2" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->
-    <style>
-        /* The default look (the violet look's rules are css/violet.css 10e). */
-        .shop { display: grid; gap: 14px; }
-        .shop-card { display: grid; gap: 18px; padding: 24px; }
-        .shop-top { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 16px; align-items: start; }
-        .shop-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-size: 1.5rem; }
-        .shop-name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 2px 0 6px; }
-        .shop-name h2 { margin: 0; font-size: 1.25rem; }
-        .shop-price { font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-        .shop-copy p { margin: 0; max-width: 560px; font-size: 0.93rem; line-height: 1.55; color: var(--ink-2); }
-        .week-start { max-width: 320px; }
-        .holiday-date-control { position: relative; display: grid; place-items: center; width: 100%; min-width: 0; height: 58px; overflow: hidden; border: 1.5px solid var(--line-2); border-radius: var(--r-input); background: var(--surface-2); }
-        .holiday-date-control:focus-within { border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
-        .holiday-date-display { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; overflow: hidden; color: var(--ink); font-size: 1.1rem; white-space: nowrap; pointer-events: none; }
-        .holiday-date-control input[type="date"] { position: absolute; inset: 0; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; opacity: 0; cursor: pointer; }
-        .holiday-date-control input[type="date"]:focus-visible { outline: none; }
-        /* With a keyboard the date is typed part by part: the field itself shows
-           then, with the part being typed marked (shop.js sets .is-typing when
-           focus came from the keyboard or a key is pressed in it; a tap or a
-           click opens the calendar and keeps the "Tue 24/11" face). */
-        .holiday-date-control.is-typing input[type="date"] { padding: 0 16px; opacity: 1; background: var(--surface-2); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; }
-        .holiday-date-control input[type="date"]:disabled { cursor: default; }
-        .shop-foot { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--line); }
-        .shop-line { display: flex; align-items: center; gap: 10px; flex: 1 1 240px; min-width: 0; min-height: 24px; margin: 0; font-size: 0.95rem; line-height: 1.45; }
-        /* The support address in the line (paused) is a 44px target; nothing around it moves. */
-        .shop-line a { padding-block: 12px; }
-        .shop-acts { display: flex; flex-wrap: wrap; gap: 10px; }
-        .shop-notes { display: grid; gap: 6px; margin-top: -6px; }
-        .shop-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 0.86rem; line-height: 1.45; color: var(--ink-2); }
-        .shop-card .status { margin: 0; min-height: 0; }
-        /* An empty status line takes no row (and no gap), but stays on the page
-           so screen readers hear what it says next (paid, refunded, a failure). */
-        .shop-card .status:empty { position: absolute; }
-        /* In both looks: a failed tap's red line shows right under the button,
-           where the finger is, so the button does not move away from it; paid,
-           refunded and cancelled stay at the top of the card. */
-        .shop-card .status.bad { order: 1; }
-        .shop-card :is(.shop-notes, .bookings) { order: 2; }
-        .bookings { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-        .booking { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--bg-2); font-size: 0.9rem; }
-        .booking b { font-weight: 600; }
-        .booking .sub { margin: 2px 0 0; font-size: 0.8rem; }
-        .shop-earn { display: flex; align-items: flex-start; gap: 8px; margin: 4px 2px 0; }
-        @media (max-width: 600px) {
-            .shop-card { padding: 20px 18px; }
-            .week-start { max-width: none; }
-            .shop-acts, .shop-acts .btn { width: 100%; }
-        }
-    </style>
+    <link rel="stylesheet" href="/css/havoc-shop.css?v=2">
 </head>
-<body>
+<body data-place="tools" data-dock-name="Shop">
     <a class="skip" href="#main">Skip to content</a>
     <div class="shell">
         <!-- rail -->
@@ -129,63 +81,85 @@
         </nav>
         <!-- /rail -->
 
-        <main class="main narrow" id="main">
-            <div class="page-head">
-                <a class="v-back v-only" href="/html/dashboard.html" hidden><i class="ph ph-arrow-left" aria-hidden="true"></i> Profile</a>
-                <div>
-                    <h1>Shop</h1>
-                    <p class="sub">Going away? Save a week and your streak and rank wait for you.</p>
+        <main class="main k-page shop-page" id="main" tabindex="-1">
+            <header class="k-top is-over">
+                <a class="icon-btn" href="/html/toolbox.html" aria-label="Back to Tools" id="shopBack"></a>
+                <p class="k-top-title is-quiet" aria-hidden="true">Shop</p>
+            </header>
+
+            <!-- Loading: the same shapes as the page. -->
+            <section class="shop-skel" id="shopSkel" aria-busy="true" aria-label="Loading the shop">
+                <span class="k-skel" style="height:18px;width:44%"></span>
+                <span class="k-skel k-skel-title" style="margin-top:10px;height:64px;width:80%"></span>
+                <span class="k-skel k-skel-line" style="width:72%;margin-top:14px"></span>
+                <span class="k-skel" style="height:78px;margin-top:22px;border-radius:16px"></span>
+                <span class="k-skel" style="height:56px;margin-top:16px;border-radius:12px"></span>
+                <span class="k-skel k-skel-title" style="margin-top:40px;width:40%"></span>
+                <span class="k-skel k-skel-block" style="margin-top:12px"></span>
+            </section>
+
+            <!-- The one thing for sale: the saved week. -->
+            <section class="k-hero is-short shop-hero" id="weekCard" aria-labelledby="weekTitle" aria-busy="true" data-shop-main hidden>
+                <div class="k-hero-media" data-scene="mat" data-seed="23" data-raised></div>
+                <div class="k-hero-body">
+                    <p class="k-kicker" id="weekKicker"><span id="weekPrice"></span></p>
+                    <h1 class="k-hero-title is-long" id="weekTitle" tabindex="-1">Saved week</h1>
+                    <p class="k-hero-line">7 days off. Your streak waits and skipped days cost no RP.</p>
+
+                    <p class="shop-status" id="weekStatus" role="status" aria-live="polite"></p>
+
+                    <div class="shop-pick" id="weekPick" hidden>
+                        <label class="shop-start" id="weekStartField" for="weekStart">
+                            <span class="shop-start-label">Starting</span>
+                            <span class="shop-start-face" aria-hidden="true"><span data-shop-icon="calendar"></span><span id="weekStartText"></span></span>
+                            <span class="shop-start-caret" data-shop-icon="caretDown" aria-hidden="true"></span>
+                            <input type="date" id="weekStart" class="shop-start-input" aria-describedby="weekLine">
+                        </label>
+                        <ol class="shop-strip" id="weekStrip" aria-hidden="true"></ol>
+                    </div>
+
+                    <p class="shop-say" id="weekLine" aria-live="polite"><span class="shop-spin" id="weekSpin" aria-hidden="true" hidden></span><span id="weekLineIcon" aria-hidden="true" hidden></span><span id="weekLineText"></span></p>
+
+                    <div class="shop-actions" id="weekActs">
+                        <button class="k-cta" type="button" id="weekBuy" hidden></button>
+                        <a class="k-cta" id="weekSave" href="/html/settings.html#save-account" hidden>Save your account</a>
+                        <button class="k-ghost" type="button" id="weekRelease" hidden>Pick another day</button>
+                        <button class="k-btn is-block" type="button" id="weekCheck" hidden>Check again</button>
+                        <button class="k-btn is-primary is-block" type="button" id="weekRetry" hidden>Try again</button>
+                    </div>
+                    <p class="shop-fail" id="weekFail" role="alert"></p>
+
+                    <ul class="shop-rules" id="weekNotes" hidden>
+                        <li id="weekRule" hidden><span data-shop-icon="info" id="weekRuleIcon"></span><span id="weekRuleText"></span></li>
+                        <li id="weekStripe" hidden><span data-shop-icon="lock"></span><span>Paid with Stripe in US dollars.</span></li>
+                        <li id="weekTest" hidden><span data-shop-icon="info"></span><span>Test mode: pay with a Stripe test card.</span></li>
+                    </ul>
                 </div>
-            </div>
+            </section>
 
-            <div class="shop">
-                <section class="card shop-card" id="weekCard" aria-labelledby="weekTitle" aria-busy="true">
-                    <div class="shop-top">
-                        <span class="shop-icon" aria-hidden="true"><i class="ph ph-island"></i></span>
-                        <div class="shop-copy">
-                            <div class="shop-name">
-                                <h2 id="weekTitle" tabindex="-1">Saved week</h2>
-                                <b class="shop-price" id="weekPrice"></b>
-                            </div>
-                            <p>7 days off. Your streak waits and skipped days cost no RP. One a month.</p>
-                        </div>
-                    </div>
-                    <p class="status" id="weekStatus" role="status"></p>
-                    <div class="fld week-start" id="weekStartField" hidden>
-                        <label for="weekStart">Starting</label>
-                        <div class="holiday-date-control">
-                            <span class="holiday-date-display" aria-hidden="true"><i class="ph ph-calendar-blank"></i><span id="weekStartText"></span></span>
-                            <input type="date" id="weekStart">
-                        </div>
-                    </div>
-                    <div class="shop-foot">
-                        <p class="shop-line" id="weekLine" aria-live="polite"><span class="v-spin" id="weekSpin" aria-hidden="true" hidden></span><span id="weekLineText"></span></p>
-                        <div class="shop-acts">
-                            <button class="btn accent" type="button" id="weekBuy" hidden></button>
-                            <a class="btn accent" id="weekSave" href="/html/settings.html#save-account" hidden>Save your account</a>
-                            <button class="btn quiet" type="button" id="weekRelease" hidden>Pick another day</button>
-                            <button class="btn quiet" type="button" id="weekCheck" hidden>Check again</button>
-                            <button class="btn quiet" type="button" id="weekRetry" hidden>Try again</button>
-                        </div>
-                    </div>
-                    <div class="shop-notes" id="weekNotes" hidden>
-                        <p class="shop-note" id="weekRule" hidden><i class="ph ph-info" aria-hidden="true"></i><span id="weekRuleText"></span></p>
-                        <p class="shop-note" id="weekStripe" hidden><i class="ph ph-lock-key" aria-hidden="true"></i><span>Paid with Stripe in US dollars.</span></p>
-                        <p class="shop-note is-test" id="weekTest" hidden><i class="ph ph-flask" aria-hidden="true"></i><span>Test mode: pay with a Stripe test card.</span></p>
-                    </div>
-                    <ul class="bookings" id="bookings" hidden></ul>
-                </section>
+            <section class="k-section" id="bookedSection" aria-labelledby="bookedTitle" data-shop-main hidden>
+                <div class="k-section-head"><h2 id="bookedTitle">Booked</h2><span class="k-aside" id="bookedCount"></span></div>
+                <ul class="k-list" id="bookings"></ul>
+            </section>
 
-                <p class="sub shop-earn" id="savers" hidden><i class="ph ph-shield-check" aria-hidden="true"></i><span id="saversText"></span></p>
-            </div>
+            <section class="k-section" id="savers" aria-labelledby="saversTitle" data-shop-main hidden>
+                <div class="k-section-head"><h2 id="saversTitle">Streak savers</h2></div>
+                <div class="k-surface shop-savers">
+                    <div class="shop-savers-top">
+                        <b class="shop-savers-num" id="saversCount">0</b>
+                        <p id="saversText"></p>
+                    </div>
+                    <p class="k-small">Savers keep your streak only. A saved week also keeps your RP.</p>
+                </div>
+            </section>
         </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/shop.js?v=8"></script>
-    <script src="/js/rail.js?v=28"></script>
+    <script src="/js/shop.js?v=9"></script>
+    <script src="/js/rail.js?v=29"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

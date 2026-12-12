@@ -19,82 +19,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
-    <link rel="stylesheet" href="/css/violet.css?v=3">
-    <link rel="stylesheet" href="/css/havoc.css?v=1">
+    <link rel="stylesheet" href="/css/violet.css?v=4">
+    <link rel="stylesheet" href="/css/havoc.css?v=2">
     <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
     <link rel="stylesheet" href="/css/startup.css?v=1">
     <script src="/js/appearance.js?v=13"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=29" defer></script>
+    <script src="/js/i18n.js?v=30" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=1"></script>
     <script src="/js/startup.js?v=1"></script>
     <script src="/js/havoc-icons.js?v=1"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=1"></script>
-    <script src="/js/havoc-dock.js?v=1" defer></script>
+    <script src="/js/havoc-ui.js?v=2"></script>
+    <script src="/js/havoc-dock.js?v=2" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->
-    <style>
-        .plan-summary { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 14px; }
-        .plan-summary span { display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border-radius: var(--r-pill); background: var(--bg-2); font-size: 0.78rem; font-weight: 500; color: var(--ink-2); }
-        .plan-text { margin: 0 0 8px; font-size: 0.9rem; line-height: 1.6; color: var(--ink-2); }
-        .plan-text strong { color: var(--ink); font-weight: 600; }
-        .plan-text:empty { display: none; }
-
-        /* the week, one row per day */
-        .day-rows { margin-top: 16px; border-top: 1px solid var(--line); }
-        .day-row { border-bottom: 1px solid var(--line); }
-        .day-row summary { list-style: none; display: grid; grid-template-columns: 72px minmax(0, 1fr) auto 22px; gap: 12px; align-items: center; padding: 13px 2px; cursor: pointer; font-size: 0.94rem; }
-        .day-row summary::-webkit-details-marker { display: none; }
-        .day-row summary::after { content: "+"; color: var(--ink-3); font-size: 1.2rem; text-align: right; }
-        .day-row[open] summary::after { content: "\2212"; }
-        .day-row summary:hover .day-title { color: var(--accent-text); }
-        .day-tag { height: 26px; font-size: 0.72rem; }
-        .rest-row .day-tag { background: var(--bg-2); color: var(--ink-3); }
-        .day-title { font-weight: 600; }
-        .day-meta { font-size: 0.82rem; color: var(--ink-3); text-align: right; }
-        .rest-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: center; padding: 13px 2px; font-size: 0.88rem; color: var(--ink-3); }
-        .day-list { margin: 0; padding: 0 2px 16px 84px; list-style: none; display: grid; gap: 6px; font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); }
-        .day-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; }
-        .day-list li b { color: var(--ink); font-weight: 500; }
-        .day-list li .v { color: var(--accent-text); font-weight: 600; white-space: nowrap; font-size: 0.86rem; }
-        .day-list li small { grid-column: 1 / -1; font-size: 0.84rem; color: var(--ink-3); }
-        /* workout days: name, sets and a Form button on one line */
-        .day-list.ex-list li { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
-
-        .plan-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
-        .empty-plan { text-align: center; padding: 14px 0 6px; }
-        .empty-plan p { margin: 0 0 16px; font-size: 0.92rem; line-height: 1.6; color: var(--ink-2); }
-        .empty-plan-acts { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
-        #openPdfFallback { display: none; margin-top: 12px; font-size: 0.84rem; color: var(--accent-text); font-weight: 600; }
-
-        /* favourite gyms */
-        #profileFavoritesList { list-style: none; margin: 0; padding: 0; }
-        .fav-item { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 13px 2px; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
-        .fav-item:last-child { border-bottom: 0; }
-        .fav-name { font-weight: 600; }
-        .fav-address { margin-top: 3px; font-size: 0.8rem; color: var(--ink-3); }
-        .fav-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .fav-avg { font-size: 0.8rem; color: var(--ink-3); white-space: nowrap; }
-        .fav-stars { display: flex; gap: 1px; }
-        .fav-stars .star { display: grid; padding: 2px; border: 0; background: none; color: var(--line-2); cursor: pointer; }
-        .fav-stars .star.filled { color: var(--accent-strong); }
-        .fav-stars .star.disabled { cursor: default; }
-        .fav-link { font-size: 0.82rem; color: var(--accent-text); font-weight: 600; }
-        .fav-link:hover { text-decoration: underline; }
-        .fav-remove { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--line-2); background: none; color: var(--ink-3); cursor: pointer; display: grid; place-items: center; }
-        .fav-remove:hover { color: var(--bad); border-color: var(--bad); }
-
-        @media (max-width: 700px) {
-            .day-row summary { grid-template-columns: 64px minmax(0, 1fr) 22px; }
-            .day-meta { grid-column: 2; text-align: left; }
-            .day-list { padding-left: 2px; }
-        }
-    </style>
+    <link rel="stylesheet" href="/css/havoc-plans.css?v=2">
 </head>
-<body data-pdf>
+<body data-pdf data-place="tools" data-dock-name="My plans">
     <a class="skip" href="#main">Skip to content</a>
     <div class="shell">
         <!-- rail -->
@@ -136,118 +80,145 @@
         </nav>
         <!-- /rail -->
 
-        <main class="main" id="main">
-            <div class="topbar">
-                <div>
-                    <h1>My plans</h1>
-                    <p class="sub">Your workout plan, your food plan and the gyms you saved.</p>
-                </div>
-                <a class="avatar me" href="/html/dashboard.html" id="topAvatar" title="Your profile"></a>
-            </div>
+        <main class="main k-page mp" id="main">
+            <header class="k-top is-over" id="mpTop">
+                <a class="icon-btn on-scene" href="/html/toolbox.html" aria-label="Back to Tools" data-mp-icon="caretLeft"></a>
+                <p class="k-top-title is-quiet" aria-hidden="true">My plans</p>
+            </header>
 
-            <!-- Not logged in, or nothing to show -->
-            <section class="card center" id="profileMessage" style="display:none; padding:44px 26px;">
-                <h3>My plans</h3>
-                <p class="sub" id="profileMessageText" style="margin:10px 0 22px;"></p>
-                <a href="/html/login.html" class="btn accent">Log in <i class="ph ph-arrow-right"></i></a>
+            <!-- Loading: the same shapes as the plan, no numbers. -->
+            <section class="mp-loading" id="mpLoading" aria-busy="true" aria-label="Loading your plans">
+                <span class="k-skel k-skel-head"></span>
+                <span class="k-skel k-skel-title"></span>
+                <span class="k-skel k-skel-line" style="width:72%"></span>
+                <span class="k-skel k-skel-cta"></span>
+                <div class="mp-skel-rows" id="mpSkelRows"></div>
             </section>
 
-            <div class="grid" id="profileContent" style="display:none;">
-                <div class="stack">
-                    <section class="card" aria-labelledby="plan-heading">
-                        <div class="card-head">
-                            <div>
-                                <h3 id="plan-heading">Workout plan</h3>
-                                <p class="sub" id="planSub">Built from your answers. Rebuild it any time from Workout plans.</p>
-                            </div>
+            <!-- Signed out, or no connection: nothing to show. -->
+            <section class="k-empty mp-empty-hero" id="profileMessage" aria-labelledby="profileMessageTitle" hidden>
+                <div class="k-empty-light" data-mp-icon="lock"></div>
+                <h1 id="profileMessageTitle">Log in to see your plans</h1>
+                <p id="profileMessageText"></p>
+                <a href="/html/login.html" class="k-cta" id="profileMessageLink">Log in</a>
+            </section>
+
+            <!-- The reads failed: say so and offer to try again. -->
+            <section class="k-section mp-error" id="mpError" aria-labelledby="mpErrorTitle" hidden>
+                <div class="k-section-head"><h2 id="mpErrorTitle">My plans</h2></div>
+                <div class="k-banner" role="alert"><span data-mp-icon="warning"></span><span>Could not load your plans. Check your connection and try again.</span></div>
+                <button type="button" class="k-btn is-primary is-block" id="mpRetry">Try again</button>
+            </section>
+
+            <div id="profileContent" hidden>
+                <!-- No workout plan: making one comes first. -->
+                <section class="k-empty mp-empty-hero" id="planEmpty" aria-labelledby="planEmptyTitle" hidden>
+                    <div class="k-empty-light" data-mp-icon="barbell"></div>
+                    <h1 id="planEmptyTitle">No workout plan yet</h1>
+                    <p id="planEmptyText"></p>
+                    <a id="planEmptyLink" href="/html/plan.html" class="k-cta">Build my plan</a>
+                    <a id="planBuilderLink" href="/html/workout-builder.html" class="k-ghost" hidden>Pick my own exercises</a>
+                    <p class="k-small mp-usd" id="planEmptyUsd" hidden>Transactions are processed in USD.</p>
+                </section>
+
+                <div id="planDetails" hidden>
+                    <!-- The plan you train from: big, with today's session as the one button. -->
+                    <section class="k-hero mp-hero" aria-labelledby="mpTitle">
+                        <div class="k-hero-media" data-scene="rack" data-seed="31" data-raised></div>
+                        <div class="k-hero-body">
+                            <p class="k-kicker" id="mpKicker" data-no-translate></p>
+                            <h1 class="k-hero-title is-long" id="mpTitle" data-no-translate>Workout plan</h1>
+                            <p class="k-hero-line" id="mpLine" data-no-translate></p>
+                            <a class="k-cta" id="mpStart" href="/html/workout.html" data-no-translate>Open Workout</a>
+                            <a class="k-ghost" href="/html/workout-builder.html?edit=1">Edit exercises</a>
                         </div>
-
-                        <div id="planEmpty" class="empty-plan" style="display:none;">
-                            <p id="planEmptyText"></p>
-                            <div class="empty-plan-acts">
-                                <a id="planEmptyLink" href="/html/plan.html" class="btn accent sm"></a>
-                                <a id="planBuilderLink" href="/html/workout-builder.html" class="btn quiet sm" hidden>Pick my own exercises</a>
-                            </div>
-                        </div>
-
-                        <div id="planDetails" style="display:none;">
-                            <div id="planSummary" class="plan-summary"></div>
-                            <p id="planFocus" class="plan-text"></p>
-                            <p id="planWeekly" class="plan-text"></p>
-                            <p id="planNutrition" class="plan-text"></p>
-                            <div id="planSessions" class="day-rows"></div>
-
-                            <div class="plan-actions">
-                                <button type="button" id="downloadPlanButton" class="btn sm"><i class="ph ph-download-simple"></i> Download PDF</button>
-                                <a id="editPlanLink" href="/html/workout-builder.html?edit=1" class="btn quiet sm"><i class="ph ph-pencil-simple"></i> Edit exercises</a>
-                                <button type="button" id="deletePlanButton" class="btn danger sm">Delete plan</button>
-                            </div>
-                            <a id="openPdfFallback" href="#" target="_blank" rel="noreferrer">Can't download? Open the PDF</a>
-                        </div>
-
-                        <div id="planStatus" class="plan-status" aria-live="polite" role="status"></div>
                     </section>
 
-                    <section class="card" aria-labelledby="food-plan-heading">
-                        <div class="card-head">
-                            <div>
-                                <h3 id="food-plan-heading">Food plan</h3>
-                                <p class="sub">A week of meals around your calorie target.</p>
-                            </div>
-                        </div>
+                    <section class="k-section" aria-labelledby="mpWeekTitle">
+                        <div class="k-section-head"><h2 id="mpWeekTitle">This week</h2><span class="k-aside" id="mpMade" data-no-translate></span></div>
+                        <ul class="mp-days" id="planSessions"></ul>
+                    </section>
 
-                        <div id="foodEmpty" class="empty-plan" style="display:none;">
-                            <p id="foodEmptyText"></p>
-                            <a id="foodEmptyLink" href="/html/food-plan.html" class="btn accent sm"></a>
-                        </div>
-
-                        <div id="foodDetails" style="display:none;">
-                            <div id="foodSummary" class="plan-summary"></div>
-                            <div id="foodDays" class="day-rows"></div>
-
-                            <div class="plan-actions">
-                                <a id="foodFinishLink" href="/html/food-plan.html" class="btn accent sm" hidden>Finish your new food plan</a>
-                                <button type="button" id="downloadFoodButton" class="btn sm"><i class="ph ph-download-simple"></i> Download PDF</button>
-                                <button type="button" id="deleteFoodButton" class="btn danger sm">Delete food plan</button>
-                            </div>
-                        </div>
-
-                        <div id="foodStatus" class="plan-status" aria-live="polite" role="status"></div>
+                    <section class="k-section" aria-labelledby="plan-heading">
+                        <div class="k-section-head"><h2 id="plan-heading">The plan</h2></div>
+                        <div id="planSummary" data-no-translate></div>
+                        <div id="planFocus" data-no-translate></div>
+                        <div id="planWeekly" data-no-translate></div>
+                        <div id="planNutrition" data-no-translate></div>
+                        <ul class="k-list mp-actions" aria-label="Workout plan actions">
+                            <li><button type="button" class="k-row" id="downloadPlanButton"><span class="k-row-icon" data-mp-icon="download"></span><span class="k-row-text"><b>Download PDF</b><span>The week on paper, for the gym wall</span></span></button></li>
+                            <li><a class="k-row" id="editPlanLink" href="/html/workout-builder.html?edit=1"><span class="k-row-icon" data-mp-icon="pencil"></span><span class="k-row-text"><b>Edit exercises</b><span>Swap, add or remove</span></span><span class="k-row-end" data-mp-icon="caretRight"></span></a></li>
+                            <li><button type="button" class="k-row is-danger" id="deletePlanButton"><span class="k-row-icon" data-mp-icon="trash"></span><span class="k-row-text"><b>Delete plan</b></span></button></li>
+                        </ul>
+                        <a id="openPdfFallback" class="k-link mp-fallback" href="#" target="_blank" rel="noreferrer" hidden>Can't download? Open the PDF</a>
                     </section>
                 </div>
+                <div class="mp-status-wrap"><div id="planStatus" class="mp-status" aria-live="polite" role="status"></div></div>
 
-                <div class="stack">
-                    <section class="card" aria-labelledby="favorites-heading">
-                        <h3 id="favorites-heading">Favourite gyms</h3>
-                        <p class="sub">Saved from the gym finder. Rate them here.</p>
-                        <ul id="profileFavoritesList"></ul>
-                    </section>
+                <section class="k-section" aria-labelledby="food-plan-heading">
+                    <div class="k-section-head"><h2 id="food-plan-heading">Food plan</h2><a class="k-aside" id="foodOpen" href="/html/food-plan.html" hidden>Open</a></div>
 
-                    <section class="card vt-stats">
-                        <h3>Your body stats</h3>
-                        <p class="sub">Weight, height, age and gender feed every plan and calculator.</p>
-                        <a class="btn quiet sm" href="/html/settings.html#account">Edit in Settings</a>
-                    </section>
-                </div>
+                    <div id="foodEmpty" class="mp-empty" hidden>
+                        <p id="foodEmptyText"></p>
+                        <a id="foodEmptyLink" href="/html/food-plan.html" class="k-btn is-block">Make a food plan</a>
+                    </div>
+
+                    <div id="foodDetails" hidden>
+                        <div id="foodSummary" class="k-surface" data-no-translate></div>
+                        <div class="k-banner is-info mp-food-note" id="foodOldNote" hidden><span data-mp-icon="info"></span><span>This plan was made before the new recipes. Finish your new food plan to get a week of meals.</span></div>
+                        <a id="foodFinishLink" href="/html/food-plan.html" class="k-btn is-block" hidden>Finish your new food plan</a>
+                        <ul id="foodDays" class="mp-days mp-food-days" data-no-translate></ul>
+                        <ul class="k-list mp-actions" aria-label="Food plan actions">
+                            <li><button type="button" class="k-row" id="downloadFoodButton"><span class="k-row-icon" data-mp-icon="download"></span><span class="k-row-text"><b>Download PDF</b><span>Meals and a shopping list</span></span></button></li>
+                            <li><button type="button" class="k-row is-danger" id="deleteFoodButton"><span class="k-row-icon" data-mp-icon="trash"></span><span class="k-row-text"><b>Delete food plan</b></span></button></li>
+                        </ul>
+                    </div>
+
+                    <div id="foodStatus" class="mp-status" aria-live="polite" role="status"></div>
+                </section>
+
+                <section class="k-section" aria-labelledby="favorites-heading">
+                    <div class="k-section-head"><h2 id="favorites-heading">Favourite gyms</h2><a class="k-aside" id="gymFinderLink" href="/html/gym-finder.html" hidden>Gym finder</a></div>
+                    <ul id="profileFavoritesList" class="k-list"></ul>
+                </section>
+
+                <section class="k-section" aria-labelledby="mpBodyTitle">
+                    <div class="k-section-head"><h2 id="mpBodyTitle">Your body</h2></div>
+                    <ul class="k-list">
+                        <li><a class="k-row" href="/html/settings.html#account">
+                            <span class="k-row-icon" data-mp-icon="user"></span>
+                            <span class="k-row-text"><b id="mpBodyLine" data-no-translate>Your body stats</b><span>Feeds every plan and calculator</span></span>
+                            <span class="k-row-end"><span>Edit</span><span data-mp-icon="caretRight"></span></span>
+                        </a></li>
+                    </ul>
+                </section>
             </div>
         </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
-    <script src="/js/exercise-library.js?v=9"></script>
+    <script src="/js/exercise-library.js?v=10"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/questionnaire.js?v=3"></script>
+    <script src="/js/questionnaire.js?v=4"></script>
     <script src="/js/plan-builder.js?v=5"></script>
     <script src="/js/food-plan-builder.js?v=10"></script>
     <script src="/js/food-plan-engine.js?v=3"></script>
     <script src="/js/plan-engine.js?v=16"></script>
     <script>
+        // My plans (Floodlight II): your workout plan first and big, then the food plan,
+        // favourite gyms and body stats. Reads profiles, workout_plans, food_plans,
+        // favorite_gyms and gym_ratings; writes gym ratings, removes favourites and
+        // deletes plans. Markup from zz-havoc/concept-11/pages/my-plans.html.
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
-        const VIOLET = document.documentElement.dataset.look === 'violet';
         let savedPlan = null;
         let savedFoodPlan = null;
+        let planOverrides = null;
+        let planProfile = null;
+
+        const $id = (id) => document.getElementById(id);
+        const icon = (name) => (window.FL_ICON ? window.FL_ICON(name) : '');
 
         function getCurrentUser() {
             try {
@@ -295,98 +266,89 @@
         }
 
         function escapeHtml(value) {
-            return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        }
-
-        function setPlanStatus(message, type = '') {
-            const statusEl = document.getElementById('planStatus');
-            statusEl.textContent = message;
-            statusEl.className = 'plan-status';
-            if (type) statusEl.classList.add(type);
-        }
-
-        function showProfileMessage(message) {
-            document.getElementById('profileContent').style.display = 'none';
-            document.getElementById('profileMessage').style.display = 'block';
-            document.getElementById('profileMessageText').textContent = message;
-        }
-
-        function renderPlan(profile) {
-            const empty = document.getElementById('planEmpty');
-            const details = document.getElementById('planDetails');
-
-            if (!savedPlan) {
-                details.style.display = 'none';
-                empty.style.display = 'block';
-                const isPremium = window.BroteinPremium.isActive(profile);
-                document.getElementById('planEmptyText').textContent = isPremium
-                    ? 'You don\'t have a saved plan yet. Generate one and it will be kept here.'
-                    : 'Workout plans are a Premium feature. Upgrade to generate your personal plan.';
-                const link = document.getElementById('planEmptyLink');
-                link.textContent = isPremium ? 'Generate a plan' : 'Upgrade';
-                link.href = isPremium ? '/html/plan.html' : '/html/upgrade.html';
-                // Saving a hand-picked plan needs Premium too, so only offer it then.
-                document.getElementById('planBuilderLink').hidden = !isPremium;
-                return;
-            }
-
-            empty.style.display = 'none';
-            details.style.display = 'block';
-            document.getElementById('planSub').textContent = savedPlanIsCustom()
-                ? 'The exercises you picked. Change them any time with Edit exercises.'
-                : 'Built from your answers. Rebuild it any time from Workout plans.';
-
-            if (savedPlan.answers) {
-                renderEnginePlan(buildWorkoutPlan(rowToAnswers(savedPlan)));
-                return;
-            }
-
-            const plan = rowToPlan(savedPlan);
-            const goalPlan = getGoalPlan(plan.goal, plan.days, plan.gender);
-
-            document.getElementById('planSummary').innerHTML = [
-                goalPlan.label,
-                `${plan.days} days / week`,
-                plan.gender === 'female' ? 'Female' : 'Male',
-                `${plan.weight.toFixed(1)} kg`,
-                `${plan.height} cm`,
-                `Age ${plan.age}`,
-                `BMI ${getPlanBmi(plan).toFixed(1)}`,
-                `Created ${VIOLET ? dayMonthYear(new Date(savedPlan.created_at)) : new Date(savedPlan.created_at).toLocaleDateString()}`
-            ].map((item) => `<span>${escapeHtml(item)}</span>`).join('');
-            if (VIOLET) {
-                violetSummary('planSummary', [['ph-target', goalPlan.label], ['ph-calendar-blank', `${plan.days} days / week`]],
-                    [plan.gender === 'female' ? 'Female' : 'Male', `${plan.weight.toFixed(1)} kg`, `${plan.height} cm`, `Age ${plan.age}`,
-                        `BMI ${getPlanBmi(plan).toFixed(1)}`, `Created ${dayMonthYear(new Date(savedPlan.created_at))}`]);
-            }
-
-            document.getElementById('planFocus').textContent = goalPlan.focus;
-            document.getElementById('planWeekly').textContent = goalPlan.weekly;
-            document.getElementById('planNutrition').textContent = goalPlan.nutrition;
-
-            renderWeekRows();
-        }
-
-        function savedPlanIsCustom() {
-            return Boolean(savedPlan && savedPlan.answers && savedPlan.answers.kind === 'custom');
-        }
-
-        // A small button beside an exercise that opens how to do it. Left out
-        // when the exercise library didn't load (offline on a first visit).
-        function planFormButton(name) {
-            if (!window.BroteinExercises || !name) return '';
-            return `<button type="button" class="btn quiet xs" data-form="${escapeHtml(name)}"><i class="ph ph-info" aria-hidden="true"></i> Form<span class="hide" data-no-translate>: ${escapeHtml(name)}</span></button>`;
-        }
-
-        // "01/09/2026": the violet look's dates.
-        function dayMonthYear(date) {
-            return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+            return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
         // Words through i18n.js, with {name} filled in.
         function say(text, values = {}) {
             const words = window.BroteinI18n ? window.BroteinI18n.t(text) : text;
             return words.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+        }
+
+        // A status line under a card: errors and notes as a banner, a success as a toast
+        // (with the banner kept for screen readers when the page has no toast).
+        function paintStatus(el, message, type) {
+            if (!message) { el.innerHTML = ''; return; }
+            const text = say(message);
+            if (type === 'success' && window.HavocUI && window.HavocUI.toast) {
+                el.innerHTML = '';
+                window.HavocUI.toast(text);
+                return;
+            }
+            const error = type === 'error';
+            el.innerHTML = `<div class="k-banner${error ? '' : ' is-info'}"${error ? ' role="alert"' : ''}>` +
+                `${icon(error ? 'warning' : (type === 'success' ? 'check' : 'info'))}<span>${escapeHtml(text)}</span></div>`;
+        }
+
+        function setPlanStatus(message, type = '') {
+            paintStatus($id('planStatus'), message, type);
+        }
+
+        function setFoodStatus(message, type = '') {
+            paintStatus($id('foodStatus'), message, type);
+        }
+
+        function showOnly(which) {
+            $id('mpLoading').hidden = which !== 'loading';
+            $id('profileMessage').hidden = which !== 'message';
+            $id('mpError').hidden = which !== 'error';
+            $id('profileContent').hidden = which !== 'content';
+            // The bar sits over a hero only when there is one under it.
+            $id('mpTop').classList.toggle('is-over', which === 'loading' || (which === 'content' && Boolean(savedPlan)));
+            watchTopTitle();
+        }
+
+        // The small bar title shows once the big title on screen scrolls away. HavocUI picks its big title
+        // once, when this page has not drawn its state yet, so the page follows whichever one is showing
+        // now (css/havoc-plans.css lets only .mp-on show the small title here).
+        let topTitleObserver = null;
+        function watchTopTitle() {
+            const small = document.querySelector('#mpTop .k-top-title.is-quiet');
+            if (!small || !('IntersectionObserver' in window)) return;
+            if (topTitleObserver) topTitleObserver.disconnect();
+            small.classList.remove('mp-on');
+            const big = ['mpTitle', 'planEmptyTitle', 'profileMessageTitle', 'mpErrorTitle']
+                .map((id) => $id(id))
+                .find((el) => el && el.getClientRects().length > 0);
+            if (!big) return;
+            topTitleObserver = new IntersectionObserver((entries) => {
+                small.classList.toggle('mp-on', !entries[0].isIntersecting);
+            }, { rootMargin: '-64px 0px 0px 0px' });
+            topTitleObserver.observe(big);
+        }
+
+        function showProfileMessage(message, title = 'Log in to see your plans', loginLink = true) {
+            showOnly('message');
+            $id('profileMessageTitle').textContent = say(title);
+            $id('profileMessageText').textContent = say(message);
+            $id('profileMessageLink').hidden = !loginLink;
+        }
+
+        // "01/09/2026" and "26/10": dates are DD/MM.
+        function dayMonthYear(date) {
+            return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+        }
+        function dayMonth(date) {
+            return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`;
+        }
+        function madeOn(row) {
+            const made = row && row.created_at ? new Date(row.created_at) : null;
+            return made && !Number.isNaN(made.getTime()) ? dayMonthYear(made) : '';
+        }
+
+        // Ranges in words ("6 to 8"), as Workout writes them.
+        function toRange(text) {
+            return String(text).replace(/(\d)\s*–\s*(\d)/g, (all, a, b) => say('{a} to {b}', { a, b }));
         }
 
         // "2 sets, 6 to 8 reps": a plan line's sets and target in Workout's
@@ -404,339 +366,355 @@
             return `${sets}, ${amount}`;
         }
 
-        // The violet look's plan head: three chips with icons, the rest of the
-        // plan's facts as one quiet line under them.
-        function violetSummary(id, chips, rest) {
-            const icons = ['ph-target', 'ph-calendar-blank', 'ph-timer'];
-            document.getElementById(id).innerHTML = `<div class="v-chips">${chips.filter(Boolean).map(([icon, text]) =>
-                `<span class="v-chip"><i class="ph ${icon || icons[0]}" aria-hidden="true"></i>${escapeHtml(text)}</span>`).join('')}</div>` +
-                (rest.filter(Boolean).length ? `<p class="v-caption vt-plan-more">${escapeHtml(rest.filter(Boolean).join(' · '))}</p>` : '');
+        function savedPlanIsCustom() {
+            return Boolean(savedPlan && savedPlan.answers && savedPlan.answers.kind === 'custom');
         }
 
-        // The violet look's week: a card per training day with the form photo
-        // of its first exercise, "Day 1" over the title, opening onto the
-        // exercises with a round How to do it each; a rest day is a slim row.
-        function violetWeekRows() {
-            document.getElementById('planSessions').innerHTML = weeklyScheduleFromRow(savedPlan).map((entry) => {
-                if (entry.type === 'rest') {
-                    return `
-                        <div class="day-row rest-row vt-rest">
-                            <span class="vt-rest-ic" aria-hidden="true"><i class="ph ph-moon"></i></span>
-                            <span class="day-tag">Rest</span>
-                            <span class="day-meta">Recovery day</span>
-                        </div>
-                    `;
-                }
-                const session = entry.session;
-                const names = session.exercises.map((exercise) => parseExerciseLine(exercise).name);
-                return `
-                    <details class="day-row vt-day">
-                        <summary>
-                            <span class="vx-th" aria-hidden="true" data-day-photo="${escapeHtml(JSON.stringify(names))}"><i class="ph ph-barbell"></i></span>
-                            <span class="vt-day-t">
-                                <span class="day-tag">Day ${entry.dayNumber}</span>
-                                <span class="day-title" data-no-translate>${escapeHtml(session.title)}</span>
-                                <span class="day-meta" data-no-translate>${escapeHtml(session.minutes ? say('{n} exercises, about {m} min', { n: session.exercises.length, m: session.minutes }) : say('{n} exercises', { n: session.exercises.length }))}</span>
-                            </span>
-                            <span class="vt-turn" aria-hidden="true"></span>
-                        </summary>
-                        <ul class="day-list ex-list">${session.exercises.map((exercise, i) => {
-                            const name = String(exercise).split(' — ')[0];
-                            const formName = parseExerciseLine(exercise).name;
-                            const label = `planEx${entry.dayNumber}-${i}`;
-                            const how = window.BroteinExercises && formName
-                                ? `<button type="button" class="v-icon-btn vt-how" data-form="${escapeHtml(formName)}" aria-label="How to do it" aria-describedby="${label}"><i class="ph ph-book-open-text" aria-hidden="true"></i></button>`
-                                : '';
-                            return `<li><span class="vt-ex-th" aria-hidden="true" data-ex-photo="${escapeHtml(formName)}"><i class="ph ph-barbell"></i></span>` +
-                                `<span class="vt-ex-t"><b id="${label}" data-no-translate>${escapeHtml(name)}</b><span class="v" data-no-translate>${escapeHtml(setWords(exercise))}</span></span>${how}</li>`;
-                        }).join('')}</ul>
-                    </details>
-                `;
-            }).join('');
-            paintDayPhotos();
+        // ---------- workout plan ----------
+
+        function renderPlanEmpty(profile) {
+            const isPremium = window.BroteinPremium.isActive(profile);
+            $id('planEmptyTitle').textContent = say(isPremium ? 'No workout plan yet' : 'Plans are part of Premium');
+            $id('planEmptyText').textContent = say(isPremium
+                ? 'You don\'t have a saved plan yet. Generate one and it will be kept here.'
+                : 'Workout plans are a Premium feature. Upgrade to generate your personal plan.');
+            const link = $id('planEmptyLink');
+            link.textContent = say(isPremium ? 'Build my plan' : 'See Premium');
+            link.href = isPremium ? '/html/plan.html' : '/html/upgrade.html';
+            // Saving a hand-picked plan needs Premium too, so only offer it then.
+            $id('planBuilderLink').hidden = !isPremium;
+            $id('planEmptyUsd').hidden = isPremium;
         }
 
-        // Each day's photo: the first of its exercises with one, once the
-        // exercise list has loaded (exercise-library.js).
-        function paintDayPhotos() {
-            const lib = window.BroteinExercises;
-            if (!lib) return;
-            lib.ready().then(() => {
-                document.querySelectorAll('#planSessions [data-day-photo]').forEach((box) => {
-                    let names = [];
-                    try { names = JSON.parse(box.dataset.dayPhoto); } catch (error) { names = []; }
-                    const item = names.map((name) => lib.find(name)).find((found) => found && lib.thumb(found));
-                    const url = item ? lib.thumb(item) : lib.photoForDay(names);
-                    if (url) box.innerHTML = `<img src="${escapeHtml(url)}" alt="" loading="lazy" decoding="async">`;
-                });
-                document.querySelectorAll('#planSessions [data-ex-photo]').forEach((box) => {
-                    const item = lib.find(box.dataset.exPhoto);
-                    const url = item && lib.thumb(item);
-                    if (url) box.innerHTML = `<img src="${escapeHtml(url)}" alt="" loading="lazy" decoding="async">`;
-                });
-            }).catch(() => {});
+        function renderPlan(profile) {
+            const empty = $id('planEmpty');
+            const details = $id('planDetails');
+            planProfile = profile;
+
+            if (!savedPlan) {
+                details.hidden = true;
+                empty.hidden = false;
+                $id('mpTop').classList.remove('is-over');
+                renderPlanEmpty(profile);
+                return;
+            }
+
+            empty.hidden = true;
+            details.hidden = false;
+            $id('mpTop').classList.add('is-over');
+            $id('mpMade').textContent = madeOn(savedPlan) ? say('Made {date}', { date: madeOn(savedPlan) }) : '';
+
+            if (savedPlan.answers) {
+                renderEnginePlan(buildWorkoutPlan(rowToAnswers(savedPlan)));
+            } else {
+                renderOldPlan(rowToPlan(savedPlan));
+            }
+            if (window.HavocUI && window.HavocUI.paintScenes) window.HavocUI.paintScenes(details);
         }
 
-        // Training days with rest days between them; works for every plan format.
-        // Swaps saved from the Today page are already applied by plan-engine.js.
+        // This week, Monday to Sunday, with each day's date and today marked.
+        function thisWeek() {
+            const schedule = weeklyScheduleFromRow(savedPlan, planOverrides);
+            const now = new Date();
+            const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+            return schedule.map((entry, i) => {
+                const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+                return { ...entry, date, today: i === (now.getDay() + 6) % 7 };
+            });
+        }
+
+        function weekdayShort(date) {
+            const lang = window.BroteinI18n ? window.BroteinI18n.getLanguage() : 'en';
+            return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, { weekday: 'short' }).format(date).replace('.', '');
+        }
+
+        function exerciseRow(line) {
+            const name = String(line).split(' — ')[0];
+            const formName = parseExerciseLine(line).name;
+            const how = window.BroteinExercises && formName
+                ? `<button type="button" class="mp-form-btn" data-form="${escapeHtml(formName)}" aria-label="${escapeHtml(say('How to do {name}', { name: formName }))}">${icon('info')}${escapeHtml(say('Form'))}</button>`
+                : '';
+            return `<li><span class="mp-ex-text"><b>${escapeHtml(name)}</b><span>${escapeHtml(setWords(line))}</span></span>${how}</li>`;
+        }
+
+        function dayRow(entry, total) {
+            const when = `<span class="mp-when"><b>${escapeHtml(weekdayShort(entry.date))}</b><span>${dayMonth(entry.date)}</span></span>`;
+            if (entry.type === 'rest') {
+                return `<li class="mp-rest${entry.today ? ' is-today' : ''}">${when}<p>${escapeHtml(say('Rest. Recovery day.'))}</p></li>`;
+            }
+            const session = entry.session;
+            const meta = session.minutes
+                ? say('Session {n} of {total}, {count} exercises, about {m} min', { n: entry.dayNumber, total, count: session.exercises.length, m: session.minutes })
+                : say('Session {n} of {total}, {count} exercises', { n: entry.dayNumber, total, count: session.exercises.length });
+            return `<li><details class="mp-day${entry.today ? ' is-today' : ''}"${entry.today ? ' open' : ''}>` +
+                `<summary>${when}<span class="mp-what"><b>${escapeHtml(session.title)}` +
+                `${entry.today ? `<span class="mp-today-tag">${escapeHtml(say('Today'))}</span>` : ''}</b><span>${escapeHtml(meta)}</span></span>` +
+                `<span class="mp-turn" aria-hidden="true">${icon('caretDown')}</span></summary>` +
+                `<ul class="mp-ex">${session.exercises.map(exerciseRow).join('')}</ul></details></li>`;
+        }
+
         function renderWeekRows() {
-            if (VIOLET) return violetWeekRows();
-            // Day titles stay English: some ('Legs', 'Arms', 'Back') match words
-            // i18n.js translates elsewhere, and a half-translated week reads worse.
-            const titleAttr = ' data-no-translate';
-            document.getElementById('planSessions').innerHTML = weeklyScheduleFromRow(savedPlan).map((entry) => {
-                if (entry.type === 'rest') {
-                    return `
-                        <div class="day-row rest-row">
-                            <span class="day-tag">Rest</span>
-                            <span class="day-meta">Recovery day</span>
-                        </div>
-                    `;
-                }
-                const session = entry.session;
-                return `
-                    <details class="day-row">
-                        <summary>
-                            <span class="day-tag">Day ${entry.dayNumber}</span>
-                            <span class="day-title"${titleAttr}>${escapeHtml(session.title)}</span>
-                            <span class="day-meta">${session.exercises.length} exercises${session.minutes ? `, about ${session.minutes} min` : ''}</span>
-                        </summary>
-                        <ul class="day-list ex-list">${session.exercises.map((exercise) => {
-                            const [name, sets] = String(exercise).split(' — ');
-                            return `<li><b data-no-translate>${escapeHtml(name)}</b><span class="v">${escapeHtml(sets || '')}</span>${planFormButton(parseExerciseLine(exercise).name)}</li>`;
-                        }).join('')}</ul>
-                    </details>
-                `;
-            }).join('');
+            const week = thisWeek();
+            const total = week.filter((entry) => entry.type !== 'rest').length;
+            $id('planSessions').innerHTML = week.map((entry) => dayRow(entry, total)).join('');
+            return week;
+        }
+
+        // The hero: what the plan is, and today's session as the one button.
+        function paintHero(week, kicker, title, line) {
+            const today = week.find((entry) => entry.today);
+            const titleEl = $id('mpTitle');
+            $id('mpKicker').textContent = kicker;
+            titleEl.textContent = title;
+            titleEl.classList.toggle('is-longer', title.length > 16);
+            const start = $id('mpStart');
+            let todayText;
+            if (today && today.type !== 'rest') {
+                todayText = say('Today: {title}, {n} exercises.', { title: today.session.title, n: today.session.exercises.length });
+                start.innerHTML = `${icon('play')}${escapeHtml(say('Start {title}', { title: today.session.title }))}`;
+            } else {
+                todayText = say('Today is a rest day.');
+                start.textContent = say('Open Workout');
+            }
+            $id('mpLine').innerHTML = `${escapeHtml(line)} <span class="muted">${escapeHtml(todayText)}</span>`;
+        }
+
+        function factsHtml(rows) {
+            return `<dl class="mp-facts">${rows.filter((row) => row[1] !== '' && row[1] != null)
+                .map(([label, value]) => `<dt>${escapeHtml(say(label))}</dt><dd>${escapeHtml(value)}</dd>`).join('')}</dl>`;
+        }
+
+        function capital(text) {
+            const value = String(text || '');
+            return value.charAt(0).toUpperCase() + value.slice(1);
+        }
+
+        // Plans built from the questionnaire or picked by hand (buildWorkoutPlan
+        // sends custom plans to buildCustomPlan).
+        function renderEnginePlan(plan) {
+            const answers = plan.answers;
+            const custom = answers.kind === 'custom';
+            const days = custom ? plan.days.length : Number(answers.days);
+            const week = renderWeekRows();
+            const label = (map, key) => say(map[key] || key || '');
+            const exerciseCount = plan.days.reduce((sum, day) => sum + day.exercises.length, 0);
+
+            const line = custom
+                ? say('The exercises you picked, {m} min a session.', { m: plan.sessionMinutes })
+                : [label(GOAL_LABELS, answers.goal), label(EXPERIENCE_LABELS, answers.experience), label(EQUIPMENT_LABELS, answers.equipment)].filter(Boolean).join(', ') + '.';
+            paintHero(week,
+                say('Your workout plan, {n} days a week', { n: days }),
+                custom ? say('Your own plan') : say('{n}-day split', { n: days }),
+                line);
+
+            const priorities = answers.priorities || [];
+            $id('planSummary').innerHTML = custom
+                ? factsHtml([
+                    ['Plan', say(GOAL_LABELS.custom)],
+                    ['Days', say('{n} a week', { n: days })],
+                    ['Session', say('About {m} min', { m: plan.sessionMinutes })],
+                    ['Exercises', String(exerciseCount)]
+                ])
+                : factsHtml([
+                    ['Goal', label(GOAL_LABELS, answers.goal)],
+                    ['Experience', label(EXPERIENCE_LABELS, answers.experience)],
+                    ['Days', say('{n} a week', { n: days })],
+                    ['Session', say('{m} min', { m: plan.sessionMinutes })],
+                    ['Where', label(EQUIPMENT_LABELS, answers.equipment)],
+                    ['Focus', priorities.map((key) => label(MUSCLE_LABELS, key)).join(', ')],
+                    ['Working around', (answers.injuries || []).map((key) => capital(say(key))).join(', ')]
+                ]);
+
+            // A hand-picked plan may have no muscle totals or progression note.
+            const weekly = Object.entries(plan.weeklySets || {}).sort((a, b) => b[1] - a[1]);
+            const max = weekly.length ? weekly[0][1] || 1 : 1;
+            const focusKeys = priorities.map((key) => String(MUSCLE_LABELS[key] || key).toLowerCase());
+            $id('planFocus').innerHTML = (custom ? `<p class="mp-text">${escapeHtml(say('The exercises you picked. Change them any time with Edit exercises.'))}</p>` : '') +
+                (weekly.length
+                    ? `<h3 class="mp-sub">${escapeHtml(say('Weekly sets per muscle'))}</h3><ul class="mp-sets" aria-label="${escapeHtml(say('Weekly sets per muscle'))}">` +
+                        weekly.map(([muscle, sets]) => `<li${focusKeys.includes(String(muscle).toLowerCase()) ? ' class="is-focus"' : ''}>` +
+                            `<span>${escapeHtml(capital(say(capital(muscle))))}</span><span class="mp-bar" aria-hidden="true"><i style="width:${Math.round(sets / max * 100)}%"></i></span><b>${escapeHtml(sets)}</b></li>`).join('') + '</ul>'
+                    : '');
+            $id('planWeekly').innerHTML = custom && !plan.cardio ? ''
+                : `<h3 class="mp-sub">${escapeHtml(say('Cardio'))}</h3><p class="mp-text">${escapeHtml(plan.cardio ? toRange(say(plan.cardio.detail)) : say('No cardio in this plan.'))}</p>`;
+            const progress = plan.progression && plan.progression[1];
+            $id('planNutrition').innerHTML = progress
+                ? `<h3 class="mp-sub">${escapeHtml(say('How to progress'))}</h3><p class="mp-text">${escapeHtml(toRange(say(progress)))}</p>`
+                : '';
+        }
+
+        // Plans saved before the questionnaire (plan-builder.js).
+        function renderOldPlan(plan) {
+            const goalPlan = getGoalPlan(plan.goal, plan.days, plan.gender);
+            const week = renderWeekRows();
+            paintHero(week,
+                say('Your workout plan, {n} days a week', { n: plan.days }),
+                say(goalPlan.label),
+                say('Built from your answers. Rebuild it any time from Workout plans.'));
+            $id('planSummary').innerHTML = factsHtml([
+                ['Goal', say(goalPlan.label)],
+                ['Days', say('{n} a week', { n: plan.days })],
+                ['Gender', say(plan.gender === 'female' ? 'Female' : 'Male')],
+                ['Weight', `${plan.weight.toFixed(1)} kg`],
+                ['Height', `${plan.height} cm`],
+                ['Age', String(plan.age)],
+                ['BMI', getPlanBmi(plan).toFixed(1)]
+            ]);
+            $id('planFocus').innerHTML = goalPlan.focus ? `<p class="mp-text">${escapeHtml(say(goalPlan.focus))}</p>` : '';
+            $id('planWeekly').innerHTML = goalPlan.weekly ? `<p class="mp-text">${escapeHtml(say(goalPlan.weekly))}</p>` : '';
+            $id('planNutrition').innerHTML = goalPlan.nutrition ? `<p class="mp-text">${escapeHtml(say(goalPlan.nutrition))}</p>` : '';
         }
 
         // One listener for every Form button in the week, however often it is redrawn.
-        document.getElementById('planSessions').addEventListener('click', (event) => {
+        $id('planSessions').addEventListener('click', (event) => {
             const button = event.target.closest('[data-form]');
             if (button && window.BroteinExercises) window.BroteinExercises.openForm(button.dataset.form);
         });
-        // Paste into my-plans.html's script area (duplicates because gym-finder.js isn't loaded there)
-function starSvg(size = 16) {
-  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.788 1.402 8.168L12 18.896l-7.336 3.27 1.402-8.168L.132 9.21l8.2-1.192L12 .587z" fill="currentColor"/></svg>`;
-}
 
-async function submitRatingFromProfile(gymId, rating, listItem) {
-  if (!window.broteinSupabase) return;
-  const { data: sessionData } = await window.broteinSupabase.auth.getSession();
-  const userId = sessionData?.session?.user?.id;
-  if (!userId) { window.location.href = '/html/login.html'; return; }
-  try {
-    const payload = { gym_osm_id: gymId, user_id: userId, rating: rating };
-    const { error } = await window.broteinSupabase
-      .from('gym_ratings')
-      .upsert(payload, { onConflict: 'gym_osm_id,user_id' });
-    if (error) throw error;
-    // refresh this single favorite's UI by re-fetching ratings
-    const ratings = await (async (ids) => {
-      const { data } = await window.broteinSupabase.from('gym_ratings').select('gym_osm_id,rating,user_id').in('gym_osm_id', ids);
-      const map = {};
-      for (const r of data || []) {
-        if (!map[r.gym_osm_id]) map[r.gym_osm_id] = { sum: 0, count: 0, user_rating: null };
-        map[r.gym_osm_id].sum += r.rating; map[r.gym_osm_id].count += 1;
-        if (r.user_id === userId) map[r.gym_osm_id].user_rating = r.rating;
-      }
-      Object.keys(map).forEach(k => map[k].avg = +(map[k].sum / map[k].count).toFixed(1));
-      return map;
-    })([gymId]);
-    const info = ratings[gymId] || {};
-    // apply UI: fill stars, disable if user rated
-    const stars = listItem.querySelectorAll('.gym-rating .star');
-    const avgEl = listItem.querySelector('.gym-rating .avg');
-    avgEl.textContent = `${info.avg ?? '0'} / 5 (${info.count ?? 0})`;
-    stars.forEach(s => s.classList.remove('filled','disabled'));
-    if (info.user_rating != null) {
-      stars.forEach(s => {
-        const v = Number(s.dataset.value);
-        if (v <= info.user_rating) s.classList.add('filled');
-        s.classList.add('disabled');
-      });
-      listItem.querySelector('.save-rating-btn')?.setAttribute('hidden','');
-    }
-  } catch (err) {
-    console.error(err);
-    alert('Failed to save rating');
-  }
-}
+        // ---------- favourite gyms ----------
 
-async function loadFavoritesForProfile() {
-    const favWrap = document.getElementById('profileFavoritesList');
-    if (!favWrap) return;
-    favWrap.innerHTML = '';
-    if (!window.broteinSupabase) return;
-    try {
-        const { data: { session } } = await window.broteinSupabase.auth.getSession();
-        if (!session) {
-            favWrap.innerHTML = '<li class="fav-item sub">Log in to see your favorite gyms.</li>';
-            return;
-        }
-        const userId = session.user.id;
-
-        const db = window.broteinSupabase;
-        const { data: favs, error: favErr } = await db
-            .from('favorite_gyms')
-            .select('gym_osm_id,name,address,lat,lon')
-            .eq('user_id', userId)
-            .order('name', { ascending: true });
-
-        if (favErr) {
-            console.error('Error loading favorite_gyms:', favErr.message || favErr);
-            favWrap.innerHTML = `<li class="fav-item sub">Could not load favorites: ${escapeHtml(favErr.message || String(favErr))}</li>`;
-            return;
-        }
-        if (!favs || favs.length === 0) {
-            favWrap.innerHTML = '<li class="fav-item sub">No favorite gyms yet.</li>';
-            return;
+        function gymNote(text) {
+            $id('profileFavoritesList').innerHTML = `<li class="mp-gym-note">${escapeHtml(say(text))}</li>`;
         }
 
-        // continue below with favs
-
-    // fetch ratings for these gyms
-    const ids = favs.map(f => f.gym_osm_id);
-    const { data: ratingsData } = await window.broteinSupabase
-        .from('gym_ratings')
-        .select('gym_osm_id,rating,user_id')
-        .in('gym_osm_id', ids);
-
-    const ratingsMap = {};
-    (ratingsData || []).forEach(r => {
-        if (!ratingsMap[r.gym_osm_id]) ratingsMap[r.gym_osm_id] = { sum: 0, count: 0, byUser: null };
-        ratingsMap[r.gym_osm_id].sum += Number(r.rating);
-        ratingsMap[r.gym_osm_id].count += 1;
-        if (r.user_id === userId) ratingsMap[r.gym_osm_id].byUser = Number(r.rating);
-    });
-    Object.keys(ratingsMap).forEach(k => ratingsMap[k].avg = +(ratingsMap[k].sum / ratingsMap[k].count).toFixed(1));
-
-    favWrap.innerHTML = favs.map(f => {
-        const info = ratingsMap[f.gym_osm_id] || {};
-        const avgText = info.avg ? `${info.avg.toFixed(1)} / 5 (${info.count || 0})` : 'Not rated yet';
-        const directions = f.lat && f.lon ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(f.lat + ',' + f.lon)}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.name)}`;
-        const siteLink = f.url ? `<a class="fav-link" href="${escapeHtml(f.url)}" target="_blank" rel="noopener">Site</a>` : '';
-        return `<li class="fav-item" data-gym-id="${f.gym_osm_id}">
-            <div class="fav-main">
-                <div class="fav-name">${escapeHtml(f.name)}</div>
-                <div class="fav-address">${escapeHtml(f.address || '')}</div>
-            </div>
-            <div class="fav-controls">
-                <div class="fav-avg">${avgText}</div>
-                <div class="fav-stars">
-                    <button type="button" class="star" data-value="1" aria-label="1">${starSvg(14)}</button>
-                    <button type="button" class="star" data-value="2" aria-label="2">${starSvg(14)}</button>
-                    <button type="button" class="star" data-value="3" aria-label="3">${starSvg(14)}</button>
-                    <button type="button" class="star" data-value="4" aria-label="4">${starSvg(14)}</button>
-                    <button type="button" class="star" data-value="5" aria-label="5">${starSvg(14)}</button>
-                </div>
-                <a class="fav-link" href="${directions}" target="_blank" rel="noopener" title="Directions">Directions</a>
-                ${siteLink}
-                <button type="button" class="btn accent xs save-rating-btn" hidden>Save</button>
-                <button type="button" class="fav-remove" title="Remove" aria-label="Remove"><i class="ph ph-x"></i></button>
-            </div>
-        </li>`;
-    }).join('');
-
-    // wire interactions
-    const items = Array.from(favWrap.querySelectorAll('.fav-item'));
-    items.forEach(item => {
-        const id = item.getAttribute('data-gym-id');
-        const info = ratingsMap[id] || {};
-        const stars = item.querySelectorAll('.star');
-        const saveBtn = item.querySelector('.save-rating-btn');
-        const avgEl = item.querySelector('.fav-avg');
-        const removeBtn = item.querySelector('.fav-remove');
-
-        // initialize star state
-        if (info.byUser != null) {
-            stars.forEach(s => s.classList.toggle('filled', Number(s.dataset.value) <= Number(info.byUser)));
-            stars.forEach(s => s.classList.add('disabled'));
-            if (saveBtn) saveBtn.hidden = true;
-        } else if (info.avg) {
-            stars.forEach(s => s.classList.toggle('filled', Number(s.dataset.value) <= Math.round(info.avg)));
-        }
-
-        stars.forEach(s => {
-            s.addEventListener('click', () => {
-                if (s.classList.contains('disabled')) return;
-                const v = Number(s.dataset.value);
-                stars.forEach(b => b.classList.toggle('filled', Number(b.dataset.value) <= v));
-                item.dataset.selected = String(v);
-                if (saveBtn) saveBtn.hidden = !(item.dataset.selected && !info.byUser);
+        async function readRatings(ids, userId) {
+            const { data, error } = await db.from('gym_ratings').select('gym_osm_id,rating,user_id').in('gym_osm_id', ids);
+            if (error) console.error('Could not load gym ratings:', error.message || error);
+            const map = {};
+            (data || []).forEach((r) => {
+                if (!map[r.gym_osm_id]) map[r.gym_osm_id] = { sum: 0, count: 0, byUser: null };
+                map[r.gym_osm_id].sum += Number(r.rating);
+                map[r.gym_osm_id].count += 1;
+                if (r.user_id === userId) map[r.gym_osm_id].byUser = Number(r.rating);
             });
-        });
+            Object.keys(map).forEach((k) => { map[k].avg = +(map[k].sum / map[k].count).toFixed(1); });
+            return map;
+        }
 
-        if (saveBtn) saveBtn.addEventListener('click', async () => {
-            const v = Number(item.dataset.selected || 0);
-            if (!v) return;
-            saveBtn.disabled = true;
-            await submitRatingFromProfile(id, v, item);
-            // refresh favorites UI after save
-            await loadFavoritesForProfile();
-        });
-
-        removeBtn.addEventListener('click', async () => {
-            removeBtn.disabled = true;
-            const { error } = await window.broteinSupabase.from('favorite_gyms').delete().eq('user_id', userId).eq('gym_osm_id', id);
-            removeBtn.disabled = false;
+        async function submitRatingFromProfile(gymId, rating) {
+            if (!db) return false;
+            const { data: sessionData } = await db.auth.getSession();
+            const userId = sessionData?.session?.user?.id;
+            if (!userId) { window.location.href = '/html/login.html'; return false; }
+            const { error } = await db.from('gym_ratings').upsert({ gym_osm_id: gymId, user_id: userId, rating }, { onConflict: 'gym_osm_id,user_id' });
             if (error) {
-                console.error('Could not remove favorite:', error.message);
-                return;
+                console.error('Failed to save rating:', error.message || error);
+                if (window.HavocUI) window.HavocUI.toast(say('Failed to save rating'));
+                return false;
             }
-            await loadFavoritesForProfile();
-        });
-    });
-    } catch (err) {
-        console.error('Failed to load favorites for profile:', err);
-        favWrap.innerHTML = '<li class="fav-item sub">Could not load favorites.</li>';
-    }
-}
-
-        // Plans built from the questionnaire or picked by hand (buildWorkoutPlan
-        // sends custom plans to buildCustomPlan): summary chips, day rows,
-        // weekly sets and progression.
-        function renderEnginePlan(plan) {
-            document.getElementById('planSummary').innerHTML = planSummaryChips(plan)
-                .concat(`Created ${VIOLET ? dayMonthYear(new Date(savedPlan.created_at)) : new Date(savedPlan.created_at).toLocaleDateString()}`)
-                .map((chip) => `<span>${escapeHtml(chip)}</span>`).join('');
-            if (VIOLET) {
-                const chips = planSummaryChips(plan);
-                const custom = plan.answers.kind === 'custom';
-                const created = `Created ${dayMonthYear(new Date(savedPlan.created_at))}`;
-                violetSummary('planSummary', [['ph-target', chips[0]], ['ph-calendar-blank', custom ? chips[1] : chips[2]], ['ph-timer', custom ? chips[2] : chips[3]]],
-                    (custom ? chips.slice(3) : [chips[1], chips[4]].concat(chips.slice(5))).concat(created));
-            }
-
-            // A hand-picked plan may have no muscle totals or progression note; leave those lines empty.
-            const weekly = Object.entries(plan.weeklySets || {}).sort((a, b) => b[1] - a[1]);
-            document.getElementById('planFocus').textContent = weekly.length
-                ? `Weekly sets per muscle: ` + weekly.map(([muscle, sets]) => `${muscle} ${sets}`).join(', ')
-                : '';
-            document.getElementById('planWeekly').textContent = plan.cardio ? plan.cardio.detail : 'No cardio in this plan.';
-            const progress = plan.progression && plan.progression[1];
-            document.getElementById('planNutrition').innerHTML = progress
-                ? '<strong>How to progress:</strong> ' + escapeHtml(progress)
-                : '';
-            // The violet look writes the range in words, as Workout does: "2.5 to 5 kg".
-            if (VIOLET && progress) {
-                document.getElementById('planNutrition').innerHTML = '<strong>How to progress:</strong> <span data-no-translate>' +
-                    escapeHtml(say(progress).replace(/(\d)\s*–\s*(\d)/g, (all, a, b) => say('{a} to {b}', { a, b }))) + '</span>';
-            }
-
-            renderWeekRows();
+            if (window.HavocUI) window.HavocUI.toast(say('Rating saved.'));
+            return true;
         }
 
-        function setFoodStatus(message, type = '') {
-            const statusEl = document.getElementById('foodStatus');
-            statusEl.textContent = message;
-            statusEl.className = 'plan-status';
-            if (type) statusEl.classList.add(type);
+        function gymRow(f, info) {
+            const mine = info.byUser != null;
+            const shown = mine ? info.byUser : Math.round(info.avg || 0);
+            const avg = info.avg ? `${info.avg.toFixed(1)} / 5 (${info.count || 0})` : say('Not rated yet');
+            const avgText = mine ? `${avg}. ${say('You gave {n}.', { n: info.byUser })}` : avg;
+            const directions = f.lat && f.lon
+                ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(f.lat + ',' + f.lon)}`
+                : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.name)}`;
+            const stars = [1, 2, 3, 4, 5].map((v) => `<button type="button" class="mp-star star${v <= shown ? ' filled' : ''}${mine ? ' disabled' : ''}" data-value="${v}"` +
+                `${mine ? ' aria-disabled="true"' : ''} aria-pressed="${mine && v === info.byUser}" aria-label="${escapeHtml(say('{n} of 5', { n: v }))}">${icon('star')}</button>`).join('');
+            return `<li class="mp-gym" data-gym-id="${escapeHtml(f.gym_osm_id)}">
+                <div class="mp-gym-top"><span class="k-row-text"><b data-no-translate>${escapeHtml(f.name)}</b><span data-no-translate>${escapeHtml(f.address || '')}</span></span>
+                    <button type="button" class="icon-btn mp-gym-remove" aria-label="${escapeHtml(say('Remove {name} from favourites', { name: f.name }))}">${icon('x')}</button></div>
+                <div class="mp-gym-rate"><div class="mp-stars${mine ? ' is-mine' : ''}" role="group" aria-label="${escapeHtml(mine ? say('Your rating, {n} of 5', { n: info.byUser }) : say('Rate {name}', { name: f.name }))}">${stars}</div>
+                    <span class="mp-avg" data-no-translate>${escapeHtml(avgText)}</span></div>
+                <div class="mp-gym-links"><a href="${escapeHtml(directions)}" target="_blank" rel="noopener">${escapeHtml(say('Directions'))}</a>
+                    ${f.url ? `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener">${escapeHtml(say('Site'))}</a>` : ''}
+                    <button type="button" class="k-btn is-primary save-rating-btn" hidden>${escapeHtml(say('Save rating'))}</button></div>
+            </li>`;
         }
+
+        function wireGym(item, info, userId) {
+            const id = item.getAttribute('data-gym-id');
+            const stars = item.querySelectorAll('.mp-star');
+            const saveBtn = item.querySelector('.save-rating-btn');
+            const removeBtn = item.querySelector(".mp-gym-remove");
+
+            stars.forEach((s) => {
+                s.addEventListener('click', () => {
+                    if (s.classList.contains('disabled')) return;
+                    const v = Number(s.dataset.value);
+                    stars.forEach((b) => {
+                        b.classList.toggle('filled', Number(b.dataset.value) <= v);
+                        b.setAttribute('aria-pressed', String(Number(b.dataset.value) === v));
+                    });
+                    item.dataset.selected = String(v);
+                    saveBtn.hidden = !(item.dataset.selected && info.byUser == null);
+                });
+            });
+
+            saveBtn.addEventListener('click', async () => {
+                const v = Number(item.dataset.selected || 0);
+                if (!v) return;
+                saveBtn.disabled = true;
+                try {
+                    await submitRatingFromProfile(id, v);
+                } catch (err) {
+                    console.error(err);
+                    if (window.HavocUI) window.HavocUI.toast(say('Failed to save rating'));
+                }
+                await loadFavoritesForProfile();
+            });
+
+            removeBtn.addEventListener('click', async () => {
+                removeBtn.disabled = true;
+                const { error } = await db.from('favorite_gyms').delete().eq('user_id', userId).eq('gym_osm_id', id);
+                removeBtn.disabled = false;
+                if (error) {
+                    console.error('Could not remove favorite:', error.message);
+                    if (window.HavocUI) window.HavocUI.toast(say('Could not remove this gym. Try again.'));
+                    return;
+                }
+                await loadFavoritesForProfile();
+            });
+        }
+
+        async function loadFavoritesForProfile() {
+            const favWrap = $id('profileFavoritesList');
+            if (!favWrap || !db) return;
+            $id('gymFinderLink').hidden = true;
+            try {
+                const { data: { session } } = await db.auth.getSession();
+                if (!session) { gymNote('Log in to see your favorite gyms.'); return; }
+                const userId = session.user.id;
+
+                const { data: favs, error: favErr } = await db
+                    .from('favorite_gyms')
+                    .select('gym_osm_id,name,address,lat,lon')
+                    .eq('user_id', userId)
+                    .order('name', { ascending: true });
+
+                if (favErr) {
+                    console.error('Error loading favorite_gyms:', favErr.message || favErr);
+                    gymNote('Could not load favorites.');
+                    return;
+                }
+                if (!favs || favs.length === 0) {
+                    favWrap.innerHTML = `<li class="mp-empty"><p>${escapeHtml(say('No favourite gyms yet. Tap the heart on a gym in the gym finder and it shows up here.'))}</p>` +
+                        `<a class="k-btn is-block" href="/html/gym-finder.html">${escapeHtml(say('Find a gym'))}</a></li>`;
+                    return;
+                }
+
+                const ratingsMap = await readRatings(favs.map((f) => f.gym_osm_id), userId);
+                favWrap.innerHTML = favs.map((f) => gymRow(f, ratingsMap[f.gym_osm_id] || {})).join('');
+                $id('gymFinderLink').hidden = false;
+                favWrap.querySelectorAll('.mp-gym').forEach((item) => {
+                    wireGym(item, ratingsMap[item.getAttribute('data-gym-id')] || {}, userId);
+                });
+            } catch (err) {
+                console.error('Failed to load favorites for profile:', err);
+                gymNote('Could not load favorites.');
+            }
+        }
+
+        // ---------- food plan ----------
 
         // Plans made from the food questions (food-plan-engine.js) show this week's
         // meals, worked out here and never saved from this page; older plans keep
-        // the card they always had, with a way to finish the new plan.
+        // their own days, with a way to finish the new plan.
         const FOOD_LOCAL_KEY = 'brotein_food_local';
         const foodT = (text) => (window.BroteinI18n ? window.BroteinI18n.t(text) : text);
         const foodSay = (text, values) => Object.keys(values).reduce((out, key) => out.split(`{${key}}`).join(values[key]), foodT(text));
@@ -779,6 +757,26 @@ async function loadFavoritesForProfile() {
             }).week;
         }
 
+        // The food card's head: the day's calories big, protein beside it, one quiet line.
+        function foodHead(kcal, protein, parts) {
+            $id('foodSummary').innerHTML = `<div class="mp-food-head"><div class="k-stat"><b class="k-num">${escapeHtml(foodNumber(kcal))}</b><span>${escapeHtml(foodT('kcal a day'))}</span></div>` +
+                `<div class="mp-food-protein"><b class="k-num">${escapeHtml(foodNumber(protein))} g</b><span>${escapeHtml(foodT('protein a day'))}</span></div></div>` +
+                `<p class="mp-food-line">${escapeHtml(parts.filter(Boolean).join('. '))}.</p>`;
+        }
+
+        function foodDayRow(tag, date, kcal, meta, meals) {
+            return `<li><details class="mp-day"><summary>` +
+                `<span class="mp-when"><b>${escapeHtml(tag)}</b><span>${escapeHtml(date)}</span></span>` +
+                `<span class="mp-what"><b>${escapeHtml(kcal)}</b><span>${escapeHtml(meta)}</span></span>` +
+                `<span class="mp-turn" aria-hidden="true">${icon('caretDown')}</span></summary>` +
+                `<ul class="mp-meals">${meals.join('')}</ul></details></li>`;
+        }
+
+        function mealRow(title, value, line) {
+            return `<li><div class="mp-meal-top"><b>${escapeHtml(title)}</b>${value ? `<span>${escapeHtml(value)}</span>` : ''}</div>` +
+                (line ? `<p>${line}</p>` : '') + '</li>';
+        }
+
         function renderFoodWeek(fresh) {
             // i18n.js loads deferred and the plan can arrive first: its sentences
             // are filled in code, so they wait for it.
@@ -791,56 +789,38 @@ async function loadFavoritesForProfile() {
             foodDrawnIn = foodLanguage();
             const engine = window.BroteinFoodEngine;
             const row = savedFoodPlan;
-            let created = row.created_at ? new Intl.DateTimeFormat(foodLocale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(row.created_at)) : '';
-            if (VIOLET && row.created_at) created = dayMonthYear(new Date(row.created_at));
-            document.getElementById('foodSummary').innerHTML = [
+            const created = madeOn(row);
+            foodHead(Number(row.daily_target_calories) || 0, Number(row.protein_target_g) || 0, [
                 foodT(engine.labels.goal[row.goal] || ''),
-                foodSay('{kcal} kcal a day', { kcal: foodNumber(Number(row.daily_target_calories) || 0) }),
-                foodSay('{p} g protein a day', { p: foodNumber(Number(row.protein_target_g) || 0) }),
                 foodT(engine.labels.diet[fresh.answers.diet] || ''),
-                created ? foodSay('Created {date}', { date: created }) : ''
-            ].filter(Boolean).map((item) => `<span>${escapeHtml(item)}</span>`).join('');
-            if (VIOLET) {
-                violetSummary('foodSummary', [['ph-target', foodT(engine.labels.goal[row.goal] || '')],
-                    ['ph-flame', foodSay('{kcal} kcal a day', { kcal: foodNumber(Number(row.daily_target_calories) || 0) })],
-                    ['ph-egg', foodSay('{p} g protein a day', { p: foodNumber(Number(row.protein_target_g) || 0) })]].filter(([, text]) => text),
-                    [foodT(engine.labels.diet[fresh.answers.diet] || ''), created ? foodSay('Created {date}', { date: created }) : '']);
-                document.getElementById('foodSummary').querySelectorAll('.v-chip, .v-caption').forEach((el) => el.setAttribute('data-no-translate', ''));
-            }
-            const days = document.getElementById('foodDays');
+                created ? foodSay('Made {date}', { date: created }) : ''
+            ]);
+            const days = $id('foodDays');
             days.innerHTML = '';
             foodWeekOf(row, fresh).then((week) => {
                 if (savedFoodPlan !== row) return;
                 // Answers set before a recipe release can leave no lunch or dinner at all.
                 if (week.status === 'blocked') {
-                    days.innerHTML = `<p class="plan-text">${escapeHtml(foodT('No lunch or dinner fits your answers yet, so we can\'t build a week.'))}</p>` +
-                        `<a class="btn quiet sm" href="/html/food-plan.html">${escapeHtml(foodT('Change answers'))}</a>`;
+                    days.innerHTML = `<li class="mp-food-blocked"><div class="k-banner is-info">${icon('info')}<span>${escapeHtml(foodT('No lunch or dinner fits your answers yet, so we can\'t build a week.'))}</span></div>` +
+                        `<a class="k-btn is-block" href="/html/food-plan.html">${escapeHtml(foodT('Change answers'))}</a></li>`;
                     return;
                 }
-                const dayTag = new Intl.DateTimeFormat(foodLocale(), { weekday: 'short', day: 'numeric' });
                 const weekday = new Intl.DateTimeFormat(foodLocale(), { weekday: 'long' });
                 const dateOf = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
-                days.innerHTML = week.days.map((day) => `
-                    <details class="day-row">
-                        <summary>
-                            <span class="day-tag">${escapeHtml(dayTag.format(dateOf(day.date)))}</span>
-                            <span class="day-title">${escapeHtml(`${foodNumber(day.kcal)} kcal`)}</span>
-                            <span class="day-meta">${escapeHtml(foodSay('{n} g protein', { n: foodNumber(day.p) }))}</span>
-                        </summary>
-                        <ul class="day-list">
-                            ${day.meals.map((meal) => {
-                                const slot = foodT(engine.labels.slot[meal.slot]);
-                                if (!meal.id) return `<li><b>${escapeHtml(slot)}</b><small>${escapeHtml(foodSay('No {slot} fits your answers yet.', { slot: foodT(engine.labels.slotLower[meal.slot]) }))}</small></li>`;
-                                const value = `${foodNumber(meal.kcal)} kcal · ${foodSay('{n} g protein', { n: foodNumber(meal.p) })}`;
-                                const leftover = meal.leftover ? ` · ${foodSay('Left over from {weekday}', { weekday: weekday.format(dateOf(week.days[meal.leftover.from].date)) })}` : '';
-                                return `<li><b>${escapeHtml(slot)}</b><span class="v">${escapeHtml(value)}</span><small><span data-no-translate>${escapeHtml(engine.text(meal.id).name)}</span>${escapeHtml(leftover)}</small></li>`;
-                            }).join('')}
-                        </ul>
-                    </details>
-                `).join('');
+                days.innerHTML = week.days.map((day) => {
+                    const date = dateOf(day.date);
+                    const meals = day.meals.map((meal) => {
+                        const slot = foodT(engine.labels.slot[meal.slot]);
+                        if (!meal.id) return mealRow(slot, '', escapeHtml(foodSay('No {slot} fits your answers yet.', { slot: foodT(engine.labels.slotLower[meal.slot]) })));
+                        const value = `${foodNumber(meal.kcal)} kcal, ${foodSay('{n} g protein', { n: foodNumber(meal.p) })}`;
+                        const leftover = meal.leftover ? ` ${foodSay('Left over from {weekday}', { weekday: weekday.format(dateOf(week.days[meal.leftover.from].date)) })}.` : '';
+                        return mealRow(slot, value, `${escapeHtml(engine.text(meal.id).name)}.${escapeHtml(leftover)}`);
+                    });
+                    return foodDayRow(weekdayShort(date), dayMonth(date), `${foodNumber(day.kcal)} kcal`, foodSay('{n} g protein', { n: foodNumber(day.p) }), meals);
+                }).join('');
             }).catch((error) => {
                 console.error('Food plan week failed:', error);
-                setFoodStatus(foodT('The recipes could not load. Check your connection.'), 'error');
+                setFoodStatus('The recipes could not load. Check your connection.', 'error');
             });
         }
 
@@ -856,27 +836,30 @@ async function loadFavoritesForProfile() {
         }
 
         function renderFoodPlan(profile) {
-            const empty = document.getElementById('foodEmpty');
-            const details = document.getElementById('foodDetails');
+            const empty = $id('foodEmpty');
+            const details = $id('foodDetails');
             foodProfile = profile;
             foodDrawnIn = foodLanguage();
-            document.getElementById('foodFinishLink').hidden = true;
+            $id('foodFinishLink').hidden = true;
+            $id('foodOldNote').hidden = true;
 
             if (!savedFoodPlan) {
-                details.style.display = 'none';
-                empty.style.display = 'block';
+                details.hidden = true;
+                empty.hidden = false;
+                $id('foodOpen').hidden = true;
                 const isPremium = window.BroteinPremium.isActive(profile);
-                document.getElementById('foodEmptyText').textContent = isPremium
+                $id('foodEmptyText').textContent = say(isPremium
                     ? 'You don\'t have a saved food plan yet. Generate one and it will be kept here.'
-                    : 'Food plans are a Premium feature. Upgrade to get your weekly nutrition plan.';
-                const link = document.getElementById('foodEmptyLink');
-                link.textContent = isPremium ? 'Generate a food plan' : 'Upgrade';
+                    : 'Food plans are a Premium feature. Upgrade to get your weekly nutrition plan.');
+                const link = $id('foodEmptyLink');
+                link.textContent = say(isPremium ? 'Make a food plan' : 'See Premium');
                 link.href = isPremium ? '/html/food-plan.html' : '/html/upgrade.html';
                 return;
             }
 
-            empty.style.display = 'none';
-            details.style.display = 'block';
+            empty.hidden = true;
+            details.hidden = false;
+            $id('foodOpen').hidden = false;
 
             const fresh = window.BroteinFoodEngine ? foodAnswersOf(savedFoodPlan) : null;
             if (fresh) {
@@ -886,36 +869,41 @@ async function loadFavoritesForProfile() {
 
             const plan = rowToFoodPlan(savedFoodPlan);
             const summary = getFoodPlanSummary(plan);
-            document.getElementById('foodFinishLink').hidden = !window.BroteinPremium.isActive(profile);
+            const premium = window.BroteinPremium.isActive(profile);
+            $id('foodFinishLink').hidden = !premium;
+            $id('foodOldNote').hidden = !premium;
+            const created = madeOn(savedFoodPlan);
+            foodHead(Math.round(summary.dailyTarget), summary.proteinTarget, [
+                say(getGoalPlan(plan.goal, plan.days, plan.gender).label),
+                foodSay('{kcal} estimated maintenance', { kcal: formatCalories(Math.round(summary.maintenance)) }),
+                foodSay('{n} training days', { n: plan.days }),
+                created ? foodSay('Made {date}', { date: created }) : ''
+            ]);
 
-            document.getElementById('foodSummary').innerHTML = [
-                getGoalPlan(plan.goal, plan.days, plan.gender).label,
-                `${formatCalories(summary.dailyTarget)} per day`,
-                `${formatCalories(Math.round(summary.maintenance))} estimated maintenance`,
-                `${summary.proteinTarget}g protein target`,
-                `${plan.days} training days`,
-                `Created ${VIOLET ? dayMonthYear(new Date(savedFoodPlan.created_at)) : new Date(savedFoodPlan.created_at).toLocaleDateString()}`
-            ].map((item) => `<span>${escapeHtml(item)}</span>`).join('');
-
-            document.getElementById('foodDays').innerHTML = summary.days.map((day) => `
-                <details class="day-row">
-                    <summary>
-                        <span class="day-tag">${escapeHtml(day.day)}</span>
-                        <span class="day-title">${escapeHtml(formatCalories(day.calories))}</span>
-                        <span class="day-meta">${escapeHtml(`P ${day.protein} g, C ${day.carbs} g, F ${day.fats} g`)}</span>
-                    </summary>
-                    <ul class="day-list">
-                        ${day.meals.map((meal) => {
-                            const detail = typeof meal.detail === 'string' ? { main: meal.detail, alt: '' } : (meal.detail || { main: '', alt: '' });
-                            const alt = detail.alt ? ` (or ${detail.alt})` : '';
-                            return `<li><b>${escapeHtml(meal.name)}</b><span class="v">${escapeHtml(`${meal.calories} kcal, ${meal.protein} g protein`)}</span><small>${escapeHtml(`${detail.main}${alt}`)}</small></li>`;
-                        }).join('')}
-                    </ul>
-                </details>
-            `).join('');
+            $id('foodDays').innerHTML = summary.days.map((day) => {
+                const meals = day.meals.map((meal) => {
+                    const detail = typeof meal.detail === 'string' ? { main: meal.detail, alt: '' } : (meal.detail || { main: '', alt: '' });
+                    const alt = detail.alt ? ` (or ${detail.alt})` : '';
+                    return mealRow(meal.name, `${meal.calories} kcal, ${meal.protein} g protein`, escapeHtml(`${detail.main}${alt}`));
+                });
+                return foodDayRow(String(day.day).slice(0, 3), '', formatCalories(day.calories), `P ${day.protein} g, C ${day.carbs} g, F ${day.fats} g`, meals);
+            }).join('');
         }
 
-        document.getElementById('downloadFoodButton').addEventListener('click', async function () {
+        // Saves a PDF the browser makes from a jsPDF document.
+        function saveBlob(doc, filename) {
+            const url = URL.createObjectURL(doc.output('blob'));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            return url;
+        }
+
+        $id('downloadFoodButton').addEventListener('click', async function () {
             if (!savedFoodPlan) return;
             try {
                 await window.BroteinPdf.ready();
@@ -923,13 +911,7 @@ async function loadFavoritesForProfile() {
                 const doc = fresh
                     ? createFoodWeekPdf({ row: { ...savedFoodPlan, answers: fresh.answers }, week: await foodWeekOf(savedFoodPlan, fresh), lang: foodLanguage() })
                     : createFoodPlanPdf(rowToFoodPlan(savedFoodPlan));
-                const url = URL.createObjectURL(doc.output('blob'));
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = getFoodPlanFilename(rowToFoodPlan(savedFoodPlan));
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
+                const url = saveBlob(doc, getFoodPlanFilename(rowToFoodPlan(savedFoodPlan)));
                 setTimeout(() => URL.revokeObjectURL(url), 2000);
                 setFoodStatus('PDF downloaded.', 'success');
             } catch (error) {
@@ -938,7 +920,7 @@ async function loadFavoritesForProfile() {
             }
         });
 
-        document.getElementById('deleteFoodButton').addEventListener('click', async function () {
+        $id('deleteFoodButton').addEventListener('click', async function () {
             if (!savedFoodPlan) return;
             if (!await window.BroteinUI.confirm('Delete your food plan? You can generate a new one afterwards.', {
                 title: 'Delete food plan', confirmLabel: 'Delete', danger: true
@@ -961,18 +943,34 @@ async function loadFavoritesForProfile() {
         });
 
         // The food card's numbers, dates and dish names are written in the
-        // language, so a new language draws it again (a theme change fires
-        // languagechange too, and needs nothing).
+        // language, so a new language draws it again (and the week's day names).
         document.addEventListener('languagechange', () => {
             if (savedFoodPlan && foodDrawnIn !== null && foodDrawnIn !== foodLanguage()) renderFoodPlan(foodProfile);
+            if (savedPlan && !$id('planDetails').hidden) renderPlan(planProfile);
         });
+
+        // ---------- body stats ----------
+
+        function paintBody(profile) {
+            const weight = Number(profile?.weight);
+            const height = Number(profile?.height);
+            const age = Number(profile?.age);
+            const parts = [];
+            if (weight > 0) parts.push(`${weight} ${profile.weight_unit === 'lbs' ? 'lb' : 'kg'}`);
+            if (height > 0) parts.push(`${height} cm`);
+            if (age > 0) parts.push(say('age {n}', { n: age }));
+            $id('mpBodyLine').textContent = parts.length ? parts.join(', ') : say('Add your weight, height and age');
+        }
+
+        // ---------- loading ----------
 
         async function loadProfile() {
             if (!db) {
-                showProfileMessage('Could not connect to the server. Please try again later.');
+                showProfileMessage('Could not connect to the server. Please try again later.', 'My plans', false);
                 return;
             }
 
+            showOnly('loading');
             const { data: { session } } = await db.auth.getSession();
             if (!session) {
                 showProfileMessage('Log in with your account to see your saved plans.');
@@ -980,7 +978,7 @@ async function loadFavoritesForProfile() {
             }
 
             const [{ data: profile }, { data: plan, error: planError }, { data: foodPlan, error: foodError }] = await Promise.all([
-                db.from('profiles').select('name, email, package, premium_expires_at, created_at, weight, weight_unit, height, age, gender, avatar_url, is_admin').eq('id', session.user.id).maybeSingle(),
+                db.from('profiles').select('name, email, package, premium_expires_at, created_at, weight, weight_unit, height, age, gender, avatar_url, is_admin, training_day_overrides').eq('id', session.user.id).maybeSingle(),
                 db.from('workout_plans').select('*').eq('user_id', session.user.id).maybeSingle(),
                 db.from('food_plans').select('*').eq('user_id', session.user.id).maybeSingle()
             ]);
@@ -1004,37 +1002,27 @@ async function loadFavoritesForProfile() {
                 }));
             }
 
-            document.getElementById('profileMessage').style.display = 'none';
-            document.getElementById('profileContent').style.display = 'grid';
-
-            if (planError) {
-                setPlanStatus('Could not load your plan: ' + planError.message, 'error');
-            }
-            if (foodError) {
-                setFoodStatus('Could not load your food plan: ' + foodError.message, 'error');
-            }
+            planOverrides = Array.isArray(profile?.training_day_overrides) ? profile.training_day_overrides : null;
             savedFoodPlan = foodPlan || null;
-            renderFoodPlan(profile);
             savedPlan = plan || null;
+            showOnly('content');
+            renderFoodPlan(profile);
             renderPlan(profile);
+            watchTopTitle();
+            paintBody(profile);
+            if (planError) setPlanStatus('Could not load your plan: ' + planError.message, 'error');
+            if (foodError) setFoodStatus('Could not load your food plan: ' + foodError.message, 'error');
             await loadFavoritesForProfile();
         }
 
-        // The violet look: Your body stats is one row with an icon tile that
-        // opens Settings (the whole card is the link), and the week comes
-        // straight after the plan's chips, its notes under it.
-        if (VIOLET) {
-            const stats = document.querySelector('.vt-stats');
-            if (stats) stats.insertAdjacentHTML('afterbegin', '<span class="v-tile" aria-hidden="true"><i class="ph ph-scales"></i></span>');
-            document.getElementById('planDetails').insertBefore(document.getElementById('planSessions'), document.getElementById('planFocus'));
-            // The plan's three notes as one card of divided rows.
-            const notes = document.createElement('div');
-            notes.className = 'vt-notes';
-            document.getElementById('planFocus').before(notes);
-            notes.append(document.getElementById('planFocus'), document.getElementById('planWeekly'), document.getElementById('planNutrition'));
+        function startLoading() {
+            loadProfile().catch((error) => {
+                console.error('My plans could not load:', error);
+                showOnly('error');
+            });
         }
 
-        document.getElementById('downloadPlanButton').addEventListener('click', async function () {
+        $id('downloadPlanButton').addEventListener('click', async function () {
             if (!savedPlan) return;
             try {
                 await window.BroteinPdf.ready();
@@ -1047,14 +1035,8 @@ async function loadFavoritesForProfile() {
                 try {
                     const answers = rowToAnswers(savedPlan);
                     const doc = createWorkoutPdf(buildWorkoutPlan(answers), new Date(savedPlan.created_at));
-                    const pdfUrl = URL.createObjectURL(doc.output('blob'));
-                    const link = document.createElement('a');
-                    link.href = pdfUrl;
-                    link.download = getWorkoutPdfFilename(answers);
-                    document.body.appendChild(link);
-                    link.click();
-                    link.remove();
-                    setTimeout(() => URL.revokeObjectURL(pdfUrl), 2000);
+                    const url = saveBlob(doc, getWorkoutPdfFilename(answers));
+                    setTimeout(() => URL.revokeObjectURL(url), 2000);
                     setPlanStatus('PDF downloaded.', 'success');
                 } catch (error) {
                     console.error('PDF generation failed:', error);
@@ -1077,9 +1059,9 @@ async function loadFavoritesForProfile() {
                     link.remove();
                     setPlanStatus('PDF downloaded.', 'success');
                 } catch (error) {
-                    const fallback = document.getElementById('openPdfFallback');
+                    const fallback = $id('openPdfFallback');
                     fallback.href = pdfUrl;
-                    fallback.style.display = 'inline-block';
+                    fallback.hidden = false;
                     setPlanStatus('Download blocked by your browser. Use the link below.', 'error');
                     return;
                 }
@@ -1090,7 +1072,7 @@ async function loadFavoritesForProfile() {
             }
         });
 
-        document.getElementById('deletePlanButton').addEventListener('click', async function () {
+        $id('deletePlanButton').addEventListener('click', async function () {
             if (!savedPlan) return;
             if (!await window.BroteinUI.confirm('Delete your workout plan? You can generate a new one afterwards.', {
                 title: 'Delete workout plan', confirmLabel: 'Delete', danger: true
@@ -1108,19 +1090,25 @@ async function loadFavoritesForProfile() {
             savedPlan = null;
             // The menu's Workout plan goes back to the questions (rail.js).
             if (window.BroteinNav && window.BroteinNav.setHasPlan) window.BroteinNav.setHasPlan(false);
-            document.getElementById('openPdfFallback').style.display = 'none';
+            $id('openPdfFallback').hidden = true;
             const { data: profile } = await db.from('profiles').select('package, premium_expires_at').eq('id', (await db.auth.getSession()).data.session.user.id).maybeSingle();
             renderPlan(profile);
+            watchTopTitle();
+            window.scrollTo(0, 0);
             setPlanStatus('Plan deleted. You can now generate a new one.', 'success');
-
-
-
         });
 
-        syncCurrentUserFromProfile();
-        loadProfile();
+        $id('mpRetry').addEventListener('click', startLoading);
+
+        // Icons in the static markup, and the loading rows.
+        document.querySelectorAll('[data-mp-icon]').forEach((el) => { el.innerHTML = icon(el.dataset.mpIcon); });
+        $id('mpSkelRows').innerHTML = [0, 1, 2, 3, 4].map((i) => `<div class="k-skel-row"><span class="k-skel k-skel-disc"></span><span class="k-skel-text">` +
+            `<span class="k-skel k-skel-line" style="width:${30 + (i * 9) % 24}%"></span><span class="k-skel k-skel-line" style="width:${55 + (i * 13) % 30}%"></span></span></div>`).join('');
+
+        syncCurrentUserFromProfile().catch((error) => console.error('Could not refresh your account:', error));
+        startLoading();
     </script>
-    <script src="/js/rail.js?v=28"></script>
+    <script src="/js/rail.js?v=29"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

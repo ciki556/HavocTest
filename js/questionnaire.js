@@ -28,6 +28,21 @@
         return Boolean(profile && profile.weight > 0 && profile.height > 0 && profile.age > 0 && profile.gender);
     }
 
+    // The same limits as the calculators, so saved stats always give numbers there.
+    const LIMITS = {
+        age: [13, 100],
+        height: [100, 250],
+        weight: { kg: [30, 300], lbs: [66, 662] }
+    };
+
+    function problemWith(weight, unit, height, age) {
+        const w = LIMITS.weight[unit] || LIMITS.weight.kg;
+        if (!(weight >= w[0] && weight <= w[1])) return unit === 'lbs' ? 'Enter a weight from 66 to 662 lbs.' : 'Enter a weight from 30 to 300 kg.';
+        if (!(height >= LIMITS.height[0] && height <= LIMITS.height[1])) return 'Enter a height from 100 to 250 cm.';
+        if (!Number.isInteger(age) || age < LIMITS.age[0] || age > LIMITS.age[1]) return 'Enter an age from 13 to 100.';
+        return '';
+    }
+
     function valueOrEmpty(value) {
         return value === null || typeof value === 'undefined' ? '' : value;
     }
@@ -44,7 +59,7 @@
                 <div class="fields two">
                     <div class="fld">
                         <label for="bqWeight">Weight</label>
-                        <input class="inp" id="bqWeight" type="number" min="1" step="0.1" inputmode="decimal" placeholder="75" />
+                        <input class="inp" id="bqWeight" type="number" min="30" max="300" step="0.1" inputmode="decimal" placeholder="75" />
                     </div>
                     <div class="fld">
                         <label id="bqUnitLabel">Unit</label>
@@ -55,11 +70,11 @@
                     </div>
                     <div class="fld">
                         <label for="bqHeight">Height (cm)</label>
-                        <input class="inp" id="bqHeight" type="number" min="1" max="250" step="0.1" inputmode="decimal" placeholder="180" />
+                        <input class="inp" id="bqHeight" type="number" min="100" max="250" step="0.1" inputmode="decimal" placeholder="180" />
                     </div>
                     <div class="fld">
                         <label for="bqAge">Age</label>
-                        <input class="inp" id="bqAge" type="number" min="1" max="100" step="1" inputmode="numeric" placeholder="25" />
+                        <input class="inp" id="bqAge" type="number" min="13" max="100" step="1" inputmode="numeric" placeholder="25" />
                     </div>
                     <div class="fld bq-wide">
                         <label id="bqGenderLabel">Gender</label>
@@ -89,6 +104,11 @@
                 button.classList.toggle('on', on);
                 button.setAttribute('aria-checked', on ? 'true' : 'false');
             });
+            if (id === 'bqWeightUnit') {
+                const w = LIMITS.weight[choice.bqWeightUnit] || LIMITS.weight.kg;
+                field('bqWeight').min = String(w[0]);
+                field('bqWeight').max = String(w[1]);
+            }
         }
         ['bqWeightUnit', 'bqGender'].forEach((id) => {
             field(id).addEventListener('click', (event) => {
@@ -136,8 +156,10 @@
             const height = Number(field('bqHeight').value);
             const age = Number(field('bqAge').value);
 
-            if (!(weight > 0) || !(height > 0) || height > 250 || !Number.isInteger(age) || age < 1 || age > 100) {
-                status.textContent = 'Enter your weight, your height (up to 250 cm) and your age (1 to 100).';
+            const problem = problemWith(weight, choice.bqWeightUnit, height, age);
+            if (problem) {
+                const t = window.BroteinI18n && window.BroteinI18n.t;
+                status.textContent = typeof t === 'function' ? t(problem) : problem;
                 return;
             }
 
@@ -229,6 +251,27 @@
         }
         show(profile, session.user.id);
     }
+
+    // Opens the sheet for the signed-in member, even if it was skipped or already done.
+    // Does nothing for guests or when signed out. Resolves true when the sheet opened.
+    async function open() {
+        const user = readCurrentUser();
+        if (!db || !user || user.guest || document.querySelector('.bq-backdrop')) return false;
+        const { data: { session } } = await db.auth.getSession();
+        if (!session) return false;
+        const { data: profile, error } = await db
+            .from('profiles')
+            .select('weight, weight_unit, height, age, gender')
+            .eq('id', session.user.id)
+            .maybeSingle();
+        if (error) {
+            console.warn('Quick setup could not read the profile:', error);
+            return false;
+        }
+        show(profile || {}, session.user.id);
+        return true;
+    }
+    window.HavocQuickSetup = Object.freeze({ open });
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);

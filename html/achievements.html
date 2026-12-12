@@ -19,54 +19,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
-    <link rel="stylesheet" href="/css/violet.css?v=3">
-    <link rel="stylesheet" href="/css/havoc.css?v=1">
+    <link rel="stylesheet" href="/css/violet.css?v=4">
+    <link rel="stylesheet" href="/css/havoc.css?v=2">
     <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
     <link rel="stylesheet" href="/css/startup.css?v=1">
     <script src="/js/appearance.js?v=13"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=29" defer></script>
+    <script src="/js/i18n.js?v=30" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=1"></script>
     <script src="/js/startup.js?v=1"></script>
     <script src="/js/havoc-icons.js?v=1"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=1"></script>
-    <script src="/js/havoc-dock.js?v=1" defer></script>
+    <script src="/js/havoc-ui.js?v=2"></script>
+    <script src="/js/havoc-dock.js?v=2" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->
-    <style>
-        .tally { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: end; }
-        .tally b { display: block; font-family: var(--font-display); font-stretch: 110%; font-size: 2.4rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
-        .tally > div > span { display: block; margin-top: 6px; font-size: 0.84rem; color: var(--ink-3); }
-        .tally .tally-track { grid-column: 1 / -1; }
-        .whose { margin: 6px 0 0; font-size: 0.9rem; color: var(--accent-text); font-weight: 600; }
-        .sect { margin-top: 16px; }
-        .sect h2 { margin: 0 0 12px; }
-        .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-        .achpage .ach { display: block; padding: 18px 14px 16px; }
-        .achpage .ach .ach-icon { position: relative; width: 52px; height: 52px; margin-bottom: 12px; border-radius: 15px; background: var(--surface); color: var(--ink-2); font-size: 1.5rem; line-height: 1; }
-        .achpage .ach b { color: var(--ink-2); font-size: 0.88rem; }
-        .achpage .ach .ach-note { display: block; margin-top: 4px; font-size: 0.76rem; line-height: 1.45; color: var(--ink-3); }
-        .achpage .ach .ach-when { display: block; margin-top: 7px; font-size: 0.7rem; color: var(--ink-3); }
-        .achpage .ach.is-earned { background: var(--accent-soft); }
-        .achpage .ach.is-earned .ach-icon { background: var(--accent); color: var(--accent-ink); }
-        .achpage .ach.is-earned b { color: var(--ink); }
-        .achpage .ach.is-locked { opacity: 0.7; }
-        .achpage .ach .ach-icon .lock { position: absolute; right: -7px; bottom: -7px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--bg); }
-        .achpage .ach .ach-icon .lock svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-        .notice { text-align: center; padding: 44px 26px; }
-        .notice h3 { margin: 0 0 10px; }
-        @media (max-width: 600px) {
-            .ach-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .tally { grid-template-columns: 1fr; align-items: start; }
-            .achpage > .topbar { flex-wrap: wrap; }
-            .achpage > .topbar .right { width: 100%; justify-content: flex-start; }
-        }
-    </style>
+    <link rel="stylesheet" href="/css/havoc-achievements.css?v=2">
 </head>
-<body>
+<body data-place="profile" data-dock-name="Achievements" data-has-start>
     <a class="skip" href="#main">Skip to content</a>
     <div class="shell">
         <!-- rail -->
@@ -108,58 +80,104 @@
         </nav>
         <!-- /rail -->
 
-        <main class="main mid achpage" id="main">
-            <div class="topbar">
-                <div>
-                    <h1 id="pageTitle">Achievements</h1>
-                    <p class="whose" id="whose"></p>
-                </div>
-                <div class="right">
-                    <a class="btn quiet sm" id="backLink" href="/html/dashboard.html">Back to profile</a>
-                </div>
-            </div>
+        <main class="main k-page ach-page" id="main" tabindex="-1">
+            <header class="k-top" id="achTop">
+                <a class="icon-btn" id="achBack" href="/html/dashboard.html" aria-label="Back to profile"></a>
+                <p class="k-top-title is-quiet" aria-hidden="true" id="achTopTitle">Achievements</p>
+            </header>
 
-            <section class="card notice" id="guestCard" style="display:none;">
-                <h3>Achievements</h3>
-                <p class="sub" style="margin:0 0 22px;">Log in to see what you have earned.</p>
-                <a href="/html/login.html" class="btn accent">Log in</a>
+            <!-- Your own list: the one you are closest to, with the way to get it. -->
+            <section class="k-hero is-short ach-hero" aria-labelledby="achNextTitle" id="achHero" hidden>
+                <div class="k-hero-media" data-scene="rack" data-seed="31" data-raised></div>
+                <div class="k-hero-body">
+                    <p class="k-kicker">Next up</p>
+                    <h1 class="k-hero-title is-long" id="achNextTitle"></h1>
+                    <p class="k-hero-line" id="achNextLine"></p>
+                    <div id="achNextProgress"></div>
+                    <a class="k-cta" id="achNextCta" href="/html/workout.html"></a>
+                </div>
             </section>
 
-            <section class="card notice" id="missingCard" style="display:none;">
-                <h3>Nobody here</h3>
-                <p class="sub" style="margin:0 0 22px;" id="missingNote">That username does not belong to anyone.</p>
-                <a href="/html/social.html#people" class="btn accent">Find people</a>
-            </section>
-
-            <div id="listCard" style="display:none;">
-                <section class="card tally">
-                    <div><b id="tallyCount">0 of 0</b></div>
-                    <span class="sub">Earned so far</span>
-                    <div class="tally-track" role="progressbar" aria-label="Achievements earned" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="tallyTrack">
-                        <div class="tally-fill" id="tallyFill"></div>
+            <!-- Someone else's list: who, then their tally. Nothing for you to do here. -->
+            <section class="ach-who" aria-labelledby="achWhoName" id="achWho" hidden>
+                <div class="ach-who-head">
+                    <span id="achWhoAv"></span>
+                    <div class="ach-who-text">
+                        <p class="k-kicker">Achievements</p>
+                        <h1 class="ach-who-name" id="achWhoName" data-no-translate></h1>
+                        <p class="k-small" id="whose" data-no-translate></p>
                     </div>
-                </section>
+                </div>
+            </section>
 
-                <section class="card sect">
-                    <h2 class="h2" id="earnedHeading">Earned</h2>
-                    <div class="ach-grid" id="earnedGrid"></div>
-                    <p class="sub" id="earnedNote" style="display:none; margin:0;"></p>
-                </section>
-
-                <section class="card sect">
-                    <h2 class="h2" id="lockedHeading">Still to earn</h2>
-                    <div class="ach-grid" id="lockedGrid"></div>
-                </section>
-
+            <!-- Your own list with everything earned: no hero, a plain title. -->
+            <div class="ach-title" id="achTitle" hidden>
+                <h1 id="pageTitle">Your achievements</h1>
             </div>
+
+            <!-- The tally. -->
+            <section class="k-section ach-tally" aria-label="Earned so far" id="achTally" hidden>
+                <p class="ach-tally-count"><b id="tallyCount" data-no-translate>0</b><span id="tallyOf"></span><span class="k-small ach-tally-label">Earned so far</span></p>
+                <div class="ach-bar" id="tallyTrack" role="progressbar" aria-label="Achievements earned" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="tallyFill"></i></div>
+            </section>
+
+            <div id="achLists" hidden></div>
+
+            <!-- Loading: the same shapes, no numbers. -->
+            <section class="ach-loading" id="achLoading" aria-busy="true" aria-label="Loading achievements">
+                <div class="ach-skel-hero">
+                    <span class="k-skel" style="height:18px;width:30%"></span>
+                    <span class="k-skel k-skel-title" style="margin-top:10px;height:44px;width:80%"></span>
+                    <span class="k-skel k-skel-line" style="width:60%;margin-top:14px"></span>
+                    <span class="k-skel" style="height:56px;margin-top:20px;border-radius:12px"></span>
+                </div>
+                <div class="k-section" id="achSkel"></div>
+            </section>
+
+            <!-- Not signed in. -->
+            <section class="k-empty" aria-labelledby="achGuestH" id="guestCard" hidden>
+                <div class="k-empty-light" id="achGuestIcon"></div>
+                <h2 id="achGuestH">Log in to see your achievements</h2>
+                <p>They unlock as you train: streaks, plans, weigh-ins and more.</p>
+                <a class="k-cta" href="/html/login.html">Log in</a>
+            </section>
+
+            <!-- Nobody by that username. -->
+            <section class="k-empty" aria-labelledby="achMissingH" id="missingCard" hidden>
+                <div class="k-empty-light" id="achMissingIcon"></div>
+                <h2 id="achMissingH">Nobody here</h2>
+                <p id="missingNote">That username does not belong to anyone.</p>
+                <a class="k-cta" href="/html/social.html#people">Find people</a>
+            </section>
+
+            <!-- Your list could not be loaded. -->
+            <section class="ach-error" id="errorCard" hidden>
+                <h1 class="ach-error-title">Achievements</h1>
+                <div class="k-banner" role="alert" id="achErrorBanner"></div>
+                <button class="k-btn is-primary is-block" type="button" id="achRetry">Try again</button>
+            </section>
         </main>
+    </div>
+
+    <!-- One achievement, opened from its row. -->
+    <div class="k-overlay" id="sheetAch" hidden>
+        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetAchTitle">
+            <span class="k-grabber" aria-hidden="true"></span>
+            <div class="k-sheet-head ach-sheet-head">
+                <span class="sr-only">Achievement</span>
+                <button class="icon-btn" type="button" data-k-close="sheetAch" aria-label="Close" id="sheetAchX"></button>
+            </div>
+            <div class="ach-sheet-body" id="sheetAchBody"></div>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/achievements.js?v=8"></script>
-    <script src="/js/rail.js?v=28"></script>
+    <script src="/js/streak.js?v=22"></script>
+    <script src="/js/achievements.js?v=10"></script>
+    <script src="/js/motion/achievement-unlock.js?v=1"></script>
+    <script src="/js/rail.js?v=29"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

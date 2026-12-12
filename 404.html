@@ -8,27 +8,33 @@
     <link rel="icon" type="image/x-icon" href="/photos/havoc.ico?v=1">
     <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/photos/havoc-icon-180.png?v=1">
     <meta name="theme-color" content="#000000">
+    <meta name="color-scheme" content="dark">
     <script src="/js/appearance.js?v=13"></script>
-    <style>
-        :root { color-scheme: dark; }
-        html, body { height: 100%; margin: 0; }
-        body { display: grid; place-items: center; padding: 24px; background: #121316; color: #f3f3ef; font-family: "Hanken Grotesk", system-ui, -apple-system, sans-serif; text-align: center; }
-        main { max-width: 320px; }
-        img { width: 72px; height: 72px; border-radius: 18px; }
-        h1 { margin: 22px 0 8px; font-size: 1.5rem; letter-spacing: -0.02em; }
-        p { margin: 0 0 22px; color: #b9bbc2; line-height: 1.5; }
-        a { display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 22px; border-radius: 999px; background: #FFB547; color: #1A1206; font-weight: 700; text-decoration: none; }
-    </style>
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/violet.css?v=3">
-    <link rel="stylesheet" href="/css/havoc.css?v=1">
+    <link rel="stylesheet" href="/css/violet.css?v=4">
+    <link rel="stylesheet" href="/css/havoc.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-legal.css?v=2">
+    <script src="/js/scenes.js?v=1"></script>
 </head>
-<body>
-    <main>
-        <img src="/photos/havoc-logo.png?v=1" alt="" width="72" height="72">
-        <h1>Page not found</h1>
-        <p>This page does not exist, or it has moved.</p>
-        <a href="/html/home.html">Go to HAVOC</a>
+<body class="sys-body k-no-dock">
+    <main class="k-page sys-page" id="main">
+        <header class="k-top is-over">
+            <a class="k-top-logo" href="/html/home.html"><img src="/photos/havoc-logo.png?v=1" alt="HAVOC" width="44" height="44"></a>
+        </header>
+
+        <section class="k-hero sys-hero" aria-labelledby="nf-title">
+            <div class="k-hero-media" data-scene="floorbar" data-tone="amber" data-seed="4" data-dim=".35"></div>
+            <div class="k-hero-body">
+                <p class="sys-code" aria-hidden="true">404</p>
+                <h1 class="k-hero-title is-long" id="nf-title">Page not found</h1>
+                <p class="k-hero-line">This page does not exist, or it has moved.</p>
+                <a class="k-cta" href="/html/home.html">Go to HAVOC</a>
+            </div>
+        </section>
     </main>
+    <script>
+        // The lit scene (js/scenes.js); the page reads fine without it.
+        if (window.HavocScenes) window.HavocScenes.paint(document);
+    </script>
 </body>
 </html>

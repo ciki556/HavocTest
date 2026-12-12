@@ -128,7 +128,10 @@
         return parts.length ? `<small>${parts.join(' · ')}</small>` : '';
     }
 
-    const iconHtml = (kind) => `<i class="ph ${ICONS[kind]}"></i>`;
+    // HAVOC's own icons where the page has them (havoc-icons.js), else Phosphor.
+    const HAVOC_ICONS = Object.freeze({ event: 'calendarStar', challenge: 'flag', competition: 'trophy', announcement: 'info' });
+    const iconHtml = (kind) => (window.FL_ICON ? window.FL_ICON(HAVOC_ICONS[kind]) : `<i class="ph ${ICONS[kind]}"></i>`);
+    const chevron = () => (window.FL_ICON ? `<span class="events-chev" aria-hidden="true">${window.FL_ICON('caretRight')}</span>` : '<span class="v-chev" aria-hidden="true"></span>');
 
     function rowHtml(event) {
         const art = event.image
@@ -137,7 +140,7 @@
         const inside = `<span class="events-art" aria-hidden="true">${art}</span>`
             + `<span class="events-t"><b>${escapeHtml(event.title)}</b>${noteHtml(event)}</span>`;
         if (!event.link) return `<div class="events-row" data-no-translate>${inside}</div>`;
-        return `<a class="events-row" href="${escapeHtml('/html/' + event.link)}" data-no-translate>${inside}<span class="v-chev" aria-hidden="true"></span></a>`;
+        return `<a class="events-row" href="${escapeHtml('/html/' + event.link)}" data-no-translate>${inside}${chevron()}</a>`;
     }
 
     function rowNode(event) {

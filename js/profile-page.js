@@ -17,10 +17,9 @@
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
-    // The violet look (css/violet.css, section 7): the nameplate on a photo
-    // header, the lifts as photo tiles, the trophies as chips on a photo.
-    // Off, the page is as it was.
-    const VIOLET = document.documentElement.dataset.look === 'violet';
+    // The HAVOC look (css/havoc-profile.css): a letterbox cover with the name,
+    // the face beside the handle and rank, then the week, the records, the
+    // bests and the trophies as one column.
 
     const wanted = (new URLSearchParams(location.search).get('u') || '')
         .trim().replace(/^@/, '');
@@ -42,6 +41,13 @@
         comeback: 'arrow-counter-clockwise', shield_saved: 'shield-check'
     };
     const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7.5"/></svg>';
+
+    // A HAVOC icon (js/havoc-icons.js), else the Phosphor glyph the page
+    // already loads.
+    function icon(name, fallback, cls) {
+        const html = window.HavocUI ? window.HavocUI.icon(name, cls) : '';
+        return html || `<i class="ph ph-${fallback || name}" aria-hidden="true"></i>`;
+    }
 
     function escapeHtml(value) {
         return String(value ?? '')
@@ -389,15 +395,16 @@
     // ---- the parts ------------------------------------------------------------
     function topBar() {
         if (model.relation === 'self') {
-            return `<header class="pp-top">
-                <a class="pp-icon" href="/html/dashboard.html" aria-label="Back to your profile"><i class="ph ph-arrow-left" aria-hidden="true"></i></a>
-                <span class="pp-top-title">Your profile</span>
+            return `<header class="pf-cover-bar">
+                <a class="icon-btn on-scene" href="/html/dashboard.html" aria-label="Back to your profile">${icon('caretLeft', 'arrow-left')}</a>
+                <span class="pf-cover-handle">Your profile</span>
+                <span class="pf-cover-gap" aria-hidden="true"></span>
             </header>`;
         }
-        return `<header class="pp-top">
-            <button type="button" class="pp-icon" data-act="back" aria-label="Back"><i class="ph ph-arrow-left" aria-hidden="true"></i></button>
-            <span class="pp-top-title" data-no-translate>@${escapeHtml(model.username)}</span>
-            <button type="button" class="pp-icon" id="ppMoreBtn" data-act="more" aria-label="More" aria-haspopup="dialog" aria-expanded="false"><i class="ph ph-dots-three" aria-hidden="true"></i></button>
+        return `<header class="pf-cover-bar">
+            <button type="button" class="icon-btn on-scene" data-act="back" aria-label="Back">${icon('caretLeft', 'arrow-left')}</button>
+            <span class="pf-cover-handle" data-no-translate>@${escapeHtml(model.username)}</span>
+            <button type="button" class="icon-btn on-scene" id="ppMoreBtn" data-act="more" aria-label="More" aria-haspopup="dialog" aria-expanded="false">${icon('dots', 'dots-three')}</button>
         </header>`;
     }
 
@@ -414,10 +421,10 @@
         }
         const choice = (key, label) =>
             `<button type="button" data-as="${key}" class="${ui.as === key ? 'on' : ''}" aria-pressed="${ui.as === key}">${label}</button>`;
-        return `<section class="card pp-preview" aria-labelledby="ppPreviewTitle">
-            <b id="ppPreviewTitle">This is what others see</b>
-            <p>${escapeHtml(line)}</p>
-            <div class="seg pp-seg" role="group" aria-label="Seen by">${choice('friends', 'Friends')}${choice('everyone', 'Everyone else')}</div>
+        return `<section class="pf-banner" aria-labelledby="ppPreviewTitle">
+            <p class="pf-banner-line">${icon('eye')}<b id="ppPreviewTitle">This is what others see</b></p>
+            <p class="pf-banner-note">${escapeHtml(line)}</p>
+            <div class="k-seg pf-seg" role="group" aria-label="Seen by">${choice('friends', 'Friends')}${choice('everyone', 'Everyone else')}</div>
         </section>`;
     }
 
@@ -433,7 +440,7 @@
             : count === 2 ? fillHtml('{name} and 1 other you know', { name: named })
                 : fillHtml('{name} and {n} others you know', { name: named, n: escapeHtml(number(count - 1)) });
         const faces = people.map((person) => face(person, 'pp-mface')).join('');
-        return `<p class="pp-mutual"><span class="pp-faces">${faces}</span><span>${text}</span></p>`;
+        return `<p class="pf-mutual"><span class="pf-faces">${faces}</span><span>${text}</span></p>`;
     }
 
     function actionButton() {
@@ -441,56 +448,61 @@
         if (model.relation === 'self') {
             const label = ui.as === 'friends' ? 'Friends see: Message' : 'Others see: Add friend';
             const icon = ui.as === 'friends' ? 'chat-circle' : 'user-plus';
-            return `<div class="pp-acts is-inert"><span class="btn" aria-disabled="true"><i class="ph ph-${icon}" aria-hidden="true"></i>${label}</span></div>`;
+            return `<div class="pf-acts is-inert"><span class="k-btn is-block" aria-disabled="true">${window.HavocUI ? window.HavocUI.icon(ui.as === 'friends' ? 'comment' : 'userPlus') : `<i class="ph ph-${icon}" aria-hidden="true"></i>`}${label}</span></div>`;
         }
+        // The page's one amber button: what you can do with this person.
         const buttons = {
-            none: `<button type="button" class="btn accent" id="ppAction" data-act="add"><i class="ph ph-user-plus" aria-hidden="true"></i>Add friend</button>`,
-            sent: `<button type="button" class="btn quiet" id="ppAction" disabled><i class="ph ph-check" aria-hidden="true"></i>Request sent</button>`,
-            incoming: `<button type="button" class="btn accent" id="ppAction" data-act="accept"><i class="ph ph-user-plus" aria-hidden="true"></i>Accept request</button>`,
-            friend: `<a class="btn accent" id="ppAction" href="/html/social.html#messages/${encodeURIComponent(user)}"><i class="ph ph-chat-circle" aria-hidden="true"></i>Message</a>`
+            none: `<button type="button" class="k-btn is-primary is-block" id="ppAction" data-act="add">${window.HavocUI ? window.HavocUI.icon('userPlus') : ''}Add friend</button>`,
+            sent: `<button type="button" class="k-btn is-block pf-sent" id="ppAction" disabled>${window.HavocUI ? window.HavocUI.icon('check') : ''}Request sent</button>`,
+            incoming: `<button type="button" class="k-btn is-primary is-block" id="ppAction" data-act="accept">${window.HavocUI ? window.HavocUI.icon('userPlus') : ''}Accept request</button>`,
+            friend: `<a class="k-btn is-primary is-block" id="ppAction" href="/html/social.html#messages/${encodeURIComponent(user)}">${window.HavocUI ? window.HavocUI.icon('comment') : ''}Message</a>`
         };
-        return `<div class="pp-acts">${buttons[model.relation] || buttons.none}</div>`;
+        return `<div class="pf-acts">${buttons[model.relation] || buttons.none}</div>`;
     }
 
     function plate() {
         // Their rank after the handle, painted by ranks.js ([data-rank]); just
         // the handle until it comes, or when ranks are not on.
         const ranked = `<span data-rank="${escapeHtml(model.username)}" data-rank-sep=" · "></span>`;
-        const flame = window.BroteinStreak ? window.BroteinStreak.badge(model.username, { large: true }) : '';
+        const flame = window.BroteinStreak ? window.BroteinStreak.badge(model.username) : '';
         const shown = model.name || '@' + model.username;
-        if (VIOLET) {
-            // The top bar, face, name and rank on a photo of a lift this
-            // viewer can see (plain violet without one); the rest under it.
-            const photo = shownPhotos()[0] || '';
-            return `<section class="pp-plate vp-hero${photo ? '' : ' is-plain'}" aria-labelledby="ppName">
-                ${photoHtml(photo)}
+        const self = model.relation === 'self';
+        const long = shown.length > 14 ? ' is-long' : '';
+        // The letterbox cover: three lit shots, the name as the title card.
+        // The cold (blue) middle shot is decoration from the mockup, the same
+        // for every profile: it does not mean this person is your rival.
+        // (A real rival light needs your duel opponent: requests-profile.md.)
+        return `<section class="pf-cover" aria-labelledby="ppName">
                 ${topBar()}
-                <div class="pp-plate-head">
-                    ${face(model, 'pp-face')}
-                    <div class="pp-who">
-                        <h1 class="pp-name" id="ppName"><span data-no-translate>${escapeHtml(shown)}</span>${flame}</h1>
-                        <p class="pp-handle"><span class="pp-at" data-no-translate>@${escapeHtml(model.username)}</span>${ranked}</p>
-                    </div>
+                <div class="pf-shots" aria-hidden="true">
+                    <div data-scene="pullup" data-lx="190" data-seed="61"></div>
+                    <div data-scene="bench" data-lx="200" data-seed="62" data-tone="cold"></div>
+                    <div data-scene="mat" data-lx="230" data-seed="63"></div>
+                </div>
+                <div class="pf-cover-title" data-st-title>
+                    <p class="k-kicker">${escapeHtml(t(self ? 'Your profile' : 'A HAVOC profile'))}</p>
+                    <h1 class="pf-name${long}" id="ppName"><span data-no-translate>${escapeHtml(shown)}</span>${flame}</h1>
                 </div>
             </section>
-            ${model.relation === 'self' ? previewBanner() : ''}
-            <div class="vp-plate-rest">
-                ${model.bio ? `<p class="pp-bio" data-no-translate>${escapeHtml(model.bio)}</p>` : ''}
-                ${model.relation === 'self' ? '' : mutualLine()}
-                ${actionButton()}
-            </div>`;
-        }
-        return `<section class="card pp-plate" aria-labelledby="ppName">
-            <div class="pp-plate-head">
-                ${face(model, 'pp-face')}
-                <div class="pp-who">
-                    <h1 class="pp-name" id="ppName"><span data-no-translate>${escapeHtml(shown)}</span>${flame}</h1>
-                    <p class="pp-handle"><span class="pp-at" data-no-translate>@${escapeHtml(model.username)}</span>${ranked}</p>
+            <div class="pf-id">
+                ${face(model, 'pf-face')}
+                <div class="pf-id-text">
+                    <p class="pf-sub"><span class="pf-at" data-no-translate>@${escapeHtml(model.username)}</span>${ranked}</p>
+                    ${model.bio ? `<p class="pf-bio" data-no-translate>${escapeHtml(model.bio)}</p>` : ''}
                 </div>
             </div>
-            ${model.bio ? `<p class="pp-bio" data-no-translate>${escapeHtml(model.bio)}</p>` : ''}
-            ${model.relation === 'self' ? '' : mutualLine()}
-            ${actionButton()}
+            ${self ? previewBanner() : mutualLine()}
+            ${actionButton()}`;
+    }
+
+    // The streak as a title card: the number they are on now (friends).
+    function streakReel() {
+        const n = model.streakCurrent;
+        const self = model.relation === 'self';
+        const whose = self ? t('Your streak') : fill('{name}’s streak', { name: model.first });
+        return `<section class="pf-reel is-plain" aria-label="${escapeHtml(whose)}">
+            <div class="pf-reel-head"><div class="pf-reel-big"><span class="pf-reel-num">${escapeHtml(number(n))}</span>
+                <span class="pf-reel-label"><b>${escapeHtml(t('day streak'))}</b><span data-no-translate>${escapeHtml(whose)}</span></span></div></div>
         </section>`;
     }
 
@@ -515,26 +527,26 @@
             if (done) said.push(t('trained'));
             if (isToday) said.push(t('today'));
             const classes = [done ? 'is-done' : '', isToday ? 'is-today' : '', i > todayIndex ? 'is-later' : ''].filter(Boolean).join(' ');
-            return `<li class="${classes}"><span aria-hidden="true">${escapeHtml(narrow.format(day))}</span><i aria-hidden="true">${done ? TICK : ''}</i><span class="pp-said">${escapeHtml(said.join(', '))}</span></li>`;
+            return `<li class="pf-wday ${classes}"><span aria-hidden="true">${escapeHtml(narrow.format(day))}</span><i aria-hidden="true">${done ? TICK : ''}</i><span class="sr-only">${escapeHtml(said.join(', '))}</span></li>`;
         }).join('');
 
         const facts = [];
         if (model.gym) {
-            const same = model.gym.same_as_you && !self ? '<span class="pp-chip">Same as you</span>' : '';
-            facts.push(`<div class="pp-fact"><i class="ph ph-map-pin" aria-hidden="true"></i><span>${fillHtml('Trains at {gym}', { gym: `<b data-no-translate>${escapeHtml(model.gym.name)}</b>` })}</span>${same}</div>`);
+            const same = model.gym.same_as_you && !self ? '<span class="k-badge is-you">Same as you</span>' : '';
+            facts.push(`<div class="k-row pf-fact"><span class="k-row-icon">${icon('mapPin', 'map-pin')}</span><span class="k-row-text"><span>${fillHtml('Trains at {gym}', { gym: `<b data-no-translate>${escapeHtml(model.gym.name)}</b>` })}</span></span>${same}</div>`);
         }
         if (model.friendsSince && !self) {
             const since = dateText(model.friendsSince, { month: 'long', year: 'numeric' });
-            if (since) facts.push(`<div class="pp-fact"><i class="ph ph-users" aria-hidden="true"></i><span>${escapeHtml(fill('Friends since {date}', { date: since }))}</span></div>`);
+            if (since) facts.push(`<div class="k-row pf-fact"><span class="k-row-icon">${icon('chats', 'users')}</span><span class="k-row-text"><span>${escapeHtml(fill('Friends since {date}', { date: since }))}</span></span></div>`);
         }
         if (model.relation === 'friend' && ui.planToCopy) {
-            facts.push(`<button type="button" class="pp-fact pp-copy-plan" data-act="copy-plan"${ui.copying ? ' disabled aria-busy="true"' : ''}><i class="ph ph-copy" aria-hidden="true"></i><span>${fillHtml('Copy {name}’s workout plan', { name: `<span data-no-translate>${escapeHtml(model.first)}</span>` })}</span><i class="ph ph-caret-right pp-go" aria-hidden="true"></i></button>`);
+            facts.push(`<button type="button" class="k-row pf-fact pf-copy-plan" data-act="copy-plan"${ui.copying ? ' disabled aria-busy="true"' : ''}><span class="k-row-icon">${icon('barbell', 'copy')}</span><span class="k-row-text"><b>${fillHtml('Copy {name}’s workout plan', { name: `<span data-no-translate>${escapeHtml(model.first)}</span>` })}</b></span><span class="k-row-end">${icon('caretRight', 'caret-right')}</span></button>`);
         }
 
-        return `<section class="card pp-week" aria-labelledby="ppWeekTitle">
-            <div class="pp-head"><h2 id="ppWeekTitle">${title}</h2><span class="pp-count">${escapeHtml(so)}</span></div>
-            <ol class="pp-days" data-no-translate>${days}</ol>
-            ${facts.length ? `<div class="pp-facts">${facts.join('')}</div>` : ''}
+        return `<section class="k-section pf-week" aria-labelledby="ppWeekTitle">
+            <div class="k-section-head"><h2 id="ppWeekTitle">${title}</h2><span class="k-aside">${escapeHtml(so)}</span></div>
+            <ol class="pf-wdays" data-no-translate>${days}</ol>
+            ${facts.length ? `<div class="k-list is-surface pf-facts">${facts.join('')}</div>` : ''}
         </section>`;
     }
 
@@ -571,22 +583,22 @@
     function recordsCard() {
         const self = model.relation === 'self';
         if (model.showsRecords === undefined && !model.records) return '';
-        const head = (button) => `<div class="pp-head"><h2 id="ppRecTitle">Personal records</h2>${button || ''}</div>`;
+        const head = (button) => `<div class="k-section-head"><h2 id="ppRecTitle">Personal records</h2>${button || ''}</div>`;
 
         if (!liftsShown()) {
             const note = self
                 ? `<p>${escapeHtml(t('Your lifts are private. Turn on “Friends can see my records” on your profile to show them.'))}</p>
-                   <a class="pp-link" href="/html/dashboard.html">Your profile<i class="ph ph-caret-right" aria-hidden="true"></i></a>`
+                   <a class="k-link" href="/html/dashboard.html">Your profile</a>`
                 : `<p><b>${fillHtml('{name} keeps lifts private.', { name: `<span data-no-translate>${escapeHtml(model.first)}</span>` })}</b></p>`;
-            return `<section class="card pp-recs" id="ppRecs" aria-labelledby="ppRecTitle">${head()}
-                <div class="pp-quiet"><span class="pp-tile" aria-hidden="true"><i class="ph ph-lock-key"></i></span><div>${note}</div></div>
+            return `<section class="k-section pf-recs" id="ppRecs" aria-labelledby="ppRecTitle">${head()}
+                <div class="pf-quiet"><span class="pf-quiet-ic" aria-hidden="true">${icon('lock', 'lock-key')}</span><div>${note}</div></div>
             </section>`;
         }
 
         const list = bigLiftsFirst(model.records || []);
         if (!list.length) {
-            return `<section class="card pp-recs" id="ppRecs" aria-labelledby="ppRecTitle">${head()}
-                <p class="pp-sub">No lifts with a weight logged yet.</p>
+            return `<section class="k-section pf-recs" id="ppRecs" aria-labelledby="ppRecTitle">${head()}
+                <p class="pf-empty-note">No lifts with a weight logged yet.</p>
             </section>`;
         }
 
@@ -594,37 +606,31 @@
         const mine = new Map();
         if (comparing) ui.mine.forEach((row) => mine.set(String(row.exercise || '').trim().toLowerCase(), row));
 
-        const compare = self ? '' : `<button type="button" class="pp-link" id="ppCompare" data-act="compare" aria-pressed="${comparing}">${comparing ? 'Comparing' : 'Compare with me'}</button>`;
+        const compare = self ? '' : `<button type="button" class="k-link pf-compare" id="ppCompare" data-act="compare" aria-pressed="${comparing}">${comparing ? 'Comparing' : 'Compare with me'}</button>`;
         const sub = comparing ? escapeHtml(t('Your best set sits under each lift you both do.'))
             : self ? escapeHtml(t('Your best set for each lift.'))
                 : fillHtml('{name}’s best set for each lift.', { name: `<span data-no-translate>${escapeHtml(model.first)}</span>` });
 
         const rows = (ui.expanded ? list : list.slice(0, 4)).map((row) => {
-            const fresh = daysAgo(row.achieved_on) < 7 ? ' <span class="pp-new">New</span>' : '';
+            const fresh = daysAgo(row.achieved_on) < 7 ? '<span class="k-badge is-you pf-new">New</span>' : '';
             const when = dayMonthText(row.achieved_on);
             const yours = comparing ? mine.get(String(row.exercise || '').trim().toLowerCase()) : null;
-            const you = yours ? `<span class="pp-you">${fillHtml('You {set}', { set: `<b>${escapeHtml(setText(yours.weight_kg, yours.reps))}</b>` })}</span>` : '';
-            if (VIOLET) {
-                // A tile: the lift's photo, the set, then its name and day.
-                return `<li class="pp-rec vp-rec">
-                    ${photoHtml(photos.get(row.exercise))}
-                    <span class="pp-rec-v"><span><strong>${escapeHtml(number(row.weight_kg))}</strong><em>kg</em>${row.reps ? `<em class="vp-reps">× ${escapeHtml(number(row.reps))}</em>` : ''}</span></span>
-                    <span class="pp-rec-l"><b><span data-no-translate>${escapeHtml(row.exercise)}</span>${fresh}</b>${when ? `<small>${escapeHtml(when)}</small>` : ''}${you}</span>
-                </li>`;
-            }
-            return `<li class="pp-rec">
-                <span class="pp-rec-l"><b><span data-no-translate>${escapeHtml(row.exercise)}</span>${fresh}</b>${when ? `<small>${escapeHtml(when)}</small>` : ''}</span>
-                <span class="pp-rec-v"><span><strong>${escapeHtml(number(row.weight_kg))}</strong><em>kg${row.reps ? ' × ' + escapeHtml(number(row.reps)) : ''}</em></span>${you}</span>
+            const you = yours ? `<span class="pf-you">${fillHtml('You {set}', { set: `<b>${escapeHtml(setText(yours.weight_kg, yours.reps))}</b>` })}</span>` : '';
+            return `<li class="pf-record">
+                <span><span data-no-translate>${escapeHtml(row.exercise)}</span>${fresh}</span>
+                <b>${escapeHtml(setText(row.weight_kg, row.reps))}</b>
+                ${when ? `<span class="pf-num">${escapeHtml(when)}</span>` : ''}${you}
             </li>`;
         }).join('');
 
         const more = list.length > 4
-            ? `<button type="button" class="pp-link pp-all" data-act="lifts" aria-expanded="${ui.expanded}">${escapeHtml(ui.expanded ? t('Show fewer') : fill('Show all {n} lifts', { n: number(list.length) }))}</button>`
+            ? `<button type="button" class="k-ghost pf-all" data-act="lifts" aria-expanded="${ui.expanded}">${escapeHtml(ui.expanded ? t('Show fewer') : fill('Show all {n} lifts', { n: number(list.length) }))}</button>`
             : '';
+        const shownCount = ui.expanded ? list.length : Math.min(4, list.length);
 
-        return `<section class="card pp-recs" id="ppRecs" aria-labelledby="ppRecTitle">${head(compare)}
-            <p class="pp-sub">${sub}</p>
-            <ul class="pp-rec-list">${rows}</ul>
+        return `<section class="k-section pf-recs" id="ppRecs" aria-labelledby="ppRecTitle">${head(compare)}
+            <p class="pf-lead">${sub}</p>
+            <ul class="pf-records-grid${shownCount % 2 ? ' is-odd' : ''}">${rows}</ul>
             ${more}
         </section>`;
     }
@@ -634,8 +640,7 @@
         if (!b) return '';
         const has = (value) => value !== null && value !== undefined && value !== '';
         // The violet look gives each tile a round icon.
-        const tile = (value, unit, label, small, icon) => `<div>
-                ${VIOLET ? `<span class="vp-disc" aria-hidden="true"><i class="ph ph-${icon}"></i></span>` : ''}
+        const tile = (value, unit, label, small) => `<div class="pf-stat">
                 <b>${escapeHtml(number(value))}${unit ? `<small>${unit}</small>` : ''}</b>
                 <span>${label}</span>${small ? `<em>${escapeHtml(small)}</em>` : ''}
             </div>`;
@@ -657,14 +662,14 @@
             const line = model.relation === 'self'
                 ? escapeHtml(t('Your bests show up after your first session.'))
                 : fillHtml('{name} hasn’t logged a session yet.', { name: `<span data-no-translate>${escapeHtml(model.first)}</span>` });
-            return `<section class="card pp-bests-card" aria-labelledby="ppBestTitle">
-                <div class="pp-head"><h2 id="ppBestTitle">Personal bests</h2></div>
-                <p class="pp-sub pp-none">${line}</p>
+            return `<section class="k-section pf-bests-card" aria-labelledby="ppBestTitle">
+                <div class="k-section-head"><h2 id="ppBestTitle">Personal bests</h2></div>
+                <p class="pf-empty-note">${line}</p>
             </section>`;
         }
-        return `<section class="card pp-bests-card" aria-labelledby="ppBestTitle">
-            <div class="pp-head"><h2 id="ppBestTitle">Personal bests</h2></div>
-            <div class="pp-bests${tiles.length % 2 ? ' is-odd' : ''}">${tiles.join('')}</div>
+        return `<section class="k-section pf-bests-card" aria-labelledby="ppBestTitle">
+            <div class="k-section-head"><h2 id="ppBestTitle">Personal bests</h2></div>
+            <div class="pf-stats${tiles.length % 2 ? ' is-odd' : ''}">${tiles.join('')}</div>
         </section>`;
     }
 
@@ -679,29 +684,16 @@
 
         let body;
         if (!earned.length) {
-            body = '<p class="pp-sub pp-none">No trophies yet.</p>';
-        } else if (VIOLET) {
-            // The four newest as chips on a photo of another lift this viewer
-            // can see (plain violet without one).
-            const photo = shownPhotos()[1] || '';
-            const chips = earned.slice(0, 4).map((item) => {
-                const when = item.at ? dayMonthText(item.at) : '';
-                return `<a class="vp-chip" href="${link}">
-                    <span class="vp-medal"><i class="ph ph-${MEDALS[item.key] || 'trophy'}" aria-hidden="true"></i></span>
-                    <span><b>${escapeHtml(item.title)}</b>${when ? `<small>${escapeHtml(when)}</small>` : ''}</span>
-                </a>`;
-            }).join('');
-            body = `<div class="vp-shelf${photo ? '' : ' is-plain'}">${photoHtml(photo)}${chips}</div>`;
+            body = '<p class="pf-empty-note">No trophies yet.</p>';
         } else {
             const shelf = earned.slice(0, 4).map((item) => {
                 const when = item.at ? dayMonthText(item.at) : '';
-                return `<a class="pp-trophy" href="${link}">
-                    <span class="pp-medal"><i class="ph ph-${MEDALS[item.key] || 'trophy'}" aria-hidden="true"></i></span>
-                    <b>${escapeHtml(item.title)}</b><small>${escapeHtml(when)}</small>
-                </a>`;
-            });
-            while (shelf.length < 4) shelf.push('<span class="pp-trophy is-empty" aria-hidden="true"><span class="pp-medal"></span><b></b><small></small></span>');
-            body = `<div class="pp-shelf">${shelf.join('')}</div>`;
+                return `<li><a class="k-row pf-trophy" href="${link}">
+                    <span class="pf-medal"><i class="ph ph-${MEDALS[item.key] || 'trophy'}" aria-hidden="true"></i></span>
+                    <span class="k-row-text"><b>${escapeHtml(t(item.title))}</b>${when ? `<span class="pf-num">${escapeHtml(when)}</span>` : ''}</span>
+                </a></li>`;
+            }).join('');
+            body = `<ul class="k-list is-surface pf-shelf">${shelf}</ul>`;
         }
 
         let next = '';
@@ -714,25 +706,22 @@
                 const counted = up.have !== null && up.have !== undefined && up.need;
                 const share = counted ? Math.round((up.have / up.need) * 100) : 0;
                 const tally = counted ? escapeHtml(fill('{n} of {m}', { n: number(up.have), m: number(up.need) })) : '';
-                next = `<div class="pp-next">
-                    <span class="pp-medal is-next"><i class="ph ph-${MEDALS[up.key] || 'trophy'}" aria-hidden="true"></i></span>
-                    <div>
-                        <b>${escapeHtml(fill('Next up: {title}', { title: t(up.title) }))}</b>
-                        <small>${escapeHtml(t(up.note))}</small>
-                        ${counted ? `<div class="pp-tally"><span class="tally-track" role="progressbar" aria-valuemin="0" aria-valuemax="${up.need}" aria-valuenow="${up.have}" aria-label="${tally}"><span class="tally-fill" style="--p: ${share}%"></span></span><small aria-hidden="true">${tally}</small></div>` : ''}
-                    </div>
+                next = `<div class="pf-next">
+                    <span class="pf-next-ic"><i class="ph ph-${MEDALS[up.key] || 'trophy'}" aria-hidden="true"></i></span>
+                    <span class="k-row-text"><b>${escapeHtml(fill('Next up: {title}', { title: t(up.title) }))}</b><span>${escapeHtml(t(up.note))}</span></span>
+                    ${counted ? `<span class="pf-tally" aria-hidden="true">${tally}</span><span class="pf-bar pf-next-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${up.need}" aria-valuenow="${up.have}" aria-label="${tally}"><i style="width:${Math.min(100, share)}%"></i></span>` : ''}
                 </div>`;
             }
         }
 
         const see = earned.length
-            ? `<div class="pp-seeall"><a class="pp-link" href="${link}">${VIOLET ? '<span class="vp-ic" aria-hidden="true"><i class="ph ph-trophy"></i></span>' : ''}<span>${self
+            ? `<a class="k-row pf-seeall" href="${link}"><span class="k-row-icon">${icon('trophy')}</span><span class="k-row-text"><b>${self
                 ? escapeHtml(fill('See your {n}', { n: number(earned.length) }))
-                : fillHtml('See {name}’s {n}', { name: `<span data-no-translate>${escapeHtml(model.first)}</span>`, n: escapeHtml(number(earned.length)) })}</span><i class="ph ph-caret-right" aria-hidden="true"></i></a></div>`
+                : fillHtml('See {name}’s {n}', { name: `<span data-no-translate>${escapeHtml(model.first)}</span>`, n: escapeHtml(number(earned.length)) })}</b></span><span class="k-row-end">${icon('caretRight', 'caret-right')}</span></a>`
             : '';
 
-        return `<section class="card pp-case" aria-labelledby="ppCaseTitle">
-            <div class="pp-head"><h2 id="ppCaseTitle">Trophy case</h2><span class="pp-count">${escapeHtml(fill('{n} of {m}', { n: number(earned.length), m: number(all) }))}</span></div>
+        return `<section class="k-section pf-case" aria-labelledby="ppCaseTitle">
+            <div class="k-section-head"><h2 id="ppCaseTitle">Trophy case</h2><span class="k-aside">${escapeHtml(fill('{n} of {m}', { n: number(earned.length), m: number(all) }))}</span></div>
             ${body}${next}${see}
         </section>`;
     }
@@ -740,9 +729,9 @@
     // Someone who isn't a friend sees how long it lasted, not which days.
     function longestCard() {
         const n = model.streakBest;
-        return `<section class="card pp-longest" aria-labelledby="ppLongTitle">
-            <span id="ppLongTitle">Longest streak</span>
-            <b>${escapeHtml(number(n))}<small>${n === 1 ? 'day' : 'days'}</small></b>
+        return `<section class="pf-reel is-plain pf-longest" aria-labelledby="ppLongTitle">
+            <div class="pf-reel-head"><div class="pf-reel-big"><span class="pf-reel-num">${escapeHtml(number(n))}</span>
+                <span class="pf-reel-label"><b id="ppLongTitle">Longest streak</b><span>${n === 1 ? 'day' : 'days'}</span></span></div></div>
         </section>`;
     }
 
@@ -753,20 +742,26 @@
         else if (model.relation === 'sent') text = fillHtml('You’ll see more once {name} accepts.', { name: named });
         else if (model.relation === 'incoming') text = fillHtml('Accept to see {name}’s week and personal bests.', { name: named });
         else text = fillHtml('Add {name} as a friend to see their week and personal bests.', { name: named });
-        return `<div class="card pp-note"><span class="pp-tile" aria-hidden="true"><i class="ph ph-users"></i></span><p>${text}</p></div>`;
+        return `<div class="pf-banner pf-note"><p class="pf-banner-line">${icon('lock', 'lock-key')}<span>${text}</span></p></div>`;
     }
 
     // ---- drawing --------------------------------------------------------------
+    // The record tiles rise in one after another (js/havoc-motion.js), on the
+    // first draw and for the tiles Show all adds; not on preview switches or
+    // Compare. Without the kit, or with reduced motion, they just show.
+    function rise(elements) {
+        if (window.HM && elements.length) window.HM.stagger(elements, 'hm-rise', 50);
+    }
+
     function draw() {
         const view = $('profileView');
         const as = seenAs();
         const left = [];
         const right = [];
-        // The violet look puts the top bar and your preview's banner in the plate.
-        if (model.relation === 'self' && !VIOLET) left.push(previewBanner());
         left.push(plate());
 
         if (as === 'friend') {
+            left.push(streakReel());
             left.push(weekCard());
             // Lifts that show come first; a private note sits under the bests.
             if (liftsShown()) right.push(recordsCard(), bestsCard());
@@ -785,74 +780,14 @@
             if (!kept.has(k)) kept.set(k, []);
             kept.get(k).push(el);
         });
-        view.innerHTML = (VIOLET ? '' : topBar()) +
-            `<div class="pp-col pp-left">${left.join('')}</div>` +
-            `<div class="pp-col pp-right">${right.filter(Boolean).join('')}</div>`;
+        view.innerHTML = left.concat(right).filter(Boolean).join('');
         view.querySelectorAll('[data-avatar]').forEach((el) => {
             const old = (kept.get(faceKey(el)) || []).shift();
             if (old) el.replaceWith(old);
         });
         if ($('ppMore') && $('ppMore').classList.contains('is-open')) drawMore();
-        if (VIOLET) needPhotos();
-    }
-
-    // ---- the violet look: photos of the lifts this viewer can see -----------------
-    // Exercise form photos from the library (exercise-library.js, loaded here
-    // only for the look), by exercise name. Only lifts this view shows give
-    // photos: a private profile or "Everyone else" stays plain violet.
-    const photos = new Map();   // exercise name -> photo address, '' for none
-    let library = null;
-
-    function withLibrary() {
-        if (!library) {
-            library = new Promise((resolve) => {
-                if (window.BroteinExercises) return resolve();
-                const script = document.createElement('script');
-                script.src = '/js/exercise-library.js?v=9';
-                script.onload = resolve;
-                script.onerror = resolve;
-                document.head.appendChild(script);
-            }).then(() => (window.BroteinExercises
-                ? window.BroteinExercises.ready().then(() => window.BroteinExercises, () => null)
-                : null));
-        }
-        return library;
-    }
-
-    // The library's own name for it, else its best match that has every
-    // word of the name ("Squat" finds a squat, never a lunge).
-    function photoFor(lib, name) {
-        const words = String(name).toLowerCase().split(/\s+/).filter(Boolean);
-        const hit = lib.search(name)[0];
-        const item = lib.find(name) || (hit && words.every((w) => hit.name.toLowerCase().includes(w)) ? hit : null);
-        const pair = item ? lib.photos(item) : null;
-        return pair ? pair[0] : '';
-    }
-
-    function photoHtml(url) {
-        return `<span class="vp-photo" aria-hidden="true">${url ? `<img src="${escapeHtml(url)}" alt="" decoding="async">` : ''}</span>`;
-    }
-
-    function shownRecords() {
-        return seenAs() === 'friend' && liftsShown() ? bigLiftsFirst(model.records || []) : [];
-    }
-
-    // Each photo once, big lifts first: the header takes the first, the
-    // trophy case the second.
-    function shownPhotos() {
-        return [...new Set(shownRecords().map((row) => photos.get(row.exercise)).filter(Boolean))];
-    }
-
-    // Asked once per name; drawn again when any photo turns up.
-    function needPhotos() {
-        const names = shownRecords().map((row) => row.exercise).filter((name) => name && !photos.has(name));
-        if (!names.length) return;
-        names.forEach((name) => photos.set(name, ''));
-        withLibrary().then((lib) => {
-            if (!lib || !model) return;
-            names.forEach((name) => photos.set(name, photoFor(lib, name)));
-            if (names.some((name) => photos.get(name))) draw();
-        });
+        // The cover's three lit shots (js/scenes.js).
+        if (window.HavocUI && window.HavocUI.paintScenes) window.HavocUI.paintScenes(view);
     }
 
     // Only the records card, for Compare and Show all (the faces stay put).
@@ -874,7 +809,7 @@
         $('missingTitle').textContent = title;
         $('missingNote').textContent = note;
         // The profile could not be loaded: the button asks again instead.
-        if (retry) $('missingAction').outerHTML = `<a href="${escapeHtml(location.href)}" class="btn accent" id="missingAction"><i class="ph ph-arrow-clockwise" aria-hidden="true"></i>Try again</a>`;
+        if (retry) $('missingAction').outerHTML = `<a href="${escapeHtml(location.href)}" class="k-cta" id="missingAction">${escapeHtml(t('Try again'))}</a>`;
         show('missingCard');
     }
 
@@ -987,7 +922,7 @@
         if (canReport()) rows.push('<button type="button" data-more="report"><i class="ph ph-flag" aria-hidden="true"></i>Report photo</button>');
         if (model.relation === 'friend') rows.push('<button type="button" data-more="unfriend"><i class="ph ph-user-minus" aria-hidden="true"></i>Remove friend</button>');
         rows.push('<button type="button" data-more="copy"><i class="ph ph-copy" aria-hidden="true"></i>Copy profile link</button>');
-        body.innerHTML = `<div class="pp-sheet-who">
+        body.innerHTML = `<div class="pp-sheet-who pf-sheet-who">
                 ${face(model, 'pp-sface')}
                 <span><h3 id="ppMoreTitle" data-no-translate>${escapeHtml(model.name || '@' + model.username)}</h3><small data-no-translate>@${escapeHtml(model.username)}</small></span>
             </div>
@@ -1122,6 +1057,7 @@
         else if (act === 'lifts') {
             ui.expanded = !ui.expanded;
             redrawRecords();
+            if (ui.expanded) rise([...document.querySelectorAll('#ppRecs .pf-record')].slice(4));
         }
     });
 
@@ -1170,6 +1106,7 @@
         if (window.BroteinStreak) window.BroteinStreak.know(model.username, model.streakCurrent, model.isAdmin);
         show('profileView');
         draw();
+        rise([...document.querySelectorAll('#ppRecs .pf-record')]);
         checkPlanToCopy();
     }
 

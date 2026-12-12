@@ -20,378 +20,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
-    <link rel="stylesheet" href="/css/violet.css?v=3">
-    <link rel="stylesheet" href="/css/havoc.css?v=1">
+    <link rel="stylesheet" href="/css/violet.css?v=4">
+    <link rel="stylesheet" href="/css/havoc.css?v=2">
     <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
     <link rel="stylesheet" href="/css/startup.css?v=1">
     <script src="/js/appearance.js?v=13"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=29" defer></script>
+    <script src="/js/i18n.js?v=30" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=1"></script>
     <script src="/js/startup.js?v=1"></script>
     <script src="/js/havoc-icons.js?v=1"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=1"></script>
-    <script src="/js/havoc-dock.js?v=1" defer></script>
+    <script src="/js/havoc-ui.js?v=2"></script>
+    <script src="/js/havoc-dock.js?v=2" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->
-    <style>
-        .notify-btn.is-enabled { border-color: var(--ok); color: var(--ok); }
-        #editScheduleBtn.is-active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-        .week-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-top: 12px; }
-        .week-foot .legend { margin: 0; }
-        .edit-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; margin: 12px 0 0; padding: 12px 16px; border: 1px solid var(--line-2); border-radius: var(--r-card); background: var(--surface); }
-        .edit-bar-text { margin: 0; font-size: 0.92rem; color: var(--ink-2); }
-        .edit-bar-text b { color: var(--ink); font-weight: 600; }
-        .edit-bar-acts { display: flex; gap: 8px; }
-        #editScheduleBtn.is-used-up { opacity: 0.6; }
-
-        /* ---- the year ---- */
-        .heat-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
-        .heat { display: grid; grid-template-columns: repeat(53, minmax(0, 1fr)); gap: 4px; }
-        .hw { display: grid; gap: 4px; }
-        .hw button, .hw i { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 3px; background: var(--bg-2); }
-        .hw button { cursor: pointer; }
-        .hw button:hover, .hw button:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 1px; }
-        .hw .l1 { background: var(--accent-soft); }
-        .hw .l4 { background: var(--accent); }
-        .hw .today { outline: 1.5px solid var(--ink); outline-offset: 1px; }
-        .hw i { background: none; }
-        .months { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.74rem; color: var(--ink-3); }
-        .legend-h { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--ink-3); }
-        .legend-h i { width: 12px; height: 12px; border-radius: 3px; background: var(--bg-2); }
-        .heat-note { margin: 14px 0 0; font-size: 0.84rem; color: var(--ink-3); }
-
-        /* ---- one day, open (it takes the year's place) ---- */
-        #dayModalBackdrop { display: none; }
-        #dayModalBackdrop.is-open { display: block; }
-        #dayModalBackdrop.is-open + #yearPanel { display: none; }
-        .backlink { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 0.92rem; font-weight: 500; cursor: pointer; }
-        .backlink:hover { color: var(--ink); }
-        .day-split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: stretch; }
-        .day-main .glow-bg { display: none; }
-        #dayModalTitle { margin: 0 0 12px; font-size: 0.9rem; font-weight: 600; color: var(--ink-3); }
-        .day-modal-section { margin-top: 18px; }
-        .day-modal-section:first-child { margin-top: 0; }
-        .day-modal-section h4 { margin: 0 0 12px; font-family: var(--font-display); font-stretch: 110%; font-size: clamp(1.9rem, 4vw, 2.8rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
-        .day-modal-section p { font-size: 0.94rem; color: var(--ink-2); }
-        .day-modal-section h4.day-title-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
-        .day-title-text { min-width: 0; overflow-wrap: anywhere; }
-        .day-title-edit { display: inline-grid; flex: 0 0 auto; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: transparent; color: var(--ink-3); font-size: 0.9rem; cursor: pointer; }
-        .day-title-edit:hover { border-color: var(--ink); color: var(--ink); }
-        .day-title-edit[hidden] { display: none; }
-        .day-title-input { flex: 1; min-width: 0; padding: 0 0 2px; border: 0; border-bottom: 2px solid var(--accent); border-radius: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; outline: none; }
-        .modal-exercise-list { max-width: 560px; margin: 0; padding: 0; list-style: none; }
-        .modal-exercise-list li { padding: 12px 2px; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
-        .modal-exercise-list li:last-child { border-bottom: 0; }
-        .modal-exercise-list .logged { display: block; margin-top: 5px; font-size: 0.84rem; color: var(--accent-text); font-weight: 600; }
-        /* name, sets and a Form button on one line; the logged sets go under it */
-        .modal-exercise-list .ex-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: center; }
-        .modal-exercise-list .ex-actions { display: inline-flex; align-items: center; gap: 6px; }
-        @media (max-width: 520px) {
-            .modal-exercise-list .ex-line { grid-template-columns: minmax(0, 1fr) auto; }
-            .modal-exercise-list .ex-name { grid-column: 1; }
-            .modal-exercise-list .ex-sets { grid-column: 1; grid-row: 2; }
-            .modal-exercise-list .ex-actions { grid-column: 2; grid-row: 1 / span 2; }
-        }
-        .day-swap-btn { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 1.5px solid var(--line-2); border-radius: 50%; background: transparent; color: var(--ink); font-size: 0.95rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-        .day-swap-btn:hover { border-color: var(--ink); }
-        .day-swap-btn:disabled { opacity: 0.45; cursor: default; }
-        .day-remove-btn:hover { border-color: #e5484d; color: #e5484d; }
-        .day-add-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; margin-top: 12px; padding: 0 14px 0 10px; border: 1.5px dashed var(--line-2); border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-        .day-add-btn:hover { border-color: var(--accent); border-style: solid; color: var(--ink); }
-        .day-add-btn:disabled { opacity: 0.45; cursor: default; }
-        .day-add-btn i { font-size: 0.95rem; color: var(--accent-text); }
-        .modal-exercise-list .ex-name { font-weight: 500; }
-        .modal-exercise-list .ex-sets { font-size: 0.86rem; color: var(--ink-3); white-space: nowrap; }
-        .day-modal-section .extra-cap { margin: 18px 0 2px; font-size: 0.84rem; font-weight: 600; color: var(--ink-3); }
-        .modal-done-toggle { display: flex; align-items: center; gap: 14px; margin-top: 22px; flex-wrap: wrap; }
-        .modal-done-toggle span { font-size: 0.88rem; color: var(--ink-3); }
-        #modalDoneBtn, .start-workout { order: -1; display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 46px; padding: 0 22px; border-radius: var(--r-pill); border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg); font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: transform 0.15s ease; }
-        #modalDoneBtn:hover, .start-workout:hover { transform: translateY(-1px); }
-        .start-workout { order: -2; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-        .start-workout svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
-        #modalDoneBtn.is-done { background: var(--accent-soft); border-color: transparent; color: var(--accent-text); }
-        #modalDoneBtn:disabled { background: transparent; border-color: var(--line-2); color: var(--ink-3); cursor: default; transform: none; }
-        .has-start #modalDoneBtn:not(.is-done):not(:disabled) { order: 0; background: transparent; border-color: var(--line-2); color: var(--ink); }
-        .modal-weight-section { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line); }
-        .modal-weight-section h4 { margin: 0 0 10px; font-family: var(--font-ui); font-stretch: normal; font-size: 0.9rem; font-weight: 600; letter-spacing: 0; color: var(--ink-3); }
-        .modal-weight-field { display: flex; align-items: center; gap: 10px; max-width: 220px; }
-        .modal-weight-field input { width: 100%; height: 46px; padding: 0 14px; border-radius: var(--r-input); border: 1.5px solid var(--line-2); background: var(--surface-2); color: var(--ink); font: inherit; outline: none; }
-        .modal-weight-field input:focus { border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
-        .modal-weight-unit { color: var(--ink-3); font-size: 0.9rem; }
-        .modal-login-hint { color: var(--ink-2); font-size: 0.92rem; }
-        .modal-login-hint a { color: var(--accent-text); font-weight: 600; }
-        .week-ring { display: grid; align-content: center; justify-items: center; text-align: center; }
-        #ringArc { stroke: var(--accent); }
-        #ringTrack { stroke: var(--bg-2); }
-
-        /* ---- the week strip ---- */
-        .week-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin: 30px 0 14px; }
-        .week-head h2 { margin: 0; font-size: 1.2rem; }
-        .week-range { margin-left: 10px; font-size: 0.86rem; color: var(--ink-3); }
-        .week-nav { display: flex; gap: 6px; align-items: center; }
-        .week-nav-btn { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--line-2); background: none; color: var(--ink); cursor: pointer; }
-        .week-nav-btn svg { width: 18px; height: 18px; fill: currentColor; }
-        .week-nav-today { height: 38px; padding: 0 16px; border-radius: var(--r-pill); border: 1.5px solid var(--line-2); background: none; color: var(--ink); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
-        .week-nav-btn:hover, .week-nav-today:hover { border-color: var(--ink); }
-
-        .summary-strip { display: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-        .summary-chip span { display: block; font-size: 0.78rem; color: var(--ink-3); }
-        .summary-chip strong { display: block; margin-top: 3px; font-family: var(--font-display); font-stretch: 108%; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
-        .summary-chip.is-streak strong { color: var(--accent-text); }
-        .day-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 12px; }
-        .day-number { margin-top: 2px; font-family: var(--font-display); font-stretch: 108%; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
-        .today-badge, .done-badge, .missed-badge, .moved-badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: 0.68rem; font-weight: 700; white-space: nowrap; }
-        .today-badge svg, .done-badge svg { width: 11px; height: 11px; fill: currentColor; }
-        .reschedule-panel { margin-top: 20px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); }
-        .reschedule-panel h4 { margin: 0 0 6px; font-size: 1rem; }
-        .reschedule-panel p { margin: 0 0 14px; color: var(--ink-2); font-size: 0.9rem; }
-        .reschedule-controls { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
-        .reschedule-field { display: grid; flex: 1; gap: 6px; min-width: min(100%, 210px); }
-        .reschedule-field label { color: var(--ink-3); font-size: 0.8rem; font-weight: 600; }
-        .reschedule-field select { width: 100%; height: 44px; }
-        .reschedule-status { margin: 10px 0 0 !important; font-size: 0.86rem !important; }
-        .reschedule-status.is-error { color: var(--bad); }
-        .moved-note { margin: 0 0 12px; color: var(--accent-text); font-size: 0.88rem; font-weight: 600; }
-
-        .legend { gap: 20px; font-size: 0.8rem; }
-        .legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 6px; }
-
-        .empty-plans { display: none; margin-top: 16px; }
-        .empty-card { display: flex; gap: 16px; align-items: center; }
-        .empty-card svg { width: 28px; height: 28px; flex: none; fill: var(--accent-text); }
-        .empty-card-text strong { display: block; font-size: 1rem; }
-        .empty-card-text span { display: block; margin-top: 3px; font-size: 0.88rem; color: var(--ink-2); }
-        .empty-card-text a { display: inline-block; margin-top: 8px; font-size: 0.88rem; color: var(--accent-text); font-weight: 600; }
-        .login-note { margin-top: 16px; padding: 16px 18px; border-radius: 12px; background: var(--bg-2); color: var(--ink-2); font-size: 0.92rem; }
-        .login-note a { color: var(--accent-text); font-weight: 600; }
-
-        @media (max-width: 1000px) {
-            .day-split { grid-template-columns: 1fr; }
-            .week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .summary-strip { grid-template-columns: 1fr; }
-        }
-        @media (max-width: 640px) { .heat { gap: 2px; } .hw { gap: 2px; } }
-
-        /* ==========================================================================
-           The week as a deck of dark photo cards, the same family as the task
-           cards on Home. Each day is a #121212 card in both themes (white type,
-           a big display day number, the session title large, a small tag naming
-           the family of the session); a dim exercise photo is picked by the
-           .type-* class, rest days rest in child's pose. On phones the seven
-           cards stack as a deck, each sliding 12px over the one above; on
-           desktop they sit in a row of seven. The summary becomes one outlined
-           card of big numbers, and the year heatmap sits at the bottom as a
-           quiet strip. The rules above this block are the base it builds on.
-           ========================================================================== */
-        :root {
-            --deck-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-            --deck-card: #121212;
-            --deck-line: #262626;
-            --deck-lift: 0 -6px 16px rgba(21, 22, 26, 0.22);
-        }
-        @media (prefers-color-scheme: dark) {
-            :root:not([data-theme="light"]) { --deck-lift: 0 -10px 24px rgba(0, 0, 0, 0.75); }
-        }
-        :root[data-theme="dark"] { --deck-lift: 0 -10px 24px rgba(0, 0, 0, 0.75); }
-
-        /* ---- page order: the week first, then an open day, then the year ---- */
-        .main { display: flex; flex-direction: column; }
-        .main > * { order: 5; }
-        .main > .page-head { order: 0; }
-        .main > section[aria-labelledby="calendar-heading"] { order: 1; }
-        .main > #dayModalBackdrop { order: 2; }
-        .main > #yearPanel { order: 3; }
-        .main > .page-copyright { order: 9; }
-
-        /* ---- the week head ---- */
-        .week-head { align-items: flex-end; gap: 10px 14px; margin: 0 0 14px; }
-        .week-head h2 { font-family: var(--font-display); font-stretch: 125%; font-weight: 900; font-size: 1.9rem; letter-spacing: -0.03em; line-height: 1; text-transform: uppercase; color: var(--ink); }
-        .week-range { display: block; margin: 6px 0 0; font-family: var(--deck-mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
-        .week-nav { gap: 6px; }
-        .week-nav-btn { width: 36px; height: 36px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); color: var(--ink); }
-        .week-nav-btn svg { width: 16px; height: 16px; }
-        .week-nav-today { height: 36px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 0.84rem; font-weight: 600; }
-        .week-nav-btn:hover, .week-nav-today:hover { border-color: var(--ink); }
-
-        /* ---- the summary: three big numbers in one outlined card ---- */
-        .summary-strip { gap: 0; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
-        .summary-chip { padding: 16px 18px 15px; border-radius: 0; background: none; box-shadow: none; min-width: 0; }
-        .summary-chip + .summary-chip { border-left: 1px solid var(--line); }
-        .summary-chip span { font-family: var(--deck-mono); font-size: 0.64rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); line-height: 1.3; }
-        .summary-chip strong { margin-top: 6px; font-stretch: 112%; font-size: clamp(1.6rem, 2.4vw, 2.2rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--ink); white-space: nowrap; }
-        .summary-chip.is-streak strong { color: var(--accent-text); }
-
-        /* ---- the deck ---- */
-        /* Rest days rest in child's pose. Training days use their exercise photo
-           when available, with these family photos as a final visual fallback. */
-        .day-card.type-push { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Bench_Press_-_Medium_Grip/0.jpg&w=720&h=320&fit=cover&q=60"); }
-        .day-card.type-pull { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Wide-Grip_Lat_Pulldown/0.jpg&w=720&h=320&fit=cover&q=60"); }
-        .day-card.type-legs { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Full_Squat/0.jpg&w=720&h=320&fit=cover&q=60"); }
-        .day-card.type-conditioning { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Mountain_Climbers/0.jpg&w=720&h=320&fit=cover&q=60"); }
-        .day-card.type-fullbody { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Clean_and_Press/0.jpg&w=720&h=320&fit=cover&q=60"); }
-        .day-card.type-rest { --deck-photo: url("https://wsrv.nl/?url=cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Childs_Pose/0.jpg&w=720&h=320&fit=cover&q=60"); }
-
-        .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
-
-        /* Each card is its own layer (the photo and its shade sit under the type,
-           and stay under the next card where the deck overlaps on phones). */
-        .day-card {
-            position: relative; isolation: isolate; overflow: hidden; min-width: 0;
-            display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
-            min-height: 200px; padding: 14px 14px 15px;
-            border: 1.5px solid var(--deck-line); border-radius: 12px;
-            background: var(--deck-card); color: #fff; box-shadow: none;
-            cursor: pointer; transition: transform 0.15s ease;
-        }
-        .day-card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--deck-photo) center / cover no-repeat; filter: saturate(0.7) brightness(0.72); }
-        .day-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.45) 45%, rgba(0, 0, 0, 0.88) 100%); }
-        .day-card.type-rest::before { filter: saturate(0.4) brightness(0.55); }
-        .day-card:hover { transform: translateY(-2px); }
-
-        /* the top row: day and date on the left, a badge on the right */
-        .day-card-top { flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; margin: 0; }
-        .day-name { font-family: var(--deck-mono); font-size: 0.64rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #bdbdbd; }
-        .day-number { margin-top: 3px; font-stretch: 112%; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.04em; line-height: 0.95; color: #fff; }
-        .today-badge, .done-badge, .missed-badge, .moved-badge { height: 24px; padding: 0 9px; border-radius: 999px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-        .today-badge { background: var(--accent); color: var(--accent-ink); }
-        .done-badge { background: #fff; color: #0a0a0a; }
-        .missed-badge { background: rgba(255, 123, 123, 0.22); color: #ff9a9a; }
-        .moved-badge { background: rgba(255, 255, 255, 0.14); color: #fff; }
-
-        /* the bottom: the session title, its exercise count and the family tag */
-        .day-section { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 10px; min-width: 0; }
-        .day-section-body { flex: 1 1 auto; min-width: 0; font-family: var(--font-display); font-stretch: 100%; font-size: clamp(1.05rem, 1.3vw, 1.4rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: #fff; hyphens: auto; overflow-wrap: anywhere; }
-        .day-section-body.muted { color: #c2c2c2; font-weight: 700; }
-        .day-chip { margin-top: 6px; font-family: var(--font-ui); font-stretch: normal; font-size: 0.72rem; font-weight: 600; letter-spacing: 0; line-height: 1.3; color: #d8d8d8; hyphens: manual; }
-        /* The small tag naming the session's family (renderWeek writes it). It
-           follows the title (order), so where a narrow card wraps it sits under the name. */
-        .day-section-label { order: 1; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 34%, rgba(0, 0, 0, 0.6)); color: color-mix(in srgb, var(--accent) 60%, #fff); font-family: var(--font-ui); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.08em; line-height: 1; text-transform: uppercase; white-space: nowrap; }
-        .day-section-label svg { display: none; }
-        .day-card.type-rest .day-section-label { background: rgba(255, 255, 255, 0.14); color: #e2e2e2; }
-        .day-section-label:empty { display: none; }
-
-        /* today: the thin white outline the Home training card wears, bright at the
-           top-left and bottom-right corners, fading out toward the middle of each edge */
-        .day-card.is-today {
-            border-color: transparent;
-            background:
-                linear-gradient(var(--deck-card), var(--deck-card)) padding-box,
-                linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.45) 28%, rgba(255, 255, 255, 0) 48%, rgba(255, 255, 255, 0) 56%, rgba(255, 255, 255, 0.45) 76%, rgba(255, 255, 255, 0.9) 100%) border-box;
-        }
-        /* the day that is open below the deck */
-        .day-card.is-open { border-color: #fff; background: var(--deck-card); }
-
-        /* ---- changing days ---- */
-        .day-card.is-edit-mode { border: 1.5px dashed rgba(255, 255, 255, 0.4); background: var(--deck-card); }
-        .day-card.is-edit-mode::before { filter: saturate(0.4) brightness(0.45); }
-        /* rest days that have gone by cannot take a session */
-        .day-card.is-edit-mode.type-rest:not(.is-rest-slot) { opacity: 0.55; }
-        /* a rest day a picked-up session can land on */
-        .day-card.is-edit-mode.is-rest-slot { border: 1.5px dashed color-mix(in srgb, var(--accent) 80%, #fff); outline: none; }
-        /* the hint under a slot or the session in hand (renderWeek writes it) */
-        .day-hint { order: 2; flex: 1 1 100%; font-size: 0.74rem; font-weight: 600; color: color-mix(in srgb, var(--accent) 60%, #fff); }
-        /* the session in hand */
-        .day-card.is-swap-selected { border: 2px solid var(--accent); background: var(--deck-card); transform: translateY(-4px); }
-        .day-card.is-swap-selected::before { filter: saturate(0.7) brightness(0.72); }
-        .day-card.is-swap-selected::after { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 35%, rgba(0, 0, 0, 0.3)) 0%, rgba(0, 0, 0, 0.88) 100%); }
-
-        /* ---- under the deck: the legend and Change days, the edit bar ---- */
-        .week-foot { margin-top: 16px; }
-        .legend { gap: 16px; font-size: 0.78rem; color: var(--ink-3); }
-        .legend .dot { width: 9px; height: 9px; margin-right: 7px; border: 1.5px solid var(--ink); border-radius: 3px; background: none; vertical-align: -1px; }
-        #editScheduleBtn { height: 40px; }
-        #editScheduleBtn.is-active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-        .edit-bar { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); }
-        .edit-bar-text { font-size: 0.9rem; }
-        .empty-plans .empty-card { border: 1px solid var(--line); border-radius: 12px; box-shadow: none; }
-        .login-note { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-
-        /* ---- the year: a quiet strip under a mono label ---- */
-        #yearPanel { margin-top: 32px; padding: 22px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
-        .heat-head { gap: 10px 14px; margin-bottom: 12px; }
-        .heat-head h3 { font-family: var(--deck-mono); font-stretch: normal; font-size: 0.7rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
-        .legend-h { gap: 5px; font-family: var(--deck-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
-        .legend-h i { width: 9px; height: 9px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 8%, var(--bg)); }
-        /* the middle swatch carries an inline style in the markup, so it is matched to the heat's weigh-in square here */
-        .legend-h i:nth-child(2) { background: color-mix(in srgb, var(--accent) 38%, var(--bg)) !important; }
-        .heat { gap: 3px; }
-        .hw { gap: 3px; }
-        .hw button, .hw i { border-radius: 2px; background: color-mix(in srgb, var(--ink) 8%, var(--bg)); }
-        .hw .l1 { background: color-mix(in srgb, var(--accent) 38%, var(--bg)); }
-        .hw .l4 { background: var(--accent); }
-        .hw i { background: none; }
-        .hw button:hover, .hw button:focus-visible, .hw .today { outline: 1.5px solid var(--ink); outline-offset: 1px; }
-        .months { margin-top: 6px; font-family: var(--deck-mono); font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
-        .heat-note { margin-top: 10px; font-size: 0.8rem; }
-
-        /* ---- one day, open: it sits where the year was ---- */
-        #dayModalBackdrop.is-open { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
-        .backlink { height: 36px; margin-bottom: 14px; padding: 0 14px 0 10px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 0.84rem; font-weight: 600; }
-        .backlink:hover { border-color: var(--ink); color: var(--ink); }
-        .day-split { gap: 12px; }
-        .day-main, .week-ring { padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: none; }
-        #dayModalTitle { margin-bottom: 12px; font-family: var(--font-ui); font-size: 0.92rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
-        .day-modal-section h4 { font-stretch: 112%; font-size: clamp(1.8rem, 3.6vw, 2.6rem); }
-        .modal-exercise-list li { padding: 11px 0; }
-        .modal-exercise-list .ex-sets { font-family: var(--deck-mono); font-size: 0.76rem; letter-spacing: 0.02em; }
-        .modal-weight-section h4 { font-family: var(--deck-mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; }
-        .reschedule-panel { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
-        #ringTrack { stroke: color-mix(in srgb, var(--ink) 10%, var(--surface)); }
-        .week-ring .kpi b { font-stretch: 112%; font-size: 2.2rem; }
-        .week-ring .kpi span { max-width: 84px; margin: 4px auto 0; font-family: var(--deck-mono); font-size: 0.56rem; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; }
-
-        /* ---- laptops with the rail: seven narrow columns ----
-           At 1280px a card is about 127px wide, so the badges drop their icon and
-           the tag is set smaller; what still does not fit wraps under the date. */
-        @media (min-width: 1001px) and (max-width: 1400px) {
-            .day-card { padding: 12px 11px 13px; }
-            .today-badge, .done-badge, .missed-badge, .moved-badge { height: 22px; padding: 0 7px; font-size: 0.56rem; letter-spacing: 0.04em; }
-            .today-badge svg, .done-badge svg { display: none; }
-            .day-number { font-size: 1.7rem; }
-            .day-section-label { padding: 0 7px; font-size: 0.54rem; letter-spacing: 0.06em; }
-        }
-
-        /* ---- phones and tablets: the stacked deck ---- */
-        @media (max-width: 1000px) {
-            .week-grid { display: flex; flex-direction: column; gap: 0; }
-            .day-card { min-height: 156px; padding: 16px 16px 18px; box-shadow: var(--deck-lift); }
-            /* Stacked like a deck: each card slides up over the one above. */
-            .day-card + .day-card { margin-top: -12px; }
-            .day-number { font-size: 2.3rem; }
-            .day-section-body { font-stretch: 112%; font-size: 1.5rem; }
-            .day-section-label { font-size: 0.62rem; }
-            .summary-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        }
-
-        @media (max-width: 760px) {
-            .week-head h2 { font-size: 1.7rem; }
-            .summary-chip { padding: 13px 10px 12px 14px; }
-            .summary-chip span { font-size: 0.58rem; letter-spacing: 0.1em; }
-            .summary-chip strong { font-size: 1.5rem; }
-            .summary-chip.is-streak strong { max-width: 100%; font-size: clamp(0.8rem, 4vw, 1.15rem); white-space: normal; overflow-wrap: anywhere; }
-            /* Change days directly under the deck, full width; the legend under it. */
-            .week-foot { flex-direction: column; align-items: stretch; gap: 12px; margin-top: 14px; }
-            .week-foot .legend { order: 2; justify-content: center; }
-            #editScheduleBtn { width: 100%; height: 46px; justify-content: center; font-size: 0.92rem; }
-            .edit-bar { flex-direction: column; align-items: stretch; gap: 12px; margin-top: 14px; }
-            .edit-bar-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-            .edit-bar-acts .btn { width: 100%; justify-content: center; height: 42px; }
-            .day-main, .week-ring { padding: 20px 18px; }
-            #yearPanel { margin-top: 28px; padding-top: 18px; }
-            .heat { gap: 2px; }
-            .hw { gap: 2px; }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .day-card { transition: none; }
-        }
-    </style>
+    <link rel="stylesheet" href="/css/havoc-calendar.css?v=4">
 </head>
-<body>
+<body data-place="calendar" data-has-start>
     <a class="skip" href="#main">Skip to content</a>
     <div class="shell">
         <!-- rail -->
@@ -433,106 +81,115 @@
         </nav>
         <!-- /rail -->
 
-        <main class="main" id="main">
-            <div class="page-head">
-                <div>
-                    <h1>Calendar</h1>
-                    <p class="sub">Your week at a glance. Tick off sessions and keep the streak going.</p>
-                </div>
-                <div class="acts">
-                    <button type="button" class="btn quiet sm notify-btn" id="notifyBtn"><i class="ph ph-bell"></i><span id="notifyBtnText">Enable reminders</span></button>
-                </div>
-            </div>
+        <main class="main k-page calp is-loading" id="main" data-st-root>
+            <header class="k-top is-over">
+                <a class="k-top-logo" href="/html/home.html"><img src="/photos/havoc-logo.png?v=1" width="44" height="44" alt="HAVOC, go to Home"></a>
+                <p class="k-top-title is-quiet" aria-hidden="true">Calendar</p>
+            </header>
 
-            <!-- One day, open. It takes the year's place while it's up. -->
-            <div id="dayModalBackdrop" aria-live="polite">
-                <button type="button" class="backlink" id="dayModalClose"><i class="ph ph-arrow-left"></i> Back to your year</button>
-                <div class="day-split">
-                    <section class="card-lg day-main" role="region" aria-labelledby="dayModalTitle">
-                        <h3 id="dayModalTitle">Day</h3>
-                        <div id="dayModalBody"></div>
-                    </section>
-                    <aside class="card-lg week-ring" aria-label="This week so far">
-                        <div class="ring-num" style="width:180px;height:180px"><svg viewBox="0 0 200 200">
-                            <circle id="ringTrack" cx="100" cy="100" r="70" fill="none" stroke-width="16"/>
-                            <circle id="ringArc" cx="100" cy="100" r="70" fill="none" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 440"/></svg>
-                            <div class="in"><div class="kpi"><b id="ringNum">0</b><span>sessions this week</span></div></div>
-                        </div>
-                        <p style="margin:18px 0 0"><span class="tag grad" id="ringStreak"></span></p>
-                    </aside>
+            <!-- Today first: filled in by renderHero (session, done, rest, no plan, signed out). -->
+            <section class="k-hero is-short cal-hero" id="calHero" aria-labelledby="calHeroTitle" data-st-hero>
+                <div class="k-hero-media" id="calHeroMedia" data-scene="rack" data-seed="11" data-raised></div>
+                <div class="k-hero-body">
+                    <p class="k-kicker" id="calKick"><span class="k-skel cal-skel-kick"></span></p>
+                    <h1 class="k-hero-title" id="calHeroTitle" data-st-title>Calendar</h1>
+                    <p class="k-hero-line" id="calLine"><span class="k-skel k-skel-line cal-skel-line"></span></p>
+                    <div class="cal-acts" id="calActs"><span class="k-skel cal-skel-cta"></span></div>
                 </div>
-            </div>
-
-            <section class="card-lg" id="yearPanel" aria-labelledby="yearTitle">
-                <div class="heat-head">
-                    <h3 style="margin:0" id="yearTitle">A year of training</h3>
-                    <div class="legend-h">Less <i></i><i style="background:var(--accent-soft)"></i><i style="background:var(--accent)"></i> More</div>
-                </div>
-                <div class="heat" id="heat"></div>
-                <div class="months" id="heatMonths"></div>
-                <p class="heat-note" id="heatNote">Tap any day to open it.</p>
             </section>
 
-            <section aria-labelledby="calendar-heading">
-                <div class="week-head">
-                    <div><h2 id="calendar-heading" style="display:inline">This week</h2><span class="week-range" id="weekRange"></span></div>
-                    <div class="week-nav">
-                        <button type="button" class="week-nav-btn" id="prevWeekBtn" aria-label="Previous week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button>
-                        <button type="button" class="week-nav-today" id="todayWeekBtn">This week</button>
-                        <button type="button" class="week-nav-btn" id="nextWeekBtn" aria-label="Next week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg></button>
+            <!-- Could not load: say what happened and how to fix it. -->
+            <div class="cal-load-error" id="calLoadError" hidden>
+                <div class="k-banner" role="alert"><span data-cal-ic="warning"></span><span>Could not load your week. Check your connection and try again.</span></div>
+                <button class="k-btn is-block" type="button" id="calRetryBtn">Try again</button>
+            </div>
+
+            <!-- The week's numbers, in one ruled line. -->
+            <dl class="cal-stats" id="summaryStrip" style="display: none;">
+                <div class="is-you"><dt>Streak</dt><dd id="summaryStreak">0<small>days</small></dd></div>
+                <div><dt>Workouts done</dt><dd id="summaryDone">0<small>of 0</small></dd></div>
+                <div><dt>Exercises</dt><dd id="summaryExercises">0</dd></div>
+            </dl>
+
+            <!-- The week, as a call sheet: one ruled row per day. -->
+            <section class="k-section cal-week" id="calWeek" aria-labelledby="calendar-heading">
+                <div class="k-section-head cal-week-head">
+                    <div class="cal-week-name">
+                        <h2 id="calendar-heading">This week</h2>
+                        <p class="k-small" id="weekRange"></p>
+                    </div>
+                    <div class="cal-week-nav">
+                        <button type="button" class="icon-btn" id="prevWeekBtn" aria-label="Previous week" data-cal-ic="caretLeft"></button>
+                        <button type="button" class="icon-btn" id="nextWeekBtn" aria-label="Next week" data-cal-ic="caretRight"></button>
                     </div>
                 </div>
-
-                <div class="summary-strip" id="summaryStrip">
-                    <div class="summary-chip is-streak"><span>Streak</span><strong id="summaryStreak">0 days</strong></div>
-                    <div class="summary-chip"><span>Workouts done</span><strong id="summaryDone">0 / 0</strong></div>
-                    <div class="summary-chip"><span>Exercises this week</span><strong id="summaryExercises">0</strong></div>
-                </div>
-
-                <div class="week-grid" id="weekGrid"></div>
+                <button type="button" class="k-link cal-back-now" id="todayWeekBtn" hidden>Back to this week</button>
 
                 <!-- Changing training days: swap as much as you like, then confirm. -->
-                <div class="edit-bar" id="editBar" hidden>
-                    <p class="edit-bar-text"><b>Tap a training day, then where it goes: a rest day to move it, another training day to swap the two.</b> <span id="editBarLeft"></span></p>
-                    <div class="edit-bar-acts">
-                        <button type="button" class="btn quiet sm" id="editCancelBtn">Cancel</button>
-                        <button type="button" class="btn accent sm" id="editConfirmBtn"><i class="ph ph-check"></i> Confirm changes</button>
+                <div class="cal-edit-bar" id="editBar" hidden>
+                    <p class="cal-edit-text"><b>Tap a training day, then where it goes: a rest day to move it, another training day to swap the two.</b> <span id="editBarLeft"></span></p>
+                </div>
+
+                <ol class="k-list cal-days" id="weekGrid" aria-label="Days of the week">
+                    <li class="k-skel-row"><span class="k-skel cal-skel-date"></span><span class="k-skel-text"><span class="k-skel k-skel-line"></span></span></li>
+                    <li class="k-skel-row"><span class="k-skel cal-skel-date"></span><span class="k-skel-text"><span class="k-skel k-skel-line"></span></span></li>
+                    <li class="k-skel-row"><span class="k-skel cal-skel-date"></span><span class="k-skel-text"><span class="k-skel k-skel-line"></span></span></li>
+                </ol>
+
+                <div class="cal-edit-acts" id="editActs" hidden>
+                    <div class="k-btn-row">
+                        <button type="button" class="k-btn" id="editCancelBtn">Cancel</button>
+                        <button type="button" class="k-btn is-primary" id="editConfirmBtn">Confirm changes</button>
                     </div>
                 </div>
 
-                <div class="week-foot">
-                    <div class="legend">
-                        <span><span class="dot"></span>Today</span>
-                        <span>Tap a day for details</span>
-                    </div>
-                    <button type="button" class="btn quiet sm" id="editScheduleBtn"><i class="ph ph-arrows-left-right"></i> <span id="editScheduleText">Change days</span></button>
-                </div>
-
-                <div class="empty-plans" id="emptyPlans">
-                    <div class="empty-card workout" id="emptyWorkoutCard" style="display: none;">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.57 14.86 22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29l-1.43-1.43Z"/></svg>
-                        <div class="empty-card-text">
-                            <strong>No workout plan yet</strong>
-                            <span>Generate one and it shows up here on your training days.</span>
-                            <a href="/html/plan.html">Generate a plan</a>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="login-note" id="loginNote" style="display: none;">
-                    Log in to see your workout plan mapped onto the calendar. <a href="/html/login.html">Log in</a>
+                <div class="cal-week-foot" id="calWeekFoot">
+                    <button type="button" class="k-btn is-block" id="editScheduleBtn"><span data-cal-ic="swap"></span><span id="editScheduleText">Change days</span></button>
+                    <p class="k-small cal-foot-note" id="calFootNote"><span id="calFootLeft"></span> <span>Tap a day for details</span></p>
                 </div>
             </section>
+
+            <!-- The year: every logged workout, a lit grid with a row per week. -->
+            <section class="k-section cal-year" id="yearPanel" aria-labelledby="yearTitle">
+                <div class="k-section-head"><h2 id="yearTitle">Your year</h2><span class="k-aside" id="yearCount" data-no-translate></span></div>
+                <div class="cal-heat-days" id="heatDays" aria-hidden="true"></div>
+                <div class="cal-heat" id="heat" role="group" aria-label="Your year, tap a day to open it"></div>
+                <div class="cal-heat-legend">
+                    <p class="k-small" id="heatNote">Tap any day to open it.</p>
+                    <p class="cal-legend"><span>Less</span><i></i><i class="is-weigh"></i><i class="is-done"></i><span>More</span></p>
+                </div>
+            </section>
+
+            <!-- Reminders: one note a day, nothing more. -->
+            <section class="k-section cal-remind" id="calRemind" aria-labelledby="calRemindTitle">
+                <div class="k-section-head"><h2 id="calRemindTitle">Reminders</h2></div>
+                <button type="button" class="cal-remind-row" id="notifyBtn" role="switch" aria-checked="false" aria-describedby="notifyBtnText">
+                    <span class="k-row-text"><b>Daily reminder</b><span id="notifyBtnText">Enable reminders</span></span>
+                    <span class="k-switch" aria-hidden="true"></span>
+                </button>
+            </section>
         </main>
+    </div>
+
+    <!-- One day, open: a bottom sheet over the page. Filled by openDayModal. -->
+    <div class="k-overlay cal-day-overlay" id="dayModalBackdrop" hidden>
+        <div class="k-sheet cal-sheet" role="dialog" aria-modal="true" aria-labelledby="dayModalTitle">
+            <span class="k-grabber" aria-hidden="true"></span>
+            <div class="k-sheet-head">
+                <h2 id="dayModalTitle">Day</h2>
+                <button type="button" class="icon-btn" id="dayModalClose" aria-label="Close" data-cal-ic="x"></button>
+            </div>
+            <div id="dayModalBody"></div>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/ranks.js?v=2"></script>
-    <script src="/js/exercise-library.js?v=9"></script>
+    <script src="/js/exercise-library.js?v=10"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/streak.js?v=21"></script>
-    <script src="/js/questionnaire.js?v=3"></script>
+    <script src="/js/streak.js?v=22"></script>
+    <script src="/js/questionnaire.js?v=4"></script>
     <script src="/js/plan-builder.js?v=5"></script>
     <script src="/js/plan-engine.js?v=16"></script>
     <script>
@@ -666,10 +323,6 @@
             }
         }
 
-        function todayIcon() {
-            return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>';
-        }
-
         function friendlyWorkoutName(title) {
             return title === 'Legs' ? 'Leg' : title;
         }
@@ -747,7 +400,7 @@
 
         // The violet look's exercise card, Workout's: the form photo with its
         // number, the name and its sets in words, How to do it and Swap as round
-        // buttons on the right, Remove as a quiet word under the sets. Logged
+        // buttons on the right with Remove (an x) beside them. Logged
         // sets land under the sets too (showLoggedSets, or `logged`). Without a
         // position (sets logged under a name the plan no longer shows: "x0",
         // "x1") it has no number, Swap or Remove.
@@ -761,20 +414,20 @@
             const label = `dayEx${position}`;
             const words = setWords(line);
             const how = lib && parsed.name
-                ? `<button type="button" class="ex-icon" data-form="${escapeHtml(parsed.name)}" aria-label="How to do it" aria-describedby="${label}"><i class="ph ph-book-open-text" aria-hidden="true"></i></button>`
+                ? `<button type="button" class="ex-icon" data-form="${escapeHtml(parsed.name)}" aria-label="How to do it" aria-describedby="${label}">${calIcon('book')}</button>`
                 : '';
             const swap = numbered && daySwapButton(position)
-                ? `<button type="button" class="ex-icon" data-swap-ex="${position}" aria-label="Swap exercise" aria-describedby="${label}"><i class="ph ph-arrows-left-right" aria-hidden="true"></i></button>`
+                ? `<button type="button" class="ex-icon" data-swap-ex="${position}" aria-label="Swap exercise" aria-describedby="${label}">${calIcon('swap')}</button>`
                 : '';
             const remove = numbered && dayRemoveButton(position)
-                ? `<button type="button" class="vt-ex-rm" data-remove-ex="${position}" aria-label="Remove exercise" aria-describedby="${label}"><i class="ph ph-x" aria-hidden="true"></i>Remove</button>`
+                ? `<button type="button" class="ex-icon vt-ex-rm" data-remove-ex="${position}" aria-label="Remove exercise" aria-describedby="${label}">${calIcon('x')}<span class="cal-sr">Remove</span></button>`
                 : '';
             return `<li class="vx-card vt-ex vt-day-ex" data-ex="${escapeHtml(parsed.name)}"${parsed.timed ? ' data-timed' : ''}>` +
                 `<span class="vx-th" aria-hidden="true">${photo}${numbered ? `<span class="no">${position + 1}</span>` : ''}</span>` +
                 `<div class="vt-ex-body"><h5 id="${label}" data-no-translate>${escapeHtml(parsed.name)}</h5>` +
                 (words ? `<p class="ex-target" data-no-translate>${escapeHtml(words)}</p>` : '') +
                 (parsed.alternates.length ? `<p class="ex-alt">or <span data-no-translate>${parsed.alternates.map(escapeHtml).join(' / ')}</span></p>` : '') +
-                `${logged}${remove}</div>${how || swap ? `<div class="ex-icons">${how}${swap}</div>` : ''}</li>`;
+                `${logged}</div>${how || swap || remove ? `<div class="ex-icons">${how}${swap}${remove}</div>` : ''}</li>`;
         }
 
         function dayExerciseItem(line, position) {
@@ -933,10 +586,12 @@
 
         function paintStreakLabels() {
             const days = serverStreak ? Number(serverStreak.current) || 0 : 0;
-            document.getElementById('summaryStreak').textContent = `${days} day${days === 1 ? '' : 's'}`;
-            const ring = document.getElementById('ringStreak');
-            ring.textContent = days ? `${days}-day streak` : 'No streak yet';
-            ring.style.display = currentWorkoutPlan ? '' : 'none';
+            // The big number, then the word small beside it ("29 days").
+            const streakEl = document.getElementById('summaryStreak');
+            streakEl.textContent = String(days);
+            const unit = document.createElement('small');
+            unit.textContent = days === 1 ? 'day' : 'days';
+            streakEl.append(unit);
         }
 
         function renderSummary(weekDates, workoutByDay) {
@@ -957,8 +612,14 @@
             });
 
             paintStreakLabels();
-            const allDone = trainingEntries.length > 0 && doneCount === trainingEntries.length;
-            document.getElementById('summaryDone').textContent = `${doneCount} / ${trainingEntries.length}${allDone ? '' : ''}`;
+            // "0 of 4": the done count big, the planned count small beside it.
+            const doneEl = document.getElementById('summaryDone');
+            doneEl.dataset.done = String(doneCount);
+            doneEl.dataset.planned = String(trainingEntries.length);
+            doneEl.textContent = String(doneCount);
+            const of = document.createElement('small');
+            of.textContent = fillIn('of {n}', { n: trainingEntries.length });
+            doneEl.append(of);
             document.getElementById('summaryExercises').textContent = String(totalExercises);
         }
 
@@ -967,6 +628,8 @@
         }
 
         function renderWeek({ workoutPlan }) {
+            // Until loadPlans knows who is here the loading rows stay.
+            if (!calLoaded) return;
             const today = new Date();
             const weekDates = getWeekDates(today, weekOffset);
             const currentIndex = todayIndex(today);
@@ -975,13 +638,18 @@
             const workoutByDay = workoutPlan ? getWorkoutMapForDates(weekDates) : {};
             lastRenderContext = { weekDates, workoutByDay };
 
-            document.getElementById('weekRange').textContent =
-                `${weekDates[0].toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${weekDates[6].toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
-            if (VIOLET) document.getElementById('weekRange').textContent = fillIn('{a} to {b}', { a: dayMonth(weekDates[0]), b: dayMonth(weekDates[6]) });
-            // The violet look puts the keyboard back on the card it was on, since
-            // the cards are drawn again (picking a session while changing days).
-            const focusedCard = VIOLET && document.activeElement && document.activeElement.closest ? document.activeElement.closest('#weekGrid .day-card') : null;
+            document.getElementById('weekRange').textContent = fillIn('{a} to {b}', { a: dayMonth(weekDates[0]), b: dayMonth(weekDates[6]) });
+            document.getElementById('calendar-heading').textContent = weekHeading(weekDates[0]);
+            document.getElementById('todayWeekBtn').hidden = weekOffset === 0 || editMode;
+            document.getElementById('prevWeekBtn').disabled = editMode;
+            document.getElementById('nextWeekBtn').disabled = editMode;
+            grid.classList.toggle('is-editing', editMode);
+            // The rows are drawn again (picking a session while changing days), so
+            // the keyboard goes back to the row it was on.
+            const focusedCard = document.activeElement && document.activeElement.closest ? document.activeElement.closest('#weekGrid .cal-dr') : null;
             const focusIndex = focusedCard ? focusedCard.dataset.index : null;
+            const todayKey = formatDateKey(today);
+            const registrationKey = userRegistrationDate ? formatDateKey(userRegistrationDate) : null;
 
             grid.innerHTML = weekDates.map((date, index) => {
                 const isToday = weekOffset === 0 && index === currentIndex;
@@ -991,118 +659,226 @@
                 const typeClass = workout ? workoutTypeClass(planTitleOf(workout)) : 'type-rest';
                 const movedWorkout = reschedulesByTarget[dateKey];
                 const movedFromDay = reschedulesBySource[dateKey];
+                const isDone = Boolean(workout && log?.workout_done);
+                const isMissed = Boolean(workout && !log?.workout_done && dateKey < todayKey && registrationKey && dateKey >= registrationKey);
 
-                const doneBadge = (workout && log?.workout_done)
-                    ? `<span class="done-badge">${todayIcon()} Done</span>`
-                    : '';
+                // The row's words: the session (its own name if it has one), or where it went, or rest.
+                let text;
+                if (workout) {
+                    const name = customDayName(index, workout) || workout.title;
+                    text = `<b${customDayName(index, workout) ? ' data-no-translate' : customDayTitleAttr()}>${escapeHtml(name)}</b>` +
+                        `<span class="cal-day-sub">${movedWorkout ? '<span>Moved session</span> · ' : ''}<span>${workout.exercises.length} exercises</span> · <span>${FAMILY[typeClass]}</span></span>`;
+                } else if (movedFromDay) {
+                    text = `<b>Moved workout</b><span class="cal-day-sub">${escapeHtml(fillIn('To {day}', { day: formatRescheduleDate(new Date(movedFromDay.rescheduled_date + 'T00:00:00')) }))}</span>`;
+                } else {
+                    const weighIn = log && log.weight_kg != null
+                        ? `<span class="cal-day-sub"><span>Weigh-in</span> <span data-no-translate>${escapeHtml(String(Math.round(Number(log.weight_kg) * 10) / 10))} kg</span></span>`
+                        : '';
+                    const restWord = workoutPlan ? 'Rest day' : (planLoadError ? 'Plan not loaded' : 'No plan yet');
+                    text = `<b>${restWord}</b>${weighIn}`;
+                }
 
-                const registrationKey = userRegistrationDate ? formatDateKey(userRegistrationDate) : null;
-                const isMissed = workout && !log?.workout_done && formatDateKey(date) < formatDateKey(new Date()) && registrationKey && formatDateKey(date) >= registrationKey;
-                const missedBadge = isMissed ? `<span class="missed-badge">Missed</span>` : '';
-
-                const workoutBody = workout
-                    ? `<div class="day-section-body"><span${customDayName(index, workout) ? ' data-no-translate' : customDayTitleAttr()}>${escapeHtml(customDayName(index, workout) || workout.title)}</span><div class="day-chip">${movedWorkout ? 'Moved session · ' : ''}${workout.exercises.length} exercises</div></div>`
-                    : movedFromDay
-                        ? `<div class="day-section-body muted">Moved workout<div class="day-chip">To ${escapeHtml(formatRescheduleDate(new Date(movedFromDay.rescheduled_date + 'T00:00:00')))}</div></div>`
-                    : workoutPlan
-                        ? `<div class="day-section-body muted">Rest day</div>`
-                        : `<div class="day-section-body muted">No plan yet</div>`;
-
-                const classes = ['day-card', typeClass];
+                const classes = ['cal-dr', typeClass];
+                if (!workout && !movedFromDay) classes.push('is-rest');
                 if (isToday) classes.push('is-today');
+                if (dateKey < todayKey) classes.push('is-past');
+                if (isDone) classes.push('is-done-day');
                 if (editMode) classes.push('is-edit-mode');
                 const picked = editMode && swapSelection === index;
                 const slot = editMode && draftOverrides && !draftOverrides[index] && index >= currentIndex;
                 if (picked) classes.push('is-swap-selected');
                 if (slot) classes.push('is-rest-slot');
-                // The card's small tag: the family of the session, or Rest.
-                const family = workout ? FAMILY[typeClass] : (workoutPlan ? 'Rest' : '');
+                if (editMode && !picked && index < currentIndex) classes.push('is-locked');
                 const hint = picked ? 'Picked up. Tap where it goes' : (slot ? 'Move a session here' : '');
 
-                return `
-                    <div class="${classes.join(' ')}" data-index="${index}">
-                        <div class="day-card-top">
-                            <div>
-                                <div class="day-name">${DAY_SHORT[index]}</div>
-                                <div class="day-number">${date.getDate()}</div>
-                            </div>
-                            ${isToday ? `<div class="today-badge">${todayIcon()} Today</div>` : (log?.workout_done ? doneBadge : (isMissed ? missedBadge : (movedWorkout || movedFromDay ? '<span class="moved-badge">Moved</span>' : '')))}
-                        </div>
-                        <div class="day-section">
-                            ${workoutBody}
-                            <div class="day-section-label workout">${family}</div>
-                            ${hint ? `<div class="day-hint">${hint}</div>` : ''}
-                        </div>
-                    </div>
-                `;
+                // The tag at the end: Today until it is done, then Done; Missed; Moved.
+                let tag = '';
+                if (!editMode) {
+                    if (isDone) tag = `<span class="cal-tag is-done">${calIcon('check')}<span>Done</span></span>`;
+                    else if (isToday) tag = '<span class="cal-tag is-today">Today</span>';
+                    else if (isMissed) tag = '<span class="cal-tag is-missed">Missed</span>';
+                    else if (movedWorkout || movedFromDay) tag = '<span class="cal-tag is-moved">Moved</span>';
+                }
+                const caret = editMode ? '' : `<span class="cal-caret">${calIcon('caretRight')}</span>`;
+
+                return `<li><button type="button" class="${classes.join(' ')}" data-index="${index}"${picked ? ' aria-pressed="true"' : ''}>` +
+                    `<span class="cal-date"><small>${DAY_SHORT[index]}</small><b data-no-translate>${date.getDate()}</b></span>` +
+                    `<span class="cal-day-text">${text}${hint ? `<span class="cal-hint">${hint}</span>` : ''}</span>` +
+                    `<span class="cal-day-end">${tag}${caret}</span></button></li>`;
             }).join('');
 
-            if (window.BroteinExercises) {
-                grid.querySelectorAll('.day-card[data-index]').forEach((card) => {
-                    const workout = workoutByDay[Number(card.getAttribute('data-index'))];
-                    if (!workout) return;
-                    const photo = window.BroteinExercises.photoForDay(
-                        workout.exercises.map((line) => parseExerciseLine(line).name)
-                    );
-                    if (photo) {
-                        const resized = `https://wsrv.nl/?url=${encodeURIComponent(photo.replace(/^https?:\/\//, ''))}&w=720&h=320&fit=cover&q=60`;
-                        card.style.setProperty('--deck-photo', `url("${resized}")`);
-                    }
-                });
-            }
-
-            grid.querySelectorAll('.day-card').forEach((card) => {
+            grid.querySelectorAll('.cal-dr').forEach((card) => {
                 card.addEventListener('click', () => {
                     const index = Number(card.getAttribute('data-index'));
                     if (editMode) { if (weekOffset === 0) handleSwapClick(index); }
                     else openDayModal(index);
                 });
-                // The violet look: each card is a button for the keyboard too.
-                if (VIOLET) {
-                    card.setAttribute('role', 'button');
-                    card.tabIndex = 0;
-                    card.addEventListener('keydown', (event) => {
-                        if (event.key !== 'Enter' && event.key !== ' ') return;
-                        event.preventDefault();
-                        card.click();
-                        // An open day takes the keyboard to its round back button.
-                        if (!editMode && card.classList.contains('is-open')) document.getElementById('dayModalClose').focus({ preventScroll: true });
-                    });
-                }
             });
-            if (focusIndex !== null) grid.querySelector(`.day-card[data-index="${focusIndex}"]`)?.focus({ preventScroll: true });
+            if (focusIndex !== null) grid.querySelector(`.cal-dr[data-index="${focusIndex}"]`)?.focus({ preventScroll: true });
 
-            document.getElementById('emptyWorkoutCard').style.display = workoutPlan ? 'none' : 'flex';
-            document.getElementById('emptyPlans').style.display = workoutPlan ? 'none' : 'grid';
-            if (VIOLET) violetNoPlan(Boolean(workoutPlan));
+            violetNoPlan(Boolean(workoutPlan));
 
             renderSummary(weekDates, workoutByDay);
             renderHeatmap();
             renderWeekRing();
+            renderHero();
+            // Drawn again with the day still open: keep its row outlined.
+            if (!document.getElementById('dayModalBackdrop').hidden && openDayIndex !== null) markOpenDay(openDayIndex);
         }
 
-        // The violet look without a plan: the way to make one comes first, as
-        // a card above the week; the days are slim rows (still open for a
-        // weigh-in) and Change days goes, since there is nothing to move.
-        function violetNoPlan(hasPlan) {
-            document.getElementById('weekGrid').classList.toggle('vt-no-plan', !hasPlan);
-            document.getElementById('editScheduleBtn').hidden = !hasPlan;
-            let card = document.getElementById('vtNoPlan');
-            if (hasPlan || !currentUserId) {
-                if (card) card.hidden = true;
-                return;
-            }
-            if (!card) {
-                document.getElementById('weekGrid').insertAdjacentHTML('beforebegin', `<div class="v-empty vt-no-plan-card" id="vtNoPlan">
-                    <i class="ph ph-barbell" aria-hidden="true"></i>
-                    <b>No workout plan yet</b>
-                    <p>Make one and your training days show up here.</p>
-                    <a class="btn accent" href="/html/plan.html">Generate a plan</a>
-                </div>`);
-                card = document.getElementById('vtNoPlan');
-            }
-            card.hidden = false;
+        // The week's heading: This week, Last week, Next week, or the week's Monday.
+        function weekHeading(monday) {
+            if (editMode) return 'Change days';
+            if (weekOffset === 0) return 'This week';
+            if (weekOffset === -1) return 'Last week';
+            if (weekOffset === 1) return 'Next week';
+            return fillIn('Week of {d}', { d: dayMonth(monday) });
         }
+
+        function calIcon(name) {
+            return window.FL_ICON ? window.FL_ICON(name) : '';
+        }
+
+        // Without a plan there is nothing to move, so Change days goes; the
+        // hero says how to make a plan, and the days stay open for weigh-ins.
+        function violetNoPlan(hasPlan) {
+            document.getElementById('calWeekFoot').hidden = !hasPlan || editMode;
+        }
+
+        // ---- The hero: today first ----
+        // The scene for each family of session (scenes.js props).
+        const FAMILY_SCENE = { 'type-push': 'benchpress', 'type-pull': 'pullup', 'type-legs': 'rack', 'type-conditioning': 'mat', 'type-fullbody': 'plates' };
+        let calLoaded = false;
+        let planLoadError = false;
+
+        // The next session after today, in the next two weeks.
+        function nextSessionAfter(date) {
+            for (let i = 1; i <= 14; i++) {
+                const day = new Date(date);
+                day.setDate(date.getDate() + i);
+                const workout = getWorkoutForDate(day);
+                if (workout) return { date: day, workout };
+            }
+            return null;
+        }
+
+        function nextLine(date) {
+            const next = currentWorkoutPlan ? nextSessionAfter(date) : null;
+            if (!next) return '';
+            const name = customDayName(null, next.workout) || next.workout.title;
+            return ` <span class="muted">${escapeHtml(fillIn('Next: {name} on {day}.', { name, day: formatRescheduleDate(next.date) }))}</span>`;
+        }
+
+        // How long a session takes, worked out from its exercises as they are now
+        // (renames, adds and removals included), as plan-engine.js does when it
+        // builds the plan: the first exercise is the main lift.
+        function sessionMinutes(workout) {
+            if (typeof estimateMinutes !== 'function' || typeof parseExerciseLine !== 'function') return null;
+            const lines = Array.isArray(workout.exercises) ? workout.exercises : [];
+            if (!lines.length) return null;
+            const minutes = estimateMinutes(lines.map((line, i) => ({ sets: parseExerciseLine(line).sets, role: i === 0 ? 'main' : '' })));
+            return Number.isFinite(minutes) && minutes > 0 ? minutes : null;
+        }
+
+        // "6 exercises, about 36 min." (just the count if the time can't be worked out).
+        function sessionSizeText(workout) {
+            const n = workout.exercises.length;
+            const m = sessionMinutes(workout);
+            return m ? fillIn('{n} exercises, about {m} min.', { n, m }) : fillIn('{n} exercises.', { n });
+        }
+
+        // What the hero says, from the real day: signed out, no plan, rest, done or a session.
+        function heroSpec() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const dateKey = formatDateKey(today);
+            if (!currentUserId) {
+                return { scene: 'mat', seed: 7, kicker: 'Your week at a glance.', title: 'Calendar',
+                    line: escapeHtml(window.BroteinI18n ? window.BroteinI18n.t('Log in to see your workout plan mapped onto the calendar.') : 'Log in to see your workout plan mapped onto the calendar.'),
+                    acts: '<a class="k-cta" href="/html/login.html">Log in</a>' };
+            }
+            if (planLoadError) {
+                // The banner under the hero says what happened and offers Try again.
+                return { scene: 'plates', seed: 31, kicker: '', title: 'Calendar', line: '', acts: '' };
+            }
+            if (!currentWorkoutPlan) {
+                return { scene: 'plates', seed: 31, kicker: 'No workout plan yet', title: 'Calendar',
+                    line: '<span>Make one and your training days show up here.</span> <span class="muted">Weigh-ins work without a plan.</span>',
+                    acts: '<a class="k-cta" href="/html/plan.html">Generate a plan</a>' };
+            }
+            const workout = getWorkoutForDate(today);
+            if (!workout) {
+                return { scene: 'mat', seed: 17, kicker: 'Today, rest day', quiet: true, rest: true, title: 'Rest',
+                    line: '<span>Recovery is part of the plan.</span>' + nextLine(today),
+                    acts: '<button type="button" class="k-ghost" data-cal-open-today>Log a weigh-in</button>' };
+            }
+            const name = customDayName(null, workout) || workout.title;
+            const typeClass = workoutTypeClass(planTitleOf(workout));
+            const scene = FAMILY_SCENE[typeClass] || 'plates';
+            const week = getWorkoutMapForDates(getWeekDates(today, 0));
+            const weekDates = getWeekDates(today, 0);
+            const planned = Object.keys(week).length;
+            if (calendarLogsByDate[dateKey]?.workout_done) {
+                const done = Object.keys(week).filter((i) => calendarLogsByDate[formatDateKey(weekDates[Number(i)])]?.workout_done).length;
+                return { scene, seed: 11, kicker: 'Today, done', title: name, custom: name !== workout.title,
+                    line: `<span>${escapeHtml(fillIn('Done. {done} of {total} this week.', { done, total: planned }))}</span>` + nextLine(today),
+                    acts: '<a class="k-cta" href="/html/workout.html">See your sets</a><button type="button" class="k-ghost" data-cal-open-today>Open today</button>' };
+            }
+            const movedIn = reschedulesByTarget[dateKey];
+            const ordinal = Object.keys(week).filter((i) => Number(i) <= todayIndex(today)).length;
+            return { scene, seed: 11, title: name, custom: name !== workout.title,
+                kicker: movedIn
+                    ? fillIn('Today, moved from {day}', { day: formatRescheduleDate(new Date(movedIn.original_date + 'T00:00:00')) })
+                    : fillIn('Today, session {n} of {total}', { n: ordinal, total: planned }),
+                line: `<span>${escapeHtml(sessionSizeText(workout))}</span> <span class="muted">${FAMILY[typeClass]}.</span>`,
+                acts: `<a class="k-cta" href="/html/workout.html">${calIcon('play')}<span>Start workout</span></a>` +
+                    '<button type="button" class="k-ghost" id="calQuickDone">Just mark it done</button>' };
+        }
+
+        function renderHero() {
+            if (!calLoaded) return;
+            const spec = heroSpec();
+            const media = document.getElementById('calHeroMedia');
+            const repaint = media.getAttribute('data-scene') !== spec.scene || !media.firstChild;
+            media.setAttribute('data-scene', spec.scene);
+            media.setAttribute('data-seed', String(spec.seed));
+            document.getElementById('calHero').classList.toggle('is-rest', Boolean(spec.rest));
+            const kick = document.getElementById('calKick');
+            kick.textContent = spec.kicker;
+            kick.classList.toggle('is-quiet', Boolean(spec.quiet));
+            const title = document.getElementById('calHeroTitle');
+            title.textContent = spec.title;
+            if (spec.custom) title.setAttribute('data-no-translate', ''); else title.removeAttribute('data-no-translate');
+            title.classList.toggle('is-long', spec.title.length > 7);
+            title.classList.toggle('is-very-long', spec.title.length > 12);
+            document.getElementById('calLine').innerHTML = spec.line;
+            document.getElementById('calActs').innerHTML = spec.acts;
+            if (repaint && window.HavocUI) window.HavocUI.paintScenes(document.getElementById('calHero'));
+        }
+
+        // "Just mark it done": the same tick as the day's Mark done, for today.
+        async function quickMarkToday(button) {
+            const today = new Date();
+            const dateKey = formatDateKey(today);
+            if (!currentUserId || calendarLogsByDate[dateKey]?.workout_done || !getWorkoutForDate(today)) return;
+            button.disabled = true;
+            const saved = await upsertCalendarLog(dateKey, { workout_done: true });
+            if (saved) {
+                await window.BroteinXP?.grantWorkoutDoneXp(dateKey);
+                await window.BroteinXP?.claim();
+                await maybeAwardWeekCompleteXp(today);
+            }
+            renderWeekFromState();
+            refreshStreak();
+            // The hero was drawn again above (its buttons are new), so the message goes in a toast.
+            if (!saved) notify('Could not save. Try again.');
+        }
+
+        document.getElementById('calActs').addEventListener('click', (event) => {
+            const quick = event.target.closest('#calQuickDone');
+            if (quick) { quickMarkToday(quick); return; }
+            if (event.target.closest('[data-cal-open-today]')) showCalendarDate(new Date());
+        });
 
         // ---- Changing training days ----
         // Any number of swaps, then Confirm. Each confirmed change is one of
@@ -1126,12 +902,25 @@
             renderChangesLeft();
         }
 
+        // Composed lines (filled templates) are drawn again in a new language,
+        // and once i18n.js (deferred) is in, if the first draw came before it.
+        document.addEventListener('languagechange', () => setTimeout(() => {
+            if (!calLoaded) return;
+            renderWeekFromState();
+            renderChangesLeft();
+        }, 0));
+
         function renderChangesLeft() {
             const left = trainingChanges ? trainingChanges.left : null;
             const bar = document.getElementById('editBarLeft');
             if (bar) bar.textContent = left === null ? '' : fillIn(left === 1 ? '{n} change left this week.' : '{n} changes left this week.', { n: left });
             const btn = document.getElementById('editScheduleBtn');
             btn.classList.toggle('is-used-up', left === 0 && !editMode);
+            // Under Change days: how many are left, or when the next one is.
+            const foot = document.getElementById('calFootLeft');
+            foot.textContent = left === null ? '' : (left > 0
+                ? fillIn(left === 1 ? '{n} change left this week.' : '{n} changes left this week.', { n: left })
+                : fillIn('No changes left this week. You can change your days again on Monday.', {}));
         }
 
         // The layout as the draft holds it: false for a rest day, the session's
@@ -1149,8 +938,10 @@
             btn.classList.toggle('is-active', on);
             document.getElementById('editScheduleText').textContent = on ? 'Cancel' : 'Change days';
             document.getElementById('editBar').hidden = !on;
+            document.getElementById('editActs').hidden = !on;
             renderChangesLeft();
             renderWeekFromState();
+            if (on) document.getElementById('calWeek').scrollIntoView({ behavior: window.HavocUI && window.HavocUI.reduced() ? 'auto' : 'smooth', block: 'start' });
         }
 
         document.getElementById('editScheduleBtn').addEventListener('click', () => {
@@ -1325,9 +1116,9 @@
                     <div class="reschedule-controls">
                         <div class="reschedule-field">
                             <label for="rescheduleDateSelect">New training day</label>
-                            <select class="inp" id="rescheduleDateSelect">${options}</select>
+                            <select class="k-input" id="rescheduleDateSelect">${options}</select>
                         </div>
-                        <button type="button" class="btn accent sm" id="rescheduleSaveBtn">Reschedule</button>
+                        <button type="button" class="k-btn is-primary is-block" id="rescheduleSaveBtn">Reschedule</button>
                     </div>
                     <p class="reschedule-status" id="rescheduleStatus" role="status"></p>
                 </section>
@@ -1436,6 +1227,7 @@
             const targetMove = reschedulesByTarget[dateKey] || null;
             const log = calendarLogsByDate[dateKey] || { workout_done: false, weight_kg: null };
             openDayKey = dateKey;
+            openDayIndex = index;
 
             document.getElementById('dayModalTitle').textContent =
                 `${dayName}, ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
@@ -1444,22 +1236,30 @@
             let html = '';
 
             if (!currentUserId) {
-                html += `<p class="modal-login-hint">Log in to mark workouts done and track your weight. <a href="/html/login.html" style="color: var(--gold); font-weight: 700;">Log in</a></p>`;
+                html += `<div class="k-banner is-info modal-login-hint">${calIcon('info')}<span><span>Log in to mark workouts done and track your weight.</span> <a class="k-link" href="/html/login.html">Log in</a></span></div>`;
             }
 
             if (workout) {
                 dayEditable = Boolean(currentUserId && currentWorkoutRow && window.BroteinExercises
                     && typeof workout.planIndex === 'number');
                 dayExerciseCount = workout.exercises.length;
+                // The session's name big (with the pencil), then today's buttons,
+                // then the exercises: the order you use them in.
                 html += `
-                    <div class="day-modal-section">
-                        <h4 class="day-title-row" data-day-index="${index}">
+                    <div class="day-modal-section cal-session-head">
+                        <h3 class="day-title-row" data-day-index="${index}">
                             <span class="day-title-text"${customDayName(index, workout) ? ' data-no-translate' : ''}>${escapeHtml(dayHeading(index, workout))}</span>
-                            ${dayEditable ? `<button type="button" class="day-title-edit" data-rename-day aria-label="Rename this workout day" title="Rename this workout day"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>` : ''}
-                        </h4>
+                            ${dayEditable ? `<button type="button" class="day-title-edit icon-btn" data-rename-day aria-label="Rename this workout day" title="Rename this workout day">${calIcon('pencil')}</button>` : ''}
+                        </h3>
+                        <p class="cal-sheet-sub"><span>${workout.exercises.length} exercises</span> · <span>${FAMILY[workoutTypeClass(planTitleOf(workout))]}</span>${sessionMinutes(workout) ? ` · <span>${escapeHtml(fillIn('about {m} min', { m: sessionMinutes(workout) }))}</span>` : ''}</p>
                         ${targetMove ? `<p class="moved-note">Moved from ${escapeHtml(formatRescheduleDate(new Date(targetMove.original_date + 'T00:00:00')))}</p>` : ''}
+                    </div>
+                `;
+                const exercisesHtml = `
+                    <div class="day-modal-section cal-ex-section">
+                        <h4>Exercises</h4>
                         <ul class="modal-exercise-list">${workout.exercises.map(dayExerciseItem).join('')}</ul>
-                        ${dayEditable ? `<button type="button" class="day-add-btn" data-add-ex aria-label="Add exercise" title="Add exercise"><i class="ph ph-plus" aria-hidden="true"></i><span>Add exercise</span></button>` : ''}
+                        ${dayEditable ? `<button type="button" class="day-add-btn k-btn is-block" data-add-ex aria-label="Add exercise" title="Add exercise">${calIcon('plus')}<span>Add exercise</span></button>` : ''}
                     </div>
                 `;
                 if (currentUserId) {
@@ -1478,26 +1278,34 @@
                     // Today gets the workout logger; "Mark done" stays as the quick option.
                     const isToday = formatDateKey(date) === formatDateKey(today);
                     const startLink = isToday
-                        ? `<a class="start-workout" href="/html/workout.html">${log.workout_done ? 'See your sets' : 'Start workout'} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>`
+                        ? `<a class="start-workout k-cta" href="/html/workout.html">${log.workout_done ? '<span>See your sets</span>' : `${calIcon('play')}<span>Start workout</span>`}</a>`
                         : '';
+                    // One quiet line under the button says why it is the way it is.
+                    const why = isFuture ? 'You can tick it off on the day.'
+                        : (log.workout_done ? (disabledAttrs ? 'Ticked off. It can no longer be unticked.' : 'Tap Done to untick it.') : '');
+                    const doneLabel = isFuture ? 'Not yet'
+                        : (log.workout_done ? `${calIcon('check')}<span>Done</span>`
+                        : (isBeforeRegistration ? 'Unavailable' : (isToday ? 'Or just mark it done' : 'Mark done')));
+                    // A missed day has no dead button: the line under it and the move say it all.
                     html += `
                         <div class="modal-done-toggle${isToday ? ' has-start' : ''}">
                             ${startLink}
-                            ${VIOLET && (isToday || isMissed) ? '' : `<span>${isToday && !log.workout_done ? 'or just mark it done' : 'Workout completed'}</span>`}
-                            <button type="button" id="modalDoneBtn" class="${log.workout_done ? 'is-done' : ''}" ${disabledAttrs}>${isFuture ? 'Not yet' : (log.workout_done ? 'Done ✓' : (isBeforeRegistration ? 'Unavailable' : (isMissed ? 'Missed' : 'Mark done')))}</button>
+                            ${isMissed ? '' : `<button type="button" id="modalDoneBtn" class="k-btn is-block cal-mark${log.workout_done ? ' is-done' : ''}" aria-pressed="${log.workout_done ? 'true' : 'false'}" ${disabledAttrs}>${doneLabel}</button>`}
+                            ${why ? `<p class="cal-why">${why}</p>` : ''}
                         </div>
                     `;
 
                     if (isBeforeRegistration) {
                         const regText = userRegistrationDate ? (VIOLET ? dayMonth(new Date(userRegistrationDate), true) : new Date(userRegistrationDate).toLocaleDateString()) : 'your registration';
-                        html += `<div style="margin-top:8px;color:var(--bad);font-size:0.9rem;">Cannot mark workouts before account registration (${escapeHtml(regText)}).</div>`;
+                        html += `<p class="cal-note-line">${escapeHtml(fillIn('Cannot mark workouts before account registration ({date}).', { date: regText }))}</p>`;
                     }
                     if (isMissed) {
-                        html += `<div style="margin-top:8px;color:var(--bad);font-size:0.9rem;">This session was missed and can no longer be marked done.</div>`;
+                        html += `<p class="cal-note-line">This session was missed and can no longer be marked done.</p>`;
                         const daysPast = Math.floor((today.getTime() - new Date(dateKey + 'T00:00:00').getTime()) / 86400000);
                         if (daysPast <= 7) html += renderReschedulePanel(targetMove?.id || null);
                     }
                 }
+                html += exercisesHtml;
             } else if (sourceMove) {
                 const destination = new Date(sourceMove.rescheduled_date + 'T00:00:00');
                 const destinationDone = calendarLogsByDate[sourceMove.rescheduled_date]?.workout_done;
@@ -1505,11 +1313,13 @@
                     <div class="day-modal-section">
                         <h4>Workout moved</h4>
                         <p>This one-time session is now on ${escapeHtml(formatRescheduleDate(destination))}. Your regular weekly plan is unchanged.</p>
-                        ${destinationDone ? '' : '<button type="button" class="btn quiet sm" id="undoRescheduleBtn">Undo move</button><p class="reschedule-status" id="undoRescheduleStatus" role="status"></p>'}
+                        ${destinationDone ? '' : '<button type="button" class="k-btn is-block cal-undo" id="undoRescheduleBtn">Undo move</button><p class="reschedule-status" id="undoRescheduleStatus" role="status"></p>'}
                     </div>
                 `;
             } else if (currentWorkoutPlan) {
-                html += `<div class="day-modal-section"><h4>Rest day</h4><p style="color:var(--muted); margin:0;">No training scheduled. Recovery is part of the plan.</p></div>`;
+                html += `<div class="day-modal-section"><h4>Rest day</h4><p>No training scheduled. Recovery is part of the plan.</p></div>`;
+            } else if (currentUserId) {
+                html += `<div class="day-modal-section"><h4>Nothing planned</h4><p><span>Make a plan and your training days show up here.</span> <a class="k-link" href="/html/plan.html">Generate a plan</a></p></div>`;
             }
 
             if (currentUserId) {
@@ -1517,7 +1327,7 @@
                     <div class="day-modal-section modal-weight-section">
                         <h4>${VIOLET ? 'Weigh-in' : 'Bodyweight check-in'}</h4>
                         <div class="modal-weight-field">
-                            <input type="number" min="20" max="400" step="0.1" id="modalWeightInput" value="${log.weight_kg ?? ''}" placeholder="${currentWeightKg == null ? 'Weight' : escapeHtml(String(Math.round(currentWeightKg * 10) / 10))}" aria-label="Bodyweight in kilograms" />
+                            <input class="k-input" type="number" inputmode="decimal" min="20" max="400" step="0.1" id="modalWeightInput" value="${log.weight_kg ?? ''}" placeholder="${currentWeightKg == null ? 'Weight' : escapeHtml(String(Math.round(currentWeightKg * 10) / 10))}" aria-label="Bodyweight in kilograms" />
                             <p class="reschedule-status" id="modalWeightStatus" role="status"></p>
                             <span class="modal-weight-unit">kg</span>
                         </div>
@@ -1527,10 +1337,15 @@
 
             const body = document.getElementById('dayModalBody');
             body.innerHTML = html;
-            document.getElementById('dayModalBackdrop').classList.add('is-open');
+            const backdrop = document.getElementById('dayModalBackdrop');
+            backdrop.classList.add('is-open');
             markOpenDay(index);
             renderWeekRing();
-            document.getElementById('dayModalBackdrop').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            // The day is a bottom sheet over the page (the kit's: focus, Escape, drag down).
+            if (backdrop.hidden) {
+                if (window.HavocUI) window.HavocUI.openSheet('dayModalBackdrop');
+                else backdrop.hidden = false;
+            }
 
             if (!currentUserId) return;
             if (workout) showLoggedSets(dateKey);
@@ -1582,7 +1397,12 @@
                     }
                     status.textContent = '';
                     status.classList.remove('is-error');
-                    if (await upsertCalendarLog(dateKey, { weight_kg: value })) return;
+                    if (await upsertCalendarLog(dateKey, { weight_kg: value })) {
+                        // The week row and the year square show the new weigh-in straight away.
+                        status.textContent = window.BroteinI18n ? window.BroteinI18n.t('Saved') : 'Saved';
+                        if (openDayKey === dateKey) { renderWeekFromState(); markOpenDay(index); }
+                        return;
+                    }
                     status.textContent = 'Could not save. Try again.';
                     status.classList.add('is-error');
                 });
@@ -1627,10 +1447,8 @@
                 if (!sets.length || li.querySelector('.logged')) return;
                 // The violet look writes them under the sets, as Workout writes last time's.
                 if (VIOLET) {
-                    const rm = li.querySelector('.vt-ex-rm');
                     const html = `<p class="vx-last logged"><span>Logged</span><b data-no-translate>${loggedSetsHtml(sets, li.hasAttribute('data-timed'))}</b></p>`;
-                    if (rm) rm.insertAdjacentHTML('beforebegin', html);
-                    else li.querySelector('.vt-ex-body').insertAdjacentHTML('beforeend', html);
+                    li.querySelector('.vt-ex-body').insertAdjacentHTML('beforeend', html);
                     return;
                 }
                 li.insertAdjacentHTML('beforeend', `<span class="logged">${escapeHtml(loggedSetsText(sets, li.hasAttribute('data-timed')))}</span>`);
@@ -1659,14 +1477,28 @@
             }).join('')}</ul>`);
         }
 
+        let openDayIndex = null;
+
         function closeDayModal() {
-            // The violet look hands the keyboard back to the day's card.
+            // The keyboard goes back to the day's row.
             const backdrop = document.getElementById('dayModalBackdrop');
-            const card = VIOLET && backdrop.contains(document.activeElement) ? document.querySelector('#weekGrid .day-card.is-open') : null;
+            const card = backdrop.contains(document.activeElement) ? document.querySelector('#weekGrid .cal-dr.is-open') : null;
             backdrop.classList.remove('is-open');
             markOpenDay(null);
+            if (window.HavocUI) window.HavocUI.closeSheet('dayModalBackdrop');
+            else backdrop.hidden = true;
             if (card) card.focus({ preventScroll: true });
         }
+
+        // The kit closes the sheet by itself too (Escape, a tap beside it, a drag
+        // down): the page then forgets the open day as closeDayModal does.
+        new MutationObserver(() => {
+            const backdrop = document.getElementById('dayModalBackdrop');
+            if (backdrop.hidden && backdrop.classList.contains('is-open')) {
+                backdrop.classList.remove('is-open');
+                markOpenDay(null);
+            }
+        }).observe(document.getElementById('dayModalBackdrop'), { attributes: true, attributeFilter: ['hidden'] });
 
         // Records the full week once every scheduled training day in the week
         // containing `date` is marked done (rest days don't count). It pays
@@ -1695,10 +1527,15 @@
         }
 
 
-        // ---- the year, as a heatmap ----------------------------------------
-        // Every day of the last 53 weeks: a strong square for a workout logged,
-        // a faint one for a weigh-in with no workout. Tapping a day moves the
-        // week strip to that week and opens the day.
+        // ---- the year, as a lit grid ----------------------------------------
+        // A row per week, Monday first, a month name where a month starts: a
+        // bright day for a workout done, a faint one for a weigh-in only. The
+        // sessions count the whole year (53 weeks). Tapping a day moves the
+        // week to it and opens the day. Arrow keys move by day and by week.
+        const HEAT_WEEKS_PHONE = 10;
+        const HEAT_WEEKS_WIDE = 12;
+        const HEAT_WEEKS_COUNTED = 53;
+
         function renderHeatmap() {
             const heat = document.getElementById('heat');
             if (!heat) return;
@@ -1706,73 +1543,87 @@
             today.setHours(0, 0, 0, 0);
             const todayKey = formatDateKey(today);
             const thisMonday = getWeekDates(today, 0)[0];
+            const viewedMonday = formatDateKey(getWeekDates(today, weekOffset)[0]);
+            const registrationKey = userRegistrationDate ? formatDateKey(userRegistrationDate) : null;
+            const weekdayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
+            const monthFmt = new Intl.DateTimeFormat(undefined, { month: 'short' });
+            const narrowFmt = new Intl.DateTimeFormat(undefined, { weekday: 'narrow' });
+            const shown = heatPhone.matches ? HEAT_WEEKS_PHONE : HEAT_WEEKS_WIDE;
+
             let sessions = 0;
-            let cols = '';
-            // One formatter for all 371 labels; toLocaleDateString builds a new one per call.
-            const heatFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-            const weekdayFmt = VIOLET ? new Intl.DateTimeFormat(undefined, { weekday: 'long' }) : null;
-            // The violet look on a phone draws the last 20 weeks, big enough to
-            // see; the sessions still count the whole year.
-            const shown = VIOLET && heatPhone.matches ? 20 : 53;
-            const monthAt = [];
+            for (let back = 0; back < HEAT_WEEKS_COUNTED * 7; back++) {
+                const day = new Date(thisMonday);
+                day.setDate(thisMonday.getDate() + 6 - back);
+                const log = calendarLogsByDate[formatDateKey(day)];
+                if (log && log.workout_done && formatDateKey(day) <= todayKey) sessions += 1;
+            }
 
-            for (let w = 52; w >= 0; w--) {
-                let cells = '';
+            let cells = '';
+            let lastMonth = '';
+            for (let w = shown - 1; w >= 0; w--) {
+                const monday = new Date(thisMonday);
+                monday.setDate(thisMonday.getDate() - w * 7);
+                const thursday = new Date(monday);
+                thursday.setDate(monday.getDate() + 3);
+                const month = monthFmt.format(thursday);
+                if (month !== lastMonth) cells += '<span class="cal-heat-m" aria-hidden="true">' + escapeHtml(month) + '</span>';
+                lastMonth = month;
+                const inViewedWeek = formatDateKey(monday) === viewedMonday;
                 for (let d = 0; d < 7; d++) {
-                    const day = new Date(thisMonday);
-                    day.setDate(thisMonday.getDate() - w * 7 + d);
+                    const day = new Date(monday);
+                    day.setDate(monday.getDate() + d);
                     const key = formatDateKey(day);
-                    if (key > todayKey) { cells += '<i></i>'; continue; }
+                    if (key > todayKey) { cells += '<span class="cal-heat-pad"></span>'; continue; }
                     const log = calendarLogsByDate[key];
-                    const level = log && log.workout_done ? 'l4' : (log && log.weight_kg != null ? 'l1' : '');
-                    if (log && log.workout_done) sessions += 1;
-                    const label = (VIOLET ? weekdayFmt.format(day) + ' ' + dayMonth(day, true) : heatFmt.format(day)) +
-                                  (log && log.workout_done ? ', workout done' : '');
-                    cells += '<button type="button" class="' + level + (key === todayKey ? ' today' : '') + '" data-date="' + key +
-                             '" aria-label="' + label + '" title="' + label + '"></button>';
-                }
-                if (w < shown) {
-                    cols += '<div class="hw">' + cells + '</div>';
-                    // The violet look's month labels sit over the week a month starts in.
-                    const sunday = new Date(thisMonday);
-                    sunday.setDate(thisMonday.getDate() - w * 7 + 6);
-                    if (sunday.getDate() <= 7) monthAt.push([shown - w, sunday]);
+                    const cls = [];
+                    let what = '';
+                    if (registrationKey && key < registrationKey) cls.push('is-before');
+                    if (log && log.workout_done) { cls.push('is-done'); what = ', workout done'; }
+                    else if (log && log.weight_kg != null) { cls.push('is-weigh'); what = ', weigh-in'; }
+                    if (key === todayKey) cls.push('is-today');
+                    if (inViewedWeek) cls.push('is-week');
+                    const label = weekdayFmt.format(day) + ' ' + dayMonth(day, true) + what;
+                    cells += '<button type="button" class="' + cls.join(' ') + '" data-date="' + key + '" aria-label="' + escapeHtml(label) +
+                        '" tabindex="' + (key === todayKey ? '0' : '-1') + '" data-no-translate>' + day.getDate() + '</button>';
                 }
             }
-            heat.innerHTML = cols;
-            if (VIOLET) {
-                heat.style.setProperty('--weeks', String(shown));
-                const months = document.getElementById('heatMonths');
-                months.style.setProperty('--weeks', String(shown));
-                months.innerHTML = monthAt.map(([col, day]) => '<span style="grid-column:' + col + ' / span ' + Math.min(3, shown - col + 1) + '">' +
-                    day.toLocaleDateString(undefined, { month: 'short' }) + '</span>').join('');
-                document.getElementById('yearTitle').textContent = currentUserId
-                    ? 'A year of training · ' + sessions + ' session' + (sessions === 1 ? '' : 's')
-                    : 'A year of training';
-                document.getElementById('heatNote').textContent = !currentUserId
-                    ? 'Log in and every workout you tick off fills in a square.'
-                    : (shown < 53 ? fillIn('Your last {n} weeks. Tap a day to open it.', { n: shown }) : 'Tap any day to open it.');
-                return;
-            }
+            heat.innerHTML = cells;
+            heat.setAttribute('aria-label', fillIn('Last {n} weeks, tap a day to open it', { n: shown }));
 
-            // A month label at each column where a new month starts.
-            const labels = [];
-            for (let m = 11; m >= 0; m--) {
-                const d = new Date(today.getFullYear(), today.getMonth() - m, 1);
-                labels.push(d.toLocaleDateString(undefined, { month: 'short' }));
-            }
-            document.getElementById('heatMonths').innerHTML = labels.map((l) => '<span>' + l + '</span>').join('');
-            document.getElementById('yearTitle').textContent = currentUserId
-                ? 'A year of training · ' + sessions + ' session' + (sessions === 1 ? '' : 's')
-                : 'A year of training';
-            document.getElementById('heatNote').textContent = currentUserId
-                ? 'Tap any day to open it.'
-                : 'Log in and every workout you tick off fills in a square.';
+            // M T W T F S S in this language, from a known Monday.
+            const knownMonday = new Date(2024, 0, 1);
+            document.getElementById('heatDays').innerHTML = DAY_NAMES.map((_, i) => {
+                const day = new Date(knownMonday);
+                day.setDate(knownMonday.getDate() + i);
+                return '<span>' + escapeHtml(narrowFmt.format(day)) + '</span>';
+            }).join('');
+
+            document.getElementById('yearCount').textContent = currentUserId
+                ? fillIn(sessions === 1 ? '{n} session' : '{n} sessions', { n: sessions })
+                : '';
+            document.getElementById('heatNote').textContent = !currentUserId
+                ? 'Log in and every workout you tick off fills in a square.'
+                : fillIn('Your last {n} weeks. Tap a day to open it.', { n: shown });
         }
 
-        // The violet look draws fewer weeks on a phone; turning the screen redraws them.
+        // Fewer weeks on a phone; turning the screen redraws them.
         const heatPhone = window.matchMedia('(max-width: 760px)');
-        if (VIOLET) heatPhone.addEventListener('change', renderHeatmap);
+        heatPhone.addEventListener('change', renderHeatmap);
+
+        // The grid is one stop for the keyboard: arrows move by a day, up and down by a week.
+        document.getElementById('heat').addEventListener('keydown', (event) => {
+            const cell = event.target.closest('[data-date]');
+            const step = { ArrowUp: -7, ArrowDown: 7, ArrowLeft: -1, ArrowRight: 1 }[event.key];
+            if (!cell || !step) return;
+            event.preventDefault();
+            const day = new Date(cell.dataset.date + 'T00:00:00');
+            day.setDate(day.getDate() + step);
+            const next = document.querySelector('#heat [data-date="' + formatDateKey(day) + '"]');
+            if (!next) return;
+            cell.tabIndex = -1;
+            next.tabIndex = 0;
+            next.focus();
+        });
 
         document.getElementById('heat').addEventListener('click', (event) => {
             const cell = event.target.closest('[data-date]');
@@ -1784,30 +1635,15 @@
             openDayModal(todayIndex(target));
         });
 
-        // The ring beside an open day follows the summary strip ("done / planned").
+        // The week so far ("x of y sessions") now lives in the stats line over
+        // the week (renderSummary); this keeps its streak label in step.
         function renderWeekRing() {
-            const text = document.getElementById('summaryDone').textContent;
-            const match = text.match(/(\d+)\s*\/\s*(\d+)/);
-            const done = match ? Number(match[1]) : 0;
-            const planned = match ? Number(match[2]) : 0;
-            document.getElementById('ringNum').textContent = planned ? done + ' / ' + planned : '0';
-            document.getElementById('ringArc').setAttribute('stroke-dasharray', (planned ? Math.min(done / planned, 1) * 439.8 : 0) + ' 440');
-            // The violet look's phone row says it beside a small ring: "0 of 4" over "sessions this week".
-            if (VIOLET) {
-                const ring = document.querySelector('.week-ring .ring-num');
-                let line = document.querySelector('.week-ring .vt-ring-t');
-                if (!line) {
-                    ring.insertAdjacentHTML('afterend', '<span class="vt-ring-t"><b data-no-translate></b><span>sessions this week</span></span>');
-                    line = document.querySelector('.week-ring .vt-ring-t');
-                }
-                line.querySelector('b').textContent = planned ? fillIn('{done} of {total}', { done, total: planned }) : '0';
-            }
             paintStreakLabels();
         }
 
         // The open day's card in the strip gets outlined.
         function markOpenDay(index) {
-            document.querySelectorAll('#weekGrid .day-card').forEach((card) => {
+            document.querySelectorAll('#weekGrid .cal-dr').forEach((card) => {
                 card.classList.toggle('is-open', index !== null && Number(card.dataset.index) === index);
             });
         }
@@ -1871,8 +1707,9 @@
                 edit.focus();
             };
             input.addEventListener('keydown', (event) => {
-                if (event.key === 'Enter') { event.preventDefault(); finish(true); }
-                else if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+                // Kept inside the box: the sheet's own Escape (the kit) must not close the day too.
+                if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); finish(true); }
+                else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(false); }
             });
             input.addEventListener('blur', () => finish(true));
         }
@@ -2061,7 +1898,8 @@
             const session = db ? (await db.auth.getSession()).data.session : null;
 
             if (!session) {
-                document.getElementById('loginNote').style.display = 'block';
+                // Signed out: the hero says Log in; the week, year and reminders wait.
+                markLoaded(false);
                 updateNotifyButton();
                 renderWeekFromState();
                 return;
@@ -2088,6 +1926,12 @@
             calendarLogsByDate = logsMap;
             rescheduleFeatureReady = rescheduleResult.ready;
             indexCalendarReschedules(rescheduleResult.rows);
+
+            // The plan could not be read (no connection): say so, rather than "no plan",
+            // but weigh-ins, the year and reminders still work as they always did.
+            planLoadError = Boolean(workoutRes.error);
+            markLoaded(true);
+            if (planLoadError) showPlanLoadError(workoutRes.error);
 
             if (profileRes.error) {
                 console.error('Could not load profile details:', profileRes.error.message);
@@ -2178,29 +2022,33 @@
             }
         }
 
-        function updateNotifyButton() {
+        // The reminder row is a switch: on, off, or blocked (the browser said no,
+        // or nobody is signed in). The small line under it says which.
+        function setReminderSwitch(on, note, disabled) {
             const btn = document.getElementById('notifyBtn');
-            const label = document.getElementById('notifyBtnText');
+            btn.classList.toggle('is-enabled', on);
+            btn.setAttribute('aria-checked', on ? 'true' : 'false');
+            btn.querySelector('.k-switch').setAttribute('aria-checked', on ? 'true' : 'false');
+            btn.disabled = disabled;
+            document.getElementById('notifyBtnText').textContent = note;
+        }
 
+        function updateNotifyButton() {
             if (!currentUserId) {
-                btn.classList.remove('is-enabled');
-                btn.disabled = true;
-                label.textContent = 'Log in to enable reminders';
+                setReminderSwitch(false, 'Log in to enable reminders', true);
                 return;
             }
 
             const preferenceEnabled = localStorage.getItem(NOTIFY_ENABLED_KEY) === 'true';
             const enabled = preferenceEnabled && 'Notification' in window && Notification.permission === 'granted';
 
-            btn.classList.toggle('is-enabled', enabled);
-            label.textContent = enabled ? 'Disable reminders' : 'Enable reminders';
-
             if ('Notification' in window && Notification.permission === 'denied' && !preferenceEnabled) {
-                btn.disabled = true;
-                label.textContent = 'Notifications blocked';
-            } else {
-                btn.disabled = false;
+                setReminderSwitch(false, 'Notifications are blocked for this site. Allow them in your browser settings, then try again.', true);
+                return;
             }
+            setReminderSwitch(enabled, enabled
+                ? 'On. One note a day: today’s session or a rest day, and one the morning after a missed session.'
+                : 'Off. Turn it on for one note a day: today’s session or a rest day.', false);
         }
 
         // Saves the preference on the signed-in account so it follows the user across devices.
@@ -2274,17 +2122,48 @@
             void maybeSendDailyReminder();
         }, 30000);
 
-        // The violet look: one quiet line under the title.
-        if (VIOLET) document.querySelector('.page-head .sub').textContent = fillIn('Your week at a glance.', {});
+        // The page is drawn from real data once loadPlans knows who is here.
+        function markLoaded(signedIn) {
+            calLoaded = true;
+            const main = document.getElementById('main');
+            main.classList.remove('is-loading');
+            main.classList.toggle('is-signed-out', !signedIn);
+            document.getElementById('calLoadError').hidden = true;
+        }
+
+        // Loading failed: one line saying what happened and a way to try again.
+        function showLoadError(error) {
+            console.error('Could not load the calendar:', error && error.message ? error.message : error);
+            const main = document.getElementById('main');
+            main.classList.remove('is-loading');
+            main.classList.add('is-load-error');
+            document.getElementById('calLoadError').hidden = false;
+            document.getElementById('calKick').textContent = '';
+            document.getElementById('calLine').textContent = '';
+            document.getElementById('calActs').textContent = '';
+        }
+        // Only the plan failed: the banner shows, the rest of the page stays usable.
+        function showPlanLoadError(error) {
+            console.error('Could not load the workout plan:', error && error.message ? error.message : error);
+            document.getElementById('calLoadError').hidden = false;
+        }
+        document.getElementById('calRetryBtn').addEventListener('click', () => location.reload());
+
+        // The page's icons (the kit's set), drawn once.
+        document.querySelectorAll('[data-cal-ic]').forEach((el) => {
+            el.insertAdjacentHTML('afterbegin', calIcon(el.dataset.calIc));
+        });
 
         if (window.BroteinExercises) {
             window.BroteinExercises.ready()
-                .then(renderWeekFromState)
+                // Only once loadPlans knows who is here: earlier it would swap the
+                // loading rows for seven "No plan yet" rows.
+                .then(() => { if (calLoaded) renderWeekFromState(); })
                 .catch((error) => console.error('Could not load exercise photos for the calendar:', error));
         }
-        loadPlans();
+        loadPlans().catch(showLoadError);
     </script>
-    <script src="/js/rail.js?v=28"></script>
+    <script src="/js/rail.js?v=29"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

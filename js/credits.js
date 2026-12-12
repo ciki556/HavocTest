@@ -72,18 +72,56 @@
         return (a, b) => nameOf(text, a.id).localeCompare(nameOf(text, b.id), text.lang);
     }
 
+    // A long list shows its first rows, then one button that opens the rest in place
+    // (the HAVOC credits page, zz-havoc/concept-11/pages/credits.js).
+    const FIRST_ROWS = 6;
     function fill(id, rows, empty) {
         const list = $(id);
-        list.innerHTML = rows.length ? rows.join('') : `<li class="cr-empty">${escapeHtml(t(empty))}</li>`;
+        const old = list.nextElementSibling;
+        if (old && old.classList.contains('cr-more')) old.remove();
         list.removeAttribute('aria-busy');
+        if (!rows.length) {
+            list.innerHTML = `<li class="cr-empty">${escapeHtml(t(empty))}</li>`;
+            return;
+        }
+        list.innerHTML = rows.slice(0, FIRST_ROWS).join('');
+        if (rows.length <= FIRST_ROWS) return;
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'k-btn is-block cr-more';
+        more.setAttribute('aria-controls', id);
+        more.innerHTML = `<span>${escapeHtml(t('Show all {n}').replace('{n}', rows.length.toLocaleString('en-GB')))}</span>${icon('caretDown')}`;
+        more.addEventListener('click', () => {
+            list.insertAdjacentHTML('beforeend', rows.slice(FIRST_ROWS).join(''));
+            more.remove();
+            const next = list.children[FIRST_ROWS];
+            if (next) {
+                next.setAttribute('tabindex', '-1');
+                next.focus({ preventScroll: true });
+            }
+        });
+        list.insertAdjacentElement('afterend', more);
+    }
+
+    function icon(name) {
+        return window.HavocUI ? window.HavocUI.icon(name) : '';
+    }
+
+    function count(id, n) {
+        const el = $(id);
+        if (el) el.textContent = n ? n.toLocaleString('en-GB') : '';
     }
 
     let drawn = false;
     function draw(index, text) {
         const recipes = index.recipes || [];
-        fill('crAdapted', recipes.filter((r) => r.src === 'unitools').sort(byName(text)).map((r) => adaptedRow(r, text)),
+        const adapted = recipes.filter((r) => r.src === 'unitools');
+        count('crAdaptedCount', adapted.length);
+        fill('crAdapted', adapted.sort(byName(text)).map((r) => adaptedRow(r, text)),
             'No adapted recipes yet.');
-        fill('crPhotos', recipes.filter((r) => r.photo).sort(byName(text)).map((r) => photoRow(r, text)),
+        const photos = recipes.filter((r) => r.photo);
+        count('crPhotosCount', photos.length);
+        fill('crPhotos', photos.sort(byName(text)).map((r) => photoRow(r, text)),
             'No photos yet.');
         $('crCiqual').hidden = !Object.values(index.foods || {}).some((food) => /ciqual:/.test(food.src));
         $('crNames').hidden = !recipes.some((r) => r.wikidata);
@@ -102,10 +140,12 @@
         ['crAdapted', 'crPhotos'].forEach((id) => {
             $(id).innerHTML = '';
             $(id).removeAttribute('aria-busy');
+            const more = $(id).nextElementSibling;
+            if (more && more.classList.contains('cr-more')) more.remove();
         });
         const status = $('crStatus');
-        status.innerHTML = `<span>${escapeHtml(t('The credits could not load. Check your connection.'))}</span>
-            <button type="button" class="btn quiet sm" id="crRetry">${escapeHtml(t('Try again'))}</button>`;
+        status.innerHTML = `<div class="k-banner">${icon('warning')}<span>${escapeHtml(t('The credits could not load. Check your connection.'))}</span></div>
+            <button type="button" class="k-btn is-primary is-block" id="crRetry">${escapeHtml(t('Try again'))}</button>`;
         status.hidden = false;
         $('crRetry').addEventListener('click', load);
     }
@@ -116,6 +156,11 @@
 
     function load() {
         $('crStatus').hidden = true;
+        ['crAdapted', 'crPhotos'].forEach((id) => {
+            if ($(id).children.length) return;
+            $(id).setAttribute('aria-busy', 'true');
+            $(id).innerHTML = `<li class="cr-empty">${escapeHtml(t('Loading the list'))}</li>`;
+        });
         const lang = language();
         // A language without its own recipe text yet simply shows English.
         const local = lang === 'en' ? Promise.resolve(null)
@@ -138,15 +183,16 @@
             const rows = list.slice().sort((a, b) => a.subject.localeCompare(b.subject)).map((photo) => `<li class="cr-row">
                 <b data-no-translate>${escapeHtml(photo.subject)}</b>
                 <span class="cr-note"><span data-no-translate>${escapeHtml(photo.by)}, ${escapeHtml(photo.source)}</span><span class="cr-dot" aria-hidden="true">·</span><span data-no-translate>${link(photo.licenceUrl, photo.licence)}</span><span class="cr-dot" aria-hidden="true">·</span>${link(photo.page, t('Photo page'))}</span>
-            </li>`).join('');
+            </li>`);
             const section = document.createElement('section');
-            section.className = 'card cr-card';
+            section.className = 'cr-card';
             section.id = 'crIntro';
             section.setAttribute('aria-labelledby', 'crIntroTitle');
             section.innerHTML = `<h2 id="crIntroTitle">${escapeHtml(t('Sign-up photos'))}</h2>
                 <p>${escapeHtml(t('The photos on the sign-up screens come from Unsplash and Pexels, used under their licences. Credit is not required; it is given here anyway.'))}</p>
-                <ul class="cr-rows">${rows}</ul>`;
+                <ul class="cr-rows" id="crIntroRows"></ul>`;
             after.insertAdjacentElement('afterend', section);
+            fill('crIntroRows', rows, 'No photos yet.');
         };
         if (window.BroteinIntroPhotos) {
             draw();

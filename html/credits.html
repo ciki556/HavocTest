@@ -20,25 +20,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
-    <link rel="stylesheet" href="/css/violet.css?v=3">
-    <link rel="stylesheet" href="/css/havoc.css?v=1">
+    <link rel="stylesheet" href="/css/violet.css?v=4">
+    <link rel="stylesheet" href="/css/havoc.css?v=2">
     <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
     <link rel="stylesheet" href="/css/startup.css?v=1">
     <script src="/js/appearance.js?v=13"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=29" defer></script>
+    <script src="/js/i18n.js?v=30" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=1"></script>
     <script src="/js/startup.js?v=1"></script>
     <script src="/js/havoc-icons.js?v=1"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=1"></script>
-    <script src="/js/havoc-dock.js?v=1" defer></script>
+    <script src="/js/havoc-ui.js?v=2"></script>
+    <script src="/js/havoc-dock.js?v=2" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->
+    <link rel="stylesheet" href="/css/havoc-legal.css?v=2">
 </head>
-<body>
+<body class="pub-page" data-no-dock>
     <a class="skip" href="#main">Skip to content</a>
     <!-- header -->
     <header class="wrap">
@@ -58,60 +59,65 @@
     </header>
     <!-- /header -->
 
-    <main class="wraps pad cr" id="main" data-version="4">
-        <h1 class="display">Credits</h1>
-        <p class="lead">Where the recipes, food photos and nutrition numbers in HAVOC come from, and the licences they are shared under.</p>
-        <p class="cr-status" id="crStatus" role="status" hidden></p>
+    <main class="k-page pub-main" id="main" data-version="4">
+        <div class="doc-head" data-st-title>
+            <h1>Credits</h1>
+            <p class="doc-lead">Where the recipes, food photos and nutrition numbers in HAVOC come from, and the licences they are shared under.</p>
+        </div>
+        <div class="cr-status" id="crStatus" role="status" hidden></div>
 
-        <section class="card cr-card" aria-labelledby="crRecipesTitle">
-            <h2 id="crRecipesTitle">Recipes</h2>
-            <p>Many lunches and dinners are adapted from UniTools World Recipes.</p>
-            <dl class="cr-facts">
-                <div><dt>Recipe data</dt><dd><a href="https://theunitools.com/en/data" target="_blank" rel="noopener" data-no-translate>UniTools, theunitools.com/en/data</a></dd></div>
-                <div><dt>Licence</dt><dd><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" data-no-translate>CC BY-SA 4.0</a></dd></div>
-            </dl>
-            <p>We changed them: every recipe is sized to each member, steps are rewritten and shortened, ingredients are named outright, the text is translated, and calories and macros are worked out again. Each recipe says what we changed.</p>
-            <p>Our adapted text of these recipes is shared under CC BY-SA 4.0 too. You can download it:</p>
-            <ul class="cr-links">
-                <li><a href="/data/recipe-text-en.json" download data-no-translate>English</a></li>
-                <li><a href="/data/recipe-text-es.json" download data-no-translate>Español</a></li>
-                <li><a href="/data/recipe-text-fr.json" download data-no-translate>Français</a></li>
-                <li><a href="/data/recipe-text-de.json" download data-no-translate>Deutsch</a></li>
-            </ul>
-            <p>Recipes without the UniTools credit are HAVOC's own. In the files, their ids start with own-.</p>
-            <h3 class="cr-sub">Adapted recipes</h3>
-            <ul class="cr-rows" id="crAdapted" aria-busy="true">
-                <li class="cr-empty">Loading the list</li>
-            </ul>
-        </section>
+        <article class="doc">
+            <section id="recipes" aria-labelledby="crRecipesTitle">
+                <h2 id="crRecipesTitle">Recipes</h2>
+                <p>Many lunches and dinners are adapted from UniTools World Recipes.</p>
+                <dl class="cr-facts">
+                    <div><dt>Recipe data</dt><dd><a href="https://theunitools.com/en/data" target="_blank" rel="noopener" data-no-translate>UniTools, theunitools.com/en/data</a></dd></div>
+                    <div><dt>Licence</dt><dd><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" data-no-translate>CC BY-SA 4.0</a></dd></div>
+                </dl>
+                <p>We changed them: every recipe is sized to each member, steps are rewritten and shortened, ingredients are named outright, the text is translated, and calories and macros are worked out again. Each recipe says what we changed.</p>
+                <p>Our adapted text of these recipes is shared under CC BY-SA 4.0 too. You can download it:</p>
+                <ul class="k-list cr-downloads">
+                    <li><a class="k-row" href="/data/recipe-text-en.json" download><span class="k-row-text"><b data-no-translate>English</b><span data-no-translate>recipe-text-en.json</span></span><span class="k-row-end" data-icon="download"></span></a></li>
+                    <li><a class="k-row" href="/data/recipe-text-es.json" download lang="es"><span class="k-row-text"><b data-no-translate>Español</b><span data-no-translate>recipe-text-es.json</span></span><span class="k-row-end" data-icon="download"></span></a></li>
+                    <li><a class="k-row" href="/data/recipe-text-fr.json" download lang="fr"><span class="k-row-text"><b data-no-translate>Français</b><span data-no-translate>recipe-text-fr.json</span></span><span class="k-row-end" data-icon="download"></span></a></li>
+                    <li><a class="k-row" href="/data/recipe-text-de.json" download lang="de"><span class="k-row-text"><b data-no-translate>Deutsch</b><span data-no-translate>recipe-text-de.json</span></span><span class="k-row-end" data-icon="download"></span></a></li>
+                </ul>
+                <p>Recipes without the UniTools credit are HAVOC's own. In the files, their ids start with own-.</p>
+                <h3 class="cr-sub">Adapted recipes <span class="k-num" id="crAdaptedCount"></span></h3>
+                <ul class="cr-rows" id="crAdapted" aria-busy="true">
+                    <li class="cr-empty">Loading the list</li>
+                </ul>
+            </section>
 
-        <section class="card cr-card" id="photos" aria-labelledby="crPhotosTitle">
-            <h2 id="crPhotosTitle">Photos</h2>
-            <p>Every food photo comes from Wikimedia Commons and keeps its own licence. Recipes without a photo show a plain tile.</p>
-            <ul class="cr-rows" id="crPhotos" aria-busy="true">
-                <li class="cr-empty">Loading the list</li>
-            </ul>
-            <p class="cr-fine">Photos are shown resized and cropped to fit.</p>
-        </section>
+            <section id="photos" aria-labelledby="crPhotosTitle">
+                <h2 id="crPhotosTitle">Photos</h2>
+                <p>Every food photo comes from Wikimedia Commons and keeps its own licence. Recipes without a photo show a plain tile.</p>
+                <h3 class="cr-sub">Food photos <span class="k-num" id="crPhotosCount"></span></h3>
+                <ul class="cr-rows" id="crPhotos" aria-busy="true">
+                    <li class="cr-empty">Loading the list</li>
+                </ul>
+                <p class="cr-fine">Photos are shown resized and cropped to fit.</p>
+            </section>
 
-        <section class="card cr-card" aria-labelledby="crNutritionTitle">
-            <h2 id="crNutritionTitle">Nutrition</h2>
-            <p>Calories, protein, carbohydrate and fat are worked out from these food tables.</p>
-            <ul class="cr-cites">
-                <li data-no-translate>U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central: SR Legacy, April 2018. <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">fdc.nal.usda.gov</a></li>
-                <li data-no-translate id="crCiqual" hidden>Anses. Ciqual French food composition table 2020. <a href="https://ciqual.anses.fr/" target="_blank" rel="noopener">ciqual.anses.fr</a></li>
-            </ul>
-        </section>
+            <section id="nutrition" aria-labelledby="crNutritionTitle">
+                <h2 id="crNutritionTitle">Nutrition</h2>
+                <p>Calories, protein, carbohydrate and fat are worked out from these food tables.</p>
+                <ul class="cr-cites">
+                    <li data-no-translate>U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central: SR Legacy, April 2018. <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">fdc.nal.usda.gov</a></li>
+                    <li data-no-translate id="crCiqual" hidden>Anses. Ciqual French food composition table 2020. <a href="https://ciqual.anses.fr/" target="_blank" rel="noopener">ciqual.anses.fr</a></li>
+                </ul>
+            </section>
 
-        <section class="card cr-card" id="crNames" aria-labelledby="crNamesTitle" hidden>
-            <h2 id="crNamesTitle">Dish names</h2>
-            <p>Some dish names in other languages come from Wikidata, shared under CC0.</p>
-            <ul class="cr-links">
-                <li><a href="https://www.wikidata.org/" target="_blank" rel="noopener" data-no-translate>wikidata.org</a></li>
-            </ul>
-        </section>
+            <section id="crNames" aria-labelledby="crNamesTitle" hidden>
+                <h2 id="crNamesTitle">Dish names</h2>
+                <p>Some dish names in other languages come from Wikidata, shared under CC0.</p>
+                <ul class="cr-links">
+                    <li><a href="https://www.wikidata.org/" target="_blank" rel="noopener" data-no-translate>wikidata.org</a></li>
+                </ul>
+            </section>
 
-        <p class="cr-fine cr-end">Naming a source here does not mean it endorses HAVOC.</p>
+            <p class="cr-fine cr-end">Naming a source here does not mean it endorses HAVOC.</p>
+        </article>
     </main>
 
     <!-- foot -->
@@ -121,7 +127,8 @@
         <small class="copyright">© 2026 HAVOC. All rights reserved.</small>
     </footer>
     <!-- /foot -->
-    <script src="/js/credits.js?v=3"></script>
+    <script src="/js/credits.js?v=4"></script>
+    <script src="/js/legal-pages.js?v=2"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

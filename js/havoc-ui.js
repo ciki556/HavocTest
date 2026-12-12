@@ -172,7 +172,11 @@
   function trapKeys(e) {
     var top = openStack[openStack.length - 1];
     if (!top) return;
-    if (e.key === 'Escape') { e.preventDefault(); top.close(false); return; }
+    if (e.key === 'Escape') {
+      /* exercise-library's own sheets (How to do it, Swap) sit above kit sheets and close themselves first */
+      if (document.querySelector('.ex-sheet.is-open')) return;
+      e.preventDefault(); top.close(false); return;
+    }
     if (e.key !== 'Tab') return;
     var items = $$(FOCUSABLE, top.el).filter(function (n) { return n.offsetParent !== null; });
     if (!items.length) return;
@@ -265,18 +269,22 @@
   }
 
   /* ---------- the top bar: the small title shows once the big one scrolls away ---------- */
+  var titleWatch = null;
   function wireTopTitle() {
     var small = $('.k-top-title.is-quiet');
     if (!small || !('IntersectionObserver' in window)) return;
+    if (titleWatch) titleWatch.disconnect();
     var bigs = $$('.k-title h1, .k-hero-title');
     var big = bigs.filter(function (h) { return h.getClientRects().length > 0; })[0] || bigs[0];
     if (!big) return;
     var bar = small.closest('.k-top');
-    new IntersectionObserver(function (entries) {
-      var gone = !entries[0].isIntersecting;
+    titleWatch = new IntersectionObserver(function (entries) {
+      /* a heading that is still hidden (drawn after the data loads) does not count as scrolled away */
+      var gone = !entries[0].isIntersecting && big.getClientRects().length > 0;
       small.classList.toggle('is-on', gone);
       if (bar && bar.classList.contains('is-over')) bar.classList.toggle('is-stuck', gone);
-    }, { rootMargin: '-64px 0px 0px 0px' }).observe(big);
+    }, { rootMargin: '-64px 0px 0px 0px' });
+    titleWatch.observe(big);
   }
 
   /* ---------- shared taps ---------- */
@@ -340,7 +348,9 @@
     scene: scene, themeScene: themeScene, paintScenes: paintScenes,
     weekRow: weekRow, filmstrip: filmstrip,
     toast: toast, openSheet: openSheet, closeSheet: closeSheet, confirm: confirmDialog,
-    once: once, reduced: reduced
+    once: once, reduced: reduced,
+    /* call after drawing a hero later, so the small top title follows the visible big title */
+    rewireTitle: wireTopTitle
   };
   /* The motion modules were written against the mockup's HK. */
   window.HK = window.HK || {

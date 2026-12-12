@@ -1,0 +1,88 @@
+/* Calculators (html/calculators.html): page-only styles, prefix .calc-.
+   Floodlight II, from zz-havoc/concept-11/pages/calculators.css. Everything else is the kit
+   (css/havoc.css). Colours only from the variables. */
+
+.calc-kcal { font-variant-numeric: tabular-nums; }
+.calc-hero .k-hero-line .muted { color: var(--muted); }
+@media (max-height: 700px) {
+  .k-hero.is-short.calc-hero .k-hero-body { padding-top: calc(var(--safe-top) + 56px); }
+}
+
+/* ---------- goal picker: three ruled rows, the chosen one lit amber ---------- */
+.calc-goals { display: grid; }
+.calc-goal {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 0;
+  border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; color: var(--text);
+  cursor: pointer;
+}
+.calc-goal:first-child { border-top: 1px solid var(--line); }
+.calc-goal-dot {
+  flex: none; width: 22px; height: 22px; border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--line-2);
+  transition: box-shadow 200ms var(--ease);
+}
+.calc-goal-text { flex: 1; min-width: 0; }
+.calc-goal-text b { display: block; font: 600 17px/22px var(--body); }
+.calc-goal-text span { display: block; font: 400 14px/20px var(--body); color: var(--muted); }
+.calc-goal-num { flex: none; font: 400 30px/1 var(--display); letter-spacing: .01em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.calc-goal[aria-checked="true"] .calc-goal-dot { box-shadow: inset 0 0 0 7px var(--you), 0 0 12px rgba(var(--you-rgb), .45); }
+.calc-goal[aria-checked="true"] .calc-goal-num { color: var(--you); }
+.calc-goals.is-blank .calc-goal-num { display: none; }
+.calc-goal:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; border-radius: 4px; }
+.calc-goal:active .calc-goal-text { opacity: .8; }
+
+/* ---------- BMI: the number, a straight ruler, the four ranges ---------- */
+.calc-bmi-read { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0; }
+.calc-bmi-read b { font: 400 64px/1 var(--display); letter-spacing: .01em; color: var(--text); font-variant-numeric: tabular-nums; }
+.calc-bmi-read span { font: 600 17px/22px var(--body); color: var(--you); }
+.calc-bmi-read.is-blank span { color: var(--muted); font-weight: 400; }
+
+.calc-scale { position: relative; margin: 22px 0 0; padding-bottom: 26px; container-type: inline-size; }
+.calc-bands { display: flex; gap: 3px; height: 10px; }
+.calc-bands i { display: block; height: 100%; background: var(--line-2); border-radius: 2px; transition: background 250ms var(--ease); }
+.calc-bands i.is-on { background: rgba(var(--you-rgb), .55); }
+.calc-ticks span {
+  position: absolute; bottom: 0; transform: translateX(-50%);
+  font: 600 13px/18px var(--body); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.calc-marker {
+  position: absolute; top: -8px; left: 0; width: 4px; height: 26px; margin-left: -2px; border-radius: 2px;
+  background: var(--you); box-shadow: 0 0 14px rgba(var(--you-rgb), .8);
+  /* --at is 0-100 along the scale; 1cqw is 1% of the scale's width, so only transform moves. */
+  transform: translateX(calc(var(--at, 0) * 1cqw));
+  transition: transform 420ms var(--ease);
+}
+.calc-marker[hidden] { display: none; }
+.calc-bmi-sum { margin: 14px 0 0; font: 400 15px/22px var(--body); color: var(--muted); max-width: 40ch; }
+
+.calc-cats { list-style: none; margin: 18px 0 0; padding: 0; }
+.calc-cats li {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px;
+  border-bottom: 1px solid var(--line); font: 400 15px/20px var(--body); color: var(--muted);
+}
+.calc-cats li:first-child { border-top: 1px solid var(--line); }
+.calc-cats li span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.calc-cats li.is-on { color: var(--text); font-weight: 600; }
+.calc-you { display: none; margin-left: 10px; font: 600 12px/16px var(--body); color: var(--you-ink); background: var(--you); padding: 2px 8px; border-radius: 999px; vertical-align: 1px; }
+.calc-cats li.is-on .calc-you { display: inline-block; }
+
+/* ---------- your numbers ---------- */
+.calc-reset {
+  background: none; border: 0; min-height: 44px; padding: 0; color: var(--muted); font: inherit;
+  text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-2); cursor: pointer;
+}
+.calc-reset:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
+.calc-reset[hidden] { display: none; }
+.calc-weight { display: grid; grid-template-columns: minmax(0, 1fr) 124px; gap: 10px; align-items: center; }
+.calc-work button { padding: 0 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.calc-form > .k-field + .k-field, .calc-form > .k-pair + .k-field, .calc-form > .k-field + .k-pair { margin-top: 18px; }
+.calc-form .k-pair { align-items: start; }
+
+/* rail.js's (c) line sits on the page edge in the kit page; give it the page padding. */
+.calc .page-copyright { margin-left: var(--pad); margin-right: var(--pad); }
+
+.calc-foot { margin: 0; padding: 28px var(--pad) 0; max-width: 46ch; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .calc-marker, .calc-bands i, .calc-goal-dot { transition: none; }
+}

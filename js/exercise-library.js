@@ -41,6 +41,13 @@
     const PAGE = 30;            // rows drawn at a time: never the whole library
     const DEBOUNCE = 120;
     const phone = window.matchMedia('(max-width: 1080px)');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    // HAVOC: the sheets' own styles, added to any page that opens one (exercises.html
+    // links it already). Bump this number with the file's ?v= in exercises.html.
+    const SHEET_CSS = '/css/havoc-exercises.css?v=1';
+    // HAVOC: a close X beside the sheet title (shown on computers; phones get ui.js's X).
+    const HEAD_X = VIOLET ? '<button type="button" class="icon-btn ex-form-x" data-sheet-cancel aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>' : '';
+    const FLIP_MS = 1200;       // start and end photo each show this long
     const finePointer = window.matchMedia('(pointer: fine)');
     const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
@@ -297,7 +304,7 @@
     }
 
     function line(item) {
-        return [cap(item.target), item.equip].filter(Boolean).join(' · ');
+        return [cap(item.target), item.equip].filter(Boolean).join(', ');
     }
 
     function isOpen(sheet) {
@@ -312,6 +319,17 @@
         // top bar), so nothing is switched off here any more.
         if (card && card.style.touchAction === 'none') card.style.touchAction = '';
     }
+
+    function addSheetStyles() {
+        if (!VIOLET || document.querySelector('link[href*="havoc-exercises.css"]')) return;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = SHEET_CSS;
+        document.head.appendChild(link);
+    }
+
+    // Added as soon as this script runs, so the first sheet never opens unstyled.
+    addSheetStyles();
 
     function makeSheet(className, labelId, inner) {
         const sheet = document.createElement('div');
@@ -356,13 +374,19 @@
 
     // ---- the form sheet ----
 
-    const form = { sheet: null, card: null, token: 0, back: null };
+    const form = { sheet: null, card: null, token: 0, back: null, flip: 0 };
+
+    function stopFlip() {
+        clearInterval(form.flip);
+        form.flip = 0;
+    }
 
     function formSheet() {
         if (form.sheet) return form;
         const sheet = makeSheet('ex-form-sheet', 'exFormTitle', `
             <div class="ex-form-head">
                 <h3 id="exFormTitle" data-no-translate></h3>
+                ${HEAD_X}
                 <p class="ex-shown" hidden>Shown: <span data-no-translate></span></p>
                 <div class="ex-meta" data-no-translate></div>
                 <p class="ex-also" hidden>Also works: <span data-no-translate></span></p>
@@ -380,7 +404,7 @@
         form.meta = sheet.querySelector('.ex-meta');
         form.also = sheet.querySelector('.ex-also');
         form.body = sheet.querySelector('.ex-form-body');
-        sheet.querySelector('[data-sheet-cancel]').addEventListener('click', closeForm);
+        sheet.querySelectorAll('[data-sheet-cancel]').forEach((button) => button.addEventListener('click', closeForm));
         closeOnBackdrop(sheet, closeForm);
         // Dragged down on a phone (ui.js): close this sheet only, not the picker under it.
         form.card._sheetDismiss = closeForm;
@@ -390,6 +414,7 @@
     function closeForm() {
         if (!form.sheet || !isOpen(form.sheet)) return;
         form.token++;
+        stopFlip();
         form.sheet.classList.remove('is-open', 'is-stacked');
         const back = form.back;
         form.back = null;
@@ -422,17 +447,36 @@
     }
 
     // Two photos on top of each other; the end one shows and hides on a hard
-    // cut (brotein.css) once both have arrived. If either is missing, no frame.
+    // cut once both have arrived. If either is missing, no frame.
+    // HAVOC: the page flips them itself (data-at) and a Start / End switch under
+    // the frame shows which one is up; pressing it stops the flip. With reduced
+    // motion nothing flips: both photos show side by side (brotein.css) and the
+    // switch is not drawn. The old look keeps its CSS flip.
     function photoFrame(urls) {
         const frame = document.createElement('div');
         frame.className = 'ex-photo';
+        const flips = VIOLET && !reducedMotion.matches;
+        let seg = null;
         let waiting = 2;
+        const setAt = (at) => {
+            frame.dataset.at = at;
+            if (seg) seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === at)));
+        };
         const done = () => {
             waiting -= 1;
-            if (waiting === 0) frame.classList.add('is-ready');
+            if (waiting !== 0) return;
+            frame.classList.add('is-ready');
+            if (!flips) return;
+            if (seg) seg.hidden = false;
+            stopFlip();
+            form.flip = setInterval(() => {
+                if (!frame.isConnected) { stopFlip(); return; }
+                setAt(frame.dataset.at === 'end' ? 'start' : 'end');
+            }, FLIP_MS);
         };
         const broken = () => {
-            frame.remove();
+            stopFlip();
+            (frame.parentElement && frame.parentElement.classList.contains('ex-photo-wrap') ? frame.parentElement : frame).remove();
             fit(form.card);
         };
         [['Start', 'Start position'], ['End', 'End position']].forEach(([label, alt], i) => {
@@ -450,7 +494,26 @@
             figure.append(img, caption);
             frame.append(figure);
         });
-        return frame;
+        if (!flips) return frame;
+        frame.classList.add('is-js');
+        frame.dataset.at = 'start';
+        const wrap = document.createElement('div');
+        wrap.className = 'ex-photo-wrap';
+        seg = document.createElement('div');
+        seg.className = 'k-seg ex-photo-seg';
+        seg.setAttribute('role', 'group');
+        seg.setAttribute('aria-label', 'Photo');
+        seg.hidden = true;
+        seg.innerHTML = '<button type="button" aria-pressed="true" data-value="start">Start</button>' +
+            '<button type="button" aria-pressed="false" data-value="end">End</button>';
+        seg.addEventListener('click', (event) => {
+            const button = event.target.closest('button[data-value]');
+            if (!button) return;
+            stopFlip();   // the person chose: stop flipping
+            setAt(button.dataset.value);
+        });
+        wrap.append(frame, seg);
+        return wrap;
     }
 
     function fillSteps(box, item, token) {
@@ -518,6 +581,7 @@
     }
 
     function renderForm(what, token) {
+        stopFlip();
         const item = resolve(what);
         renderHead(askedName(what), item);
         form.body.replaceChildren();
@@ -568,6 +632,7 @@
             <div class="ex-pick-head">
                 <div class="ex-pick-top">
                     <h3 id="exPickTitle"></h3>
+                    ${HEAD_X}
                     <div class="sheet-actions"><button class="btn quiet sm" type="button" data-sheet-cancel>Close</button></div>
                 </div>
                 <label class="ex-search-wrap">
@@ -589,7 +654,7 @@
         pick.list = sheet.querySelector('.ex-results');
         pick.more = sheet.querySelector('.ex-more');
 
-        sheet.querySelector('[data-sheet-cancel]').addEventListener('click', () => closePicker());
+        sheet.querySelectorAll('[data-sheet-cancel]').forEach((button) => button.addEventListener('click', () => closePicker()));
         closeOnBackdrop(sheet, () => closePicker());
         pick.card._sheetDismiss = () => closePicker();
 

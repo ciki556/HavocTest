@@ -19,83 +19,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
-    <link rel="stylesheet" href="/css/violet.css?v=3">
-    <link rel="stylesheet" href="/css/havoc.css?v=1">
+    <link rel="stylesheet" href="/css/violet.css?v=4">
+    <link rel="stylesheet" href="/css/havoc.css?v=2">
     <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
     <link rel="stylesheet" href="/css/startup.css?v=1">
     <script src="/js/appearance.js?v=13"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=29" defer></script>
+    <script src="/js/i18n.js?v=30" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=1"></script>
     <script src="/js/startup.js?v=1"></script>
     <script src="/js/havoc-icons.js?v=1"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=1"></script>
-    <script src="/js/havoc-dock.js?v=1" defer></script>
+    <script src="/js/havoc-ui.js?v=2"></script>
+    <script src="/js/havoc-dock.js?v=2" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->
-    <style>
-        .console-nav { display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: var(--bg-2); margin-bottom: 20px; }
-        .console-nav button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink-2); font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
-        .console-nav button.on { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
-        .console-nav em { font-style: normal; font-size: 0.78rem; color: var(--ink-3); }
-
-        .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-        .stats .kpi { padding: 20px 22px; }
-        .stats .kpi.money b { color: var(--accent-text); }
-
-        .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
-        .panel-head h2 { margin: 0; font-size: 1.2rem; }
-
-        .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
-        .toolbar .inp { flex: 1 1 240px; }
-
-        .table-wrap { overflow-x: auto; }
-        #usersTable { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-        #usersTable th { padding: 12px 14px; text-align: left; font-size: 0.78rem; font-weight: 600; color: var(--ink-3); white-space: nowrap; border-bottom: 1px solid var(--line); }
-        #usersTable th[data-sort] { cursor: pointer; user-select: none; }
-        #usersTable th[data-sort]:hover { color: var(--ink); }
-        #usersTable th .arrow { opacity: 0; margin-left: 4px; }
-        #usersTable th.is-sorted .arrow { opacity: 1; color: var(--accent-text); }
-        #usersTable td { padding: 14px; border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: middle; }
-        #usersTable tr:hover td { background: var(--bg-2); }
-        .cell-name { font-weight: 600; color: var(--ink); }
-        .cell-sub { display: block; font-size: 0.8rem; color: var(--ink-3); }
-        .row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-        .mini-btn { height: 34px; padding: 0 13px; font-size: 0.82rem; }
-
-        .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
-        .pager span { font-size: 0.84rem; color: var(--ink-3); }
-        .empty { padding: 26px 4px; color: var(--ink-3); text-align: left; }
-
-        .chart { display: block; width: 100%; height: 190px; }
-        .chart rect { fill: var(--accent); }
-        .chart rect:hover { fill: var(--ink); }
-        .chart .base { fill: none; stroke: var(--line); stroke-width: 1; }
-        .chart-legend { display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.78rem; color: var(--ink-3); }
-
-        .log-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-        .log-list li { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 12px 16px; border-radius: 12px; background: var(--bg-2); font-size: 0.88rem; color: var(--ink-2); }
-        .log-list .when { color: var(--ink-3); font-size: 0.82rem; }
-
-        .sheet-card p { margin: 0 0 20px; color: var(--ink-2); line-height: 1.7; font-size: 0.94rem; }
-        .detail-rows { display: grid; gap: 10px; margin: 0 0 22px; }
-        .detail-rows div { display: flex; justify-content: space-between; gap: 14px; padding-bottom: 9px; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
-        .detail-rows .k { color: var(--ink-3); }
-
-        @media (max-width: 1000px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (max-width: 720px) {
-            #usersTable th:nth-child(4), #usersTable td:nth-child(4) { display: none; }
-            .row-actions { justify-content: flex-start; }
-            .console-nav { display: flex; overflow-x: auto; }
-            /* Each tab keeps its label on one line; the strip scrolls instead. */
-            .console-nav button { flex: none; white-space: nowrap; }
-        }
-    </style>
+    <link rel="stylesheet" href="/css/havoc-admin.css?v=2">
 </head>
-<body>
+<body data-place="tools" data-no-dock>
     <a class="skip" href="#main">Skip to content</a>
     <div class="shell">
         <!-- rail -->
@@ -137,176 +80,211 @@
         </nav>
         <!-- /rail -->
 
-        <main class="main" id="main">
-            <div class="page-head">
-                <!-- Violet look: the way back to Settings, which links here. -->
-                <a class="v-back v-only" href="/html/settings.html" hidden><i class="ph ph-arrow-left" aria-hidden="true"></i> Settings</a>
-                <div>
-                    <h1>Admin</h1>
-                    <p class="sub" id="adminIntro">Checking admin access</p>
+        <main class="main k-page adm" id="main" tabindex="-1">
+            <header class="k-top is-over">
+                <a class="icon-btn adm-back" href="/html/settings.html" aria-label="Back to Settings"><span data-adm-icon="caretLeft"></span></a>
+                <p class="k-top-title is-quiet" aria-hidden="true">Admin</p>
+            </header>
+
+            <!-- Checking admin access (shown until admin.js knows who this is). -->
+            <section class="adm-wait adm-plain" id="admWait" aria-busy="true" aria-labelledby="admWaitTitle">
+                <div class="k-title"><h1 id="admWaitTitle">Admin</h1><p id="adminIntro">Checking admin access</p></div>
+                <div class="k-section">
+                    <div class="adm-skel-stats">
+                        <span class="k-skel k-skel-block"></span><span class="k-skel k-skel-block"></span>
+                        <span class="k-skel k-skel-block"></span><span class="k-skel k-skel-block"></span>
+                    </div>
+                    <span class="k-skel k-skel-title adm-skel-gap"></span>
+                    <span class="k-skel k-skel-block adm-skel-chart"></span>
                 </div>
-            </div>
+            </section>
 
-            <div class="card" id="deniedPanel" style="display:none;">
-                <p class="empty" id="deniedMessage" style="padding-top:0"></p>
-                <div class="row"><a href="/html/home.html" class="btn quiet sm">Back home</a><a href="/html/login.html" class="btn accent sm">Log in</a></div>
-            </div>
+            <!-- The accounts could not be loaded. -->
+            <section class="adm-plain" id="admError" hidden aria-labelledby="admErrorTitle">
+                <div class="k-title"><h1 id="admErrorTitle">Admin</h1><p>Accounts, packages, content and what changed.</p></div>
+                <div class="k-section">
+                    <div class="k-banner" role="alert"><span data-adm-icon="warning"></span><span id="admErrorText">Could not load users.</span></div>
+                    <div class="adm-gap"><button class="k-cta" type="button" id="admRetry">Try again</button></div>
+                </div>
+            </section>
 
-            <div id="adminBody" style="display:none;">
-                <nav class="console-nav" aria-label="Console sections" id="consoleRail">
-                    <button type="button" class="on" data-tab="overview"><i class="ph ph-chart-bar"></i> Overview</button>
-                    <button type="button" data-tab="users"><i class="ph ph-users"></i> Users <em id="railUsers"></em></button>
-                    <button type="button" data-tab="ratings"><i class="ph ph-star"></i> Ratings</button>
-                    <button type="button" data-tab="photos"><i class="ph ph-image"></i> Photos <em id="railPhotos"></em></button>
-                    <button type="button" data-tab="log"><i class="ph ph-list-bullets"></i> Audit log</button>
+            <!-- No admin access: signed out, not an admin, or no server. -->
+            <section class="k-empty adm-denied" id="deniedPanel" hidden aria-labelledby="admDeniedTitle">
+                <div class="k-empty-light"><span data-adm-icon="lock"></span></div>
+                <h1 id="admDeniedTitle" class="adm-denied-title">Admins only</h1>
+                <p id="deniedMessage"></p>
+                <div class="adm-denied-acts">
+                    <a class="k-cta" href="/html/login.html" id="admDeniedLogin">Log in</a>
+                    <a class="k-ghost" href="/html/home.html" id="admDeniedHome">Back home</a>
+                </div>
+            </section>
+
+            <!-- The console: what is waiting first, then the five sections. -->
+            <div id="adminBody" hidden>
+                <section class="k-hero is-short adm-hero" aria-labelledby="admTitle">
+                    <div class="k-hero-media" data-scene="rack" data-seed="73"></div>
+                    <div class="k-hero-body">
+                        <p class="k-kicker" id="admKicker">Nothing waiting</p>
+                        <h1 class="k-hero-title" id="admTitle">Admin</h1>
+                        <p class="k-hero-line" id="admLine">Accounts, packages, content and the trail of what has been changed.</p>
+                        <button class="k-cta" type="button" id="admCta" data-goto="users">Open users</button>
+                        <button class="k-ghost" type="button" id="admExportHero">Export users as CSV</button>
+                    </div>
+                </section>
+
+                <nav class="adm-tabs" aria-label="Console sections">
+                    <a class="icon-btn adm-tabs-back" href="/html/settings.html" aria-label="Back to Settings"><span data-adm-icon="caretLeft"></span></a>
+                    <div class="adm-tabs-track" role="tablist" id="consoleRail">
+                        <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" data-tab="overview">Overview</button>
+                        <button type="button" role="tab" id="tab-users" aria-controls="panel-users" data-tab="users">Users <em id="railUsers"></em></button>
+                        <button type="button" role="tab" id="tab-ratings" aria-controls="panel-ratings" data-tab="ratings">Ratings</button>
+                        <button type="button" role="tab" id="tab-photos" aria-controls="panel-photos" data-tab="photos">Photos <em id="railPhotos"></em></button>
+                        <button type="button" role="tab" id="tab-log" aria-controls="panel-log" data-tab="log">Audit log</button>
+                    </div>
                 </nav>
 
-                <div>
-                    <section data-panel="overview" class="stack">
-                        <div class="stats">
-                            <div class="card kpi"><b id="statTotal">0</b><span>accounts</span></div>
-                            <div class="card kpi"><b id="statPremium">0</b><span>premium</span></div>
-                            <div class="card kpi money"><b id="statRevenue">$0</b><span>est. monthly income</span></div>
-                            <div class="card kpi"><b id="statConversion">0%</b><span>on premium</span></div>
-                            <div class="card kpi"><b id="statWeek">0</b><span>joined this week</span></div>
-                            <div class="card kpi"><b id="statMonth">0</b><span>joined this month</span></div>
+                <!-- Overview -->
+                <section class="adm-panel" id="panel-overview" data-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
+                    <div class="k-section">
+                        <h2 class="sr-only">Numbers</h2>
+                        <dl class="adm-stats">
+                            <div class="adm-stat"><dt>accounts</dt><dd id="statTotal">0</dd></div>
+                            <div class="adm-stat"><dt>premium</dt><dd id="statPremium">0</dd></div>
+                            <div class="adm-stat"><dt>est. monthly income</dt><dd id="statRevenue">$0</dd></div>
+                            <div class="adm-stat"><dt>on premium</dt><dd id="statConversion">0%</dd></div>
+                            <div class="adm-stat"><dt>joined this week</dt><dd id="statWeek">0</dd></div>
+                            <div class="adm-stat"><dt>joined this month</dt><dd id="statMonth">0</dd></div>
+                        </dl>
+                        <p class="k-small adm-foot">Income is Premium accounts times $7.99. There is no payment data yet, so it is an estimate, not billed money.</p>
+                    </div>
+                    <section class="k-section" aria-labelledby="admSignups">
+                        <div class="k-section-head"><h2 id="admSignups">Signups</h2><span class="k-aside" id="chartPeak"></span></div>
+                        <div class="k-seg adm-range" data-k-seg role="group" aria-label="Signups over" id="admRange">
+                            <button type="button" aria-pressed="true" data-range="30" data-value="30">30 days</button>
+                            <button type="button" aria-pressed="false" data-range="90" data-value="90">90 days</button>
+                            <button type="button" aria-pressed="false" data-range="365" data-value="365">A year</button>
                         </div>
-                        <section class="card-lg">
-                            <div class="panel-head">
-                                <h2>Signups</h2>
-                                <div class="chip-row">
-                                    <button type="button" class="filter-chip is-on" data-range="30">30 days</button>
-                                    <button type="button" class="filter-chip" data-range="90">90 days</button>
-                                    <button type="button" class="filter-chip" data-range="365">A year</button>
-                                </div>
+                        <svg class="adm-chart" id="signupChart" preserveAspectRatio="none" role="img" aria-label="Signups per day"></svg>
+                        <div class="adm-chart-legend"><span id="chartFrom"></span><span id="chartTo">today</span></div>
+                    </section>
+                </section>
+
+                <!-- Users -->
+                <section class="adm-panel" id="panel-users" data-panel="users" role="tabpanel" aria-labelledby="tab-users" hidden>
+                    <div class="k-section">
+                        <div class="k-section-head"><h2>Users</h2><button class="k-aside adm-aside-btn" type="button" id="exportCsv">Export CSV</button></div>
+                        <label class="k-search">
+                            <span class="sr-only">Search name, username or email</span><span data-adm-icon="search"></span>
+                            <input class="k-input" type="search" id="userSearch" placeholder="Search name, username or email" autocomplete="off">
+                            <button class="icon-btn k-search-clear" type="button" data-k-clear aria-label="Clear the search" hidden><span data-adm-icon="x"></span></button>
+                        </label>
+                        <div class="k-chips is-wrap adm-filter-row" role="group" aria-label="Show" data-k-single id="admFilter">
+                            <button class="k-chip" type="button" aria-pressed="true" data-filter="all">All</button>
+                            <button class="k-chip" type="button" aria-pressed="false" data-filter="PREMIUM">Premium</button>
+                            <button class="k-chip" type="button" aria-pressed="false" data-filter="FREE">Free</button>
+                            <button class="k-chip" type="button" aria-pressed="false" data-filter="admin">Admins</button>
+                        </div>
+                        <div class="k-field adm-sort">
+                            <label class="k-label" for="admSort">Sort by</label>
+                            <span class="k-select"><select class="k-input" id="admSort">
+                                <option value="created_at:desc">Joined, newest first</option>
+                                <option value="created_at:asc">Joined, oldest first</option>
+                                <option value="name:asc">Name, A to Z</option>
+                                <option value="name:desc">Name, Z to A</option>
+                                <option value="email:asc">Email, A to Z</option>
+                                <option value="package:desc">Package, Premium first</option>
+                                <option value="package:asc">Package, Free first</option>
+                            </select><span data-adm-icon="caretDown"></span></span>
+                        </div>
+                        <ul class="k-list adm-users" id="usersBody" aria-label="Accounts"></ul>
+                        <div class="adm-none" id="usersEmpty" hidden>
+                            <p class="k-body">No accounts match.</p>
+                            <button class="k-btn" type="button" id="admReset">Clear search and filter</button>
+                        </div>
+                        <div class="adm-pager" id="admPager">
+                            <span class="k-small" id="pagerLabel" aria-live="polite"></span>
+                            <div class="k-btn-row">
+                                <button class="k-btn" type="button" id="prevPage">Previous</button>
+                                <button class="k-btn" type="button" id="nextPage">Next</button>
                             </div>
-                            <svg class="chart" id="signupChart" preserveAspectRatio="none" aria-label="Signups over time"></svg>
-                            <div class="chart-legend"><span id="chartFrom"></span><span id="chartTo"></span></div>
-                        </section>
-                    </section>
-
-                    <section data-panel="users" class="card-lg" hidden>
-                        <div class="panel-head">
-                            <h2>Users</h2>
-                            <button type="button" class="mini-btn" id="exportCsv">Export CSV</button>
                         </div>
-                        <div class="toolbar">
-                            <input class="inp" type="search" id="userSearch" placeholder="Search name, username or email" autocomplete="off" />
-                            <div class="chip-row">
-                                <button type="button" class="filter-chip is-on" data-filter="all">All</button>
-                                <button type="button" class="filter-chip" data-filter="PREMIUM">Premium</button>
-                                <button type="button" class="filter-chip" data-filter="FREE">Free</button>
-                                <button type="button" class="filter-chip" data-filter="admin">Admins</button>
-                            </div>
-                        </div>
-                        <div class="table-wrap">
-                            <table id="usersTable" aria-label="Users">
-                                <thead>
-                                    <tr>
-                                        <th data-sort="name">Name <span class="arrow">&darr;</span></th>
-                                        <th data-sort="email">Email <span class="arrow">&darr;</span></th>
-                                        <th data-sort="package">Package <span class="arrow">&darr;</span></th>
-                                        <th data-sort="created_at">Joined <span class="arrow">&darr;</span></th>
-                                        <th style="text-align:right;">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="usersBody"></tbody>
-                            </table>
-                        </div>
-                        <p class="empty" id="usersEmpty" style="display:none;">No accounts match.</p>
-                        <div class="pager">
-                            <span id="pagerLabel"></span>
-                            <div class="row-actions">
-                                <button type="button" class="mini-btn" id="prevPage">Previous</button>
-                                <button type="button" class="mini-btn" id="nextPage">Next</button>
-                            </div>
-                        </div>
-                    </section>
+                    </div>
+                </section>
 
-                    <section data-panel="ratings" class="card-lg" hidden>
-                        <div class="panel-head"><h2>Recent gym ratings</h2><button type="button" class="mini-btn" id="reloadRatings">Reload</button></div>
-                        <ul class="log-list" id="ratingsList"></ul>
-                        <p class="empty" id="ratingsEmpty" style="display:none;">Nothing rated yet.</p>
-                    </section>
+                <!-- Ratings -->
+                <section class="adm-panel" id="panel-ratings" data-panel="ratings" role="tabpanel" aria-labelledby="tab-ratings" hidden>
+                    <div class="k-section">
+                        <div class="k-section-head"><h2>Recent gym ratings</h2><button class="k-aside adm-aside-btn" type="button" id="reloadRatings">Reload</button></div>
+                        <p class="k-small">The last 25. Removing one takes it out of the gym’s average.</p>
+                        <div class="k-banner adm-gap" role="alert" id="ratingsError" hidden><span data-adm-icon="warning"></span><span></span></div>
+                        <ul class="k-list adm-ratings" id="ratingsList"></ul>
+                        <div class="k-empty adm-empty" id="ratingsEmpty" hidden>
+                            <div class="k-empty-light"><span data-adm-icon="star"></span></div>
+                            <h3>Nothing rated yet</h3>
+                            <p>Ratings from the gym finder show up here.</p>
+                        </div>
+                    </div>
+                </section>
 
-                    <section data-panel="photos" class="card-lg" hidden>
-                        <div class="panel-head"><h2>Reported photos</h2><button type="button" class="mini-btn" id="reloadPhotos">Reload</button></div>
-                        <p class="sub pic-admin-lead">Three reports from saved members hide a photo until you keep or remove it.</p>
-                        <ul class="pic-admin-list" id="photoReports"></ul>
-                        <p class="empty" id="photosEmpty" style="display:none;">No reported photos.</p>
-                    </section>
+                <!-- Reported photos -->
+                <section class="adm-panel" id="panel-photos" data-panel="photos" role="tabpanel" aria-labelledby="tab-photos" hidden>
+                    <div class="k-section">
+                        <div class="k-section-head"><h2>Reported photos</h2><button class="k-aside adm-aside-btn" type="button" id="reloadPhotos">Reload</button></div>
+                        <p class="k-small">Three reports from saved members hide a photo until you keep or remove it.</p>
+                        <div class="k-banner adm-gap" role="alert" id="photosError" hidden><span data-adm-icon="warning"></span><span></span></div>
+                        <ul class="adm-photos" id="photoReports"></ul>
+                        <div class="k-empty adm-empty" id="photosEmpty" hidden>
+                            <div class="k-empty-light"><span data-adm-icon="camera"></span></div>
+                            <h3>No reported photos</h3>
+                            <p>When members report a profile photo, it lands here for you to keep or remove.</p>
+                        </div>
+                    </div>
+                </section>
 
-                    <section data-panel="log" class="card-lg" hidden>
-                        <div class="panel-head"><h2>Admin actions</h2><button type="button" class="mini-btn" id="reloadLog">Reload</button></div>
-                        <ul class="log-list" id="auditList"></ul>
-                        <p class="empty" id="auditEmpty" style="display:none;">Nothing logged yet.</p>
-                    </section>
-                </div>
+                <!-- Audit log -->
+                <section class="adm-panel" id="panel-log" data-panel="log" role="tabpanel" aria-labelledby="tab-log" hidden>
+                    <div class="k-section">
+                        <div class="k-section-head"><h2>Admin actions</h2><button class="k-aside adm-aside-btn" type="button" id="reloadLog">Reload</button></div>
+                        <p class="k-small">The last 30 changes, newest first. Every admin sees the same log.</p>
+                        <div class="k-banner adm-gap" role="alert" id="auditError" hidden><span data-adm-icon="warning"></span><span></span></div>
+                        <ul class="k-list adm-log" id="auditList"></ul>
+                        <div class="k-empty adm-empty" id="auditEmpty" hidden>
+                            <div class="k-empty-light"><span data-adm-icon="book"></span></div>
+                            <h3>Nothing logged yet</h3>
+                            <p>Package changes, removed ratings and photos, and deleted accounts are written here.</p>
+                        </div>
+                    </div>
+                </section>
             </div>
         </main>
     </div>
 
-    <div class="sheet" id="sheet" role="dialog" aria-modal="true">
-        <div class="sheet-card">
-            <h3 id="sheetTitle"></h3>
-            <div id="sheetBody"></div>
-            <div class="sheet-actions" id="sheetActions"></div>
+    <!-- One account -->
+    <div class="k-overlay" id="admUser" hidden>
+        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="admUserTitle">
+            <span class="k-grabber" aria-hidden="true"></span>
+            <div class="k-sheet-head">
+                <h2 id="admUserTitle">Account</h2>
+                <button class="icon-btn" type="button" data-k-close="admUser" aria-label="Close"><span data-adm-icon="x"></span></button>
+            </div>
+            <div id="admUserBody"></div>
+        </div>
+    </div>
+
+    <!-- A short answer from the server (an error, or a file that could not be deleted). -->
+    <div class="k-overlay is-center" id="admSay" hidden>
+        <div class="k-dialog" role="alertdialog" aria-modal="true" aria-labelledby="admSayTitle" aria-describedby="admSayText">
+            <h2 id="admSayTitle">That did not work</h2>
+            <p id="admSayText"></p>
+            <div class="k-btn-row"><button class="k-btn" type="button" data-k-close="admSay" autofocus>Close</button></div>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/admin.js?v=5"></script>
-    <script>
-        // The console's sections. The hash keeps the tab across reloads and makes each one linkable.
-        (function () {
-            const rail = document.getElementById('consoleRail');
-            const TABS = ['overview', 'users', 'ratings', 'photos', 'log'];
-
-            function show(tab) {
-                if (TABS.indexOf(tab) === -1) tab = 'overview';
-                rail.querySelectorAll('[data-tab]').forEach((b) => {
-                    const on = b.dataset.tab === tab;
-                    b.classList.toggle('on', on);
-                    b.setAttribute('aria-current', on ? 'page' : 'false');
-                });
-                document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
-                keepOpenTabInView();
-            }
-
-            // On a phone the strip scrolls sideways, so keep the open tab in view. The console stays
-            // hidden until admin.js confirms access, and fonts and the counts change label widths,
-            // so this runs again whenever a tab changes size. Only the strip scrolls, never the page.
-            function keepOpenTabInView() {
-                const on = rail.querySelector('.on');
-                if (!on) return;
-                const r = rail.getBoundingClientRect();
-                const b = on.getBoundingClientRect();
-                if (b.right > r.right) rail.scrollLeft += b.right - r.right + 4;
-                else if (b.left < r.left) rail.scrollLeft -= r.left - b.left + 4;
-            }
-            if ('ResizeObserver' in window) {
-                const sizes = new ResizeObserver(keepOpenTabInView);
-                rail.querySelectorAll('[data-tab]').forEach((b) => sizes.observe(b));
-            }
-
-            rail.addEventListener('click', (event) => {
-                const b = event.target.closest('[data-tab]');
-                if (!b) return;
-                history.replaceState(null, '', '#' + b.dataset.tab);
-                show(b.dataset.tab);
-            });
-
-            // The account count on the rail follows the one admin.js fills in.
-            const total = document.getElementById('statTotal');
-            const badge = document.getElementById('railUsers');
-            new MutationObserver(() => { badge.textContent = total.textContent; }).observe(total, { childList: true, characterData: true, subtree: true });
-
-            show(location.hash.slice(1));
-        })();
-    </script>
-    <script src="/js/rail.js?v=28"></script>
+    <script src="/js/admin.js?v=7"></script>
+    <script src="/js/rail.js?v=29"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

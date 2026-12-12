@@ -1,41 +1,26 @@
 // Settings: saving an account the intro made, account details, body stats,
-// the subscription (with the free trial) and deleting the account. Theme and
-// accent are handled by ui.js and appearance.js; this file only fills in and
-// saves the rest.
+// the subscription (with the free trial), the language and deleting the
+// account. Drawn in the HAVOC kit (css/havoc-settings.css): rows, a short
+// hero for an account that is not saved yet, and sheets for the username and
+// deleting. Light mode and accent colours are "coming soon": nothing here
+// writes the saved theme or accent, so they are kept for later.
 (function () {
     const db = window.broteinSupabase;
-    // The violet look writes dates as DD/MM and puts Appearance (only the
-    // language works there) after the subscription; the default look keeps its own.
-    const VIOLET = document.documentElement.dataset.look === 'violet';
-
-    // The same list registration uses (login.html), as whole words.
+    const UI = window.HavocUI;
     const $ = (id) => document.getElementById(id);
-    // Moved in the page, not only on screen, so Tab follows what is seen.
-    if (VIOLET && $('appearance') && $('subscription')) $('subscription').after($('appearance'));
     const CURRENT_USER_KEY = 'brotein_current_user';
+    const COOLDOWN_DAYS = 14;
+    const SAVED_MS = 2500;          // how long "Saved" stays by Body stats
+    const STATS_DEBOUNCE_MS = 600;  // a burst of changes is saved once
+    const LBS_PER_KG = 2.20462;
+    const MAX_AGE = 120;
 
     let user = null;
     let profile = null;
     let referralRewardPending = false;
-    let customAccentReady = false;
-    let customAccentBeforeOpen = null;
     const choice = { unit: 'kg', gender: 'male' };
-    const appearance = window.BroteinAppearance;
 
-    async function saveCustomAccent() {
-        if (!hasPremium()) return;
-        const current = appearance.get();
-        const saved = await appearance.set({ accent: 'custom', customAccent: current.customAccent });
-        status('customAccentStatus', saved
-            ? 'Custom accent saved to your account.'
-            : 'Custom accent is active on this device but could not be saved to your account.',
-        saved ? 'ok' : 'bad');
-    }
-
-    function hasPremium() {
-        return Boolean(profile && window.BroteinPremium.isActive(profile));
-    }
-
+    // ---- small helpers -----------------------------------------------------
     // Text this script composes is translated through i18n.js; text it
     // inserts as markup is escaped first.
     function t(text) {
@@ -43,7 +28,22 @@
     }
 
     function escapeHtml(value) {
-        return String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // One icon the shared set does not have.
+    const LOCAL_ICONS = {
+        at: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.4a2.6 2.6 0 0 0 5.2 0V12a8.8 8.8 0 1 0-3.6 7.1"/></g></svg>'
+    };
+    function icon(name) {
+        if (LOCAL_ICONS[name]) return LOCAL_ICONS[name];
+        return UI ? UI.icon(name) : '';
+    }
+    function paintIcons(root) {
+        (root || document).querySelectorAll('[data-set-icon]').forEach((el) => {
+            el.innerHTML = icon(el.dataset.setIcon);
+            el.removeAttribute('data-set-icon');
+        });
     }
 
     // 26/10, or 26/10/2026 with the year.
@@ -52,106 +52,48 @@
         return withYear ? day + '/' + date.getFullYear() : day;
     }
 
-    function shortDate(value) {
-        if (VIOLET) return dayMonth(new Date(value));
-        return new Date(value).toLocaleDateString(window.BroteinI18n?.getLanguage() || 'en', { month: 'short', day: 'numeric' });
-    }
-
     // A sentence with the date in it. Some languages end a short date with a
     // full stop (26. Okt.), so a sentence that ends on it would get two.
     function withDate(text, value) {
-        return t(text).replace('{date}', shortDate(value)).replace('..', '.');
+        return t(text).replace('{date}', dayMonth(new Date(value))).replace('..', '.');
     }
 
-    function reflectCustomAccent() {
-        if (!customAccentReady || !appearance) return;
-        const premium = hasPremium();
-        const current = appearance.get();
-        if (!premium && current.accent === 'custom') {
-            appearance.set({ accent: 'orange' });
-        }
-        const selected = appearance.get();
-        $('customAccentColor').disabled = !premium;
-        $('customAccentSelect').setAttribute('aria-disabled', String(!premium));
-        $('customAccentSelect').setAttribute('aria-pressed', String(selected.accent === 'custom'));
-        $('customAccentSelect').style.setProperty('--sw', selected.customAccent);
-        if ($('customAccentColor').value.toLowerCase() !== selected.customAccent.toLowerCase()) {
-            $('customAccentColor').value = selected.customAccent;
-        }
-        $('customAccentLock').hidden = premium;
-        $('customAccentNote').hidden = premium;
-    }
-
-    function closeCustomAccentPicker() {
-        $('customAccentPicker').hidden = true;
-        $('customAccentSelect').setAttribute('aria-expanded', 'false');
-    }
-
-    $('customAccentSelect').addEventListener('click', function () {
-        if (!hasPremium()) {
-            $('customAccentNote').hidden = false;
-            return;
-        }
-        if ($('customAccentPicker').hidden) customAccentBeforeOpen = appearance.get().customAccent;
-        $('customAccentPicker').hidden = false;
-        this.setAttribute('aria-expanded', 'true');
-        appearance.previewCustomAccent(appearance.get().customAccent);
-        status('customAccentStatus', 'Choose a colour, then close the picker to save it to your account.');
-    });
-    $('customAccentClose').addEventListener('click', async function () {
-        closeCustomAccentPicker();
-        customAccentBeforeOpen = null;
-        $('customAccentSelect').focus();
-        await saveCustomAccent();
-    });
-    document.addEventListener('click', function (event) {
-        if (!event.target.closest('[data-accent-pick]')) return;
-        if (!$('customAccentPicker').hidden && customAccentBeforeOpen) {
-            appearance.previewCustomAccent(customAccentBeforeOpen);
-        }
-        customAccentBeforeOpen = null;
-        closeCustomAccentPicker();
-    });
-    $('customAccentColor').addEventListener('input', function () {
-        if (!hasPremium()) return;
-        appearance.previewCustomAccent(this.value);
-        status('customAccentStatus', '');
-    });
-    document.addEventListener('themechange', reflectCustomAccent);
-
-    // ---- language (moved here from the profile page) -----------------------
-    const languagePreference = $('languagePreference');
-    if (languagePreference && window.BroteinAppearance) {
-        const reflectLanguage = () => {
-            languagePreference.value = window.BroteinAppearance.get().language;
-        };
-        languagePreference.addEventListener('change', async () => {
-            const saved = await window.BroteinAppearance.set({ language: languagePreference.value });
-            const status = $('languageStatus');
-            status.textContent = saved ? 'Language saved.' : 'Language saved on this device only.';
-            status.className = 'status ' + (saved ? 'ok' : 'bad');
-        });
-        document.addEventListener('languagechange', reflectLanguage);
-        reflectLanguage();
-    }
-
+    // A one-line status: text and ok / bad.
     function status(id, message, kind) {
         const el = $(id);
+        if (!el) return;
         el.textContent = message || '';
-        el.className = 'status' + (kind ? ' ' + kind : '');
-        if (id === 'statsStatus') el.style.margin = '0';
+        el.classList.toggle('is-ok', kind === 'ok');
+        el.classList.toggle('is-bad', kind === 'bad');
     }
 
-    function setChoice(group, key, value) {
-        choice[key] = value;
-        document.querySelectorAll('#' + group + ' [data-v]').forEach((b) => {
-            const on = b.dataset.v === value;
-            b.classList.toggle('on', on);
-            b.setAttribute('aria-checked', on ? 'true' : 'false');
-        });
+    // A field error under its field (an icon and the words), or none.
+    function fieldError(id, message) {
+        const el = $(id);
+        if (!el) return;
+        const input = el.closest('.k-field')?.querySelector('.k-input');
+        if (!message) {
+            el.hidden = true;
+            el.innerHTML = '';
+            if (input) input.removeAttribute('aria-invalid');
+            return;
+        }
+        el.innerHTML = icon('warning') + '<span>' + escapeHtml(t(message)) + '</span>';
+        el.hidden = false;
+        if (input) input.setAttribute('aria-invalid', 'true');
     }
-    $('statWeightUnit').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) setChoice('statWeightUnit', 'unit', b.dataset.v); });
-    $('statGender').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) setChoice('statGender', 'gender', b.dataset.v); });
+
+    function toast(text) {
+        if (UI) UI.toast(text);
+        else if (window.BroteinToast) window.BroteinToast.show(t(text));
+    }
+
+    function openSheet(id) { if (UI) UI.openSheet(id); else $(id).hidden = false; }
+    function closeSheet(id) { if (UI) UI.closeSheet(id); else $(id).hidden = true; }
+
+    function pressSeg(id, value) {
+        $(id).querySelectorAll('[data-value]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === value)));
+    }
 
     // The localStorage mirror the tools read their prefilled stats from.
     function mirror(patch) {
@@ -163,9 +105,36 @@
         }
     }
 
-    // ---- account ----------------------------------------------------------
-    const COOLDOWN_DAYS = 14;
+    function schemaOr(error, prefix, fnName) {
+        return new RegExp('function .*' + fnName, 'i').test(error.message)
+            ? 'The server needs the latest database update before this works (supabase/schema.sql).'
+            : (prefix ? t(prefix) + error.message : error.message);
+    }
 
+    // ---- page states -------------------------------------------------------
+    function showState(name) {
+        $('set-loading').hidden = name !== 'loading';
+        $('set-error').hidden = name !== 'error';
+        $('set-body').hidden = name !== 'ready';
+        $('set-me').hidden = name !== 'ready';
+    }
+
+    // ---- who you are -------------------------------------------------------
+    function renderMe() {
+        $('set-me-name').textContent = profile.name || user.user_metadata?.name || t('Athlete');
+        $('set-me-handle').textContent = profile.username ? '@' + profile.username : '';
+        // ranks.js only fills elements that are newly added to the page, and
+        // marks the ones it has done; a fresh span makes it look (again).
+        const fresh = document.createElement('span');
+        fresh.id = 'set-me-rank';
+        if (profile.username && window.BroteinRanks) {
+            fresh.dataset.rank = profile.username;
+            fresh.dataset.rankSep = ' · ';
+        }
+        $('set-me-rank').replaceWith(fresh);
+    }
+
+    // ---- account -----------------------------------------------------------
     // When the username may change again, or null if it may change now.
     function usernameUnlocksAt() {
         if (!profile.username || !profile.username_changed_at) return null;
@@ -179,97 +148,204 @@
         const unlocks = usernameUnlocksAt();
         $('accountUsername').textContent = profile.username ? '@' + profile.username : 'No username yet';
         $('usernameNote').textContent = unlocks
-            ? 'You can change it again on ' + (VIOLET ? dayMonth(unlocks) : unlocks.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })) + '.'
+            ? t('You can change it again on {date}.').replace('{date}', dayMonth(unlocks))
             : (profile.username ? 'This is how people find you.' : 'Pick one so people can find you.');
+        $('usernameNote').classList.toggle('is-locked', Boolean(unlocks));
         $('usernameEdit').disabled = Boolean(unlocks);
         $('usernameEdit').textContent = profile.username ? 'Change' : 'Choose one';
     }
 
+    function renderAccount() {
+        const anonymous = Boolean(user.is_anonymous);
+        $('accountEmail').textContent = anonymous ? 'Not saved yet' : (profile.email || user.email || 'No email');
+        $('accountEmailEnd').hidden = !anonymous;
+        renderUsername();
+        $('accountSince').textContent = profile.created_at ? dayMonth(new Date(profile.created_at), true) : 'Unknown';
+        renderMe();
+        fillStats();
+    }
+
+    $('saveIt').addEventListener('click', (event) => {
+        event.preventDefault();
+        const hero = $('save-account');
+        if (hero.hidden) return;
+        hero.scrollIntoView({ block: 'start', behavior: UI && UI.reduced() ? 'auto' : 'smooth' });
+        const first = hero.querySelector('[data-act="google"], .save-acct button, .save-acct input');
+        if (first) setTimeout(() => first.focus({ preventScroll: true }), 300);
+    });
+
+    // ---- the username sheet -------------------------------------------------
     $('usernameEdit').addEventListener('click', () => {
-        $('usernameForm').hidden = false;
-        $('usernameEdit').hidden = true;
+        if (!profile) return;
         $('usernameInput').value = profile.username || '';
-        $('usernameInput').focus();
-        status('usernameStatus', '');
+        fieldError('usernameStatus', '');
+        openSheet('sheet-username');
+        setTimeout(() => $('usernameInput').focus(), 60);
     });
-    $('usernameCancel').addEventListener('click', () => {
-        $('usernameForm').hidden = true;
-        $('usernameEdit').hidden = false;
-    });
+
+    function usernameProblem(wanted) {
+        if (typeof window.containsProfanity === 'function' && window.containsProfanity(wanted)) {
+            return 'Choose a different username: inappropriate words are not allowed.';
+        }
+        if (!/^[A-Za-z0-9_]{3,30}$/.test(wanted)) return 'Use 3 to 30 letters, numbers or underscores.';
+        if (profile.username && wanted.toLowerCase() === profile.username.toLowerCase()) return 'That is already your username.';
+        return '';
+    }
+
     $('usernameForm').addEventListener('submit', async function (event) {
         event.preventDefault();
-        const wanted = $('usernameInput').value.trim();
-        if (containsProfanity(wanted)) {
-            status('usernameStatus', 'Choose a different username: inappropriate words are not allowed.', 'bad');
-            return;
-        }
-        if (!/^[A-Za-z0-9_]{3,30}$/.test(wanted)) {
-            status('usernameStatus', 'Use 3 to 30 letters, numbers or underscores.', 'bad');
-            return;
-        }
-        if (profile.username && wanted.toLowerCase() === profile.username.toLowerCase()) {
-            status('usernameStatus', 'That is already your username.', 'bad');
-            return;
-        }
+        const wanted = $('usernameInput').value.trim().replace(/^@/, '');
+        const problem = usernameProblem(wanted);
+        fieldError('usernameStatus', problem);
+        if (problem) { $('usernameInput').focus(); return; }
         const button = this.querySelector('button[type="submit"]');
         button.disabled = true;
         const { data, error } = await db.rpc('change_username', { p_username: wanted });
         button.disabled = false;
         if (error) {
-            status('usernameStatus', /function .*change_username/i.test(error.message)
-                ? 'The server needs the latest database update before this works (supabase/schema.sql).'
-                : error.message, 'bad');
+            fieldError('usernameStatus', schemaOr(error, '', 'change_username'));
             return;
         }
         profile.username = (data && data.username) || wanted;
         profile.username_changed_at = (data && data.changed_at) || new Date().toISOString();
         mirror({ username: profile.username });
         renderUsername();
-        $('usernameForm').hidden = true;
-        $('usernameEdit').hidden = false;
-        status('statsStatus', '');
+        renderMe();
+        closeSheet('sheet-username');
+        toast('Username saved.');
         window.BroteinXP?.claim();
     });
 
-    function renderAccount() {
-        if (user.is_anonymous) {
-            $('accountEmail').innerHTML = 'Not saved yet <a class="save-it" href="#save-account">Save it</a>';
-        } else {
-            $('accountEmail').textContent = profile.email || user.email || 'No email';
-        }
-        renderUsername();
-        $('accountSince').textContent = profile.created_at
-            ? (VIOLET ? dayMonth(new Date(profile.created_at), true) : new Date(profile.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }))
-            : 'Unknown';
-
+    // ---- body stats: each change saves itself -------------------------------
+    function fillStats() {
         $('statWeight').value = profile.weight ?? '';
         $('statHeight').value = profile.height ?? '';
         $('statAge').value = profile.age ?? '';
-        setChoice('statWeightUnit', 'unit', profile.weight_unit || 'kg');
-        setChoice('statGender', 'gender', profile.gender || 'male');
+        choice.unit = profile.weight_unit === 'lbs' ? 'lbs' : 'kg';
+        choice.gender = profile.gender === 'female' ? 'female' : 'male';
+        $('statWeightUnitLabel').textContent = choice.unit;
+        pressSeg('statWeightUnit', choice.unit);
+        pressSeg('statGender', choice.gender);
     }
 
-    $('statsForm').addEventListener('submit', async function (event) {
-        event.preventDefault();
-        const number = (id) => { const v = $(id).value; return v === '' ? null : Number(v); };
-        const payload = { weight: number('statWeight'), weight_unit: choice.unit, height: number('statHeight'), age: number('statAge'), gender: choice.gender };
-        if ([payload.weight, payload.height, payload.age].some((n) => n !== null && !(n >= 0))) {
-            status('statsStatus', 'Numbers only, please.', 'bad');
+    // A number field: empty is null, "80,5" is 80.5, anything else is an error.
+    function readNumber(id, max) {
+        const raw = $(id).value.trim();
+        if (raw === '') return { value: null };
+        if (!/^\d+([.,]\d+)?$/.test(raw)) return { error: 'Numbers only, please.' };
+        const n = Number(raw.replace(',', '.'));
+        if (!(n >= 0) || (max && n > max)) return { error: 'Numbers only, please.' };
+        return { value: n };
+    }
+
+    const STAT_FIELDS = [
+        { id: 'statWeight', err: 'statWeightErr' },
+        { id: 'statHeight', err: 'statHeightErr' },
+        { id: 'statAge', err: 'statAgeErr', max: MAX_AGE }
+    ];
+
+    // Every field checked; the payload only when all are good.
+    function readStats() {
+        let ok = true;
+        const values = STAT_FIELDS.map((f) => {
+            const r = readNumber(f.id, f.max);
+            fieldError(f.err, r.error || '');
+            if (r.error) ok = false;
+            return r.value;
+        });
+        if (!ok) return null;
+        return { weight: values[0], weight_unit: choice.unit, height: values[1], age: values[2], gender: choice.gender };
+    }
+
+    let statsTimer = null;
+    let savedTimer = null;
+    let statsQueue = Promise.resolve();
+
+    function queueStatsSave() {
+        clearTimeout(statsTimer);
+        statsTimer = setTimeout(() => {
+            statsTimer = null;
+            const payload = readStats();
+            if (!payload) { status('statsStatus', ''); return; }
+            statsQueue = statsQueue.then(() => saveStats(payload));
+        }, STATS_DEBOUNCE_MS);
+    }
+
+    async function saveStats(payload) {
+        fieldError('statsErr', '');
+        status('statsStatus', 'Saving');
+        let error = null;
+        try {
+            ({ error } = await db.from('profiles').update(payload).eq('id', user.id));
+        } catch (thrown) {
+            error = thrown;
+        }
+        if (error) {
+            status('statsStatus', '');
+            fieldError('statsErr', error.message || 'Could not save. Check your connection, then try again.');
             return;
         }
-        const button = this.querySelector('button[type="submit"]');
-        button.disabled = true;
-        const { error } = await db.from('profiles').update(payload).eq('id', user.id);
-        button.disabled = false;
-        if (error) { status('statsStatus', error.message, 'bad'); return; }
-        Object.assign(profile, payload);
+        profile = { ...profile, ...payload };
         mirror({ profile: { weight: payload.weight ?? '', weightUnit: payload.weight_unit, height: payload.height ?? '', age: payload.age ?? '', gender: payload.gender } });
-        status('statsStatus', 'Saved.', 'ok');
-        setTimeout(() => status('statsStatus', ''), 2500);
+        status('statsStatus', 'Saved', 'ok');
+        clearTimeout(savedTimer);
+        savedTimer = setTimeout(() => status('statsStatus', ''), SAVED_MS);
         window.BroteinXP?.claim();
+    }
+
+    // A change still waiting when the page is left or the app is put away is
+    // saved at once instead of being lost with the timer.
+    function flushStatsSave() {
+        if (statsTimer === null || !user) return;
+        clearTimeout(statsTimer);
+        statsTimer = null;
+        const payload = readStats();
+        if (payload) statsQueue = statsQueue.then(() => saveStats(payload));
+    }
+
+    $('statsForm').addEventListener('submit', (event) => { event.preventDefault(); queueStatsSave(); });
+    window.addEventListener('pagehide', flushStatsSave);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flushStatsSave();
+    });
+    STAT_FIELDS.forEach((f) => {
+        // Typing saves after a short pause; leaving the field saves too.
+        $(f.id).addEventListener('input', queueStatsSave);
+        $(f.id).addEventListener('change', queueStatsSave);
+        // A fixed field loses its error as soon as it reads right.
+        $(f.id).addEventListener('input', () => {
+            if (!$(f.err).hidden && !readNumber(f.id, f.max).error) fieldError(f.err, '');
+        });
     });
 
-    // ---- subscription -----------------------------------------------------
+    // kg <-> lbs turns the number in the field too, one decimal.
+    $('statWeightUnit').addEventListener('k:change', (event) => {
+        const unit = event.detail.value === 'lbs' ? 'lbs' : 'kg';
+        if (unit === choice.unit) return;
+        const r = readNumber('statWeight');
+        if (!r.error && r.value !== null) {
+            const next = unit === 'lbs' ? r.value * LBS_PER_KG : r.value / LBS_PER_KG;
+            $('statWeight').value = String(Math.round(next * 10) / 10);
+        }
+        choice.unit = unit;
+        $('statWeightUnitLabel').textContent = unit;
+        queueStatsSave();
+    });
+    $('statGender').addEventListener('k:change', (event) => {
+        choice.gender = event.detail.value === 'female' ? 'female' : 'male';
+        queueStatsSave();
+    });
+
+    // The whole field is the tap target, not only the small label.
+    ['statWeight', 'statHeight', 'statAge', 'languagePreference'].forEach((id) => {
+        const field = $(id).closest('.k-field');
+        field.addEventListener('click', (event) => {
+            if (event.target.closest('input, select, button, a, label')) return;
+            $(id).focus();
+        });
+    });
+
+    // ---- subscription ------------------------------------------------------
     // BroteinPremium.state says which of four it is: 'trial' (the free week
     // the intro starts), 'premium', 'trial-over' (the free week has ended)
     // or 'free'. The price shown is the plan they picked, monthly or yearly.
@@ -279,12 +355,13 @@
         const yearly = profile.premium_plan === 'yearly';
         const expiry = profile.premium_expires_at ? new Date(profile.premium_expires_at) : null;
         $('planChip').textContent = state === 'trial' ? 'Free trial' : premium ? 'Premium' : 'Free';
-        $('planChip').className = 'chip' + (premium ? ' premium' : '');
+        $('planChip').classList.toggle('is-you', premium);
+        $('set-plan').classList.toggle('is-lit', premium);
         $('planPrice').innerHTML = !premium
-            ? '$0'
+            ? '<b class="set-price is-free">$0</b>'
             : yearly
-                ? '<span data-local-price data-usd-price="59.99">$59.99</span><small>a year</small>'
-                : '<span data-local-price data-usd-price="7.99">$7.99</span><small>a month</small>';
+                ? '<b class="set-price"><span data-local-price data-usd-price="59.99">$59.99</span></b><span class="set-per">' + escapeHtml(t('a year')) + '</span>'
+                : '<b class="set-price"><span data-local-price data-usd-price="7.99">$7.99</span></b><span class="set-per">' + escapeHtml(t('a month')) + '</span>';
         window.BroteinPrice?.refresh();
         if (state === 'trial') {
             const chose = yearly ? 'Free trial, ends {date}. You chose yearly.' : 'Free trial, ends {date}. You chose monthly.';
@@ -301,7 +378,7 @@
                 ? referralRewardPending
                     ? 'Your current Premium is active. Your claimed 30-day referral reward will start when you end this Premium access.'
                     : expiry
-                        ? `Workout plans, food plans and PDFs are on. Premium access ends ${VIOLET ? dayMonth(expiry, true) : expiry.toLocaleDateString()}.`
+                        ? t('Workout plans, food plans and PDFs are on. Premium access ends {date}.').replace('{date}', dayMonth(expiry, true))
                         : 'Workout plans, food plans and PDFs are on. Local price is an estimate; all transactions are processed in USD. Cancel any time.'
                 : 'Everything you need to start. Premium adds a workout plan and a food plan built for you. All transactions are processed in USD.';
         }
@@ -315,6 +392,12 @@
         });
     }
 
+    async function askConfirm(message, opts) {
+        if (window.BroteinUI && window.BroteinUI.confirm) return window.BroteinUI.confirm(message, opts);
+        if (UI) return UI.confirm({ title: opts.title, body: message, confirm: opts.confirmLabel, cancel: 'Cancel', danger: opts.danger });
+        return false;
+    }
+
     $('cancelPremium').addEventListener('click', async function () {
         const trial = window.BroteinPremium.state(profile) === 'trial';
         const confirmMessage = trial
@@ -322,58 +405,72 @@
             : referralRewardPending
                 ? 'End your current Premium access? Your claimed 30 free days will start immediately. Saved plans stay.'
                 : 'Cancel Premium? Your saved plans stay, but you will not be able to build new ones.';
-        if (!await window.BroteinUI.confirm(confirmMessage, trial
+        if (!await askConfirm(confirmMessage, trial
             ? { title: 'Cancel trial', confirmLabel: 'End trial', danger: true }
             : { title: 'Cancel Premium', confirmLabel: 'Cancel Premium', danger: true })) return;
         this.disabled = true;
         const { error } = await db.rpc('cancel_premium');
         this.disabled = false;
         if (error) {
-            status('planStatus', /function .*cancel_premium/i.test(error.message)
-                ? 'The server needs the latest database update before this works (supabase/schema.sql).'
-                : 'Could not cancel: ' + error.message, 'bad');
+            status('planStatus', schemaOr(error, 'Could not cancel: ', 'cancel_premium'), 'bad');
             return;
         }
         const { data: refreshedProfile, error: refreshError } = await db.from('profiles')
             .select('package, premium_expires_at').eq('id', user.id).maybeSingle();
         if (refreshError || !refreshedProfile) {
-            status('planStatus', 'Premium was updated, but its status could not be refreshed: ' + (refreshError?.message || 'Profile not found'), 'bad');
+            status('planStatus', t('Premium was updated, but its status could not be refreshed: ') + (refreshError?.message || t('Profile not found')), 'bad');
             return;
         }
-        profile.package = refreshedProfile.package;
-        profile.premium_expires_at = refreshedProfile.premium_expires_at;
+        profile = { ...profile, package: refreshedProfile.package, premium_expires_at: refreshedProfile.premium_expires_at };
         const startedReferralReward = referralRewardPending && window.BroteinPremium.isActive(profile);
         referralRewardPending = false;
         // They ended the trial themselves, so Home need not tell them it is over (rail.js).
         if (trial) {
-            try { localStorage.setItem('brotein_trial_over_seen:' + user.id, '1'); } catch (error) { /* no storage */ }
+            try { localStorage.setItem('brotein_trial_over_seen:' + user.id, '1'); } catch (e) { /* no storage */ }
         }
-        reflectCustomAccent();
         renderPlan();
         status('planStatus', startedReferralReward
             ? 'Your current Premium ended. Your free 30-day Premium reward is now active.'
             : trial ? 'Your trial has ended. Your plan stays.' : 'Premium is off. Thanks for trying it.', 'ok');
     });
 
-    // ---- deleting the account ---------------------------------------------
-    $('deleteStart').addEventListener('click', () => {
-        $('deleteConfirm').hidden = false;
-        $('deleteStart').hidden = true;
-        $('deleteWord').focus();
-    });
-    $('deleteCancel').addEventListener('click', () => {
-        $('deleteConfirm').hidden = true;
-        $('deleteStart').hidden = false;
+    // ---- language ----------------------------------------------------------
+    const languagePreference = $('languagePreference');
+    if (window.BroteinAppearance) {
+        const reflectLanguage = () => {
+            languagePreference.value = window.BroteinAppearance.get().language;
+        };
+        languagePreference.addEventListener('change', async () => {
+            const saved = await window.BroteinAppearance.set({ language: languagePreference.value });
+            status('languageStatus', saved ? 'Language saved.' : 'Language saved on this device only.', saved ? 'ok' : 'bad');
+        });
+        document.addEventListener('languagechange', reflectLanguage);
+        reflectLanguage();
+    }
+
+    // ---- deleting the account ----------------------------------------------
+    function resetDelete() {
         $('deleteWord').value = '';
         $('deleteGo').disabled = true;
         status('deleteStatus', '');
+    }
+    $('deleteStart').addEventListener('click', () => {
+        resetDelete();
+        openSheet('sheet-delete');
+        setTimeout(() => $('deleteWord').focus(), 60);
+    });
+    $('deleteCancel').addEventListener('click', () => {
+        resetDelete();
+        closeSheet('sheet-delete');
     });
     $('deleteWord').addEventListener('input', function () {
         $('deleteGo').disabled = this.value.trim() !== 'DELETE';
     });
-    $('deleteGo').addEventListener('click', async function () {
-        if ($('deleteWord').value.trim() !== 'DELETE') return;
-        this.disabled = true;
+    $('deleteConfirm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!user || $('deleteWord').value.trim() !== 'DELETE') return;
+        const button = $('deleteGo');
+        button.disabled = true;
         status('deleteStatus', 'Deleting your account');
         // Your photos are public files: remove them before the account goes.
         // Best effort: the account is deleted even if this fails.
@@ -385,50 +482,56 @@
         }
         const { error } = await db.rpc('delete_my_account');
         if (error) {
-            this.disabled = false;
-            status('deleteStatus', /function .*delete_my_account/i.test(error.message)
-                ? 'The server needs the latest database update before this works (supabase/schema.sql).'
-                : 'Could not delete: ' + error.message, 'bad');
+            button.disabled = false;
+            status('deleteStatus', schemaOr(error, 'Could not delete: ', 'delete_my_account'), 'bad');
             return;
         }
-        localStorage.removeItem(CURRENT_USER_KEY);
-        localStorage.removeItem('brotein_access_ok');
+        try {
+            localStorage.removeItem(CURRENT_USER_KEY);
+            localStorage.removeItem('brotein_access_ok');
+        } catch (e) { /* no storage */ }
         await db.auth.signOut().catch(() => {});
         window.location.href = '/index.html';
     });
 
-    // ---- log out, for anyone who came here looking for it -----------------
+    // ---- log out, for anyone who came here looking for it -------------------
     // The menu's Log out (rail.js, loaded after this file): it asks first, and
     // warns an account that is not saved yet.
-    $('logoutBtn2').addEventListener('click', (event) => window.BroteinNav.logOut(event));
+    $('logoutBtn2').addEventListener('click', (event) => window.BroteinNav?.logOut(event));
 
-    // ---- saving an account the intro made ---------------------------------
+    // ---- saving an account the intro made -----------------------------------
     // Until Google or an email is added, the account lives on this phone only,
-    // so the card offering it comes first (the form is account.js's). Back from
-    // Google or the email link, how it went shows at the top of that card, or,
-    // once the account is saved and the card is gone, under the page heading,
-    // where it is seen without scrolling (readReturn() also takes the result
-    // out of the address).
+    // so the short hero offering it comes first (the form is account.js's).
+    // Back from Google or the email link, how it went shows at the top of the
+    // hero, or, once the account is saved, under the page heading.
     function renderSaveAccount() {
         const account = window.BroteinAccount;
         if (!account) return;
         const unsaved = account.state(user) !== 'saved';
         $('save-account').hidden = !unsaved;
-        if (unsaved) account.mountSaveForm($('saveAccountForm'), { context: 'settings', onDone: accountSaved });
+        document.body.classList.toggle('set-unsaved', unsaved);
+        if (unsaved) {
+            account.mountSaveForm($('saveAccountForm'), { context: 'settings', onDone: accountSaved });
+            if (UI) UI.paintScenes($('save-account'));
+        }
         const back = account.readReturn();
         if (!back) return;
-        const line = $('saveReturn');
-        line.className = 'status save-return ' + (back.ok ? 'ok' : 'bad');
-        line.hidden = false;
         if (unsaved) {
-            line.textContent = t(back.message);
-            $('saveAccountTitle').after(line);
+            const line = document.createElement('p');
+            line.className = 'set-return ' + (back.ok ? 'is-ok' : 'is-bad');
+            line.setAttribute('role', 'status');
+            line.innerHTML = icon(back.ok ? 'check' : 'warning') + '<span>' + escapeHtml(t(back.message)) + '</span>';
+            $('saveAccountForm').before(line);
         } else {
-            line.innerHTML = '<i class="ph ' + (back.ok ? 'ph-check' : 'ph-warning-circle') + '" aria-hidden="true"></i><span>' + escapeHtml(t(back.message)) + '</span>';
+            const banner = $('saveReturn');
+            banner.classList.toggle('is-bad', !back.ok);
+            banner.innerHTML = icon(back.ok ? 'check' : 'warning') + '<span>' + escapeHtml(t(back.message)) + '</span>';
+            $('saveReturnWrap').hidden = false;
+            setTimeout(() => banner.focus({ preventScroll: true }), 360);
         }
     }
 
-    // Saved: the email row shows the address now. The card keeps its done
+    // Saved: the email row shows the address now. The hero keeps its done
     // line until the next visit, when it is not drawn at all.
     async function accountSaved() {
         const { data } = await db.auth.getUser();
@@ -436,16 +539,59 @@
         if (profile) renderAccount();
     }
 
-    // ---- load -------------------------------------------------------------
+    // ---- load --------------------------------------------------------------
     const domReady = new Promise((resolve) => {
         if (document.readyState !== 'loading') resolve();
         else document.addEventListener('DOMContentLoaded', resolve, { once: true });
     });
-    // The subscription line has a date in it: drawn again in a new language,
-    // after i18n.js's own languagechange listener has switched the words.
-    document.addEventListener('languagechange', () => setTimeout(() => { if (profile) renderPlan(); }));
+    // The subscription line and the username note have a date in them: drawn
+    // again in a new language, after i18n.js's own languagechange listener.
+    document.addEventListener('languagechange', () => setTimeout(() => {
+        if (!profile) return;
+        renderPlan();
+        renderUsername();
+    }));
+
+    async function loadProfile() {
+        showState('loading');
+        // Doesn't need the profile, so ask now instead of after it.
+        const rewardRequest = db.rpc('my_referral_reward_status').then((r) => r, (error) => ({ error }));
+        let data = null;
+        let error = null;
+        try {
+            ({ data, error } = await db.from('profiles').select('*').eq('id', user.id).maybeSingle());
+        } catch (thrown) {
+            error = thrown;
+        }
+        if (error) {
+            console.warn('Could not load the settings profile:', error.message || error);
+            showState('error');
+            return;
+        }
+        profile = data || {};
+        // The way into the admin panel, now that the profile page's menu is gone.
+        $('adminCard').hidden = !profile.is_admin;
+        renderAccount();
+        status('planStatus', '');
+        const { data: rewardData, error: rewardError } = await rewardRequest;
+        if (rewardError) {
+            status('planStatus', t('Could not load referral reward status: ') + rewardError.message, 'bad');
+        } else {
+            referralRewardPending = Boolean((rewardData || [])[0]?.reward_pending);
+        }
+        renderPlan();
+        showState('ready');
+        if (location.hash) {
+            let target = null;
+            try { target = document.querySelector(location.hash); } catch (e) { target = null; }
+            if (target && !target.hidden) target.scrollIntoView({ block: 'start' });
+        }
+    }
+
+    $('set-retry').addEventListener('click', () => { if (user) loadProfile(); });
 
     async function start() {
+        paintIcons(document);
         if (!db) return;
         const { data: { session } } = await db.auth.getSession();
         if (!session) return;   // gate.js is already sending them to log in
@@ -455,26 +601,7 @@
         // DOMContentLoaded).
         await domReady;
         renderSaveAccount();
-        // Doesn't need the profile, so ask now instead of after it.
-        const rewardRequest = db.rpc('my_referral_reward_status').then((r) => r);
-        const { data } = await db.from('profiles').select('*').eq('id', user.id).maybeSingle();
-        profile = data || {};
-        // The way into the admin panel, now that the profile page's menu is gone.
-        $('adminCard').hidden = !profile.is_admin;
-        customAccentReady = true;
-        reflectCustomAccent();
-        renderAccount();
-        const { data: rewardData, error: rewardError } = await rewardRequest;
-        if (rewardError) {
-            status('planStatus', 'Could not load referral reward status: ' + rewardError.message, 'bad');
-        } else {
-            referralRewardPending = Boolean((rewardData || [])[0]?.reward_pending);
-        }
-        renderPlan();
-        if (location.hash) {
-            const target = document.querySelector(location.hash);
-            if (target) target.scrollIntoView({ block: 'start' });
-        }
+        await loadProfile();
     }
 
     start();

@@ -20,52 +20,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
-    <link rel="stylesheet" href="/css/violet.css?v=3">
-    <link rel="stylesheet" href="/css/havoc.css?v=1">
+    <link rel="stylesheet" href="/css/violet.css?v=4">
+    <link rel="stylesheet" href="/css/havoc.css?v=2">
     <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
     <link rel="stylesheet" href="/css/startup.css?v=1">
     <script src="/js/appearance.js?v=13"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=29" defer></script>
+    <script src="/js/i18n.js?v=30" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=1"></script>
     <script src="/js/startup.js?v=1"></script>
     <script src="/js/havoc-icons.js?v=1"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=1"></script>
-    <script src="/js/havoc-dock.js?v=1" defer></script>
+    <script src="/js/havoc-ui.js?v=2"></script>
+    <script src="/js/havoc-dock.js?v=2" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->
-    <style>
-        .calc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(150px, auto); gap: 14px; }
-        .s2 { grid-column: span 2; } .r2 { grid-row: span 2; }
-        .unit { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 8px; }
-        #workout > button { min-width: 0; padding: 0 4px; white-space: nowrap; }
-        .gauge-wrap { display: grid; justify-items: center; align-content: center; text-align: center; }
-        .gauge { display: block; width: 100%; max-width: 300px; }
-        .gauge-num { margin-top: -38px; }
-        .gauge-num b { font-size: 2.8rem; }
-        .gauge-sum { margin: 14px auto 0; max-width: 360px; font-size: 0.9rem; line-height: 1.6; color: var(--ink-2); }
-        #gaugeTrack { stroke: var(--bg-2); }
-        #gaugeFill { stroke: var(--accent); }
-        #bmiMarker { fill: var(--ink); stroke: var(--surface); }
-        .cats { display: grid; gap: 8px; margin-top: 12px; }
-        .cats div { display: flex; justify-content: space-between; padding: 11px 14px; border-radius: 10px; background: var(--bg-2); font-size: 0.88rem; color: var(--ink-2); }
-        .cats div.on { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
-        .cats div.on.high { background: var(--bad-soft); color: var(--bad); }
-        .goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
-        .goals .tile b { font-family: var(--font-display); font-stretch: 108%; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
-        .kcal-note { margin: 10px 0 0; font-size: 0.84rem; line-height: 1.5; color: var(--ink-3); }
-        @media (max-width: 1000px) { .calc { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (max-width: 640px) {
-            .calc { grid-template-columns: 1fr; }
-            .s2 { grid-column: auto; } .r2 { grid-row: auto; }
-            .goals { grid-template-columns: 1fr; }
-        }
-    </style>
+    <link rel="stylesheet" href="/css/havoc-calc.css?v=2">
 </head>
-<body>
+<body data-place="tools" data-dock-name="Calculators">
     <a class="skip" href="#main">Skip to content</a>
     <div class="shell">
         <!-- rail -->
@@ -107,99 +81,118 @@
         </nav>
         <!-- /rail -->
 
-        <main class="main" id="main">
-            <div class="page-head">
-                <div>
-                    <h1>Calculators</h1>
-                    <p class="sub">BMI and daily calories, updating as you type. Your saved stats fill these in.</p>
+        <main class="main k-page calc" id="main" tabindex="-1">
+            <header class="k-top is-over">
+                <a class="icon-btn" href="/html/toolbox.html" aria-label="Back to Tools" id="calcBack"></a>
+                <p class="k-top-title is-quiet" aria-hidden="true" id="calc-top">Calculators</p>
+            </header>
+
+            <!-- Short hero: the number you eat to. Updates as you type below. -->
+            <section class="k-hero is-short calc-hero" aria-labelledby="calc-title">
+                <div class="k-hero-media" data-scene="kettlebells" data-seed="7"></div>
+                <div class="k-hero-body">
+                    <p class="k-kicker" id="calc-kicker">Calories and BMI</p>
+                    <h1 class="k-hero-title calc-kcal" id="calc-title">Calculators</h1>
+                    <p class="k-hero-line" id="calc-line"></p>
+                    <a class="k-cta" href="/html/food-plan.html" id="calc-open" hidden>Open my food plan</a>
+                    <button class="k-cta" type="button" id="calc-cta" hidden>Add my stats</button>
                 </div>
-            </div>
+            </section>
 
-            <div class="calc">
-                <section class="card s2 r2" aria-labelledby="numbersTitle">
-                    <h3 id="numbersTitle">Your numbers</h3>
-                    <p class="sub">Change anything and every tile updates</p>
-                    <form class="fields" id="calcForm" novalidate>
-                        <div class="fld"><label>Gender</label>
-                            <div class="seg" id="gender" role="radiogroup" aria-label="Gender">
-                                <button type="button" data-v="male" class="on" role="radio" aria-checked="true">Male</button>
-                                <button type="button" data-v="female" role="radio" aria-checked="false">Female</button>
-                            </div>
-                        </div>
-                        <div class="fields two">
-                            <div class="fld"><label for="age">Age</label><input class="inp" id="age" type="number" min="0" max="100" inputmode="numeric" placeholder="Years" /></div>
-                            <div class="fld"><label for="height">Height (cm)</label><input class="inp" id="height" type="number" min="0" max="250" step="0.1" inputmode="decimal" placeholder="cm" /></div>
-                        </div>
-                        <div class="fld"><label for="weight">Weight</label>
-                            <div class="unit">
-                                <input class="inp" id="weight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Your weight" />
-                                <div class="seg" id="weightUnit" role="radiogroup" aria-label="Weight unit">
-                                    <button type="button" data-v="kg" class="on" role="radio" aria-checked="true">kg</button>
-                                    <button type="button" data-v="lbs" role="radio" aria-checked="false">lbs</button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="fld"><label>Workouts a week</label>
-                            <div class="seg" id="workout" role="radiogroup" aria-label="Workouts a week">
-                                <button type="button" data-v="1.2" role="radio" aria-checked="false">None</button>
-                                <button type="button" data-v="1.375" role="radio" aria-checked="false">1/2</button>
-                                <button type="button" data-v="1.55" class="on" role="radio" aria-checked="true">3/4</button>
-                                <button type="button" data-v="1.725" role="radio" aria-checked="false">5/6</button>
-                                <button type="button" data-v="1.9" role="radio" aria-checked="false">7+</button>
-                            </div>
-                        </div>
-                    </form>
-                </section>
+            <!-- Goal: pick one, the hero follows. -->
+            <section class="k-section" aria-labelledby="calc-goal-h">
+                <div class="k-section-head"><h2 id="calc-goal-h">Eating for a goal</h2><span class="k-aside">kcal a day</span></div>
+                <div class="calc-goals is-blank" id="calc-goals" role="radiogroup" aria-labelledby="calc-goal-h">
+                    <button class="calc-goal" type="button" role="radio" aria-checked="false" tabindex="-1" data-goal="loss"><span class="calc-goal-dot" aria-hidden="true"></span><span class="calc-goal-text"><b>Lose weight</b><span>About 20% under maintenance</span></span><span class="calc-goal-num" data-goal-num>–</span></button>
+                    <button class="calc-goal" type="button" role="radio" aria-checked="true" tabindex="0" data-goal="maintain"><span class="calc-goal-dot" aria-hidden="true"></span><span class="calc-goal-text"><b>Maintain</b><span>What you burn in a day</span></span><span class="calc-goal-num" data-goal-num>–</span></button>
+                    <button class="calc-goal" type="button" role="radio" aria-checked="false" tabindex="-1" data-goal="gain"><span class="calc-goal-dot" aria-hidden="true"></span><span class="calc-goal-text"><b>Gain</b><span>About 15% over maintenance</span></span><span class="calc-goal-num" data-goal-num>–</span></button>
+                </div>
+            </section>
 
-                <section class="card s2 gauge-wrap" aria-live="polite">
-                    <svg class="gauge" viewBox="0 0 300 168" aria-hidden="true">
-                        <!-- The violet look's fill: violet into white along the arc. -->
-                        <defs><linearGradient id="vtGaugeFade" x1="18" y1="0" x2="282" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7552f5"/><stop offset="0.55" stop-color="#a48cff"/><stop offset="1" stop-color="#f4f0ff"/></linearGradient></defs>
-                        <path id="gaugeTrack" d="M 18 150 A 132 132 0 0 1 282 150" fill="none" stroke-width="18" stroke-linecap="round"/>
-                        <path id="gaugeFill" d="M 18 150 A 132 132 0 0 1 282 150" fill="none" stroke-width="18" stroke-linecap="round" stroke-dasharray="0 1000"/>
-                        <circle id="bmiMarker" cx="18" cy="150" r="10" stroke-width="3"/>
-                    </svg>
-                    <div class="kpi gauge-num"><b id="bmiResult">0</b><span id="bmiLabel">BMI</span></div>
-                    <p class="gauge-sum" id="bmiSummary">Enter your height and weight to see where you sit.</p>
-                </section>
+            <!-- BMI: a straight ruler from 15 to 40 instead of the old gauge. -->
+            <section class="k-section" aria-labelledby="calc-bmi-h">
+                <div class="k-section-head"><h2 id="calc-bmi-h">Body mass index</h2></div>
+                <div class="calc-bmi">
+                    <p class="calc-bmi-read is-blank" id="calc-bmi-read"><b id="calc-bmi">–</b><span id="calc-bmi-cat">No reading yet</span></p>
+                    <div class="calc-scale" id="calc-scale" aria-hidden="true"></div>
+                    <p class="calc-bmi-sum" id="calc-bmi-sum">Enter your height and weight to see where you sit.</p>
+                </div>
+                <ul class="calc-cats" id="calc-cats" aria-label="Where you sit">
+                    <li data-cat="Underweight"><span>Underweight<span class="calc-you">You</span></span><span>below 18.5</span></li>
+                    <li data-cat="Healthy range"><span>Healthy<span class="calc-you">You</span></span><span>18.5 to 25</span></li>
+                    <li data-cat="Overweight"><span>Overweight<span class="calc-you">You</span></span><span>25 to 30</span></li>
+                    <li data-cat="Obesity"><span>Obese<span class="calc-you">You</span></span><span>30+</span></li>
+                </ul>
+            </section>
 
-                <section class="card"><div class="vt-kpi-ic v-only" hidden aria-hidden="true"><i class="ph ph-flame"></i></div><div class="kpi"><b id="calorieTarget">0</b><span id="calorieHeadline">kcal a day</span></div>
-                    <p class="kcal-note" id="calorieSummary">Add your age, height and weight.</p></section>
-                <section class="card"><div class="vt-kpi-ic v-only" hidden aria-hidden="true"><i class="ph ph-egg"></i></div><div class="kpi"><b id="proteinTarget">0</b><span>protein a day</span></div>
-                    <p class="kcal-note">1.8 g per kg, 2.2 g when gaining</p></section>
-
-                <section class="card s2">
-                    <h3>Where you sit</h3>
-                    <div class="cats" id="cats">
-                        <div data-cat="Underweight"><span>Underweight</span><span>below 18.5</span></div>
-                        <div data-cat="Healthy range"><span>Healthy</span><span>18.5 to 25</span></div>
-                        <div data-cat="Overweight"><span>Overweight</span><span>25 to 30</span></div>
-                        <div data-cat="Obesity"><span>Obese</span><span>30+</span></div>
+            <!-- Your numbers: pre-filled from your saved stats, updates everything live. -->
+            <section class="k-section" aria-labelledby="calc-in-h" id="calc-in">
+                <div class="k-section-head"><h2 id="calc-in-h">Your numbers</h2><button class="k-aside calc-reset" type="button" id="calc-reset" hidden>Use my saved stats</button></div>
+                <form class="k-form calc-form" id="calcForm" novalidate>
+                    <div class="k-field">
+                        <span class="k-label" id="calc-gender-l">Gender</span>
+                        <div class="k-seg" data-k-seg role="group" aria-labelledby="calc-gender-l" id="gender">
+                            <button type="button" aria-pressed="true" data-value="male">Male</button>
+                            <button type="button" aria-pressed="false" data-value="female">Female</button>
+                        </div>
                     </div>
-                </section>
-
-                <section class="card s2">
-                    <h3>Eating for a goal</h3>
-                    <p class="sub" style="margin:0">Tap one to make it your target</p>
-                    <div class="goals" id="goal" role="radiogroup" aria-label="Goal">
-                        <button type="button" class="tile" data-v="loss" role="radio" aria-checked="false"><b id="lossValue">0</b><span>to lose weight</span></button>
-                        <button type="button" class="tile on" data-v="maintain" role="radio" aria-checked="true"><b id="maintainValue">0</b><span>to maintain</span></button>
-                        <button type="button" class="tile" data-v="gain" role="radio" aria-checked="false"><b id="gainValue">0</b><span>to gain</span></button>
+                    <div class="k-pair">
+                        <div class="k-field">
+                            <label class="k-label" for="age">Age</label>
+                            <span class="k-unit"><input class="k-input" id="age" type="number" inputmode="numeric" min="13" max="100" placeholder="30" aria-describedby="age-e"><span class="k-unit-label">yrs</span></span>
+                            <p class="k-error" id="age-e" hidden></p>
+                        </div>
+                        <div class="k-field">
+                            <label class="k-label" for="height">Height</label>
+                            <span class="k-unit"><input class="k-input" id="height" type="number" inputmode="decimal" step="0.1" min="100" max="250" placeholder="180" aria-describedby="height-e"><span class="k-unit-label">cm</span></span>
+                            <p class="k-error" id="height-e" hidden></p>
+                        </div>
                     </div>
-                </section>
-            </div>
+                    <div class="k-field">
+                        <label class="k-label" for="weight">Weight</label>
+                        <div class="calc-weight">
+                            <span class="k-unit"><input class="k-input" id="weight" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="80" aria-describedby="weight-e"><span class="k-unit-label" id="weight-u">kg</span></span>
+                            <div class="k-seg" data-k-seg role="group" aria-label="Weight unit" id="weightUnit">
+                                <button type="button" aria-pressed="true" data-value="kg">kg</button>
+                                <button type="button" aria-pressed="false" data-value="lbs">lbs</button>
+                            </div>
+                        </div>
+                        <p class="k-error" id="weight-e" hidden></p>
+                    </div>
+                    <div class="k-field">
+                        <span class="k-label" id="calc-work-l">Workouts a week</span>
+                        <div class="k-seg calc-work" data-k-seg role="group" aria-labelledby="calc-work-l" id="workout">
+                            <button type="button" aria-pressed="false" data-value="1.2" aria-label="No workouts">None</button>
+                            <button type="button" aria-pressed="false" data-value="1.375" aria-label="1 to 2 workouts a week">1–2</button>
+                            <button type="button" aria-pressed="true" data-value="1.55" aria-label="3 to 4 workouts a week">3–4</button>
+                            <button type="button" aria-pressed="false" data-value="1.725" aria-label="5 to 6 workouts a week">5–6</button>
+                            <button type="button" aria-pressed="false" data-value="1.9" aria-label="7 or more workouts a week">7+</button>
+                        </div>
+                    </div>
+                    <p class="k-hint" id="calc-hint">Nothing saved yet. What you type here stays on this page.</p>
+                </form>
+            </section>
+
+            <p class="sr-only" id="calc-say" aria-live="polite"></p>
+            <p class="calc-foot k-small">Calories use the Mifflin-St Jeor formula. BMI does not tell muscle from fat, so a strong lifter can read high.</p>
         </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/questionnaire.js?v=3"></script>
+    <script src="/js/questionnaire.js?v=4"></script>
     <script>
+        // Calculators: BMI, daily calories and protein, live as you type, pre-filled from the
+        // saved stats. Floodlight II layout (zz-havoc/concept-11/pages/calculators.html).
+    (function () {
+        'use strict';
 
         // ---- the maths, unchanged from before --------------------------------
+        const LBS_PER_KG = 2.20462;
+
         function convertWeightToKg(weight, unit) {
-            return unit === 'lbs' ? weight / 2.20462 : weight;
+            return unit === 'lbs' ? weight / LBS_PER_KG : weight;
         }
 
         function calculateBMI(weightKg, heightCm) {
@@ -208,10 +201,10 @@
         }
 
         function bmiCategory(bmi) {
-            if (bmi < 18.5) return { label: 'Underweight', summary: 'You are below the usual healthy range for your height. Consider a small calorie surplus and more strength-focused fuel.' };
-            if (bmi < 25) return { label: 'Healthy range', summary: 'You’re in a solid range for most gym-goers. Keep your training and nutrition consistent.' };
-            if (bmi < 30) return { label: 'Overweight', summary: 'You are above the healthy range. A slight calorie deficit, higher protein, and steady cardio can help.' };
-            return { label: 'Obesity', summary: 'This BMI sits in the higher range. Prioritize sustainable fat loss, strength work, and consistent recovery.' };
+            if (bmi < 18.5) return { label: 'Underweight', name: 'Underweight', summary: 'You are below the usual healthy range for your height. Consider a small calorie surplus and more strength-focused fuel.' };
+            if (bmi < 25) return { label: 'Healthy range', name: 'Healthy', summary: 'You’re in a solid range for most gym-goers. Keep your training and nutrition consistent.' };
+            if (bmi < 30) return { label: 'Overweight', name: 'Overweight', summary: 'You are above the healthy range. A slight calorie deficit, higher protein, and steady cardio can help.' };
+            return { label: 'Obesity', name: 'Obese', summary: 'This BMI sits in the higher range. Prioritize sustainable fat loss, strength work, and consistent recovery.' };
         }
 
         function calculateCalories(age, weight, height, activityMultiplier, goal, gender) {
@@ -240,92 +233,220 @@
             return Math.round(weightKg * gramsPerKg);
         }
 
-        const fmt = (n) => new Intl.NumberFormat('en-US').format(n);
-
-        // ---- one set of inputs for both calculators ----------------------------
-        // The toggles keep their value on the .on button; the number fields are plain inputs.
-        const choice = { gender: 'male', weightUnit: 'kg', workout: '1.55', goal: 'maintain' };
-
-        function readNumber(id) {
-            const value = Number(document.getElementById(id).value);
-            return Number.isFinite(value) && value > 0 ? value : 0;
+        const t = (text) => (window.BroteinI18n && typeof window.BroteinI18n.t === 'function' ? window.BroteinI18n.t(text) : text);
+        // Whole sentences with {name} gaps, so i18n.js can translate the sentence, not the pieces.
+        const tf = (template, vars) => t(template).replace(/\{(\w+)\}/g, (all, key) => (key in vars ? vars[key] : all));
+        const NUMBER_LOCALES = { en: 'en-US', es: 'es-ES', fr: 'fr-FR', de: 'de-DE' };
+        function fmt(n) {
+            const lang = window.BroteinI18n && typeof window.BroteinI18n.getLanguage === 'function' ? window.BroteinI18n.getLanguage() : 'en';
+            return new Intl.NumberFormat(NUMBER_LOCALES[lang] || 'en-US').format(n);
         }
+        const $ = (id) => document.getElementById(id);
+
+        // ---- the words the page writes --------------------------------------
+        const GOAL_KICKER = { loss: 'Eating to lose weight', maintain: 'Eating to maintain', gain: 'Eating to gain' };
+        const GOAL_LABEL = { loss: 'Lose weight', maintain: 'Maintain', gain: 'Gain' };
+        const WORKOUT_LINE = {
+            '1.2': 'From your stats and no workouts.',
+            '1.375': 'From your stats and 1 to 2 workouts a week.',
+            '1.55': 'From your stats and 3 to 4 workouts a week.',
+            '1.725': 'From your stats and 5 to 6 workouts a week.',
+            '1.9': 'From your stats and 7 or more workouts a week.'
+        };
+        const BMI_SCALE = { min: 15, max: 40 };
+        const BMI_EDGES = [15, 18.5, 25, 30, 40];
+        const IDLE_CHECK_MS = 1000;   // a field error shows after this long without typing
+        const SAY_DELAY_MS = 1000;    // the screen-reader summary waits for typing to settle
+        const WEIGHT_LIMITS = { kg: { min: 30, max: 300 }, lbs: { min: 66, max: 662 } };
+        const SAVED_HINT = 'Filled in from your profile. Changes here stay on this page.';
+        const NO_SAVED_HINT = 'Nothing saved yet. What you type here stays on this page.';
+
+        // Limits: half-typed or odd numbers never reach the maths.
+        const FIELDS = [
+            { id: 'age', what: 'age', title: 'Check your age', fix: 'Fix my age', limit: () => ({ min: 13, max: 100, msg: 'Enter an age from 13 to 100.' }) },
+            { id: 'height', what: 'height', title: 'Check your height', fix: 'Fix my height', limit: () => ({ min: 100, max: 250, msg: 'Enter a height from 100 to 250 cm.' }) },
+            {
+                id: 'weight', what: 'weight', title: 'Check your weight', fix: 'Fix my weight',
+                limit: () => (choice.weightUnit === 'lbs'
+                    ? { min: 66, max: 662, msg: 'Enter a weight from 66 to 662 lbs.' }
+                    : { min: 30, max: 300, msg: 'Enter a weight from 30 to 300 kg.' })
+            }
+        ];
+
+        // ---- one set of inputs for every number -------------------------------
+        // The toggles keep their value on the pressed button; the number fields are plain inputs.
+        let choice = { gender: 'male', weightUnit: 'kg', workout: '1.55', goal: 'maintain' };
 
         function setChoice(group, value) {
-            choice[group] = value;
-            document.querySelectorAll('#' + group + ' [data-v]').forEach((b) => {
-                const on = b.dataset.v === value;
-                b.classList.toggle('on', on);
-                b.setAttribute('aria-checked', on ? 'true' : 'false');
+            choice = { ...choice, [group]: value };
+            if (group === 'goal') return;
+            document.querySelectorAll('#' + group + ' [data-value]').forEach((b) => {
+                b.setAttribute('aria-pressed', b.dataset.value === value ? 'true' : 'false');
+            });
+            if (group === 'weightUnit') {
+                // Keep the field's own min/max the same as the limits the page checks.
+                const lim = WEIGHT_LIMITS[value] || WEIGHT_LIMITS.kg;
+                $('weight-u').textContent = value;
+                $('weight').min = String(lim.min);
+                $('weight').max = String(lim.max);
+            }
+        }
+
+        function readField(field) {
+            const raw = $(field.id).value.trim();
+            if (raw === '') return { empty: true };
+            const n = Number(raw);
+            const lim = field.limit();
+            if (!Number.isFinite(n) || n < lim.min || n > lim.max) return { bad: lim.msg };
+            return { value: n };
+        }
+
+        function showError(field, msg) {
+            const input = $(field.id);
+            const err = $(field.id + '-e');
+            if (!msg) {
+                input.removeAttribute('aria-invalid');
+                err.hidden = true;
+                err.textContent = '';
+                return;
+            }
+            input.setAttribute('aria-invalid', 'true');
+            const words = document.createElement('span');
+            words.textContent = t(msg);
+            err.innerHTML = window.HavocUI ? window.HavocUI.icon('warning') : '';
+            err.appendChild(words);
+            err.hidden = false;
+        }
+
+        // ---- the scale, drawn once ------------------------------------------
+        function drawScale() {
+            const span = BMI_SCALE.max - BMI_SCALE.min;
+            const bands = BMI_EDGES.slice(0, -1).map((edge, i) => '<i style="flex:' + (BMI_EDGES[i + 1] - edge) + '"></i>').join('');
+            const ticks = [18.5, 25, 30].map((tick) => '<span style="left:' + ((tick - BMI_SCALE.min) / span * 100) + '%">' + tick + '</span>').join('');
+            $('calc-scale').innerHTML = '<div class="calc-bands">' + bands + '</div><div class="calc-ticks">' + ticks + '</div><span class="calc-marker" id="calc-marker" hidden></span>';
+        }
+
+        // ---- the hero ---------------------------------------------------------
+        let heroMode = 'empty';
+        let heroFocus = 'age';
+
+        function setLine(strong, quiet) {
+            const line = $('calc-line');
+            line.textContent = '';
+            const first = document.createElement('span');
+            first.textContent = strong;
+            const rest = document.createElement('span');
+            rest.className = 'muted';
+            rest.textContent = quiet;
+            line.append(first, ' ', rest);
+        }
+
+        function setHero(mode, data) {
+            heroMode = mode;
+            const title = $('calc-title');
+            title.classList.toggle('is-long', mode !== 'ok');
+            $('calc-open').hidden = mode !== 'ok';
+            $('calc-cta').hidden = mode === 'ok';
+            if (mode === 'ok') {
+                $('calc-kicker').textContent = t(GOAL_KICKER[choice.goal] || GOAL_KICKER.maintain);
+                title.textContent = fmt(data.target);
+                setLine(tf('kcal a day · {protein} g protein a day', { protein: fmt(data.protein) }), t(WORKOUT_LINE[choice.workout] || ''));
+                $('calc-top').textContent = fmt(data.target) + ' kcal';
+                return;
+            }
+            heroFocus = data.focus;
+            $('calc-kicker').textContent = t('Calories and BMI');
+            $('calc-top').textContent = t('Calculators');
+            if (mode === 'empty') {
+                title.textContent = t('Add your stats');
+                setLine(t('Age, height and weight.'), t('Everything here works itself out as you type.'));
+                $('calc-cta').textContent = t('Add my stats');
+                return;
+            }
+            title.textContent = t(data.title);
+            setLine(t(data.msg), t('Everything updates once it fits.'));
+            $('calc-cta').textContent = t(data.fix);
+        }
+
+        // ---- BMI ------------------------------------------------------------
+        function updateBMI(bmi) {
+            const info = bmi ? bmiCategory(bmi) : null;
+            $('calc-bmi-read').classList.toggle('is-blank', !info);
+            $('calc-bmi').textContent = info ? bmi.toFixed(1) : '–';
+            $('calc-bmi-cat').textContent = info ? t(info.name) : t('No reading yet');
+            $('calc-bmi-sum').textContent = info ? t(info.summary) : t('Enter your height and weight to see where you sit.');
+            const marker = $('calc-marker');
+            marker.hidden = !info;
+            if (info) {
+                const along = Math.min(Math.max((bmi - BMI_SCALE.min) / (BMI_SCALE.max - BMI_SCALE.min), 0), 1);
+                marker.style.setProperty('--at', String(along * 100));
+            }
+            const cats = Array.from(document.querySelectorAll('#calc-cats [data-cat]'));
+            const index = info ? cats.findIndex((c) => c.dataset.cat === info.label) : -1;
+            cats.forEach((c, n) => c.classList.toggle('is-on', n === index));
+            document.querySelectorAll('.calc-bands i').forEach((b, n) => b.classList.toggle('is-on', n === index));
+        }
+
+        // ---- goals ----------------------------------------------------------
+        function updateGoals(result) {
+            $('calc-goals').classList.toggle('is-blank', !result);
+            const values = result ? { loss: result.lossCalories, maintain: result.maintainCalories, gain: result.gainCalories } : {};
+            document.querySelectorAll('.calc-goal').forEach((b) => {
+                const goal = b.dataset.goal;
+                const on = goal === choice.goal;
+                b.setAttribute('aria-checked', String(on));
+                b.tabIndex = on ? 0 : -1;
+                const num = b.querySelector('[data-goal-num]');
+                num.textContent = result ? fmt(values[goal]) : '–';
+                b.setAttribute('aria-label', result
+                    ? tf('{goal}, {kcal} kcal a day', { goal: t(GOAL_LABEL[goal]), kcal: num.textContent })
+                    : t(GOAL_LABEL[goal]));
             });
         }
 
-        // Where the marker sits on the half circle: BMI 15 at the left end, 40 at the right.
-        function placeMarker(bmi) {
-            const t = Math.min(Math.max((bmi - 15) / 25, 0), 1);
-            const angle = Math.PI * (1 - t);
-            const marker = document.getElementById('bmiMarker');
-            marker.setAttribute('cx', (150 + 132 * Math.cos(angle)).toFixed(1));
-            marker.setAttribute('cy', (150 - 132 * Math.sin(angle)).toFixed(1));
-            const arc = Math.PI * 132;
-            document.getElementById('gaugeFill').setAttribute('stroke-dasharray', (arc * t).toFixed(1) + ' 1000');
-        }
-
-        function updateBMI() {
-            const weight = readNumber('weight');
-            const height = readNumber('height');
-            const cats = document.querySelectorAll('#cats [data-cat]');
-
-            if (!weight || !height) {
-                document.getElementById('bmiResult').textContent = '0';
-                document.getElementById('bmiLabel').textContent = 'BMI';
-                document.getElementById('bmiSummary').textContent = 'Enter your height and weight to see where you sit.';
-                cats.forEach((c) => c.classList.remove('on', 'high'));
-                placeMarker(15);
-                return;
-            }
-
-            const bmi = calculateBMI(convertWeightToKg(weight, choice.weightUnit), height);
-            const info = bmiCategory(bmi);
-            document.getElementById('bmiResult').textContent = bmi.toFixed(1);
-            document.getElementById('bmiLabel').textContent = 'BMI, ' + info.label.toLowerCase();
-            document.getElementById('bmiSummary').textContent = info.summary;
-            cats.forEach((c) => {
-                const on = c.dataset.cat === info.label;
-                c.classList.toggle('on', on);
-                c.classList.toggle('high', on && (info.label === 'Overweight' || info.label === 'Obesity'));
+        // ---- update everything ------------------------------------------------
+        function updateAll(showErrors) {
+            const read = {};
+            let firstBad = null;
+            let firstEmpty = null;
+            FIELDS.forEach((field) => {
+                const r = readField(field);
+                read[field.id] = r;
+                if (r.bad && !firstBad) firstBad = field;
+                if (r.empty && !firstEmpty) firstEmpty = field;
+                showError(field, showErrors && r.bad ? r.bad : '');
             });
-            placeMarker(bmi);
-        }
 
-        function updateCalories() {
-            const age = readNumber('age');
-            const weight = readNumber('weight');
-            const height = readNumber('height');
+            const height = read.height.value;
+            const weight = read.weight.value;
+            const weightKg = weight ? convertWeightToKg(weight, choice.weightUnit) : 0;
+            const bmi = height && weightKg ? calculateBMI(weightKg, height) : 0;
+            updateBMI(bmi);
 
-            if (!age || !weight || !height) {
-                ['calorieTarget', 'proteinTarget', 'lossValue', 'maintainValue', 'gainValue'].forEach((id) => {
-                    document.getElementById(id).textContent = '0';
-                });
-                document.getElementById('calorieHeadline').textContent = 'kcal a day';
-                document.getElementById('calorieSummary').textContent = 'Add your age, height and weight.';
+            if (firstBad) {
+                setHero('error', { title: firstBad.title, msg: read[firstBad.id].bad, fix: firstBad.fix, focus: firstBad.id });
+                updateGoals(null);
                 return;
             }
-
-            const weightKg = convertWeightToKg(weight, choice.weightUnit);
-            const r = calculateCalories(age, weightKg, height, Number(choice.workout), choice.goal, choice.gender);
-            document.getElementById('calorieTarget').textContent = fmt(r.targetCalories);
-            document.getElementById('calorieHeadline').textContent = 'kcal a day to ' + r.goalLabel.toLowerCase();
-            document.getElementById('calorieSummary').textContent = 'From your gender, weight, age, height and training.';
-            document.getElementById('proteinTarget').textContent = fmt(calculateProteinTarget(weightKg, choice.goal)) + ' g';
-            document.getElementById('lossValue').textContent = fmt(r.lossCalories);
-            document.getElementById('maintainValue').textContent = fmt(r.maintainCalories);
-            document.getElementById('gainValue').textContent = fmt(r.gainCalories);
+            if (firstEmpty) {
+                setHero('empty', { focus: firstEmpty.id });
+                updateGoals(null);
+                return;
+            }
+            const r = calculateCalories(read.age.value, weightKg, height, Number(choice.workout), choice.goal, choice.gender);
+            const protein = calculateProteinTarget(weightKg, choice.goal);
+            updateGoals(r);
+            setHero('ok', { target: r.targetCalories, protein });
+            say(tf('{kcal} kcal, {protein} g protein, BMI {bmi}, {category}.', {
+                kcal: fmt(r.targetCalories), protein: fmt(protein), bmi: bmi.toFixed(1), category: t(bmiCategory(bmi).name)
+            }));
         }
 
-        function updateAll() {
-            updateBMI();
-            updateCalories();
+        // One quiet live region, written once typing settles.
+        let sayTimer = null;
+        function say(text) {
+            clearTimeout(sayTimer);
+            sayTimer = setTimeout(() => { $('calc-say').textContent = text; }, SAY_DELAY_MS);
         }
 
         // ---- your saved stats, if you have them --------------------------------
@@ -338,17 +459,39 @@
             }
         }
 
+        function hasSavedStats(profile) {
+            return ['age', 'weight', 'height'].some((key) => Number(profile[key]) > 0);
+        }
+
+        // Global on purpose: js/questionnaire.js calls it after the Quick setup sheet saves.
         function applySavedProfileToCalculators() {
             const profile = getSavedProfile();
-            if (profile.gender) setChoice('gender', profile.gender);
-            if (profile.weightUnit) setChoice('weightUnit', profile.weightUnit);
+            if (profile.gender === 'male' || profile.gender === 'female') setChoice('gender', profile.gender);
+            if (profile.weightUnit === 'kg' || profile.weightUnit === 'lbs') {
+                setChoice('weightUnit', profile.weightUnit);
+            } else if (Number(profile.weight) > 0) {
+                // A saved weight with no saved unit is kg (the database default).
+                setChoice('weightUnit', 'kg');
+            }
             ['age', 'weight', 'height'].forEach((key) => {
                 if (typeof profile[key] !== 'undefined' && Number(profile[key]) > 0) {
-                    document.getElementById(key).value = profile[key];
+                    $(key).value = profile[key];
                 }
             });
-            updateAll();
+            const saved = hasSavedStats(profile);
+            $('calc-reset').hidden = !saved;
+            hintText = saved ? SAVED_HINT : NO_SAVED_HINT;
+            $('calc-hint').textContent = t(hintText);
+            updateAll(true);
         }
+
+        // Rewrites the page's own words in the current language without touching what was typed.
+        let hintText = NO_SAVED_HINT;
+        function refreshWords(showErrors) {
+            $('calc-hint').textContent = t(hintText);
+            updateAll(showErrors);
+        }
+        window.applySavedProfileToCalculators = applySavedProfileToCalculators;
 
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
@@ -390,6 +533,9 @@
             return nextUser;
         }
 
+        // The old header's account menu. Its elements are gone from this page, so it returns
+        // early. The old .profile-btn / .plans-btn / .admin-btn toggles were removed on purpose:
+        // those buttons no longer exist on this page or the rail (the dock covers them).
         function updateAccountMenu() {
             const user = getCurrentUser();
             const nameEl = document.getElementById('accountName');
@@ -399,75 +545,114 @@
 
             if (!nameEl || !loginBtn || !logoutBtn) return;
 
-            const profileBtn = document.querySelector('.profile-btn');
-            if (profileBtn) profileBtn.style.display = user && !user.guest ? 'block' : 'none';
-
-            const plansBtn = document.querySelector('.plans-btn');
-            if (plansBtn) plansBtn.style.display = user && !user.guest ? 'block' : 'none';
-
-            // Only a shortcut: admin.html checks admin rights with Supabase itself.
-            const adminBtn = document.querySelector('.admin-btn');
-            if (adminBtn) adminBtn.style.display = user && !user.guest && user.isAdmin ? 'block' : 'none';
-
             const isGuest = !!user && user.guest === true;
             const isPremium = window.BroteinPremium.isActive(user);
             nameEl.classList.toggle('premium-user', isPremium);
-
-            if (isGuest) {
-                nameEl.textContent = 'Guest';
-                loginBtn.textContent = 'LOG IN';
-                loginBtn.style.display = 'block';
-                logoutBtn.style.display = 'none';
-                if (upgradeBtn) {
-                    upgradeBtn.style.display = 'none';
-                }
-                return;
-            }
-
-            if (user) {
-                const displayName = user.name || 'User';
-                nameEl.textContent = displayName;
-                loginBtn.textContent = 'Log in';
-                loginBtn.style.display = 'none';
-                logoutBtn.style.display = 'block';
-                if (upgradeBtn) {
-                    upgradeBtn.style.display = isPremium ? 'none' : 'block';
-                }
-            } else {
-                nameEl.textContent = 'Guest';
-                loginBtn.textContent = 'LOG IN';
-                loginBtn.style.display = 'block';
-                logoutBtn.style.display = 'none';
-                if (upgradeBtn) {
-                    upgradeBtn.style.display = 'none';
-                }
-            }
+            const signedIn = Boolean(user) && !isGuest;
+            nameEl.textContent = signedIn ? (user.name || 'User') : 'Guest';
+            loginBtn.textContent = signedIn ? 'Log in' : 'LOG IN';
+            loginBtn.style.display = signedIn ? 'none' : 'block';
+            logoutBtn.style.display = signedIn ? 'block' : 'none';
+            if (upgradeBtn) upgradeBtn.style.display = signedIn && !isPremium ? 'block' : 'none';
         }
 
+        syncCurrentUserFromProfile()
+            .catch((error) => console.warn('[calculators] could not refresh the profile', error))
+            .finally(() => updateAccountMenu());
 
-
-        syncCurrentUserFromProfile().finally(() => updateAccountMenu());
-
-        ['gender', 'weightUnit', 'workout', 'goal'].forEach((group) => {
-            document.getElementById(group).addEventListener('click', (event) => {
-                const button = event.target.closest('[data-v]');
-                if (!button) return;
-                setChoice(group, button.dataset.v);
-                updateAll();
+        // ---- events -----------------------------------------------------------
+        // While typing: recompute as soon as every field fits; errors wait for blur or a pause,
+        // so half-typed numbers never flash a warning.
+        let idleTimer = null;
+        const allValid = () => FIELDS.every((field) => readField(field).value !== undefined);
+        FIELDS.forEach((field) => {
+            const input = $(field.id);
+            input.addEventListener('input', () => {
+                clearTimeout(idleTimer);
+                if (!readField(field).bad) showError(field, '');
+                if (allValid()) { updateAll(false); return; }
+                idleTimer = setTimeout(() => updateAll(true), IDLE_CHECK_MS);
+            });
+            input.addEventListener('blur', () => {
+                clearTimeout(idleTimer);
+                updateAll(true);
             });
         });
 
-        ['age', 'weight', 'height'].forEach((id) => {
-            document.getElementById(id).addEventListener('input', updateAll);
+        $('calcForm').addEventListener('submit', (event) => event.preventDefault());
+
+        // The kit presses the segment button and sends k:change with its value.
+        $('gender').addEventListener('k:change', (e) => { setChoice('gender', e.detail.value); updateAll(true); });
+        $('workout').addEventListener('k:change', (e) => { setChoice('workout', e.detail.value); updateAll(true); });
+        $('weightUnit').addEventListener('k:change', (e) => {
+            const next = e.detail.value;
+            if (next === choice.weightUnit) return;
+            const field = $('weight');
+            const w = Number(field.value);
+            if (field.value.trim() !== '' && Number.isFinite(w)) {
+                const converted = next === 'lbs' ? w * LBS_PER_KG : w / LBS_PER_KG;
+                field.value = Math.round(converted * 10) / 10;
+            }
+            setChoice('weightUnit', next);
+            updateAll(true);
         });
 
-        document.getElementById('calcForm').addEventListener('submit', (event) => event.preventDefault());
+        const goalsEl = $('calc-goals');
+        function pickGoal(button) {
+            setChoice('goal', button.dataset.goal);
+            updateAll(true);
+        }
+        goalsEl.addEventListener('click', (e) => {
+            const button = e.target.closest('.calc-goal');
+            if (button) pickGoal(button);
+        });
+        goalsEl.addEventListener('keydown', (e) => {
+            const steps = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+            if (!(e.key in steps)) return;
+            e.preventDefault();
+            const all = Array.from(goalsEl.querySelectorAll('.calc-goal'));
+            const at = all.indexOf(document.activeElement);
+            const next = all[(at + steps[e.key] + all.length) % all.length];
+            pickGoal(next);
+            next.focus();
+        });
 
-        updateAll();
-        updateAccountMenu();
+        // Empty or wrong: the main button takes you to the field to fix.
+        $('calc-cta').addEventListener('click', () => {
+            if (heroMode === 'ok') return;
+            // Signed in with no stats: open Quick setup so they are saved, not just typed here.
+            if (heroMode === 'empty' && window.HavocQuickSetup) {
+                window.HavocQuickSetup.open().then((opened) => { if (!opened) focusField(); })
+                    .catch((err) => { console.warn('Quick setup did not open:', err); focusField(); });
+                return;
+            }
+            focusField();
+        });
+        function focusField() {
+            const field = $(heroFocus);
+            if (!field) return;
+            const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            field.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+            field.focus({ preventScroll: true });
+        }
+
+        $('calc-reset').addEventListener('click', () => {
+            applySavedProfileToCalculators();
+            if (window.HavocUI) window.HavocUI.toast(t('Back to your saved stats.'));
+        });
+
+        if (window.HavocUI) $('calcBack').innerHTML = window.HavocUI.icon('caretLeft');
+
+        drawScale();
         applySavedProfileToCalculators();
+        // This script runs before the deferred i18n.js, so write the words again once it has
+        // loaded (deferred scripts finish before DOMContentLoaded), and on every language change.
+        // The language handler waits a tick so i18n.js has switched its catalogue first.
+        document.addEventListener('DOMContentLoaded', () => refreshWords(true));
+        document.addEventListener('languagechange', () => setTimeout(() => refreshWords(false), 0));
+    })();
     </script>
-    <script src="/js/rail.js?v=28"></script>
+    <script src="/js/rail.js?v=29"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

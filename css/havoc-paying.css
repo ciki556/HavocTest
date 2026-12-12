@@ -1,0 +1,136 @@
+/* HAVOC: the three paying pages (pricing.html, upgrade.html, payment.html), Floodlight II.
+   Mockups: zz-havoc/concept-11/pages/pricing, upgrade, payment. Kit classes and tokens come
+   from css/havoc.css; nothing here types a colour (only the kit's tokens and rgba of them).
+   These are public pages (no rail, so no dock): the kit's own top bar replaces the shared
+   header on screen. The header stays in the markup (the stamp owns it) and the footer stays. */
+
+/* ---------- the public frame ---------- */
+body.py-public > header.wrap { display: none; }
+body.py-public > footer.foot { width: min(var(--frame), 100%); margin: 0 auto; padding-left: var(--pad); padding-right: var(--pad); }
+body.py-public .k-page { min-height: 0; }
+.py-top-btn { min-height: 44px; padding: 0 16px; margin-right: 4px; }
+/* The amber badge (Save 37%, Your plan). */
+.py-badge { flex: none; }
+
+/* ---------- pricing: the prices are the poster, the rest is ruled rows ---------- */
+.pr-hero .k-hero-body { padding-top: calc(var(--safe-top) + 190px); }
+@media (max-height: 700px) { .pr-hero .k-hero-body { padding-top: calc(var(--safe-top) + 140px); } }
+.pr-tier + .pr-tier { padding-top: 36px; }
+.pr-sub { margin: -4px 0 14px; font: 400 15px/21px var(--body); color: var(--muted); }
+.pr-zero { margin-left: 6px; font: 400 22px/1 var(--display); color: var(--text); letter-spacing: .01em; }
+
+.pr-prices { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--k-line); }
+.pr-price { display: flex; align-items: center; gap: 10px; min-height: 84px; padding: 12px 0; border-bottom: 1px solid var(--k-line); }
+.pr-price-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pr-price-text b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 600 17px/22px var(--body); }
+.pr-price-text > span { font: 400 14px/19px var(--body); color: var(--muted); }
+.pr-price-num { flex: none; display: flex; flex-direction: column; align-items: flex-end; max-width: 55%; }
+.pr-price-num b { font: 400 40px/1 var(--display); letter-spacing: .01em; color: var(--text); overflow-wrap: anywhere; text-align: right; }
+.pr-price.is-best .pr-price-num b { color: var(--you); text-shadow: 0 0 24px rgba(var(--you-rgb), .35); }
+.pr-price-num > span { margin-top: 4px; font: 400 13px/16px var(--body); color: var(--muted); }
+/* A long local estimate ("≈Rp 1.012.345") gets a smaller number instead of a sideways scroll. */
+.pr-price-num b.is-long { font-size: 28px; }
+
+.pr-after { margin-top: 20px; }
+.pr-to-compare { display: inline-flex; align-items: center; min-height: 44px; }
+.pr-yes { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; color: var(--you); vertical-align: middle; }
+.pr-yes .ic { width: 20px; height: 20px; }
+.pr-no { display: inline-block; width: 12px; height: 2px; border-radius: 1px; background: var(--k-line-strong); vertical-align: middle; }
+
+.pr-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.pr-table th, .pr-table td { padding: 12px 0; border-bottom: 1px solid var(--k-line); font: 400 15px/20px var(--body); text-align: left; color: var(--text); background: none; }
+.pr-table thead th { padding-top: 0; font: 600 13px/18px var(--body); color: var(--muted); }
+.pr-table th:nth-child(n+2), .pr-table td { width: 76px; text-align: center; }
+.pr-table thead th.is-prem { color: var(--you); }
+.pr-table td.is-prem { background: rgba(var(--you-rgb), .04); }
+.pr-table tbody th { padding-right: 12px; font-weight: 400; overflow-wrap: anywhere; }
+.pr-foot { margin: 0; padding: 24px var(--pad) 0; }
+.pr-foot .is-off { color: var(--muted); text-decoration: none; cursor: default; }
+
+/* ---------- upgrade: the plans as big lit choices, one amber button, quiet rows below ---------- */
+.k-hero.up-hero .k-hero-body { padding-top: calc(var(--safe-top) + 160px); }
+@media (max-height: 700px) {
+  .k-hero.up-hero .k-hero-body { padding-top: calc(var(--safe-top) + 96px); }
+  .up-has-err .up-hero .k-hero-line { display: none; }
+  .up-hero .k-hero-title.is-long { font-size: 44px; }
+  .up-hero .k-hero-line { font-size: 14px; line-height: 20px; margin-top: 8px; }
+  .up-buy { padding-top: 14px; }
+  .up-plans { gap: 6px; }
+  .up-plan { min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
+}
+#upTitle:focus { outline: none; }
+
+.up-buy { padding: 20px var(--pad) 0; }
+.up-buy .k-banner { margin: 0 0 14px; }
+.up-buy .k-banner[hidden] { display: none; }
+.up-plans { display: grid; gap: 8px; }
+.up-plans[hidden] { display: none; }
+.up-plan {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 80px; padding: 14px 16px;
+  border: 0; border-radius: var(--radius); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; font: inherit;
+  box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow 160ms linear;
+  -webkit-appearance: none; appearance: none;
+}
+.up-plan[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--you), 0 0 28px rgba(var(--you-rgb), .14); }
+.up-plan:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.up-plans[aria-disabled="true"] .up-plan[aria-checked="false"] { opacity: .45; }
+.up-plan-radio { flex: none; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--k-line-strong); }
+.up-plan[aria-checked="true"] .up-plan-radio { box-shadow: inset 0 0 0 7px var(--you); }
+.up-plan-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.up-plan-text b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 600 17px/22px var(--body); }
+.up-plan-text small { font: 400 13px/18px var(--body); color: var(--muted); }
+.up-plan-price { flex: none; display: flex; flex-direction: column; align-items: flex-end; max-width: 52%; }
+.up-plan-price b { font: 400 32px/1 var(--display); letter-spacing: .01em; text-align: right; overflow-wrap: anywhere; }
+.up-plan-price b.is-long { font-size: 24px; }
+.up-plan[aria-checked="true"] .up-plan-price b { color: var(--you); }
+.up-plan-price > span { margin-top: 4px; font: 400 13px/16px var(--body); color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .up-plan { transition: none; } }
+
+.up-mine { border-top: 1px solid var(--k-line); }
+.up-mine[hidden] { display: none; }
+.up-fine { margin: 14px 0 0; font: 400 13px/19px var(--body); color: var(--text); }
+.up-fine .k-muted, .up-fine .muted { color: var(--muted); }
+.up-fine[hidden] { display: none; }
+.up-on {
+  display: flex; align-items: flex-start; gap: 8px; margin: 18px 0 0; padding: 12px 14px; border-radius: var(--radius);
+  background: rgba(61, 220, 151, .1); color: var(--success); font: 600 15px/21px var(--body);
+}
+.up-on[hidden] { display: none; }
+.up-on .ic { flex: none; width: 20px; height: 20px; }
+.up-status { margin: 10px 0 0; font: 400 14px/20px var(--body); color: var(--muted); }
+.up-status:empty { display: none; }
+.up-status.is-ok { color: var(--success); font-weight: 600; }
+.up-buy .k-cta[hidden], .up-buy .k-ghost[hidden], .up-buy .k-btn[hidden] { display: none; }
+.up-manage { margin-top: 16px; }
+
+.up-time { margin: 0; padding: 0 0 0 4px; list-style: none; }
+.up-time li { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 0 0 18px 26px; }
+.up-time li::before { content: ''; position: absolute; left: 0; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--you); box-shadow: 0 0 12px rgba(var(--you-rgb), .7); }
+.up-time li + li::before { background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--muted); }
+.up-time li:first-child::after { content: ''; position: absolute; left: 4.5px; top: 20px; bottom: 2px; width: 1px; background: var(--k-line-strong); }
+.up-time b { font: 600 16px/22px var(--body); }
+.up-time span { font: 400 14px/20px var(--body); color: var(--muted); }
+#upWhenWrap[hidden] { display: none; }
+
+.up-compare { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; }
+.up-note { margin: 0; padding: 20px var(--pad) 0; }
+.up-note:empty, .up-note[hidden] { display: none; }
+
+/* ---------- payment: one calm poster per outcome, one button back into the app ---------- */
+.py-pay { display: flex; flex-direction: column; min-height: 100svh; }
+.py-pay .pm-view { flex: 1; }
+.py-pay .pm-view[hidden] { display: none; }
+.pm-view .k-hero-body { padding-top: calc(var(--safe-top) + 196px); }
+@media (max-height: 700px) { .pm-view .k-hero-body { padding-top: calc(var(--safe-top) + 150px); } }
+.pm-view .k-hero-media { aspect-ratio: 390 / 380; }
+.pm-mark {
+  display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 18px; border-radius: 50%;
+  background: var(--you); color: var(--you-ink); box-shadow: 0 0 40px rgba(var(--you-rgb), .45);
+}
+.pm-mark .ic { width: 28px; height: 28px; }
+.pm-mark.is-back { background: var(--k-line); color: var(--text); box-shadow: none; }
+.pm-open { padding: 0 var(--pad); }
+.pm-foot { margin: 0; padding: 20px var(--pad) 24px; }
+
+/* The kit's display rules would beat [hidden] on these parts. */
+.py-badge[hidden], .k-section-head .k-aside[hidden] { display: none; }

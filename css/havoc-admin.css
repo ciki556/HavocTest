@@ -1,0 +1,163 @@
+/* Admin console (html/admin.html): page-only styles, prefix .adm-.
+   Floodlight II, from zz-havoc/concept-11/pages/admin.css. Everything else is the kit
+   (css/havoc.css). Colours only from the variables. */
+
+.adm-hero .k-hero-body { padding-top: calc(var(--safe-top) + 64px); }
+.adm-hero .k-kicker { text-shadow: 0 1px 10px #000, 0 0 3px #000, 0 0 2px #000; }
+.adm-hero .k-hero-line { text-wrap: balance; }
+.adm-hero .k-hero-line .muted { color: var(--muted); }
+.adm-hero .k-ghost { margin-top: 8px; }
+
+/* Section strip: sticky under the safe area, scrolls sideways, never the page. */
+.adm-tabs {
+  position: sticky; top: 0; z-index: 5; margin-top: 24px;
+  padding-top: var(--safe-top); padding-left: calc(var(--pad) - 20px); background: var(--bg);
+  border-bottom: 1px solid var(--k-line);
+  display: flex; align-items: center;
+}
+.adm-tabs-back { flex: none; }
+.adm-tabs-track {
+  display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
+  flex: 1; min-width: 0; padding: 0 var(--pad) 0 4px; scroll-padding: 0 var(--pad);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12px, #000 88%, transparent);
+}
+.adm-tabs-track::-webkit-scrollbar { display: none; }
+.adm-tabs-track button {
+  flex: none; min-height: 52px; padding: 0 12px; border: 0; background: none; cursor: pointer;
+  font: 600 15px/20px var(--body); color: var(--muted); white-space: nowrap;
+  box-shadow: inset 0 -2px 0 transparent; transition: color .15s, box-shadow .15s;
+}
+.adm-tabs-track button[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--amber); }
+.adm-tabs-track button:focus-visible { outline: 2px solid var(--amber); outline-offset: -4px; border-radius: 8px; }
+.adm-tabs em { font-style: normal; font-weight: 400; color: var(--muted); margin-left: 2px; }
+.adm-tabs button[aria-selected="true"] em { color: var(--amber); }
+
+/* Each section fills the screen, so a tab always lands at the top. */
+.adm-panel { min-height: calc(100dvh - 52px - var(--safe-top)); }
+
+/* Numbers: a ruled grid, Anton figures, no cards. */
+.adm-stats { display: grid; grid-template-columns: 1fr 1fr; margin: 0; border-top: 1px solid var(--k-line); }
+.adm-stat { display: flex; flex-direction: column; padding: 16px 0 14px; border-bottom: 1px solid var(--k-line); min-width: 0; }
+.adm-stat:nth-child(odd) { padding-right: 12px; border-right: 1px solid var(--k-line); }
+.adm-stat:nth-child(even) { padding-left: 16px; }
+.adm-stat dt { font: 400 14px/20px var(--body); color: var(--muted); }
+.adm-stat dd {
+  order: -1; margin: 0 0 4px; font: 400 40px/1 var(--display); letter-spacing: .01em; color: var(--text);
+  overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+.adm-foot { margin-top: 12px; max-width: 40ch; }
+
+.adm-range { margin: 4px 0 16px; }
+.adm-chart { display: block; width: 100%; height: 150px; }
+.adm-chart rect { fill: color-mix(in srgb, var(--text) 55%, transparent); }
+.adm-chart rect:hover { fill: var(--amber); }
+.adm-chart line { stroke: var(--k-line-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.adm-chart-legend { display: flex; justify-content: space-between; margin-top: 8px; font: 400 13px/18px var(--body); color: var(--muted); }
+
+/* Users */
+.adm-aside-btn {
+  min-height: 44px; border: 0; padding: 0; background: none; cursor: pointer; font: 600 14px/20px var(--body);
+  color: var(--text) !important; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent); text-underline-offset: 4px;
+}
+.adm-aside-btn:disabled { opacity: .5; cursor: default; }
+.adm-aside-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 6px; }
+.adm-filter-row { margin-top: 12px; }
+.adm-sort { margin-top: 16px; }
+.adm-users { margin-top: 16px; }
+.adm-user { width: 100%; text-align: left; color: inherit; font: inherit; }
+.adm-user .k-row-text b { overflow-wrap: anywhere; }
+.adm-user .k-row-text b .adm-you { display: inline; font-weight: 400; color: var(--muted); }
+.adm-user > svg.ic { flex: none; color: var(--muted); }
+.adm-ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-tags { display: flex !important; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.adm-tags .k-badge { min-height: 24px; padding: 0 10px; }
+.adm-tags .adm-free { background: transparent; box-shadow: inset 0 0 0 1px var(--k-line-strong); color: var(--muted); }
+.adm-joined { display: inline !important; font-size: 13px !important; }
+.adm-none { padding: 24px 0 8px; }
+.adm-none .k-btn { margin-top: 12px; }
+.adm-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+.adm-pager .k-btn-row { flex: 0 1 auto; }
+.adm-pager[hidden] { display: none; }
+
+/* One account */
+.adm-user-head { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; min-width: 0; }
+.adm-user-head .k-row-text b { overflow-wrap: anywhere; }
+.adm-actions { display: grid; gap: 8px; margin: 12px 0 20px; }
+.adm-detail { margin: 8px 0 20px; }
+.adm-detail div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--k-line); font: 400 15px/20px var(--body); }
+.adm-detail dt { color: var(--muted); flex: none; }
+.adm-detail dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+#admUserDetail .k-skel-line { margin-top: 14px; }
+.adm-gap { margin-top: 12px; }
+
+/* Ratings and log */
+.adm-ratings, .adm-log { margin-top: 12px; }
+.adm-rating, .adm-entry { align-items: flex-start; }
+.adm-stars { display: flex !important; gap: 2px; margin: 4px 0 2px; }
+.adm-star .ic { width: 16px; height: 16px; color: color-mix(in srgb, var(--text) 22%, transparent); }
+.adm-star.is-on .ic { color: var(--text); }
+.adm-meta { font-size: 13px !important; overflow-wrap: anywhere; }
+.adm-remove { flex: none; margin-top: -6px; color: var(--muted); }
+.adm-entry .k-row-end { padding-top: 2px; font-weight: 400; font-size: 13px; }
+
+/* Reported photos */
+.adm-photos { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 2px; }
+.adm-photo { background: var(--surface); padding: 16px; }
+.adm-photo:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+.adm-photo:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+.adm-photo:only-child { border-radius: var(--radius); }
+.adm-photo-top { display: flex; gap: 14px; align-items: flex-start; }
+.adm-photo-top .k-row-text b, .adm-photo-top .k-row-text span { overflow-wrap: anywhere; }
+.adm-pic {
+  flex: none; width: 72px; height: 72px; border-radius: 12px; display: grid; place-items: center; object-fit: cover;
+  background: var(--surface-2); font: 400 32px/1 var(--display); color: var(--muted); text-transform: uppercase;
+}
+.adm-why { color: var(--text) !important; margin-top: 4px; }
+.adm-hidden {
+  display: inline-flex !important; width: fit-content; margin-top: 8px; min-height: 26px;
+  background: transparent; box-shadow: inset 0 0 0 1px var(--k-line-strong); color: var(--muted) !important;
+}
+.adm-hidden .ic { width: 14px; height: 14px; }
+.adm-block { margin: 12px 0 4px; padding: 0; width: 100%; }
+.adm-photo .k-btn-row { margin-top: 8px; }
+.adm-photo .k-btn:not(.is-danger) { background: var(--surface-2); }
+
+.adm-empty { padding-left: 0; padding-right: 0; }
+.adm-empty h3 { margin: 0; font: 400 28px/32px var(--display); text-transform: uppercase; }
+.adm-gap.k-banner { margin-bottom: 4px; }
+
+/* Checking, could not load, locked out */
+.adm-plain .k-title { padding-top: calc(var(--safe-top) + 72px); }
+.adm-skel-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.adm-skel-stats .k-skel-block { height: 72px; }
+.adm-skel-gap { margin-top: 32px; }
+.adm-skel-chart { height: 150px; margin-top: 12px; }
+.adm-denied { min-height: 70dvh; display: flex; flex-direction: column; justify-content: center; }
+.adm-denied-title { margin: 0; font: 400 48px/1 var(--display); text-transform: uppercase; }
+.adm-denied p { overflow-wrap: anywhere; }
+.adm-denied-acts { display: grid; gap: 8px; margin-top: 16px; }
+body[data-adm-state="wait"] .k-top-title,
+body[data-adm-state="error"] .k-top-title,
+body[data-adm-state="denied"] .k-top-title { visibility: hidden; }
+
+/* The rail's copyright line sits inside main: keep it off the page edge. */
+.adm > .page-copyright { margin-left: var(--pad); margin-right: var(--pad); }
+
+/* A computer: the rail is beside the column, the top bar sits in the flow. */
+@media (min-width: 1081px) {
+  .adm-plain .k-title { padding-top: 8px; }
+  .adm-hero .k-hero-body { padding-top: 48px; }
+  .adm-denied { min-height: 60vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-tabs-track button { transition: none; }
+}
+
+/* Long audit details (photo addresses) stop after three lines; the full text is in the title. */
+.adm-clamp { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+
+/* Once the hero has scrolled away the tab strip (with its own back arrow) is the top bar,
+   so the kit's stuck bar does not cover it. */
+body[data-adm-state="console"] .adm .k-top.is-over.is-stuck { opacity: 0; pointer-events: none; }

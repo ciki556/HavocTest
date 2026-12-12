@@ -692,7 +692,8 @@
         const status = gifPicker.querySelector('[data-gif-status]');
         const results = gifPicker.querySelector('[data-gif-results]');
         if (!giphyApiKey) {
-            status.textContent = 'GIPHY search needs an API key. Configure BROTEIN_GIPHY_API_KEY in supabase-client.js.';
+            console.warn('GIPHY search needs an API key: set BROTEIN_GIPHY_API_KEY in supabase-client.js.');
+            status.textContent = t('GIFs are not available right now.');
             results.replaceChildren();
             return;
         }
@@ -1023,6 +1024,7 @@
             pendingRequests = 0;
             setRailBadge('#peopleTab', 0);
             updateUnreadUi(friends);
+            announce();
             return;
         }
         const acceptedFriendUsernames = new Set(friends.map((friend) => normalizedUsername(friend.username)));
@@ -1036,6 +1038,7 @@
         setRailBadge('#peopleTab', incoming.length);
         updateUnreadUi(friends);
         $('requestsCard').hidden = !incoming.length;
+        announce();
         $('requestsTitle').textContent = incoming.length === 1 ? 'Friend request' : incoming.length + ' friend requests';
         $('requests').innerHTML = incoming.map((person) => {
             const u = escapeHtml(person.username);
@@ -1200,7 +1203,7 @@
         // An accepted request leaves the bell's panel too.
         loadNotifications();
         if (action === 'accept' && (!refreshedFriends || !refreshedFriends.some((friend) => friend.username.toLowerCase() === u.toLowerCase()))) {
-            window.alert('The request was accepted, but HAVOC could not confirm the friendship in your friends list. Refresh the page and check again.');
+            window.alert(t('The request was accepted, but HAVOC could not confirm the friendship in your friends list. Refresh the page and check again.'));
         }
         if ($('search') && $('search').value.trim()) await runSearch($('search').value);
         if (action === 'accept') loadFeed();
@@ -1282,6 +1285,9 @@
                 String(friend.username || '').toLowerCase(), Number(friend.unread) || 0
             ]));
             const updatedFriends = data || [];
+            // A first load that failed is over once a poll gets through.
+            friendsLoaded = true;
+            friendsError = null;
             const newlyUnread = updatedFriends.filter((friend) =>
                 (Number(friend.unread) || 0) > (previousUnread.get(String(friend.username || '').toLowerCase()) || 0));
             friends = updatedFriends;
@@ -2308,14 +2314,20 @@
         const threadList = $('threadList');
         if (!threadList) return;
         const query = ($('threadSearch')?.value || '').trim().toLowerCase();
-        const visibleFriends = friends.filter((f) =>
+        // HAVOC: on a phone the hero above the list already shows the chat
+        // waiting for you, so its row steps aside while the search is empty.
+        const skip = !query && heroShown() ? heroUsername() : '';
+        const visibleFriends = friends.filter((f) => f.username !== skip &&
             [f.name, f.username].some((value) => String(value || '').toLowerCase().includes(query)));
+        listInfo = { skipped: skip, shown: visibleFriends.length, query };
+        announce();
         if (VIOLET) {
+            // With the HAVOC hero, "no friends yet" is said there, not here.
             threadList.innerHTML = visibleFriends.length
                 ? visibleFriends.map(violetThreadRow).join('')
                 : friends.length
-                    ? '<p class="sub">No friends match that search.</p>'
-                    : '<div class="v-empty"><i class="ph ph-chats-circle" aria-hidden="true"></i><b>No chats yet</b>' +
+                    ? (skip ? '' : '<p class="sub">No friends match that search.</p>')
+                    : $('socHeroBody') ? '' : '<div class="v-empty"><i class="ph ph-chats-circle" aria-hidden="true"></i><b>No chats yet</b>' +
                         '<p>Add a friend and your chats with them show up here.</p>' +
                         '<a class="btn accent sm" href="/html/social.html#people">Find people</a></div>';
             return;
@@ -2340,6 +2352,57 @@
                 : '<p class="sub" style="padding:10px">No friends yet. Find people on the Home page.</p>';
     }
 
+    // ---- HAVOC Chats page (js/social-page.js draws the hero from these) ----
+    // The chat waiting for you: the newest one with something unread.
+    function heroUsername() {
+        // The chat already open is not "waiting": skip it while it is on screen.
+        const chatOpen = Boolean($('main')?.classList.contains('is-chat-open'));
+        const waiting = friends.filter((f) => Number(f.unread) > 0 && !(chatOpen && f.username === openWith))
+            .sort((a, b) => (Date.parse(b.last_at) || 0) - (Date.parse(a.last_at) || 0))[0];
+        return waiting ? waiting.username : '';
+    }
+    // The hero sits above the list on phones; beside the rail the list keeps every row.
+    function heroShown() {
+        return Boolean($('socHeroBody')) && !(window.matchMedia && window.matchMedia('(min-width: 1081px)').matches);
+    }
+    let listInfo = {};          // what the list shows: the hero's chat left out, the count, the search
+    let friendsLoaded = false;
+    let friendsError = null;
+    function socialState() {
+        return Object.assign({
+            friends: friends.slice(),
+            loaded: friendsLoaded,
+            error: friendsError,
+            pendingRequests,
+            requestsKnown,
+            hero: heroUsername()
+        }, listInfo);
+    }
+    function announce() {
+        if (!onSocialPage) return;
+        document.dispatchEvent(new CustomEvent('brotein:social', { detail: socialState() }));
+    }
+    if (onSocialPage) {
+        window.BroteinSocial = {
+            // Pull to refresh and Try again: the chats and the requests, fresh.
+            refresh: async () => {
+                const rows = await loadFriends();
+                await loadRequests();
+                if (!rows) throw new Error('Could not load your chats');
+                return rows;
+            },
+            heroUsername,
+            // What the page knows so far, for a script that starts listening late.
+            state: socialState,
+            preview: chatMessagePreview,
+            when: chatWhen,
+            initials,
+            redraw: () => renderThreadList(),
+            // Open one chat, as tapping its row does (no new history step).
+            open: (username) => show('messages', username)
+        };
+    }
+
     // Violet look: one chat's row. The face (ringed while something is new),
     // the name with when the last message came, then that message after its
     // tick, and the count of new ones.
@@ -2362,8 +2425,15 @@
 
     async function loadFriends() {
         const { data, error } = await db.rpc('my_friends');
-        if (error) return null;
+        if (error) {
+            console.warn('Could not load friends:', error.message);
+            friendsError = error.message || 'error';
+            announce();
+            return null;
+        }
         friends = data || [];
+        friendsLoaded = true;
+        friendsError = null;
         if (onSocialPage && friends.some((friend) => friend.last_message &&
             (typeof friend.last_mine !== 'boolean' || typeof friend.last_seen !== 'boolean')) &&
             !warnedMissingFriendReceipts) {
@@ -2693,6 +2763,8 @@
         openWith = nextUsername;
         $('viewMessages').classList.toggle('has-thread', Boolean(person));
         $('main').classList.toggle('is-chat-open', Boolean(person));
+        // The hero never offers the chat that is open, and offers it again on Back.
+        announce();
         lastMessageId = 0;
         lastReactionState = null;
         lastReceiptAt = null;
@@ -2729,14 +2801,16 @@
             restored.gifIds.forEach((id) => selectedChatGifs.push({ id, preview: giphyPreviewUrl(id) }));
             updateChatGifAttachment();
         }
-        $('head').innerHTML = '<button type="button" class="chat-back" data-chat-back aria-label="Back to chats" title="Back to chats"><i class="ph ph-arrow-left" aria-hidden="true"></i></button>' +
+        // HAVOC icons when the kit is loaded, the old glyphs otherwise.
+        const headIcon = (name, fallback) => window.FL_ICON ? window.FL_ICON(name) : '<i class="ph ph-' + fallback + '" aria-hidden="true"></i>';
+        $('head').innerHTML = '<button type="button" class="chat-back icon-btn" data-chat-back aria-label="Back to chats" title="Back to chats">' + headIcon('caretLeft', 'arrow-left') + '</button>' +
             avatar(person) + '<div class="chat-who"><span class="chat-name">' + profileLink(person) + '</span>' +
             '<span class="sub"><span class="chat-at" data-no-translate>@' + escapeHtml(person.username) + '</span>' +
             // Their rank after the handle (ranks.js paints it; nothing until it comes).
             // The handle is its own span, so a long one is cut short instead of the rank.
             '<span data-rank="' + escapeHtml(person.username) + '" data-rank-sep="' + (VIOLET ? ' · ' : ', ') + '"></span></span></div>' +
-            '<button type="button" class="report-chat-btn" data-report-chat aria-label="Report this chat" title="Report this chat">' +
-            '<i class="ph ph-flag" aria-hidden="true"></i></button>';
+            '<button type="button" class="report-chat-btn icon-btn" data-report-chat aria-label="Report this chat" title="Report this chat">' +
+            headIcon('flag', 'flag') + '</button>';
         if (onSocialPage) history.replaceState(null, '', '#messages/' + encodeURIComponent(openWith));
 
         await loadThread();

@@ -347,6 +347,36 @@
         if (opts.sheet) el.querySelector('.streak-open').addEventListener('click', (event) => openSheet(s, event.currentTarget));
     }
 
+    // ---- the film strip: Home's streak reel (HAVOC) --------------------------
+    // The same ten days as the chain, as frames of film: a flame on a trained
+    // day, "Rest" on a rest day, a shield where a saver or a saved week kept
+    // it, an x on a miss, a dot with no streak running, and today marked
+    // "Now" (a play mark while it is still open). Classes are the ones the
+    // streak-ignite motion reads (.filmstrip > .film-frames > .film-frame).
+    const FILM_STATE = { done: 'trained', rest: 'rest', shield: 'saved', holiday: 'saved', missed: 'missed', pending: 'todo', none: 'empty' };
+    function filmIcon(name, cls) {
+        return window.FL_ICON ? window.FL_ICON(name, cls) : '';
+    }
+    function filmHtml(history) {
+        const { days } = lastDays(history);
+        const lang = language();
+        const frames = days.map((day, i) => {
+            const today = i === days.length - 1;
+            const state = FILM_STATE[day.state] || 'empty';
+            const inner = state === 'trained' ? filmIcon('flame')
+                : state === 'rest' ? `<span class="rest-tag">${escapeHtml(t('Rest'))}</span>`
+                : state === 'saved' ? filmIcon('shield')
+                : state === 'missed' ? filmIcon('x')
+                : state === 'todo' ? `<span class="now">${filmIcon('play', 'ic-sm')}</span>`
+                : '<span class="dot" aria-hidden="true"></span>';
+            const top = today ? escapeHtml(t('Now')) : escapeHtml(day.date.toLocaleDateString(lang, { weekday: 'narrow' }));
+            const when = today ? t('Today') : `${day.date.toLocaleDateString(lang, { weekday: 'long' })} ${dayMonth(day.date)}`;
+            return `<li class="film-frame is-${state}${today ? ' is-now' : ''}"><small aria-hidden="true" data-no-translate>${top}</small>${inner}`
+                + `<i class="num" aria-hidden="true">${day.date.getDate()}</i><span class="hide" data-no-translate>${escapeHtml(`${when}: ${t(DAY_WORDS[day.state])}`)}</span></li>`;
+        }).join('');
+        return `<div class="filmstrip"><ol class="film-frames" aria-label="${escapeHtml(t('The last 10 days'))}">${frames}</ol></div>`;
+    }
+
     // ---- the sheet: what the marks mean, and the ten days in words ----------
     // The site's .sheet, so a phone gets a bottom sheet that drags down
     // (ui.js); on a wider screen it is a box in the middle.
@@ -524,5 +554,5 @@
     else document.addEventListener('DOMContentLoaded', watch);
 
     // openSheet() also serves the streak chip in Home's compact bar.
-    window.BroteinStreak = { mine, render, renderChain, openSheet, tier, tierIcon, badge, know, gridHtml, noteText, riskText, dayKey };
+    window.BroteinStreak = { mine, render, renderChain, filmHtml, openSheet, tier, tierIcon, badge, know, gridHtml, noteText, riskText, dayKey };
 })();

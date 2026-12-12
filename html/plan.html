@@ -20,82 +20,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
-    <link rel="stylesheet" href="/css/violet.css?v=3">
-    <link rel="stylesheet" href="/css/havoc.css?v=1">
+    <link rel="stylesheet" href="/css/violet.css?v=4">
+    <link rel="stylesheet" href="/css/havoc.css?v=2">
     <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
     <link rel="stylesheet" href="/css/startup.css?v=1">
     <script src="/js/appearance.js?v=13"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=29" defer></script>
+    <script src="/js/i18n.js?v=30" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=1"></script>
     <script src="/js/startup.js?v=1"></script>
     <script src="/js/havoc-icons.js?v=1"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=1"></script>
-    <script src="/js/havoc-dock.js?v=1" defer></script>
+    <script src="/js/havoc-ui.js?v=2"></script>
+    <script src="/js/havoc-dock.js?v=2" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->
-    <style>
-        .quiz-panel { max-width: 720px; margin: 0 auto; }
-        /* The other way in: picking the exercises by hand (workout-builder.html). */
-        .quiz-alt { max-width: 720px; margin: 0 auto 14px; font-size: 0.92rem; color: var(--ink-2); }
-        .quiz-alt a { color: var(--accent-text); font-weight: 600; text-decoration: underline; }
-        .quiz-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
-        .quiz-head h2 { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--ink-3); }
-        .quiz-step { font-size: 0.86rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-        .quiz-bar { height: 8px; border-radius: var(--r-pill); background: var(--bg-2); overflow: hidden; }
-        .quiz-bar span { display: block; height: 100%; width: var(--p, 0%); background: var(--accent); border-radius: var(--r-pill); transition: width 0.35s cubic-bezier(0.2, 0.8, 0.3, 1); }
-
-        /* .quiz-panel in front so it wins over brotein.css's .card-lg h3 margin. */
-        .quiz-panel .quiz-title { margin: 30px 0 6px; font-family: var(--font-display); font-stretch: 108%; font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
-        .quiz-hint { margin: 0 0 18px; font-size: 0.92rem; color: var(--ink-2); }
-
-        /* The answers, one to a row, with a check on the right. */
-        .quiz-options { display: grid; gap: 10px; margin-top: 18px; }
-        .quiz-option { display: flex; align-items: center; gap: 16px; padding: 16px 18px; }
-        .quiz-option-text { flex: 1; }
-        .quiz-option-label { display: block; font-size: 1rem; font-weight: 600; }
-        .quiz-option-note { display: block; margin-top: 3px; font-size: 0.86rem; color: var(--ink-2); }
-        .quiz-option::after { content: ""; flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-2); display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; color: var(--accent-ink); }
-        .quiz-option.is-selected::after { content: "\2713"; background: var(--accent); border-color: var(--accent); }
-        .quiz-option.is-none { border-style: dashed; }
-
-        /* The stats step */
-        .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
-        .form-grid .field { margin: 0; }
-
-        .quiz-actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; }
-
-        /* ---- the plan, once built ---- */
-        .result { max-width: 720px; margin: 24px auto 0; }
-        .result > h2 { margin: 0 0 6px; font-family: var(--font-display); font-stretch: 108%; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; }
-        .plan-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
-        .plan-summary span { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: var(--r-pill); background: var(--bg-2); font-size: 0.82rem; font-weight: 500; color: var(--ink-2); text-transform: capitalize; }
-        .day-rows { display: grid; gap: 10px; }
-        .day-row { border-radius: 12px; background: var(--bg-2); overflow: hidden; }
-        .day-row summary { display: flex; align-items: center; gap: 14px; padding: 16px 18px; cursor: pointer; list-style: none; flex-wrap: wrap; }
-        .day-row summary::-webkit-details-marker { display: none; }
-        .day-title { font-size: 1.02rem; font-weight: 600; }
-        .day-meta { margin-left: auto; font-size: 0.84rem; color: var(--ink-3); }
-        .day-list { margin: 0; padding: 0 18px 14px; list-style: none; }
-        .day-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 0.92rem; }
-        .day-list li b { font-weight: 500; }
-        .day-list li .v { color: var(--accent-text); font-weight: 600; white-space: nowrap; }
-        .day-list em { font-style: normal; color: var(--ink-3); font-size: 0.8rem; margin-left: 6px; }
-        .plan-block { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
-        .plan-block h3 { margin: 0 0 10px; font-size: 1.05rem; }
-        .plan-block p, .plan-block li { font-size: 0.92rem; line-height: 1.65; color: var(--ink-2); }
-        .plan-block ul { margin: 0; padding-left: 18px; }
-        .plan-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
-        #openPdfFallback { color: var(--accent-text); font-weight: 600; }
-        .plan-status a { color: var(--accent-text); font-weight: 600; text-decoration: underline; }
-
-        @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } .day-meta { margin-left: 0; width: 100%; } }
-    </style>
+    <link rel="stylesheet" href="/css/havoc-plans.css?v=2">
 </head>
-<body>
+<body data-place="tools" data-dock-name="Plan">
     <a class="skip" href="#main">Skip to content</a>
     <div class="shell">
         <!-- rail -->
@@ -137,68 +81,87 @@
         </nav>
         <!-- /rail -->
 
-        <main class="main mid" id="main">
-            <div class="page-head">
-                <div>
-                    <h1>Workout plan</h1>
-                    <p class="sub">Tell us what you can train and what you are after. The plan is built around your body and your week.</p>
+        <main class="main k-page pl" id="main">
+            <header class="k-top is-over">
+                <a class="icon-btn on-scene" href="/html/toolbox.html" aria-label="Back to Tools" data-pl-icon="caretLeft"></a>
+                <p class="k-top-title is-quiet" aria-hidden="true">Workout plan</p>
+                <div class="k-top-actions"><span class="pl-premium">Premium</span></div>
+            </header>
+
+            <!-- The questions: one per screen, a lit scene over each. -->
+            <section class="k-hero is-short pl-quiz" id="plQuiz" aria-labelledby="plQ">
+                <div class="k-hero-media" id="plScene" data-scene="dumbbells" data-seed="7"></div>
+                <div class="k-hero-body">
+                    <ol class="pl-steps" id="quizBar" aria-hidden="true"></ol>
+                    <p class="k-kicker" id="quizStep" aria-live="polite" data-no-translate></p>
+                    <h1 class="pl-q k-hero-title" id="plQ" tabindex="-1"></h1>
+                    <p class="pl-hint" id="plHint"></p>
                 </div>
-                <span class="tag grad"><i class="ph ph-sparkle"></i> Premium</span>
-            </div>
-
-            <p class="quiz-alt">Rather pick your own exercises? <a href="/html/workout-builder.html">Build your own plan</a></p>
-
-            <section class="card-lg quiz-panel" aria-labelledby="custom-plan-heading">
-                <div class="quiz-head">
-                    <h2 id="custom-plan-heading">Build your plan</h2>
-                    <span id="quizStep" class="quiz-step"></span>
-                </div>
-                <div class="quiz-bar"><span id="quizBar"></span></div>
-
+            </section>
+            <div class="k-section pl-body" id="plBodyWrap">
                 <div id="quizBody"></div>
-
-                <div class="quiz-actions">
-                    <button type="button" id="quizBack" class="quiz-btn ghost">Back</button>
-                    <button type="button" id="quizNext" class="quiz-btn primary">Next</button>
+                <div id="planStatus" role="status" aria-live="polite"></div>
+                <div class="pl-nav" id="plNav">
+                    <button type="button" class="k-btn" id="quizBack">Back</button>
+                    <button type="button" class="k-cta" id="quizNext">Next</button>
                 </div>
-
-                <div id="planStatus" class="plan-status" aria-live="polite" role="status"></div>
-            </section>
-
-            <div id="existingPlanModal" class="plan-modal" hidden>
-                <div class="plan-modal-card" role="dialog" aria-modal="true" aria-labelledby="existingPlanTitle">
-                    <h2 id="existingPlanTitle">You already have a plan</h2>
-                    <p id="existingPlanLead">Each account keeps one workout plan. Delete the one you have to build a new one, or go and look at it in My plans.</p>
-                    <div id="existingPlanStatus" class="plan-status" aria-live="polite"></div>
-                    <div class="plan-modal-actions">
-                        <a href="/html/my-plans.html" class="quiz-btn ghost">See my plan</a>
-                        <button type="button" id="deleteExistingPlan" class="quiz-btn danger">Delete plan</button>
-                    </div>
-                </div>
+                <p class="k-small pl-alt" id="plAlt">Rather pick your own exercises? <a class="k-link" href="/html/workout-builder.html">Build your own plan</a></p>
             </div>
 
-            <section id="planPreview" class="card-lg result" style="display:none;" aria-label="Your plan">
-                <h2>Here's your week.</h2>
-                <div id="previewStatus" class="plan-status success" role="status" style="text-align:left"></div>
-                <div id="planChips" class="plan-summary"></div>
-                <div id="planDays" class="day-rows"></div>
-                <div id="planExtras"></div>
-                <div class="plan-actions">
-                    <button type="button" id="downloadPlanAgain" class="generate-button"><i class="ph ph-download-simple"></i> Download PDF</button>
-                    <a href="/html/my-plans.html" class="quiz-btn ghost">See it in My plans</a>
-                </div>
-                <a id="openPdfFallback" href="#" style="display:none; margin-top:12px; font-size:0.84rem;" target="_blank" rel="noreferrer">Can't download? Open the PDF</a>
-            </section>
+            <!-- The built plan -->
+            <div id="planPreview" hidden>
+                <section class="k-hero mp-hero" aria-labelledby="plDone">
+                    <div class="k-hero-media" data-scene="rack" data-seed="41" data-raised></div>
+                    <div class="k-hero-body">
+                        <p class="k-kicker" id="previewStatus" role="status"></p>
+                        <h1 class="k-hero-title" id="plDone" tabindex="-1">Your week</h1>
+                        <p class="k-hero-line" id="planChips" data-no-translate></p>
+                        <a class="k-cta" href="/html/my-plans.html">See it in My plans</a>
+                        <button type="button" class="k-ghost" id="downloadPlanAgain">Download PDF again</button>
+                        <a id="openPdfFallback" class="k-link mp-fallback" href="#" target="_blank" rel="noreferrer" hidden>Can't download? Open the PDF</a>
+                    </div>
+                </section>
+                <section class="k-section" aria-labelledby="plWeek">
+                    <div class="k-section-head"><h2 id="plWeek">The week</h2></div>
+                    <ul class="mp-days" id="planDays"></ul>
+                </section>
+                <section class="k-section" aria-labelledby="plSets">
+                    <div class="k-section-head"><h2 id="plSets">Weekly sets</h2></div>
+                    <div id="planExtras" data-no-translate></div>
+                </section>
+            </div>
         </main>
+    </div>
+
+    <!-- You already have a plan -->
+    <div class="k-overlay" id="existingPlanModal" hidden>
+        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="existingPlanTitle">
+            <span class="k-grabber" aria-hidden="true"></span>
+            <div class="k-sheet-head">
+                <h2 id="existingPlanTitle">You already have a plan</h2>
+                <button class="icon-btn" type="button" data-k-close="existingPlanModal" aria-label="Close" data-pl-icon="x"></button>
+            </div>
+            <p class="pl-sheet-lead" id="existingPlanLead">Each account keeps one workout plan. Delete the one you have to build a new one, or go and look at it in My plans.</p>
+            <div id="existingPlanStatus" aria-live="polite"></div>
+            <div class="k-btn-row pl-sheet-actions">
+                <a href="/html/my-plans.html" class="k-btn" id="seeMyPlan">See my plan</a>
+                <button type="button" id="deleteExistingPlan" class="k-btn is-danger">Delete plan</button>
+            </div>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/questionnaire.js?v=3"></script>
+    <script src="/js/questionnaire.js?v=4"></script>
+    <script src="/js/plan-builder.js?v=5"></script>
     <script src="/js/plan-engine.js?v=16"></script>
     <script src="/js/plan-questions.js?v=2"></script>
     <script>
+        // Workout plan (Floodlight II): the nine questions one a screen under a lit scene,
+        // then the built week. Saves through BroteinPlanQuestions.save (workout_plans).
+        // Markup from zz-havoc/concept-11/pages/plan.html.
+
         // ---- Questionnaire ----
         // The nine plan questions are shared with the intro (plan-questions.js),
         // so both ask the same thing in the same words. The stats step is this
@@ -207,38 +170,65 @@
             ...window.BroteinPlanQuestions.QUESTIONS,
             { id: 'stats', title: 'Last thing: your stats', hint: 'Used for the plan header and your profile.', stats: true }
         ];
+        const SCENES = ['dumbbells', 'benchpress', 'rack', 'plates', 'kettlebells', 'mat', 'curls', 'mat', 'floorbar', 'pullup'];
+        const ADVANCE_MS = 220;
+        const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         const answers = { injuries: [], priorities: [] };
-        const VIOLET = document.documentElement.dataset.look === 'violet';
         let stepIndex = 0;
         let builtPlan = null;
+        let advanceTimer = 0;
+        // True while a build is running (and after it succeeds), so a second tap cannot build twice.
+        let building = false;
 
-        // The message is written as text, never as markup. A message that needs
-        // a link passes it separately and it is built as a real element.
-        function setPlanStatus(message, type = '', link = null) {
-            const statusEl = document.getElementById('planStatus');
-            if (!statusEl) return;
-            statusEl.textContent = message;
-            if (link) {
-                const anchor = document.createElement('a');
-                anchor.href = link.href;
-                anchor.textContent = link.text;
-                statusEl.append(' ', anchor);
-            }
-            statusEl.className = 'plan-status';
-            if (type) statusEl.classList.add(type);
+        const $id = (id) => document.getElementById(id);
+        const icon = (name) => (window.FL_ICON ? window.FL_ICON(name) : '');
+
+        // Words through i18n.js, ranges in words ("6 to 8"), as Workout writes them.
+        function say(text, values = {}) {
+            const words = window.BroteinI18n ? window.BroteinI18n.t(text) : text;
+            return words.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
         }
 
-        // The violet look's Premium message: an offer on the violet-tinted card,
-        // not an error. `where` is #planStatus or the existing-plan sheet's status.
-        function showPremiumOffer(where, title) {
-            where.className = 'plan-status';
-            where.innerHTML = `<div class="v-card is-tint vt-offer">
-                <b>${title}</b>
-                <p>Go Premium and the plan is built from your answers.</p>
-                <a class="btn accent" href="/html/upgrade.html">See Premium</a>
-                <small>Transactions are processed in USD.</small>
+        function toRange(text) {
+            return String(text).replace(/(\d)\s*–\s*(\d)/g, (all, a, b) => say('{a} to {b}', { a, b }));
+        }
+
+        function escapeText(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // The status under the options. The message is written as text, never as
+        // markup; a message that needs a link passes it separately.
+        function setPlanStatus(message, type = '', link = null) {
+            const statusEl = $id('planStatus');
+            if (!statusEl) return;
+            if (!message) { statusEl.innerHTML = ''; return; }
+            const error = type === 'error';
+            statusEl.innerHTML = `<div class="k-banner${error ? '' : ' is-info'}"${error ? ' role="alert"' : ''}>` +
+                `${icon(error ? 'warning' : (type === 'success' ? 'check' : 'info'))}<span>${escapeText(say(message))}</span></div>`;
+            if (link) {
+                const anchor = document.createElement('a');
+                anchor.className = 'k-link';
+                anchor.href = link.href;
+                anchor.textContent = say(link.text);
+                statusEl.querySelector('span:last-child').append(' ', anchor);
+            }
+        }
+
+        // The Premium message: an offer, not an error. `where` is #planStatus or the
+        // existing-plan sheet's status. `primary` gives it the screen's one amber button.
+        function showPremiumOffer(where, title, primary = false) {
+            where.innerHTML = `<div class="k-surface is-lit pl-offer">
+                <b>${escapeText(say(title))}</b>
+                <p>${escapeText(say('Go Premium and the plan is built from your answers.'))}</p>
+                <a class="${primary ? 'k-cta' : 'k-btn is-block'}" href="/html/upgrade.html">${escapeText(say('See Premium'))}</a>
+                <small>${escapeText(say('Transactions are processed in USD.'))}</small>
             </div>`;
+            if (primary) {
+                $id('quizNext').hidden = true;
+                $id('plNav').classList.add('is-solo');
+            }
             where.scrollIntoView({ block: 'nearest' });
         }
 
@@ -261,115 +251,126 @@
             return QUESTIONS.filter((question) => !(question.stats && haveStats));
         }
 
-        function renderStep() {
-            const questions = visibleQuestions();
-            const question = questions[stepIndex];
-            const body = document.getElementById('quizBody');
-            document.getElementById('quizStep').textContent = `Step ${stepIndex + 1} of ${questions.length}`;
-            document.getElementById('quizBar').style.setProperty('--p', `${((stepIndex) / questions.length) * 100}%`);
-            // The violet look: one segment a step, this one lit (the intro's bar).
-            if (VIOLET) {
-                document.getElementById('quizBar').parentElement.style.setProperty('--n', String(questions.length));
-                document.getElementById('quizBar').style.setProperty('--p', `${((stepIndex + 1) / questions.length) * 100}%`);
-            }
-            document.getElementById('quizBack').disabled = stepIndex === 0;
-            // The violet look has no Back on the first step, rather than a dead one.
-            if (VIOLET) document.getElementById('quizBack').hidden = stepIndex === 0;
+        function paintScene(i) {
+            const el = $id('plScene');
+            const prop = SCENES[i] || 'dumbbells';
+            if (el.getAttribute('data-scene') === prop && el.innerHTML) return;
+            el.setAttribute('data-scene', prop);
+            if (window.FL_SCENE) el.innerHTML = window.FL_SCENE({ prop, seed: 7 + i * 3, raised: i % 2 === 0 });
+        }
 
-            // Choosing an option already moves you on, so Next is only shown where
-            // it does something: the multi-choice steps and the stats step.
-            const nextButton = document.getElementById('quizNext');
+        function optionHtml(question, option, chosen) {
+            const note = option.note ? `<span data-no-translate>${escapeText(toRange(say(option.note)))}</span>` : '';
+            return `<li><button type="button" class="pl-opt${question.multi ? ' is-multi' : ''}" data-value="${escapeText(option.value)}" aria-pressed="${chosen}">` +
+                `<span class="pl-opt-text"><b>${escapeText(option.label)}</b>${note}</span>` +
+                `<span class="pl-mark" aria-hidden="true">${icon(question.multi ? 'check' : 'caretRight')}</span></button></li>`;
+        }
+
+        function statsHtml() {
+            const stats = statsFromProfile();
+            const round = (value) => (value ? Math.round(Number(value) * 10) / 10 : '');
+            return `<form class="k-form pl-stats" novalidate>
+                <div class="k-pair">
+                    <div class="k-field"><label class="k-label" for="qWeight">Weight</label><span class="k-unit"><input class="k-input" id="qWeight" type="number" inputmode="decimal" min="1" step="0.1" autocomplete="off" value="${round(stats.weight)}"><span class="k-unit-label">kg</span></span></div>
+                    <div class="k-field"><label class="k-label" for="qHeight">Height</label><span class="k-unit"><input class="k-input" id="qHeight" type="number" inputmode="decimal" min="1" max="250" step="0.1" autocomplete="off" value="${round(stats.height)}"><span class="k-unit-label">cm</span></span></div>
+                </div>
+                <div class="k-pair">
+                    <div class="k-field"><label class="k-label" for="qAge">Age</label><input class="k-input" id="qAge" type="number" inputmode="numeric" min="1" max="100" autocomplete="off" value="${stats.age || ''}"></div>
+                    <div class="k-field"><label class="k-label" for="qGender">Gender</label><span class="k-select"><select class="k-input" id="qGender">
+                        <option value="male"${stats.gender === 'male' ? ' selected' : ''}>Male</option>
+                        <option value="female"${stats.gender === 'female' ? ' selected' : ''}>Female</option>
+                    </select>${icon('caretDown')}</span></div>
+                </div>
+            </form>`;
+        }
+
+        function renderStep(focusTitle = false) {
+            const questions = visibleQuestions();
+            if (stepIndex > questions.length - 1) stepIndex = questions.length - 1;
+            const question = questions[stepIndex];
+            const body = $id('quizBody');
             const isLast = stepIndex === questions.length - 1;
+
+            $id('quizBar').innerHTML = questions.map((q, i) => `<li class="${i < stepIndex ? 'is-done' : (i === stepIndex ? 'is-now' : '')}"></li>`).join('');
+            $id('quizStep').textContent = say('Workout plan, step {n} of {total}', { n: stepIndex + 1, total: questions.length });
+            $id('plQ').textContent = question.title;
+            $id('plHint').textContent = stepIndex === 0
+                ? `${say('Built around your body and your week.')} ${say(question.hint || '')}`.trim()
+                : (question.hint || '');
+            $id('quizBack').hidden = stepIndex === 0;
+            $id('quizBack').disabled = stepIndex === 0;
+
             // A PDF is only made after the last step, and only for Premium, so the
             // library starts loading here instead of on every visit. ui.js comes
             // after this script, so BroteinPdf may not exist on the first render.
             if (isLast && window.BroteinPremium.isActive(getCurrentUser())) window.BroteinPdf?.ready().catch(() => {});
-            nextButton.textContent = isLast ? 'Build my plan' : 'Next';
-            nextButton.style.display = (question.multi || question.stats || isLast) ? 'inline-flex' : 'none';
+
+            // Choosing an option already moves you on, so Next is only shown where
+            // it does something: the multi-choice steps, the stats step and the last.
+            const nextButton = $id('quizNext');
+            nextButton.textContent = say(isLast ? 'Build my plan' : 'Next');
+            nextButton.hidden = !(question.multi || question.stats || isLast);
+            $id('plNav').classList.toggle('is-solo', nextButton.hidden);
+            $id('plNav').classList.toggle('is-stuck', Boolean(question.multi || question.stats));
+            $id('plAlt').hidden = stepIndex !== 0 && !isLast;
             setPlanStatus('');
+            paintScene(stepIndex);
 
             if (question.stats) {
-                const stats = statsFromProfile();
-                body.innerHTML = `
-                    <h3 class="quiz-title">${question.title}</h3>
-                    <p class="quiz-hint">${question.hint}</p>
-                    <div class="form-grid" style="text-align:left; max-width:520px; margin:0 auto;">
-                        <div class="field"><label for="qWeight">Weight (kg)</label><input id="qWeight" type="number" min="1" step="0.1" value="${stats.weight || ''}" /></div>
-                        <div class="field"><label for="qHeight">Height (cm)</label><input id="qHeight" type="number" min="1" max="250" step="0.1" value="${stats.height || ''}" /></div>
-                        <div class="field"><label for="qAge">Age</label><input id="qAge" type="number" min="1" max="100" value="${stats.age || ''}" /></div>
-                        <div class="field"><label for="qGender">Gender</label><select id="qGender">
-                            <option value="male"${stats.gender === 'male' ? ' selected' : ''}>Male</option>
-                            <option value="female"${stats.gender === 'female' ? ' selected' : ''}>Female</option>
-                        </select></div>
-                    </div>`;
+                body.innerHTML = statsHtml();
+            } else {
+                const chosen = answers[question.id];
+                const isChosen = (value) => (question.multi ? (chosen || []).includes(value) : chosen === value);
+                const noneActive = question.multi && (chosen || []).length === 0 && Boolean(answers[`${question.id}_touched`]);
+                body.innerHTML = `<ul class="pl-opts" role="list">${question.options.map((option) => optionHtml(question, option, isChosen(option.value))).join('')}` +
+                    (question.noneLabel ? optionHtml(question, { value: '__none', label: question.noneLabel }, noneActive) : '') + '</ul>';
+            }
+            if (focusTitle) $id('plQ').focus({ preventScroll: true });
+        }
+
+        function pick(button) {
+            const question = visibleQuestions()[stepIndex];
+            const value = button.dataset.value;
+            if (!question.multi) {
+                answers[question.id] = value;
+                $id('quizBody').querySelectorAll('.pl-opt').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+                // A second quick tap replaces the pending move rather than adding another one.
+                window.clearTimeout(advanceTimer);
+                const from = stepIndex;
+                advanceTimer = window.setTimeout(() => { if (stepIndex === from) goNext(); }, reducedMotion() ? 0 : ADVANCE_MS);
                 return;
             }
-
-            const chosen = answers[question.id];
-            const isChosen = (value) => question.multi ? (chosen || []).includes(value) : chosen === value;
-            const noneActive = question.multi && (chosen || []).length === 0;
-
-            body.innerHTML = `
-                <h3 class="quiz-title">${question.title}</h3>
-                ${question.hint ? `<p class="quiz-hint">${question.hint}</p>` : ''}
-                <div class="quiz-options">
-                    ${question.options.map((option) => `
-                        <button type="button" class="quiz-option${isChosen(option.value) ? ' is-selected' : ''}" data-value="${option.value}">
-                            <span class="quiz-option-text">
-                                <span class="quiz-option-label">${option.label}</span>
-                                ${option.note ? `<span class="quiz-option-note">${option.note}</span>` : ''}
-                            </span>
-                        </button>`).join('')}
-                    ${question.noneLabel ? `<button type="button" class="quiz-option is-none${noneActive ? ' is-selected' : ''}" data-value="__none">
-                            <span class="quiz-option-text"><span class="quiz-option-label">${question.noneLabel}</span></span>
-                        </button>` : ''}
-                </div>`;
-
-            // The violet look marks a pick-one answer with a round arrow, a pick-several with a round tick,
-            // and writes a note's ranges in words ("6 to 8"), as Workout does.
-            if (VIOLET) {
-                body.querySelector('.quiz-options').classList.toggle('is-multi', Boolean(question.multi));
-                body.querySelectorAll('.quiz-option').forEach((button) => {
-                    button.setAttribute('aria-pressed', String(button.classList.contains('is-selected')));
-                    button.insertAdjacentHTML('beforeend', '<span class="vt-mark" aria-hidden="true"></span>');
-                });
-                body.querySelectorAll('.quiz-option-note').forEach((note) => {
-                    note.textContent = toRange(say(note.textContent));
-                    note.setAttribute('data-no-translate', '');
-                });
+            if (value === '__none') {
+                answers[question.id] = [];
+            } else {
+                const list = answers[question.id] || [];
+                const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+                answers[question.id] = question.max ? next.slice(-question.max) : next;
             }
-
-            body.querySelectorAll('.quiz-option').forEach((button) => {
-                button.addEventListener('click', function () {
-                    const value = this.dataset.value;
-                    if (!question.multi) {
-                        answers[question.id] = value;
-                        renderStep();
-                        goNext();
-                        return;
-                    }
-                    if (value === '__none') {
-                        answers[question.id] = [];
-                    } else {
-                        const list = answers[question.id] || [];
-                        const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
-                        answers[question.id] = question.max ? next.slice(-question.max) : next;
-                    }
-                    answers[`${question.id}_touched`] = true;
-                    renderStep();
-                });
-            });
+            answers[`${question.id}_touched`] = true;
+            renderStep();
+            const again = $id('quizBody').querySelector(`.pl-opt[data-value="${CSS.escape(value)}"]`);
+            if (again) again.focus();
         }
+
+        $id('quizBody').addEventListener('click', (event) => {
+            const button = event.target.closest('.pl-opt');
+            if (button) pick(button);
+        });
+        $id('quizBody').addEventListener('submit', (event) => { event.preventDefault(); goNext(); });
+        $id('quizBody').addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && event.target.matches('.pl-stats input')) { event.preventDefault(); goNext(); }
+        });
 
         function readStats() {
             const stats = statsFromProfile();
-            const weightInput = document.getElementById('qWeight');
+            const weightInput = $id('qWeight');
             if (!weightInput) return stats;
             return {
                 weight: Number(weightInput.value),
-                height: Number(document.getElementById('qHeight').value),
-                age: Number(document.getElementById('qAge').value),
-                gender: document.getElementById('qGender').value
+                height: Number($id('qHeight').value),
+                age: Number($id('qAge').value),
+                gender: $id('qGender').value
             };
         }
 
@@ -378,11 +379,14 @@
         }
 
         async function goNext() {
+            window.clearTimeout(advanceTimer);
             const questions = visibleQuestions();
             const question = currentQuestion();
 
             if (question.stats) {
                 const stats = readStats();
+                [['qWeight', stats.weight > 0], ['qHeight', stats.height > 0], ['qAge', stats.age > 0]]
+                    .forEach(([id, ok]) => { if ($id(id)) $id(id).setAttribute('aria-invalid', String(!ok)); });
                 if (!(stats.weight > 0) || !(stats.height > 0) || !(stats.age > 0)) {
                     setPlanStatus('Enter your weight, height and age.', 'error');
                     return;
@@ -395,73 +399,16 @@
 
             if (stepIndex < questions.length - 1) {
                 stepIndex += 1;
-                renderStep();
+                renderStep(true);
+                window.scrollTo(0, 0);
                 return;
             }
 
             await buildAndSave();
         }
 
-        function renderPlanPreview(plan) {
-            document.getElementById('planChips').innerHTML = planSummaryChips(plan)
-                .map((chip) => `<span>${chip}</span>`).join('');
-            if (VIOLET) violetPlanWeek(plan);
+        // ---- the built week ----
 
-            if (!VIOLET) document.getElementById('planDays').innerHTML = plan.days.map((day) => `
-                <details class="day-row"${day === plan.days[0] ? ' open' : ''}>
-                    <summary>
-                        <span class="day-tag">${day.day}</span>
-                        <span class="day-title">${day.title}</span>
-                        <span class="day-meta">${day.exercises.length} exercises, about ${day.minutes} min</span>
-                    </summary>
-                    <ul class="day-list">${day.exercises.map((exercise) =>
-                        `<li><b>${exercise.name}${exercise.priority ? ' <em>priority</em>' : ''}</b><span class="v">${exercise.sets} × ${exercise.reps}</span></li>`).join('')}</ul>
-                </details>`).join('');
-
-            const weekly = Object.entries(plan.weeklySets).sort((a, b) => b[1] - a[1])
-                .map(([muscle, sets]) => `<span>${muscle}: ${sets} sets</span>`).join('');
-
-            document.getElementById('planExtras').innerHTML = `
-                <div class="plan-block">
-                    <h3>Weekly sets</h3>
-                    <div class="plan-summary" style="margin:0;">${weekly}</div>
-                </div>
-                ${plan.cardio ? `
-                <div class="plan-block">
-                    <h3>${plan.cardio.title}</h3>
-                    <p>${plan.cardio.detail}</p>
-                </div>` : ''}
-                <div class="plan-block">
-                    <h3>How to progress</h3>
-                    <ul>${plan.progression.map((line) => `<li>${line}</li>`).join('')}</ul>
-                </div>`;
-
-            // The violet look: the muscle first in capitals ("Legs: 6 sets"), ranges in words.
-            if (VIOLET) {
-                document.querySelectorAll('#planExtras .plan-summary span').forEach((chip) => {
-                    chip.textContent = chip.textContent.charAt(0).toUpperCase() + chip.textContent.slice(1);
-                });
-                document.querySelectorAll('#planExtras li, #planExtras p').forEach((line) => {
-                    line.textContent = toRange(say(line.textContent));
-                    line.setAttribute('data-no-translate', '');
-                });
-            }
-            document.getElementById('planPreview').style.display = 'block';
-            document.getElementById('planPreview').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-
-        // ---- the violet look ----
-        // Words through i18n.js, ranges in words ("6 to 8"), as Workout writes them.
-        function say(text, values = {}) {
-            const words = window.BroteinI18n ? window.BroteinI18n.t(text) : text;
-            return words.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
-        }
-
-        function toRange(text) {
-            return String(text).replace(/(\d)\s*–\s*(\d)/g, (all, a, b) => say('{a} to {b}', { a, b }));
-        }
-
-        // "2 sets, 6 to 8 reps": a plan exercise's sets and target (workout.js targetText).
         function setWords(sets, target) {
             const count = say(Number(sets) === 1 ? '1 set' : '{n} sets', { n: sets });
             const text = String(target || '').trim();
@@ -474,66 +421,84 @@
             return `${count}, ${amount}`;
         }
 
-        function escapeText(value) {
-            return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        function weekdayShort(index) {
+            const lang = window.BroteinI18n ? window.BroteinI18n.getLanguage() : 'en';
+            const monday = new Date(2024, 0, 1 + index);   // 1 January 2024 was a Monday
+            return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, { weekday: 'short' }).format(monday).replace('.', '');
         }
 
-        // The plan once built, as My plans shows it a moment later: three chips
-        // with icons and the rest as a line under them, then a card per day
-        // with the form photo of its first exercise, "Day 1" over its title,
-        // opening onto its exercises, each with its photo and a round How to do it.
-        function violetPlanWeek(plan) {
-            const chips = planSummaryChips(plan);
-            const custom = plan.answers.kind === 'custom';
-            const main = custom ? [chips[0], chips[1], chips[2]] : [chips[0], chips[2], chips[3]];
-            const rest = custom ? chips.slice(3) : [chips[1], chips[4]].concat(chips.slice(5));
-            document.getElementById('planChips').innerHTML = `<div class="v-chips">${main.map((chip, i) =>
-                `<span class="v-chip"><i class="ph ${['ph-target', 'ph-calendar-blank', 'ph-timer'][i]}" aria-hidden="true"></i>${escapeText(chip)}</span>`).join('')}</div>` +
-                (rest.filter(Boolean).length ? `<p class="v-caption vt-plan-more">${escapeText(rest.filter(Boolean).join(' · '))}</p>` : '');
+        function exerciseHtml(exercise, withForm) {
+            const how = withForm
+                ? `<button type="button" class="mp-form-btn" data-form="${escapeText(exercise.name)}" aria-label="${escapeText(say('How to do {name}', { name: exercise.name }))}">${icon('info')}${escapeText(say('Form'))}</button>`
+                : '';
+            return `<li><span class="mp-ex-text"><b>${escapeText(exercise.name)}${exercise.priority ? `<em>${escapeText(say('priority'))}</em>` : ''}</b>` +
+                `<span>${escapeText(setWords(exercise.sets, exercise.reps))}</span></span>${how}</li>`;
+        }
 
-            document.getElementById('planDays').innerHTML = plan.days.map((day, dayIndex) => `
-                <details class="day-row vt-day"${dayIndex === 0 ? ' open' : ''}>
-                    <summary>
-                        <span class="vx-th" aria-hidden="true" data-day-photo="${escapeText(JSON.stringify(day.exercises.map((exercise) => exercise.name)))}"><i class="ph ph-barbell"></i></span>
-                        <span class="vt-day-t">
-                            <span class="day-tag">${escapeText(day.day)}</span>
-                            <span class="day-title" data-no-translate>${escapeText(day.title)}</span>
-                            <span class="day-meta" data-no-translate>${escapeText(say('{n} exercises, about {m} min', { n: day.exercises.length, m: day.minutes }))}</span>
-                        </span>
-                        <span class="vt-turn" aria-hidden="true"></span>
-                    </summary>
-                    <ul class="day-list ex-list">${day.exercises.map((exercise, i) => `
-                        <li><span class="vt-ex-th" aria-hidden="true" data-ex-photo="${escapeText(exercise.name)}"><i class="ph ph-barbell"></i></span>
-                            <span class="vt-ex-t"><b id="planEx${dayIndex}-${i}" data-no-translate>${escapeText(exercise.name)}</b>${exercise.priority ? ' <em>priority</em>' : ''}<span class="v" data-no-translate>${escapeText(setWords(exercise.sets, exercise.reps))}</span></span>
-                            <button type="button" class="v-icon-btn vt-how" data-form="${escapeText(exercise.name)}" aria-label="How to do it" aria-describedby="planEx${dayIndex}-${i}" hidden><i class="ph ph-book-open-text" aria-hidden="true"></i></button></li>`).join('')}</ul>
-                </details>`).join('');
-            violetLibrary().then((lib) => {
-                if (!lib) return;
-                document.querySelectorAll('#planDays .vt-how').forEach((button) => { button.hidden = false; });
-                document.querySelectorAll('#planDays [data-day-photo]').forEach((box) => {
-                    let names = [];
-                    try { names = JSON.parse(box.dataset.dayPhoto); } catch (error) { names = []; }
-                    const item = names.map((name) => lib.find(name)).find((found) => found && lib.thumb(found));
-                    const url = item ? lib.thumb(item) : lib.photoForDay(names);
-                    if (url) box.innerHTML = `<img src="${escapeText(url)}" alt="" loading="lazy" decoding="async">`;
-                });
-                document.querySelectorAll('#planDays [data-ex-photo]').forEach((box) => {
-                    const item = lib.find(box.dataset.exPhoto);
-                    const url = item && lib.thumb(item);
-                    if (url) box.innerHTML = `<img src="${escapeText(url)}" alt="" loading="lazy" decoding="async">`;
-                });
-            });
+        function renderDays(plan, withForm) {
+            let week;
+            try {
+                week = window.BroteinPlanQuestions.weekOf(plan.answers);
+            } catch (error) {
+                console.error('Could not lay out the week:', error);
+                week = plan.days.map((day, i) => ({ type: 'training', dayNumber: i + 1 }));
+            }
+            const total = plan.days.length;
+            let opened = false;
+            $id('planDays').innerHTML = week.map((entry, i) => {
+                const when = `<span class="mp-when"><b>${escapeText(week.length === 7 ? weekdayShort(i) : say('Day {n}', { n: i + 1 }))}</b></span>`;
+                const day = entry.type === 'training' ? plan.days[entry.dayNumber - 1] : null;
+                if (!day) return `<li class="mp-rest">${when}<p>${escapeText(say('Rest. Recovery day.'))}</p></li>`;
+                const open = !opened;
+                opened = true;
+                const meta = say('Session {n} of {total}, {count} exercises, about {m} min', { n: entry.dayNumber, total, count: day.exercises.length, m: day.minutes });
+                return `<li><details class="mp-day"${open ? ' open' : ''}><summary>${when}` +
+                    `<span class="mp-what"><b data-no-translate>${escapeText(day.title)}</b><span data-no-translate>${escapeText(meta)}</span></span>` +
+                    `<span class="mp-turn" aria-hidden="true">${icon('caretDown')}</span></summary>` +
+                    `<ul class="mp-ex" data-no-translate>${day.exercises.map((exercise) => exerciseHtml(exercise, withForm)).join('')}</ul></details></li>`;
+            }).join('');
+        }
+
+        function renderPlanPreview(plan) {
+            const chips = planSummaryChips(plan);
+            $id('planChips').innerHTML = `${escapeText(say(chips[0]))}. <span class="muted">${escapeText(chips.slice(1).map((chip) => say(chip)).join(', '))}.</span>`;
+            renderDays(plan, false);
+            // The exercise list (How to do it) is only needed once a plan is built.
+            violetLibrary().then((lib) => { if (lib && builtPlan === plan) renderDays(plan, true); });
+
+            const weekly = Object.entries(plan.weeklySets).sort((a, b) => b[1] - a[1]);
+            const max = weekly.length ? weekly[0][1] || 1 : 1;
+            const priorities = (plan.answers.priorities || []).map((key) => String(key).toLowerCase());
+            const capital = (text) => String(text).charAt(0).toUpperCase() + String(text).slice(1);
+            $id('planExtras').innerHTML =
+                (weekly.length ? `<ul class="mp-sets" aria-label="${escapeText(say('Weekly sets'))}">${weekly.map(([muscle, sets]) =>
+                    `<li${priorities.includes(String(muscle).toLowerCase()) ? ' class="is-focus"' : ''}><span>${escapeText(capital(say(capital(muscle))))}</span>` +
+                    `<span class="mp-bar" aria-hidden="true"><i style="width:${Math.round(sets / max * 100)}%"></i></span><b>${escapeText(sets)}</b></li>`).join('')}</ul>` : '') +
+                `<h3 class="mp-sub">${escapeText(plan.cardio ? say(plan.cardio.title) : say('Cardio'))}</h3>` +
+                `<p class="mp-text">${escapeText(plan.cardio ? toRange(say(plan.cardio.detail)) : say('No cardio in this plan.'))}</p>` +
+                `<h3 class="mp-sub">${escapeText(say('How to progress'))}</h3>` +
+                `<ul class="pl-progress">${plan.progression.map((line) => `<li>${escapeText(toRange(say(line)))}</li>`).join('')}</ul>`;
+
+            $id('plQuiz').hidden = true;
+            // The bar's small title belonged to the questions; the result has its own big one.
+            document.querySelector('.k-top-title').style.visibility = 'hidden';
+            $id('plBodyWrap').hidden = true;
+            $id('planPreview').hidden = false;
+            if (window.HavocUI && window.HavocUI.paintScenes) window.HavocUI.paintScenes($id('planPreview'));
+            if (window.HM && window.HM.play) window.HM.play('screen-transitions', $id('planPreview'), { dir: 'forward', withRoot: true });
+            window.scrollTo(0, 0);
+            $id('plDone').focus({ preventScroll: true });
         }
 
         // The exercise list (photos and How to do it) is only needed once a plan
-        // is built, so the violet look loads it then; null when it can't.
+        // is built, so it loads then; null when it can't.
         let libraryLoad = null;
         function violetLibrary() {
             if (!libraryLoad) {
                 libraryLoad = new Promise((resolve) => {
                     if (window.BroteinExercises) { resolve(); return; }
                     const script = document.createElement('script');
-                    script.src = '/js/exercise-library.js?v=9';
+                    script.src = '/js/exercise-library.js?v=10';
                     script.onload = resolve;
                     script.onerror = resolve;
                     document.head.append(script);
@@ -543,12 +508,10 @@
             return libraryLoad;
         }
 
-        if (VIOLET) {
-            document.getElementById('planDays').addEventListener('click', (event) => {
-                const button = event.target.closest('[data-form]');
-                if (button && window.BroteinExercises) window.BroteinExercises.openForm(button.dataset.form);
-            });
-        }
+        $id('planDays').addEventListener('click', (event) => {
+            const button = event.target.closest('[data-form]');
+            if (button && window.BroteinExercises) window.BroteinExercises.openForm(button.dataset.form);
+        });
 
         async function downloadPlanPdf(plan) {
             await window.BroteinPdf.ready();
@@ -562,102 +525,127 @@
                 link.click();
                 link.remove();
             } catch (error) {
-                const fallback = document.getElementById('openPdfFallback');
+                const fallback = $id('openPdfFallback');
                 fallback.href = url;
-                fallback.style.display = 'inline-block';
+                fallback.hidden = false;
                 return;
             }
             setTimeout(() => URL.revokeObjectURL(url), 2000);
         }
 
-        function showExistingPlanNotice() {
-            hasSavedPlan = true;
-            document.getElementById('quizNext').disabled = true;
-            // Building a new plan needs Premium, so a Free member (a free week that
-            // has ended) keeps the plan they have: no Delete, the Premium message instead.
-            const premium = window.BroteinPremium.isActive(getCurrentUser());
-            document.getElementById('deleteExistingPlan').hidden = !premium;
-            document.getElementById('existingPlanLead').hidden = !premium;
-            // The violet look: See my plan is the way on, unless the Premium offer is.
-            if (VIOLET) document.querySelector('.plan-modal-actions a').className = premium ? 'quiz-btn primary' : 'quiz-btn ghost';
-            if (!premium && VIOLET) {
-                showPremiumOffer(document.getElementById('existingPlanStatus'), 'A new plan is part of Premium');
-            } else if (!premium) {
-                const status = document.getElementById('existingPlanStatus');
-                status.textContent = 'Premium access required. Transactions are processed in USD.';
-                const link = document.createElement('a');
-                link.href = '/html/upgrade.html';
-                link.textContent = 'See Premium pricing';
-                status.append(' ', link);
-                status.className = 'plan-status error';
+        // ---- you already have a plan ----
+
+        function openExisting() {
+            const modal = $id('existingPlanModal');
+            if (window.HavocUI && window.HavocUI.openSheet) {
+                if (modal.hidden) window.HavocUI.openSheet('existingPlanModal');
+                return;
             }
-            document.getElementById('existingPlanModal').hidden = false;
+            modal.hidden = false;
             document.body.style.overflow = 'hidden';
         }
 
+        function showExistingPlanNotice() {
+            hasSavedPlan = true;
+            $id('quizNext').disabled = true;
+            // Building a new plan needs Premium, so a Free member (a free week that
+            // has ended) keeps the plan they have: no Delete, the Premium message instead.
+            const premium = window.BroteinPremium.isActive(getCurrentUser());
+            $id('deleteExistingPlan').hidden = !premium;
+            $id('existingPlanLead').hidden = !premium;
+            // See my plan is the way on, unless the Premium offer is.
+            $id('seeMyPlan').classList.toggle('is-primary', premium);
+            const status = $id('existingPlanStatus');
+            if (!premium) showPremiumOffer(status, 'A new plan is part of Premium');
+            else status.innerHTML = '';
+            openExisting();
+        }
+
         function closeExistingPlanModal() {
-            document.getElementById('existingPlanModal').hidden = true;
+            const modal = $id('existingPlanModal');
+            if (window.HavocUI && window.HavocUI.closeSheet && !modal.hidden) window.HavocUI.closeSheet('existingPlanModal');
+            modal.hidden = true;
             document.body.style.overflow = '';
         }
 
-        document.getElementById('deleteExistingPlan').addEventListener('click', async function () {
+        function sheetStatus(message, type) {
+            const status = $id('existingPlanStatus');
+            if (!message) { status.innerHTML = ''; return; }
+            status.innerHTML = `<div class="k-banner${type === 'error' ? '' : ' is-info'}"${type === 'error' ? ' role="alert"' : ''}>` +
+                `${icon(type === 'error' ? 'warning' : 'info')}<span>${escapeText(say(message))}</span></div>`;
+        }
+
+        $id('deleteExistingPlan').addEventListener('click', async function () {
             // Premium can end while the sheet is open.
             if (!window.BroteinPremium.isActive(getCurrentUser())) {
                 showExistingPlanNotice();
                 return;
             }
-            const status = document.getElementById('existingPlanStatus');
             const session = db ? (await db.auth.getSession()).data.session : null;
             if (!session) {
-                status.textContent = 'Log in again to delete your plan.';
-                status.className = 'plan-status error';
+                sheetStatus('Log in again to delete your plan.', 'error');
                 return;
             }
 
             this.disabled = true;
-            status.textContent = 'Deleting...';
-            status.className = 'plan-status';
+            sheetStatus('Deleting...');
             const { error } = await db.from('workout_plans').delete().eq('user_id', session.user.id);
             this.disabled = false;
 
             if (error) {
-                status.textContent = 'Could not delete your plan: ' + error.message;
-                status.className = 'plan-status error';
+                sheetStatus('Could not delete your plan: ' + error.message, 'error');
                 return;
             }
 
             hasSavedPlan = false;
-            document.getElementById('quizNext').disabled = false;
-            status.textContent = '';
+            if (window.BroteinNav && window.BroteinNav.setHasPlan) window.BroteinNav.setHasPlan(false);
+            $id('quizNext').disabled = false;
+            sheetStatus('');
             closeExistingPlanModal();
             stepIndex = 0;
-            renderStep();
+            renderStep(true);
             setPlanStatus('Old plan deleted. Build your new one.', 'success');
         });
 
+        // ---- building ----
+
+        function setBuilding(on) {
+            const nextButton = $id('quizNext');
+            nextButton.disabled = on;
+            nextButton.textContent = say(on ? 'Building your plan' : 'Build my plan');
+        }
+
         async function buildAndSave() {
+            if (building) return;
+            building = true;
             const user = getCurrentUser();
             if (!user || user.guest) {
-                setPlanStatus('Log in with your account to generate and save a plan.', 'error');
+                building = false;
+                setPlanStatus('Log in with your account to generate and save a plan.', 'error', { href: '/html/login.html', text: 'Log in' });
                 return;
             }
             if (!window.BroteinPremium.isActive(user)) {
-                if (VIOLET) showPremiumOffer(document.getElementById('planStatus'), 'Plans are part of Premium');
-                else setPlanStatus('Premium access required. Transactions are processed in USD.', 'error', { href: '/html/upgrade.html', text: 'See Premium pricing' });
+                building = false;
+                showPremiumOffer($id('planStatus'), 'Plans are part of Premium', true);
                 return;
             }
 
-            const session = db ? (await db.auth.getSession()).data.session : null;
+            let session = null;
+            try {
+                session = db ? (await db.auth.getSession()).data.session : null;
+            } catch (error) {
+                console.error('Could not read the session:', error);
+            }
             if (!session) {
-                setPlanStatus('Log in with your account to generate and save a plan.', 'error');
+                building = false;
+                setPlanStatus('Log in with your account to generate and save a plan.', 'error', { href: '/html/login.html', text: 'Log in' });
                 return;
             }
 
             // The profile's stats fill only what the stats step did not ask.
             Object.assign(answers, { ...statsFromProfile(), ...answers });
 
-            const nextButton = document.getElementById('quizNext');
-            nextButton.disabled = true;
+            setBuilding(true);
             setPlanStatus('Building your plan...');
 
             try {
@@ -667,15 +655,15 @@
                 builtPlan = plan;
 
                 if (error) {
+                    building = false;
+                    setBuilding(false);
                     if (error.code === '23505') {
+                        setPlanStatus('');
                         showExistingPlanNotice();
                     } else if (error.code === '42501') {
-                        if (VIOLET) showPremiumOffer(document.getElementById('planStatus'), 'Plans are part of Premium');
-                        else setPlanStatus('Premium access required. Transactions are processed in USD.', 'error', { href: '/html/upgrade.html', text: 'See Premium pricing' });
-                        nextButton.disabled = false;
+                        showPremiumOffer($id('planStatus'), 'Plans are part of Premium', true);
                     } else {
                         setPlanStatus('Could not save your plan: ' + error.message, 'error');
-                        nextButton.disabled = false;
                     }
                     return;
                 }
@@ -684,39 +672,42 @@
                 // Swapped days belonged to the old plan; the new one starts from its own layout.
                 db.from('profiles').update({ training_day_overrides: null }).eq('id', session.user.id)
                     .then(({ error: swapError }) => { if (swapError) console.error('Could not reset swapped days:', swapError.message); });
-                document.querySelector('.quiz-panel').style.display = 'none';
-                document.querySelector('.quiz-alt').hidden = true;
+                $id('previewStatus').textContent = say('Saved to your plans.');
+                setPlanStatus('');
                 renderPlanPreview(plan);
                 await downloadPlanPdf(plan);
-                document.getElementById('previewStatus').textContent = 'Plan saved to your profile and PDF downloaded.';
+                $id('previewStatus').textContent = say('Plan saved to your profile and PDF downloaded.');
                 window.BroteinXP?.recordPlanGoal(answers.goal);
                 window.BroteinXP?.claim();
             } catch (error) {
                 console.error('Plan generation failed:', error);
-                setPlanStatus('Something went wrong. Please try again.', 'error');
-                nextButton.disabled = false;
+                if ($id('planPreview').hidden) {
+                    building = false;
+                    setBuilding(false);
+                    setPlanStatus('Something went wrong. Please try again.', 'error');
+                } else if (window.HavocUI) {
+                    window.HavocUI.toast(say('The PDF could not be made. Check your connection and try again.'));
+                }
             }
         }
 
-        document.getElementById('quizNext').addEventListener('click', goNext);
-        document.getElementById('quizBack').addEventListener('click', function () {
+        $id('quizNext').addEventListener('click', goNext);
+        $id('quizBack').addEventListener('click', function () {
+            window.clearTimeout(advanceTimer);
             if (stepIndex > 0) {
                 stepIndex -= 1;
-                renderStep();
+                renderStep(true);
             }
         });
-        document.getElementById('downloadPlanAgain').addEventListener('click', function () {
+        $id('downloadPlanAgain').addEventListener('click', function () {
             if (!builtPlan) return;
-            downloadPlanPdf(builtPlan).catch((error) => {
+            downloadPlanPdf(builtPlan).then(() => {
+                if (window.HavocUI) window.HavocUI.toast(say('PDF downloaded.'));
+            }).catch((error) => {
                 console.error('PDF download failed:', error);
-                setPlanStatus('The PDF could not be made. Check your connection and try again.', 'error');
+                if (window.HavocUI) window.HavocUI.toast(say('The PDF could not be made. Check your connection and try again.'));
             });
         });
-
-        // The questionnaire prefills from the profile, so re-render when stats arrive.
-        function applySavedProfileToPlan() {
-            if (!builtPlan) renderStep();
-        }
 
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
@@ -751,7 +742,6 @@
         }
 
         async function checkSavedPlan() {
-            const db = window.broteinSupabase;
             const session = db ? (await db.auth.getSession()).data.session : null;
             if (!session) return;
             const { data } = await db.from('workout_plans').select('id').eq('user_id', session.user.id).maybeSingle();
@@ -771,20 +761,17 @@
             }
         }
 
-        // The violet look: one quiet line under the title, and the other way in
-        // (Build your own plan) after the questions, in reading order too.
-        if (VIOLET) {
-            document.querySelector('.page-head .sub').textContent = say('Built around your body and your week.');
-            document.querySelector('.quiz-panel').after(document.querySelector('.quiz-alt'));
-        }
+        // js/questionnaire.js calls this after the Quick setup popup saves new stats.
+        window.applySavedProfileToPlan = function () { if (!builtPlan) renderStep(); };
 
+        document.querySelectorAll('[data-pl-icon]').forEach((el) => { el.innerHTML = icon(el.dataset.plIcon); });
         renderStep();
-        syncCurrentUserFromProfile().finally(() => {
+        syncCurrentUserFromProfile().catch((error) => console.error('Could not refresh your account:', error)).finally(() => {
             if (!builtPlan) renderStep();
         });
-        checkSavedPlan();
+        checkSavedPlan().catch((error) => console.error('Could not check for a saved plan:', error));
     </script>
-    <script src="/js/rail.js?v=28"></script>
+    <script src="/js/rail.js?v=29"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

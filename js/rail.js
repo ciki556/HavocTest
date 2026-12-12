@@ -484,6 +484,11 @@
             a.setAttribute('aria-current', 'page');
         }
     });
+    // My plans is the Workout plan link's other page (paintPlanLinks points the
+    // link there once you have a plan), so it lights that link too.
+    if (here === 'my-plans.html') {
+        document.querySelectorAll('.rail a[href="/html/plan.html"], .rail a[data-workout-plan]').forEach((a) => a.classList.add('on'));
+    }
     // A page a step inside a tab (Settings under Profile, My plans under
     // Tools) picks that tab too, so the dock still shows where you are. It
     // is not the tab's own page, so it gets no aria-current. Someone else's

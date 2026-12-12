@@ -14,8 +14,8 @@
     const $ = (id) => document.getElementById(id);
     const E = () => window.BroteinFoodEngine;
     const db = () => window.broteinSupabase;
-    // The violet look (prototype): its own markup for the meals and the photo
-    // strip at the top, and dates as DD/MM. The default look is untouched.
+    // The look (data-look="violet", HAVOC's Floodlight II on top): dates as DD/MM.
+    // The page itself is drawn the HAVOC way: a lit-table hero, then the tabs.
     const VIOLET = document.documentElement.dataset.look === 'violet';
 
     const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'];
@@ -708,124 +708,154 @@
         if (event.target.matches && event.target.matches('.fp-pic img, .vf-deck img')) event.target.remove();
     }, true);
 
-    // ---- the violet look: a strip of photos at the top ---------------------
-    // The meals from today on, tilted like Workout's and the profile's strips and
-    // fading into the page; a few of the recipes before there is a plan. No strip
-    // without at least three photos.
-    const SAMPLE = ['u-lomo-saltado', 'u-souvlaki', 'u-palak-paneer', 'u-nasi-goreng', 'u-sate-ayam', 'u-dal-tadka', 'u-adobo'];
-    const DECK = [3, 2, 4, 1, 5, 0, 6];
-    let collageKey = null;
-    function drawCollage() {
-        const box = $('vfCollage');
-        if (!box) return;
-        const ids = [];
-        const add = (id) => {
-            const recipe = id && E().recipe(id);
-            if (recipe && recipe.photo && recipe.photo.thumb && !ids.includes(id)) ids.push(id);
-        };
-        if (S.engine === 'ready') {
-            if (S.week && !$('fpPlan').hidden) {
-                const from = todayIndex();
-                for (let k = 0; k < 7 && ids.length < 7; k++) S.week.days[(from + k) % 7].meals.forEach((m) => add(m.id));
+    // ---- HAVOC: the lit-table hero ------------------------------------------
+    // Every state opens on a hero: a floodlit table (the "mat" scene with a plate,
+    // a fork and a glass drawn in), a kicker, one big word and the one amber
+    // button. With a plan the hero is today's next meal.
+    const ic = (name, cls) => (window.HavocUI && window.HavocUI.icon ? window.HavocUI.icon(name, cls) : '');
+    const PLATE = '<rect x="34" y="200" width="322" height="8" rx="2"/><rect x="62" y="208" width="9" height="24"/><rect x="319" y="208" width="9" height="24"/>' +
+        '<path d="M130 196h130l-10 6H140z"/><ellipse cx="195" cy="194" rx="72" ry="8"/>' +
+        '<path d="M146 192q6-26 30-24q18-18 40-4q26-4 30 28z"/>' +
+        '<rect x="98" y="150" width="4" height="48" rx="2"/><rect x="93" y="136" width="2.4" height="18"/><rect x="98.8" y="136" width="2.4" height="18"/><rect x="104.6" y="136" width="2.4" height="18"/><rect x="93" y="150" width="14" height="5" rx="2"/>' +
+        '<path d="M286 198v-58q10 4 9 26l-3 4v28z"/><rect x="316" y="150" width="22" height="48" rx="3"/>';
+    function paintHero() {
+        document.querySelectorAll('.fp-hero-media').forEach((el) => {
+            if (el.firstChild) return;
+            try {
+                const svg = window.HavocUI && window.HavocUI.scene
+                    ? window.HavocUI.scene({ prop: 'mat', tone: 'amber', seed: 31 })
+                    : (window.FL_SCENE ? window.FL_SCENE({ prop: 'mat', tone: 'amber', seed: 31 }) : '');
+                el.innerHTML = svg.replace(/(<g fill="#060606"[^>]*>)[\s\S]*?(<\/g>)/, '$1' + PLATE + '$2');
+            } catch (error) {
+                console.warn('Food plan scene not drawn:', error);
             }
-            if (ids.length < 3) SAMPLE.forEach(add);
-        }
-        const urls = ids.slice(0, 7).map((id) => E().photo(E().recipe(id), 280, 350));
-        const key = urls.join('|');
-        if (key === collageKey) return;
-        collageKey = key;
-        box.hidden = urls.length < 3;
-        $('fp').classList.toggle('has-collage', !box.hidden);
-        const cards = Array(7).fill('');
-        urls.forEach((url, i) => { cards[DECK[i]] = url; });
-        box.innerHTML = '<div class="vf-deck">' + cards.map((url, i) => '<span' + (i === 3 ? ' class="is-focus"' : '') + '>' +
-            (url ? '<img src="' + escapeHtml(url) + '" alt="" decoding="async">' : '') + '</span>').join('') + '</div>';
+        });
+        watchHeroTitle();
     }
-    if (VIOLET) $('fp').insertAdjacentHTML('afterbegin', '<div class="vf-collage" id="vfCollage" aria-hidden="true" hidden></div>');
+    // The small title in the top bar shows once the hero's word has scrolled away.
+    let heroWatch = null;
+    function watchHeroTitle() {
+        const small = document.querySelector('.fp-ktop .k-top-title');
+        const big = $('fpH');
+        if (heroWatch) heroWatch.disconnect();
+        heroWatch = null;
+        if (!small || !big || !('IntersectionObserver' in window)) return;
+        const bar = small.closest('.k-top');
+        heroWatch = new IntersectionObserver((entries) => {
+            const gone = !entries[0].isIntersecting;
+            small.classList.toggle('is-on', gone);
+            if (bar) bar.classList.toggle('is-stuck', gone);
+        }, { rootMargin: '-64px 0px 0px 0px' });
+        heroWatch.observe(big);
+    }
+
+    // kicker, title and line are HTML already escaped by the caller.
+    function hero({ kicker, title, line, actions, dim, fine }) {
+        return '<section class="k-hero fp-hero' + (dim ? ' is-dim' : '') + '" aria-labelledby="fpH">' +
+            '<div class="k-hero-media fp-hero-media" aria-hidden="true"></div><div class="k-hero-body">' +
+            (kicker ? '<p class="k-kicker">' + kicker + '</p>' : '') +
+            '<h1 class="k-hero-title is-long" id="fpH">' + (title === escapeHtml(t('Food plan')) ? '' : '<span class="hide">' + escapeHtml(t('Food plan')) + ': </span>') + title + '</h1>' +
+            (line ? '<p class="k-hero-line">' + line + '</p>' : '') +
+            (actions ? '<div class="fp-hero-acts">' + actions + '</div>' : '') +
+            (fine ? '<p class="k-small fp-hero-fine">' + fine + '</p>' : '') + '</div></section>';
+    }
+    // icon: a HAVOC icon name, or 'ph-...' for a Phosphor icon (the cooking pot, as on the recipe sheet).
+    const ctaIcon = (icon) => (icon.startsWith('ph-') ? '<i class="ph ' + icon + '" aria-hidden="true"></i> ' : ic(icon));
+    const cta = (attrs, label, icon) => '<button type="button" class="k-cta" ' + attrs + '>' + (icon ? ctaIcon(icon) : '') + escapeHtml(t(label)) + '</button>';
+    const ctaLink = (href, label) => '<a class="k-cta" href="' + href + '">' + escapeHtml(t(label)) + '</a>';
+    const ghost = (attrs, label) => '<button type="button" class="k-ghost fp-ghost-btn" ' + attrs + '>' + escapeHtml(t(label)) + '</button>';
+    const ghostLink = (href, label) => '<a class="k-ghost" href="' + href + '">' + escapeHtml(t(label)) + '</a>';
+    const targetsLine = (kcal, p) => say('{kcal} kcal and {p} g protein a day', { kcal: nf(kcal), p: nf(p) });
+
+    // What a plan gives, under the start hero.
+    const GIVES = [
+        ['forkKnife', 'Real recipes', 'Breakfast, lunch, dinner and a snack, every day'],
+        ['swap', 'Swap any meal', 'Every option sized to the same calories'],
+        ['storefront', 'A shopping list', 'Added up by aisle, ticks as you shop'],
+        ['clock', 'Cook mode', 'One step at a time, timers built in']
+    ];
+    function givesList() {
+        return '<section class="k-section fp-gives" aria-labelledby="fpGivesH"><div class="k-section-head"><h2 id="fpGivesH">' + escapeHtml(t('What you get')) + '</h2></div><ul class="k-list">' +
+            GIVES.map(([icon, title, text]) => '<li><div class="k-row"><span class="k-row-icon">' + ic(icon) + '</span><span class="k-row-text"><b>' + escapeHtml(t(title)) + '</b><span>' + escapeHtml(t(text)) + '</span></span></div></li>').join('') +
+            '</ul></section>';
+    }
 
     // ---- drawing: which state ----------------------------------------------
+    function showState(html) {
+        $('fpPlan').hidden = true;
+        $('fpState').innerHTML = html;
+        paintHero();
+    }
     function render() {
-        // The violet look's strip follows the state drawn below.
-        if (VIOLET) queueMicrotask(drawCollage);
         const sub = $('fpSub');
         const answersBtn = $('fpAnswers');
-        const plan = $('fpPlan');
-        const state = $('fpState');
         answersBtn.hidden = true;
         sub.innerHTML = '';
 
         if (!S.row && !S.serverDone) {
-            state.innerHTML = skeleton();
-            plan.hidden = true;
+            showState(skeleton());
             return;
         }
         if (S.loadError && !S.row) {
-            plan.hidden = true;
-            state.innerHTML = stateCard('', fill('Your food plan could not load. Check your connection.'), '<button type="button" class="btn accent" data-fp="reload"><i class="ph ph-arrow-clockwise" aria-hidden="true"></i> ' + escapeHtml(t('Try again')) + '</button>');
+            showState(hero({ kicker: escapeHtml(t('Food plan')), title: escapeHtml(t('Not loaded')), dim: true,
+                line: escapeHtml(fill('Your food plan could not load. Check your connection.')),
+                actions: cta('data-fp="reload"', 'Try again') }));
             return;
         }
 
         const old = S.row && !S.answers;
         // No plan and no Premium, or an old plan without it: nothing needs the recipes.
         if (!S.row && !isPremium()) {
-            plan.hidden = true;
-            state.innerHTML = stateCard(t('Food plans are part of Premium'),
-                t('A week of real recipes sized to your calories and protein, with a shopping list and cook mode.'),
-                '<a class="btn accent" href="/html/upgrade.html">' + escapeHtml(t('See Premium')) + '</a>');
+            showState(hero({ kicker: escapeHtml(t('Part of Premium')), title: escapeHtml(t('Food plan')),
+                line: escapeHtml(t('A week of real recipes sized to your calories and protein, with a shopping list and cook mode.')),
+                actions: ctaLink('/html/upgrade.html', 'See Premium') + ghostLink('/html/calculators.html', 'Work out your calories for free') }));
             return;
         }
         if (old && !isPremium()) {
-            plan.hidden = true;
             const summary = legacySummary();
-            if (summary) sub.innerHTML = say('{kcal} kcal and {p} g protein a day', {}, { kcal: '<b>' + nf(summary.kcal) + '</b>', p: '<b>' + nf(summary.p) + '</b>' });
-            state.innerHTML = stateCard('', t('Real recipes, swaps and a shopping list are part of Premium.'),
-                '<a class="btn accent" href="/html/upgrade.html">' + escapeHtml(t('See Premium')) + '</a>' +
-                '<button type="button" class="btn quiet" data-fp="legacy-pdf"><i class="ph ph-download-simple" aria-hidden="true"></i> ' + escapeHtml(t('Download PDF')) + '</button>');
+            showState(hero({ kicker: summary ? targetsLine(summary.kcal, summary.p) : escapeHtml(t('Food plan')), title: escapeHtml(t('Food plan')),
+                line: escapeHtml(t('Real recipes, swaps and a shopping list are part of Premium.')),
+                actions: ctaLink('/html/upgrade.html', 'See Premium') + ghost('data-fp="legacy-pdf"', 'Download PDF') }));
             return;
         }
 
         if (S.engine !== 'ready') {
-            plan.hidden = true;
-            state.innerHTML = S.engine === 'failed'
-                ? stateCard('', t('The recipes could not load. Check your connection.'), '<button type="button" class="btn accent" data-fp="retry"><i class="ph ph-arrow-clockwise" aria-hidden="true"></i> ' + escapeHtml(t('Try again')) + '</button>')
-                : skeleton();
+            showState(S.engine === 'failed'
+                ? hero({ kicker: escapeHtml(t('Food plan')), title: escapeHtml(t('Not loaded')), dim: true,
+                    line: escapeHtml(t('The recipes could not load. Check your connection.')), actions: cta('data-fp="retry"', 'Try again') })
+                : skeleton());
             return;
         }
         if (!S.row) {
-            plan.hidden = true;
             const draft = hasDraft();
-            state.innerHTML = stateCard(t('Your week of meals, sized to you'),
-                t('A few quick questions about how you eat, then a week of recipes sized to your calories and protein.'),
-                '<button type="button" class="btn accent" data-fp="questions-new">' + escapeHtml(t(draft ? 'Carry on' : 'Build my food plan')) + ' <i class="ph ph-arrow-right" aria-hidden="true"></i></button>', 'is-start');
+            showState(hero({ kicker: escapeHtml(t('Your week of meals, sized to you')), title: escapeHtml(t('Food plan')),
+                line: escapeHtml(t('A few quick questions about how you eat, then a week of recipes sized to your calories and protein.')),
+                actions: cta('data-fp="questions-new"', draft ? 'Carry on' : 'Build my food plan') }) + givesList());
             return;
         }
         if (old) {
-            plan.hidden = true;
             const summary = legacySummary();
-            if (summary) sub.innerHTML = say('{kcal} kcal and {p} g protein a day', {}, { kcal: '<b>' + nf(summary.kcal) + '</b>', p: '<b>' + nf(summary.p) + '</b>' });
-            state.innerHTML = stateCard(t('Your food plan has real recipes now'),
-                t('Answer a few questions about allergies, diet and cooking time. Your goal and body numbers are filled in.'),
-                '<button type="button" class="btn accent" data-fp="questions-finish">' + escapeHtml(t('Answer the questions')) + ' <i class="ph ph-arrow-right" aria-hidden="true"></i></button>', 'is-start');
+            showState(hero({ kicker: summary ? targetsLine(summary.kcal, summary.p) : escapeHtml(t('Food plan')), title: escapeHtml(t('Real recipes')),
+                line: escapeHtml(t('Your food plan has real recipes now')) + '. ' + escapeHtml(t('Answer a few questions about allergies, diet and cooking time. Your goal and body numbers are filled in.')),
+                actions: cta('data-fp="questions-finish"', 'Answer the questions') }) + givesList());
             return;
         }
 
         if (!S.targets) S.targets = targetsFor(S.row);
         if (!S.week) rebuild();
         if (!S.week) {
-            plan.hidden = true;
-            state.innerHTML = stateCard('', t('The recipes could not load. Check your connection.'), '<button type="button" class="btn accent" data-fp="retry"><i class="ph ph-arrow-clockwise" aria-hidden="true"></i> ' + escapeHtml(t('Try again')) + '</button>');
+            showState(hero({ kicker: escapeHtml(t('Food plan')), title: escapeHtml(t('Not loaded')), dim: true,
+                line: escapeHtml(t('The recipes could not load. Check your connection.')), actions: cta('data-fp="retry"', 'Try again') }));
             return;
         }
         answersBtn.hidden = false;
+        sub.innerHTML = targetsLine(S.targets.kcal, S.targets.protein);
         if (weekBlocked()) {
-            plan.hidden = true;
-            state.innerHTML = blockedCard();
-            sub.innerHTML = say('{kcal} kcal and {p} g protein a day', {}, { kcal: '<b>' + nf(S.targets.kcal) + '</b>', p: '<b>' + nf(S.targets.protein) + '</b>' });
+            showState(blockedCard());
             return;
         }
-        state.innerHTML = '';
-        plan.hidden = false;
-        sub.innerHTML = say('{kcal} kcal and {p} g protein a day', {}, { kcal: '<b>' + nf(S.targets.kcal) + '</b>', p: '<b>' + nf(S.targets.protein) + '</b>' });
+        $('fpState').innerHTML = '';
+        $('fpPlan').hidden = false;
         drawTop();
         setView(S.view, true);
     }
@@ -841,37 +871,87 @@
         return S.row ? { kcal: S.row.daily_target_calories, p: S.row.protein_target_g } : null;
     }
 
-    function stateCard(title, text, actions, cls) {
-        return '<section class="fp-card fp-state' + (cls ? ' ' + cls : '') + '">' +
-            (title ? '<h2>' + escapeHtml(title) + '</h2>' : '') +
-            '<p>' + escapeHtml(text) + '</p>' +
-            '<div class="fp-state-acts">' + actions + '</div></section>';
-    }
-
-    // A still outline of the plan while it loads (no shimmer).
+    // A still outline of the plan while it loads (the kit's beam runs over it).
     function skeleton() {
-        return '<div class="fp-skel" aria-hidden="true"><div class="fp-skel-tabs"></div><div class="fp-skel-strip">' +
-            '<i></i>'.repeat(7) + '</div><div class="fp-skel-card"><b></b>' + '<span></span>'.repeat(4) + '</div></div>';
+        let rows = '';
+        for (let i = 0; i < 4; i++) {
+            rows += '<div class="k-skel-row"><span class="k-skel k-skel-disc"></span><span class="k-skel-text"><span class="k-skel k-skel-line" style="width:30%"></span>' +
+                '<span class="k-skel k-skel-line" style="width:' + (62 + i * 7) + '%"></span></span></div>';
+        }
+        return '<section class="fp-skel-wrap" aria-busy="true" aria-label="' + escapeHtml(t('Loading your food plan')) + '"><h1 class="hide">' + escapeHtml(t('Food plan')) + '</h1><div class="fp-skel-hero">' +
+            '<span class="k-skel" style="height:18px;width:55%"></span><span class="k-skel k-skel-title" style="margin-top:10px;height:72px;width:60%"></span>' +
+            '<span class="k-skel k-skel-line" style="width:80%;margin-top:14px"></span><span class="k-skel" style="height:56px;margin-top:20px;border-radius:12px"></span></div>' +
+            '<div class="k-section"><span class="k-skel" style="height:52px;border-radius:999px"></span><div style="margin-top:20px">' + rows + '</div></div></section>';
     }
 
-    // Above the tabs: Premium has ended, or the targets have drifted.
+    // Today's next meal, or the day done.
+    function heroToday() {
+        const tIdx = todayIndex();
+        const day = S.week.days[tIdx];
+        const kicker = targetsLine(S.targets.kcal, S.targets.protein);
+        if (day.before) {
+            return hero({ kicker, title: escapeHtml(t('Food plan')), line: dayLine(day) });
+        }
+        const eaten = eatenOn(day.date);
+        const m = day.meals.find((x) => x.id && !eaten.includes(x.slot));
+        if (!m) {
+            const meals = day.meals.filter((x) => x.id);
+            const actions = tIdx < 6
+                ? cta('data-fp-wkday="' + (tIdx + 1) + '"', 'See tomorrow')
+                : (lapsed() ? '' : cta('data-fp="pick"', nextPickLabel()));
+            return hero({ kicker, title: escapeHtml(t(meals.length ? 'Done' : 'Food plan')), line: dayLine(day), actions });
+        }
+        const recipe = m.recipe || E().recipe(m.id);
+        const time = m.leftover
+            ? say('Left over from {weekday}', { weekday: weekdayName(S.week.days[m.leftover.from].date) })
+            : say('{n} min', { n: nf(m.minutes ? m.minutes.total : recipe.total) });
+        const line = '<span data-no-translate>' + escapeHtml(recipeName(m.id)) + '</span><br><span class="muted">' +
+            nf(m.kcal) + ' ' + escapeHtml(t('kcal')) + ', ' + say('{n} g protein', { n: nf(m.p) }) + ', ' + time + '</span>';
+        return hero({ kicker, title: escapeHtml(slotName(m.slot)), line,
+            actions: cta('data-fp-cook="' + tIdx + ':' + m.slot + '"', m.leftover ? 'Heat it up' : 'Start cooking', 'ph-cooking-pot') +
+                ghost('data-fp-open="' + tIdx + ':' + m.slot + '"', 'See the recipe') });
+    }
+
+    // Today so far: protein first, in amber.
+    function todayMeter() {
+        const tIdx = todayIndex();
+        const day = S.week.days[tIdx];
+        if (day.before) return '';
+        const eaten = eatenOn(day.date);
+        const done = day.meals.filter((m) => m.id && eaten.includes(m.slot));
+        const p = Math.round(done.reduce((n, m) => n + (m.p || 0), 0));
+        const kcal = Math.round(done.reduce((n, m) => n + (m.kcal || 0), 0));
+        const target = Math.max(1, Number(S.targets.protein) || 1);
+        const pct = Math.min(100, Math.round(p / target * 100));
+        const line = dayLine(day);
+        return '<section class="fp-meter" aria-label="' + escapeHtml(t('Today so far')) + '">' +
+            '<div class="fp-meter-row"><p>' + say('{n} of {m} g protein', { m: nf(S.targets.protein) }, { n: '<b class="fp-num">' + nf(p) + '</b>' }) + '</p>' +
+            '<p class="k-muted">' + say('{n} of {m} kcal', { n: nf(kcal), m: nf(S.targets.kcal) }) + '</p></div>' +
+            '<div class="fp-bar" role="progressbar" aria-label="' + escapeHtml(t('Protein eaten today')) + '" aria-valuemin="0" aria-valuemax="' + nf(S.targets.protein) + '" aria-valuenow="' + p + '"><i style="width:' + pct + '%"></i></div>' +
+            (line ? '<p class="k-small">' + line + '</p>' : '') + '</section>';
+    }
+
+    // Above the tabs: the hero, then Premium has ended or the targets have drifted, then today so far.
     function drawTop() {
-        let html = '';
+        let html = heroToday();
         if (lapsed()) {
-            html += '<section class="fp-card fp-ended"><p>' + escapeHtml(t('Premium has ended. Your meals keep coming; swapping, picking and changing answers need Premium.')) + '</p>' +
-                '<a class="btn accent sm" href="/html/upgrade.html">' + escapeHtml(t('See Premium')) + '</a></section>';
+            html += '<div class="fp-top"><div class="k-banner is-info" role="note">' + ic('info') + '<span>' +
+                escapeHtml(t('Premium has ended. Your meals keep coming; swapping, picking and changing answers need Premium.')) +
+                ' <a class="k-link" href="/html/upgrade.html">' + escapeHtml(t('See Premium')) + '</a></span></div></div>';
         } else {
             const drift = driftNow();
             if (drift) {
                 const text = drift.weight && drift.days ? 'Your weight and training days changed since this plan was made. Update your targets?'
                     : drift.weight ? 'Your weight changed since this plan was made. Update your targets?'
                         : 'Your training days changed since this plan was made. Update your targets?';
-                html += '<section class="fp-card fp-drift"><p>' + escapeHtml(t(text)) + '</p><div class="fp-drift-acts">' +
-                    '<button type="button" class="btn accent sm" data-fp="drift-update">' + escapeHtml(t('Update')) + '</button>' +
-                    '<button type="button" class="btn quiet sm" data-fp="drift-later">' + escapeHtml(t('Not now')) + '</button></div></section>';
+                html += '<div class="fp-top"><div class="k-surface fp-drift"><p>' + escapeHtml(t(text)) + '</p><div class="k-btn-row">' +
+                    '<button type="button" class="k-btn" data-fp="drift-later">' + escapeHtml(t('Not now')) + '</button>' +
+                    '<button type="button" class="k-btn is-primary" data-fp="drift-update">' + escapeHtml(t('Update')) + '</button></div></div></div>';
             }
         }
+        html += todayMeter();
         $('fpTop').innerHTML = html;
+        paintHero();
     }
 
     // ---- targets drift -----------------------------------------------------
@@ -947,7 +1027,18 @@
         if (S.view === 'day') drawDay();
         if (S.view === 'week') drawWeek();
         if (S.view === 'shop') drawShop();
-        if (!keepScroll) window.scrollTo(0, 0);
+        if (!keepScroll) scrollToTabs();
+    }
+    // After a tab switch the tabs sit near the top of the screen, so the list starts in view.
+    const TABS_GAP = 12;
+    function scrollToTabs() {
+        const tabs = document.querySelector('#fp .fp-tabs');
+        if (!tabs) {
+            window.scrollTo(0, 0);
+            return;
+        }
+        const y = Math.max(0, tabs.getBoundingClientRect().top + window.scrollY - TABS_GAP);
+        window.scrollTo(0, y);
     }
     function redraw() {
         if (!S.week || $('fpPlan').hidden) {
@@ -960,8 +1051,6 @@
 
     // ---- Day ---------------------------------------------------------------
     function drawDay() {
-        // A swap, an undo or a saved pick changes the meals: the violet strip follows them.
-        if (VIOLET) queueMicrotask(drawCollage);
         const week = S.week;
         const tIdx = todayIndex();
         if (S.day < 0 || S.day > 6) S.day = tIdx;
@@ -969,45 +1058,43 @@
 
         const strip = '<div class="fp-strip" role="group" data-no-translate aria-label="' + escapeHtml(t('Pick a day')) + '">' + week.days.map((d, i) => {
             const isToday = i === tIdx;
-            // The violet look names today in the strip, as Workout's does.
-            const label = VIOLET && isToday ? t('Today') : weekdayShort(d.date);
+            const label = isToday ? t('Today') : weekdayShort(d.date);
             return '<button type="button" data-fp-day="' + i + '" class="' + (i === S.day ? 'is-on' : '') + (isToday ? ' is-today' : '') + '"' +
                 ' aria-pressed="' + (i === S.day) + '"' + (isToday ? ' aria-current="date"' : '') +
                 ' aria-label="' + escapeHtml(fullDate(d.date) + ', ' + nf(d.kcal) + ' ' + t('kcal')) + '">' +
                 '<span class="fp-strip-d">' + escapeHtml(label) + '</span>' +
                 '<span class="fp-strip-n">' + escapeHtml(fmt(d.date, { day: 'numeric' }).replace(/\.$/, '')) + '</span>' +
-                '<span class="fp-strip-k">' + nf(d.kcal) + '</span></button>';
+                '</button>';
         }).join('') + '</div>';
 
         let html = strip + notesCard() + menuCard(day);
         html += gapCard(day);
         // From Friday the Day tab offers next week too.
         if (todayIndex() >= 4 && !lapsed()) html += nextCard();
-        html += '<button type="button" class="btn quiet wide fp-pdf" data-fp="pdf"><i class="ph ph-download-simple" aria-hidden="true"></i> ' + escapeHtml(t('Download the week as a PDF')) + '</button>';
+        html += pdfFoot();
         $('fpDay').innerHTML = html;
     }
 
+    function pdfFoot() {
+        return '<div class="fp-foot"><button type="button" class="k-btn is-block fp-pdf" data-fp="pdf">' + ic('download') + escapeHtml(t('Download the week as a PDF')) + '</button>' +
+            '<p class="k-small">' + escapeHtml(t('Recipes adapted from UniTools, CC BY-SA 4.0, and our own. Calories and macros from USDA FoodData Central.')) +
+            ' <a class="k-link" href="/html/credits.html#photos">' + escapeHtml(t('Photo credits')) + '</a></p></div>';
+    }
+
     // The notes the engine has about these answers: too few recipes, short on protein.
+    // The first note shows; the rest fold away so the meals stay high on the screen.
     function notesCard() {
         const notes = ((S.week && S.week.notes) || []).filter((n) => ['repeats', 'thin', 'none', 'protein'].includes(n.kind));
         if (!notes.length || weekBlocked()) return '';
         // One answer behind every short slot is said once, after them all.
         const causes = notes.filter((n) => n.cause && n.kind !== 'protein').map((n) => n.cause.kind + ':' + n.cause.value);
         const shared = causes.length > 1 && causes.every((c) => c === causes[0]) && causes.length === notes.filter((n) => n.kind !== 'protein').length;
-        if (VIOLET && notes.length > 1) {
-            // The violet look: the first note (and the shared cause), the rest folded
-            // away, so the notice never pushes the meals off the first screen.
-            const first = '<p>' + noteText(notes[0], !shared) + '</p>' +
-                (shared ? '<p>' + say('Most are left out by: {cause}.', { cause: causeLabel(notes.find((n) => n.cause).cause) }) + '</p>' : '');
-            const rest = notes.slice(1).map((n) => '<p>' + noteText(n, !shared) + '</p>').join('');
-            return '<section class="fp-card fp-notes" aria-label="' + escapeHtml(t('About your answers')) + '"><i class="ph ph-info" aria-hidden="true"></i><div>' + first +
-                '<details class="fp-notes-more"><summary>' + say('Show {n} more', { n: notes.length - 1 }) + '</summary>' + rest + '</details>' +
-                (isPremium() ? '<button type="button" class="link" data-fp="questions-edit">' + escapeHtml(t('Change answers')) + '</button>' : '') + '</div></section>';
-        }
-        const lines = notes.map((n) => '<p>' + noteText(n, !shared) + '</p>').join('') +
+        const first = '<p>' + noteText(notes[0], !shared) + '</p>' +
             (shared ? '<p>' + say('Most are left out by: {cause}.', { cause: causeLabel(notes.find((n) => n.cause).cause) }) + '</p>' : '');
-        return '<section class="fp-card fp-notes" aria-label="' + escapeHtml(t('About your answers')) + '"><i class="ph ph-info" aria-hidden="true"></i><div>' + lines +
-            (isPremium() ? '<button type="button" class="link" data-fp="questions-edit">' + escapeHtml(t('Change answers')) + '</button>' : '') + '</div></section>';
+        const rest = notes.slice(1).map((n) => '<p>' + noteText(n, !shared) + '</p>').join('');
+        return '<div class="k-banner is-info fp-notes" role="note" aria-label="' + escapeHtml(t('About your answers')) + '">' + ic('info') + '<div>' + first +
+            (rest ? '<details class="fp-notes-more"><summary>' + say('Show {n} more', { n: notes.length - 1 }) + '</summary>' + rest + '</details>' : '') +
+            (isPremium() ? '<button type="button" class="k-link fp-linkbtn" data-fp="questions-edit">' + escapeHtml(t('Change answers')) + '</button>' : '') + '</div></div>';
     }
 
     // No lunch or dinner fits the answers at all (answers made before a data release).
@@ -1041,10 +1128,8 @@
         const main = ((S.week && S.week.notes) || []).find((n) => n.kind === 'none' && (n.slot === 'lunch' || n.slot === 'dinner'));
         let text = say("No lunch or dinner fits your answers yet, so we can't build a week.");
         if (main && main.cause) text += ' ' + say('Most are left out by: {cause}.', { cause: causeLabel(main.cause) });
-        return '<section class="fp-card fp-state fp-blocked"><h2>' + escapeHtml(t('No week to show yet')) + '</h2><p>' + text + '</p>' +
-            '<div class="fp-state-acts">' + (isPremium()
-                ? '<button type="button" class="btn accent" data-fp="questions-edit">' + escapeHtml(t('Change answers')) + '</button>'
-                : '<a class="btn accent" href="/html/upgrade.html">' + escapeHtml(t('See Premium')) + '</a>') + '</div></section>';
+        return hero({ kicker: targetsLine(S.targets.kcal, S.targets.protein), title: escapeHtml(t('No week yet')), line: text, dim: true,
+            actions: isPremium() ? cta('data-fp="questions-edit"', 'Change answers') : ctaLink('/html/upgrade.html', 'See Premium') });
     }
 
     function dayHit(day) {
@@ -1053,43 +1138,24 @@
     }
     const eatenOn = (date) => S.logs[date] || [];
 
+    // The day: its date and cooking time, the four numbers (protein first, in amber), the meals.
     function menuCard(day) {
         const tIdx = todayIndex();
-        const isToday = S.day === tIdx;
         const meals = day.meals.filter((m) => m.slot);
         const pOk = day.p >= day.target.p;
-        const stats = '<div class="fp-stats">' +
-            '<div class="fp-stat is-p"><b>' + say('{n} g', { n: nf(day.p) }) + '</b><span>' + escapeHtml(t('protein')) +
-            (pOk ? ' <i class="ph ph-check-circle fp-fill fp-ok" role="img" aria-label="' + escapeHtml(t('on target')) + '"></i>' : '') + '</span></div>' +
-            '<div class="fp-stat"><b>' + nf(day.kcal) + '</b><span>' + escapeHtml(t('kcal')) + '</span></div>' +
-            '<div class="fp-stat is-s"><b>' + say('{n} g', { n: nf(day.c) }) + '</b><span>' + escapeHtml(t('carbs')) + '</span></div>' +
-            '<div class="fp-stat is-s"><b>' + say('{n} g', { n: nf(day.f) }) + '</b><span>' + escapeHtml(t('fat')) + '</span></div></div>';
-
-        const cook = day.cookMin && !day.before ? '<p class="fp-cookmin"><i class="ph ph-cooking-pot" aria-hidden="true"></i>' + say('About {n} min of cooking', { n: nf(day.cookMin) }) + '</p>' : '';
-        const rows = meals.map((m) => mealRow(day, m)).join('');
-        if (VIOLET) {
-            // The violet look: one short card (the date as a kicker, the cooking time as
-            // Workout's chip, the four numbers in a row), so the meals start high on the
-            // screen. The line under it shows only when it says more than the numbers.
-            const chip = day.cookMin && !day.before
-                ? '<span class="v-chip fp-cookchip" title="' + escapeHtml(fill('About {n} min of cooking', { n: nf(day.cookMin) })) + '"><i class="ph ph-cooking-pot" aria-hidden="true"></i>' +
-                    '<span aria-hidden="true">' + say('{n} min', { n: nf(day.cookMin) }) + '</span><span class="hide">' + say('About {n} min of cooking', { n: nf(day.cookMin) }) + '</span></span>'
-                : '';
-            const line = dayLine(day, true);
-            return '<article class="fp-card fp-menu">' +
-                '<div class="fp-menu-top">' +
-                '<div class="fp-menu-title"><h2 class="v-kick" data-no-translate>' + escapeHtml(cap(weekdayName(day.date))) + ' ' + escapeHtml(dayMonth(day.date)) + '</h2>' + chip + '</div>' +
-                stats + '</div>' +
-                (line ? '<p class="v-caption fp-dayline"><i class="ph ph-info" aria-hidden="true"></i><span>' + line + '</span></p>' : '') +
-                '<div class="fp-meals">' + rows + '</div></article>';
-        }
-        return '<article class="fp-card fp-menu">' +
-            '<div class="fp-menu-top">' +
-            '<div class="fp-menu-title"><h2 data-no-translate>' + escapeHtml(cap(weekdayName(day.date))) + ' <span>' + escapeHtml(dayMonth(day.date)) + '</span></h2>' +
-            (isToday ? '<span class="fp-pill-today">' + escapeHtml(t('Today')) + '</span>' : '') + '</div>' +
-            stats +
-            '<p class="fp-line">' + dayLine(day) + '</p>' + cook +
-            '</div><div class="fp-meals">' + rows + '</div></article>';
+        const stats = '<dl class="hf-stats">' +
+            '<div class="is-p"><dt>' + escapeHtml(t('protein')) +
+            (pOk ? ' <span class="hf-ok" role="img" aria-label="' + escapeHtml(t('on target')) + '">' + ic('check', 'ic-sm') + '</span>' : '') + '</dt><dd>' + say('{n} g', { n: nf(day.p) }) + '</dd></div>' +
+            '<div><dt>' + escapeHtml(t('kcal')) + '</dt><dd>' + nf(day.kcal) + '</dd></div>' +
+            '<div><dt>' + escapeHtml(t('carbs')) + '</dt><dd>' + say('{n} g', { n: nf(day.c) }) + '</dd></div>' +
+            '<div><dt>' + escapeHtml(t('fat')) + '</dt><dd>' + say('{n} g', { n: nf(day.f) }) + '</dd></div></dl>';
+        const cook = day.cookMin && !day.before ? '<span class="k-aside">' + say('About {n} min of cooking', { n: nf(day.cookMin) }) + '</span>' : '';
+        // Today's line sits in the meter above the tabs; other days say it here.
+        const line = S.day === tIdx ? '' : dayLine(day);
+        return '<section class="k-section hf-day" aria-labelledby="fpDayH"><div class="k-section-head"><h2 id="fpDayH" data-no-translate>' +
+            escapeHtml(cap(weekdayName(day.date))) + ' ' + escapeHtml(dayMonth(day.date)) + '</h2>' + cook + '</div>' + stats +
+            (line ? '<p class="k-small hf-dayline">' + line + '</p>' : '') +
+            '<ul class="k-list hf-meals">' + meals.map((m) => mealRow(day, m)).join('') + '</ul></section>';
     }
 
     // One sentence about the day: what is left to eat, or how it went. onlyNews
@@ -1118,49 +1184,35 @@
             : say('Eat your {meals} to reach {kcal} kcal and {p} g protein.', { meals: words, kcal: nf(day.kcal), p: nf(day.p) });
     }
 
+    // A meal: the eaten tick, the meal (opens the recipe), the swap.
     function mealRow(day, m) {
         const tIdx = todayIndex();
         if (!m.id) {
-            return '<div class="fp-meal is-none"><span class="fp-pic fp-pic-sq"><i class="ph ph-fork-knife" aria-hidden="true"></i></span>' +
-                '<span class="fp-meal-txt"><b>' + escapeHtml(slotName(m.slot)) + '</b><span class="fp-when">' + say('No {slot} fits your answers yet.', { slot: slotLower(m.slot) }) + '</span></span></div>';
+            return '<li class="hf-meal is-none"><span class="hf-tick-space" aria-hidden="true"></span><span class="hf-meal-open"><span class="hf-slot">' + escapeHtml(slotName(m.slot)) + '</span>' +
+                '<b>' + say('No {slot} fits your answers yet.', { slot: slotLower(m.slot) }) + '</b></span></li>';
         }
         const recipe = m.recipe || E().recipe(m.id);
         const name = recipeName(m.id);
-        const when = m.leftover
-            ? '<i class="ph ph-repeat" aria-hidden="true"></i>' + escapeHtml(slotName(m.slot)) + ' · ' + say('Left over from {weekday}', { weekday: weekdayName(S.week.days[m.leftover.from].date) })
-            : escapeHtml(slotName(m.slot)) + ' · ' + say('{n} min', { n: nf(m.minutes ? m.minutes.total : recipe.total) });
+        const time = m.leftover
+            ? '<i class="ph ph-repeat" aria-hidden="true"></i>' + say('Left over from {weekday}', { weekday: weekdayName(S.week.days[m.leftover.from].date) })
+            : say('{n} min', { n: nf(m.minutes ? m.minutes.total : recipe.total) });
         const eaten = eatenOn(day.date).includes(m.slot);
         const canTick = !day.before && (day.index === tIdx || day.index === tIdx - 1);
         const past = day.index < tIdx - 1;
         const showSwap = !lapsed() && day.index >= tIdx && !eaten;
-        let tick = '';
+        let tick = '<span class="hf-tick-space" aria-hidden="true"></span>';
         if (canTick) {
             const label = eaten ? fill('{Slot} eaten. Tap to undo', { Slot: slotName(m.slot), slot: slotLower(m.slot) }) : fill('Mark {slot} as eaten', { slot: slotLower(m.slot), Slot: slotName(m.slot) });
-            tick = '<button type="button" class="fp-tick' + (eaten ? ' is-on' : '') + '" data-fp-eat="' + day.index + ':' + m.slot + '" aria-pressed="' + eaten + '" aria-label="' + escapeHtml(label) + '"><span>' + TICK + '</span></button>';
+            tick = '<button type="button" class="hf-tick' + (eaten ? ' is-on' : '') + '" data-fp-eat="' + day.index + ':' + m.slot + '" aria-pressed="' + eaten + '" aria-label="' + escapeHtml(label) + '"><span>' + TICK + '</span></button>';
         } else if (past && eaten && !day.before) {
-            tick = '<span class="fp-tick is-on is-still" role="img" aria-label="' + escapeHtml(fill('{Slot} eaten', { Slot: slotName(m.slot), slot: slotLower(m.slot) })) + '"><span>' + TICK + '</span></span>';
+            tick = '<span class="hf-tick is-on is-still" role="img" aria-label="' + escapeHtml(fill('{Slot} eaten', { Slot: slotName(m.slot), slot: slotLower(m.slot) })) + '"><span>' + TICK + '</span></span>';
         }
-        const swap = showSwap ? '<button type="button" class="fp-swapbtn" data-fp-swap="' + day.index + ':' + m.slot + '" aria-label="' + escapeHtml(fill('Swap {slot}', { slot: slotLower(m.slot), Slot: slotName(m.slot) })) + '"><i class="ph ph-swap" aria-hidden="true"></i></button>' : '';
-        if (VIOLET) {
-            // The meal as a card of its own, like Workout's exercise cards: the photo, the meal
-            // as a small label over the name, the numbers, then the time; the tick over the swap.
-            const time = m.leftover
-                ? '<i class="ph ph-repeat" aria-hidden="true"></i>' + say('Left over from {weekday}', { weekday: weekdayName(S.week.days[m.leftover.from].date) })
-                : '<i class="ph ph-timer" aria-hidden="true"></i>' + say('{n} min', { n: nf(m.minutes ? m.minutes.total : recipe.total) });
-            return '<div class="fp-meal' + (eaten ? ' is-eaten' : '') + (tick || swap ? '' : ' is-still') + '">' +
-                '<button type="button" class="fp-meal-open" data-fp-open="' + day.index + ':' + m.slot + '" aria-label="' + escapeHtml(slotName(m.slot) + ': ' + name + ', ' + nf(m.kcal) + ' ' + t('kcal') + ', ' + fill('{n} g protein', { n: nf(m.p) })) + '">' +
-                pic(recipe, 152, 192, 'fp-pic-sq') +
-                '<span class="fp-meal-txt"><span class="fp-slot">' + escapeHtml(slotName(m.slot)) + '</span><b class="is-clamp" data-no-translate>' + escapeHtml(name) + '</b>' +
-                '<span class="fp-mac"><em>' + nf(m.kcal) + '\u00a0' + escapeHtml(t('kcal')) + '</em> · <strong>' + say('{n} g protein', { n: nf(m.p) }) + '</strong></span>' +
-                '<span class="fp-when">' + time + '</span></span></button>' +
-                (tick || swap ? '<span class="fp-meal-acts">' + tick + swap + '</span>' : '') + '</div>';
-        }
-        return '<div class="fp-meal' + (eaten ? ' is-eaten' : '') + '">' +
-            '<button type="button" class="fp-meal-open" data-fp-open="' + day.index + ':' + m.slot + '" aria-label="' + escapeHtml(slotName(m.slot) + ': ' + name + ', ' + nf(m.kcal) + ' ' + t('kcal') + ', ' + fill('{n} g protein', { n: nf(m.p) })) + '">' +
-            pic(recipe, 112, 112, 'fp-pic-sq') +
-            '<span class="fp-meal-txt"><b class="is-clamp" data-no-translate>' + escapeHtml(name) + '</b><span class="fp-when">' + when + '</span>' +
-            '<span class="fp-mac"><em>' + nf(m.kcal) + '\u00a0' + escapeHtml(t('kcal')) + '</em> · <strong>' + say('{n} g protein', { n: nf(m.p) }) + '</strong></span></span></button>' +
-            '<span class="fp-meal-acts">' + swap + tick + '</span></div>';
+        const swap = showSwap ? '<button type="button" class="icon-btn hf-swapbtn" data-fp-swap="' + day.index + ':' + m.slot + '" aria-label="' + escapeHtml(fill('Swap {slot}', { slot: slotLower(m.slot), Slot: slotName(m.slot) })) + '">' + ic('swap') + '</button>' : '';
+        return '<li class="hf-meal' + (eaten ? ' is-eaten' : '') + '">' + tick +
+            '<button type="button" class="hf-meal-open" data-fp-open="' + day.index + ':' + m.slot + '" aria-label="' + escapeHtml(slotName(m.slot) + ': ' + name + ', ' + nf(m.kcal) + ' ' + t('kcal') + ', ' + fill('{n} g protein', { n: nf(m.p) })) + '">' +
+            '<span class="hf-slot">' + escapeHtml(slotName(m.slot)) + '</span><b data-no-translate>' + escapeHtml(name) + '</b>' +
+            '<span class="hf-mac"><em>' + say('{n} g protein', { n: nf(m.p) }) + '</em>, ' + nf(m.kcal) + ' ' + escapeHtml(t('kcal')) + ', ' + time + '</span></button>' +
+            swap + '</li>';
     }
 
     // A short day: the one same-calorie swap that closes the most of the gap.
@@ -1172,66 +1224,46 @@
         const short = day.short.p || Math.max(0, Math.round(day.target.p - day.p));
         const dayWord = day.index === todayIndex() ? t('Today') : weekdayName(day.date);
         const name = recipeName(c.id);
-        return '<section class="fp-card fp-gap">' +
-            '<div class="fp-gap-h"><h3>' + escapeHtml(t('Close the gap')) + '</h3><span class="fp-tag-warn">' + say('{n} g short', { n: nf(short) }) + '</span></div>' +
-            '<p>' + say('{Day} ends at {p} of {target} g protein.', { Day: dayWord, p: nf(day.p), target: nf(day.target.p) }) + '</p>' +
-            '<div class="fp-gap-row">' + pic(c.recipe || E().recipe(c.id), 112, 112, 'fp-pic-sq') +
-            '<span class="fp-gap-txt"><b>' + say('Swap {slot} for {name}', { slot: slotLower(gap.slot), Slot: slotName(gap.slot) }, { name: '<span data-no-translate>' + escapeHtml(name) + '</span>' }) + '</b>' +
-            '<span class="fp-delta is-up">' + say('+{n} g', { n: nf(c.dp) }) + '</span></span></div>' +
-            '<button type="button" class="btn accent wide" data-fp-gap="' + day.index + ':' + gap.slot + ':' + escapeHtml(c.id) + '">' + escapeHtml(t('Swap it')) + '</button></section>';
+        return '<section class="k-surface is-lit hf-gap" aria-labelledby="fpGapH">' +
+            '<div class="hf-gap-h"><h3 id="fpGapH">' + escapeHtml(t('Close the gap')) + '</h3><span class="hf-tag">' + say('{n} g short', { n: nf(short) }) + '</span></div>' +
+            '<p class="k-small">' + say('{Day} ends at {p} of {target} g protein.', { Day: dayWord, p: nf(day.p), target: nf(day.target.p) }) + '</p>' +
+            '<p class="hf-gap-swap">' + say('Swap {slot} for {name}', { slot: slotLower(gap.slot), Slot: slotName(gap.slot) }, { name: '<b data-no-translate>' + escapeHtml(name) + '</b>' }) +
+            ' <span class="hf-up">' + say('+{n} g', { n: nf(c.dp) }) + '</span></p>' +
+            '<button type="button" class="k-btn is-block" data-fp-gap="' + day.index + ':' + gap.slot + ':' + escapeHtml(c.id) + '">' + escapeHtml(t('Swap it')) + '</button></section>';
     }
 
     // ---- Week --------------------------------------------------------------
+    // Every day as a row (its numbers, opens the day), its meals under it (each opens the recipe).
     function drawWeek() {
         const week = S.week;
         const tIdx = todayIndex();
-        const slots = slotsOf();
         const avg = week.avg || E().dayTotals(week.days.map((d) => ({ kcal: d.kcal, p: d.p, c: d.c, f: d.f })));
         const hitDays = week.days.filter((d) => d.p >= d.target.p).length;
-        const head = '<div class="fp-wk-row fp-wk-colh is-' + slots.length + '" aria-hidden="true"><span></span>' + slots.map((s) => '<span>' + escapeHtml(slotName(s)) + '</span>').join('') + '</div>';
         const rows = week.days.map((d, i) => {
             const shortBy = d.short ? d.short.p : 0;
-            const under = shortBy > 0;
-            return '<div class="fp-wk-row is-' + slots.length + (i === tIdx ? ' is-today' : '') + '">' +
-                '<button type="button" class="fp-wk-day" data-fp-wkday="' + i + '" aria-label="' + escapeHtml(fullDate(d.date) + ': ' + nf(d.kcal) + ' ' + t('kcal') + ', ' + fill('{n} g protein', { n: nf(d.p) })) + '">' +
-                '<b data-no-translate>' + escapeHtml(weekdayShort(d.date) + ' ' + fmt(d.date, { day: 'numeric' }).replace(/\.$/, '')) + '</b>' +
-                '<span>' + nf(d.kcal) + '\u00a0' + escapeHtml(t('kcal')) + '</span>' +
-                (under ? '<span class="is-warn">' + say('{n} g under', { n: nf(shortBy) }) + '</span>' : '<span class="is-p">' + say('{n} g', { n: nf(d.p) }) + '</span>') + '</button>' +
-                slots.map((slot) => {
-                    const m = d.meals.find((x) => x.slot === slot);
-                    if (!m || !m.id) return '<span class="fp-wk-tile is-empty"><span class="fp-pic fp-pic-fill"></span></span>';
-                    const recipe = m.recipe || E().recipe(m.id);
-                    return '<button type="button" class="fp-wk-tile" data-fp-open="' + i + ':' + slot + '" aria-label="' + escapeHtml(weekdayName(d.date) + ', ' + slotLower(slot) + ': ' + recipeName(m.id) + ', ' + nf(m.kcal) + ' ' + t('kcal')) + '">' +
-                        (m.leftover ? '<span class="fp-lo" aria-hidden="true"><i class="ph ph-repeat"></i></span>' : '') +
-                        pic(recipe, 120, 104, 'fp-pic-fill') + '</button>';
-                }).join('') + '</div>';
+            const meals = d.meals.filter((m) => m.slot).map((m) => {
+                if (!m.id) return '<li><span class="hf-wk-meal is-none"><span class="hf-slot">' + escapeHtml(slotName(m.slot)) + '</span><b>' + say('No {slot} fits your answers yet.', { slot: slotLower(m.slot) }) + '</b></span></li>';
+                const name = recipeName(m.id);
+                return '<li><button type="button" class="hf-wk-meal" data-fp-open="' + i + ':' + m.slot + '" aria-label="' + escapeHtml(weekdayName(d.date) + ', ' + slotLower(m.slot) + ': ' + name + ', ' + nf(m.kcal) + ' ' + t('kcal')) + '">' +
+                    '<span class="hf-slot">' + escapeHtml(slotName(m.slot)) + '</span><b data-no-translate>' + escapeHtml(name) + '</b>' +
+                    (m.leftover ? '<span class="hf-lo" role="img" aria-label="' + escapeHtml(t('Left over from dinner')) + '"><i class="ph ph-repeat" aria-hidden="true"></i></span>' : '') + '</button></li>';
+            }).join('');
+            return '<li class="hf-wk-item' + (i === tIdx ? ' is-today' : '') + '">' +
+                '<button type="button" class="hf-wk-row" data-fp-wkday="' + i + '" aria-label="' + escapeHtml(fullDate(d.date) + ': ' + nf(d.kcal) + ' ' + t('kcal') + ', ' + fill('{n} g protein', { n: nf(d.p) })) + '">' +
+                '<span class="hf-wk-day" data-no-translate><b>' + escapeHtml(weekdayShort(d.date)) + '</b><span>' + escapeHtml(fmt(d.date, { day: 'numeric' }).replace(/\.$/, '')) + '</span></span>' +
+                '<span class="hf-wk-end"><b>' + nf(d.kcal) + ' ' + escapeHtml(t('kcal')) + '</b>' +
+                (shortBy > 0 ? '<span class="is-warn">' + say('{n} g under', { n: nf(shortBy) }) + '</span>' : '<span class="is-you">' + say('{n} g protein', { n: nf(d.p) }) + '</span>') + '</span>' +
+                ic('caretRight') + '</button><ul class="hf-wk-meals">' + meals + '</ul></li>';
         }).join('');
         const hitLine = hitDays >= 7 ? say('Every day hits your protein.') : say('{n} of 7 days hit your protein.', { n: hitDays });
-        if (VIOLET) {
-            // The violet look: the dates, then the average day on a line of its own, how
-            // many days hit protein as a caption; the leftover key goes under the grid.
-            queueMicrotask(drawCollage);
-            const leftovers = week.days.some((d) => d.meals.some((m) => m.leftover));
-            $('fpWeek').innerHTML =
-                '<div class="fp-wk-sum"><b data-no-translate>' + escapeHtml(rangeText(week.days[0].date, week.days[6].date)) + '</b>' +
-                '<p class="fp-wk-avg">' + escapeHtml(t('An average day')) + ' <span>' + nf(avg.kcal) + ' ' + escapeHtml(t('kcal')) + ' · <strong>' + say('{n} g protein', { n: nf(avg.p) }) + '</strong></span></p></div>' +
-                '<p class="v-caption fp-wk-hit"><i class="ph ' + (hitDays >= 7 ? 'ph-check-circle' : 'ph-target') + '" aria-hidden="true"></i><span>' + hitLine + '</span></p>' +
-                '<div class="fp-wk-grid">' + head + rows + '</div>' +
-                (leftovers ? '<p class="v-caption fp-wk-key"><span class="fp-lo" aria-hidden="true"><i class="ph ph-repeat"></i></span><span>' + escapeHtml(t('Left over from dinner')) + '</span></p>' : '') +
-                (lapsed() ? '' : nextCard()) +
-                '<button type="button" class="btn quiet wide fp-pdf" data-fp="pdf"><i class="ph ph-download-simple" aria-hidden="true"></i> ' + escapeHtml(t('Download the week as a PDF')) + '</button>' +
-                '<p class="fp-credits-link"><a href="/html/credits.html#photos">' + escapeHtml(t('Photo credits')) + '</a></p>';
-            return;
-        }
-        $('fpWeek').innerHTML =
-            '<div class="fp-wk-sum"><div><b data-no-translate>' + escapeHtml(rangeText(week.days[0].date, week.days[6].date)) + '</b>' +
-            (week.days.some((d) => d.meals.some((m) => m.leftover)) ? '<small class="fp-wk-key"><span class="fp-lo" aria-hidden="true"><i class="ph ph-repeat"></i></span>' + escapeHtml(t('Left over from dinner')) + '</small>' : '') + '</div>' +
-            '<div class="fp-wk-avg">' + escapeHtml(t('An average day')) + '<span>' + nf(avg.kcal) + '\u00a0' + escapeHtml(t('kcal')) + ' · <strong>' + say('{n} g protein', { n: nf(avg.p) }) + '</strong></span></div></div>' +
-            '<p class="fp-wk-hit">' + hitLine + '</p>' +
-            '<div class="fp-wk-grid">' + head + rows + '</div>' +
-            (lapsed() ? '' : nextCard()) +
-            '<button type="button" class="btn quiet wide fp-pdf" data-fp="pdf"><i class="ph ph-download-simple" aria-hidden="true"></i> ' + escapeHtml(t('Download the week as a PDF')) + '</button>' +
-            '<p class="fp-credits-link"><a href="/html/credits.html#photos">' + escapeHtml(t('Photo credits')) + '</a></p>';
+        const leftovers = week.days.some((d) => d.meals.some((m) => m.leftover));
+        $('fpWeek').innerHTML = notesCard() +
+            '<section class="k-section hf-wk" aria-labelledby="fpWkH"><div class="k-section-head"><h2 id="fpWkH" data-no-translate>' + escapeHtml(rangeText(week.days[0].date, week.days[6].date)) + '</h2>' +
+            '<span class="k-aside">' + hitLine + '</span></div>' +
+            '<p class="hf-avg">' + escapeHtml(t('An average day')) + ' <b>' + nf(avg.kcal) + ' ' + escapeHtml(t('kcal')) + '</b>, <b class="k-you">' + say('{n} g protein', { n: nf(avg.p) }) + '</b></p>' +
+            '<ul class="k-list">' + rows + '</ul>' +
+            (leftovers ? '<p class="k-small hf-key"><i class="ph ph-repeat" aria-hidden="true"></i>' + escapeHtml(t('Left over from dinner')) + '</p>' : '') + '</section>' +
+            (lapsed() ? '' : nextCard()) + pdfFoot();
     }
 
     // ---- Next week (pick your week) ----------------------------------------
@@ -1256,34 +1288,31 @@
         return { picked, open, surprise, total: picked + open };
     }
 
+    // The pick button's words: what is already picked for next week.
+    function nextPickLabel() {
+        const record = nextState().record;
+        if (record.saved) return 'Change picks';
+        return pickCounts(record).picked ? 'Keep picking' : 'Pick next week';
+    }
+
     function nextCard() {
         const next = nextState();
         const record = next.record;
         const counts = pickCounts(record);
         const range = rangeText(next.start, addDays(next.start, 6));
-        const ids = [];
-        const ctx = engineContext(next.start, record);
-        for (let d = 0; d < 7 && ids.length < 5; d++) {
-            slotsOf().forEach((slot) => {
-                if (ids.length >= 5) return;
-                const first = (E().options(ctx, d, slot) || [])[0];
-                if (first && first.id && !ids.includes(first.id)) ids.push(first.id);
-            });
-        }
-        const thumbs = '<span class="fp-next-pics" aria-hidden="true">' + ids.map((id) => pic(E().recipe(id), 88, 88, 'fp-pic-round')).join('') + '</span>';
         let foot;
         if (record.saved) {
-            foot = '<p class="fp-next-state"><i class="ph ph-check-circle fp-fill" aria-hidden="true"></i> ' + escapeHtml(t('Next week is ready.')) + '</p>' +
-                '<button type="button" class="btn quiet wide" data-fp="pick">' + escapeHtml(t('Change picks')) + '</button>';
+            foot = '<p class="hf-next-state">' + ic('check') + escapeHtml(t('Next week is ready.')) + '</p>' +
+                '<button type="button" class="k-btn is-block" data-fp="pick">' + escapeHtml(t('Change picks')) + '</button>';
         } else if (counts.picked) {
-            foot = '<p class="fp-next-state">' + say('{n} of {m} picked', { n: counts.picked, m: counts.total }) + '</p>' +
-                '<button type="button" class="btn accent wide" data-fp="pick">' + escapeHtml(t('Keep picking')) + ' <i class="ph ph-arrow-right" aria-hidden="true"></i></button>';
+            foot = '<p class="hf-next-state">' + say('{n} of {m} picked', { n: counts.picked, m: counts.total }) + '</p>' +
+                '<button type="button" class="k-btn is-block" data-fp="pick">' + escapeHtml(t('Keep picking')) + '</button>';
         } else {
-            foot = '<button type="button" class="btn accent wide" data-fp="pick">' + escapeHtml(t('Pick next week')) + ' <i class="ph ph-arrow-right" aria-hidden="true"></i></button>';
+            foot = '<button type="button" class="k-btn is-block" data-fp="pick">' + escapeHtml(t('Pick next week')) + '</button>';
         }
-        return '<section class="fp-card fp-next"><h3>' + escapeHtml(t('Next week')) + '</h3>' +
-            '<p>' + say('{range}. Pick what you like from three options a meal. Anything you leave open is filled for you when the week starts.', { range }) + '</p>' +
-            thumbs + foot + '</section>';
+        return '<section class="k-section hf-next-wrap" aria-labelledby="fpNextH"><div class="k-surface hf-next"><h3 id="fpNextH">' + escapeHtml(t('Next week')) + '</h3>' +
+            '<p class="k-small">' + say('{range}. Pick what you like from three options a meal. Anything you leave open is filled for you when the week starts.', { range }) + '</p>' +
+            foot + '</div></section>';
     }
 
     // ---- Shopping list -----------------------------------------------------
@@ -1355,7 +1384,7 @@
         list.aisles.forEach((a) => a.items.forEach((it) => items.push(it)));
         const done = items.filter((it) => ticked.includes(it.food)).length;
         const chips = [['week', 'Whole week'], ['mw', 'Mon to Wed'], ['ts', 'Thu to Sun']].concat(hasNext ? [['next', 'Next week']] : []).map(([key, label]) =>
-            '<button type="button" class="fp-chip' + (S.shopRange === key ? ' is-on' : '') + '" data-fp-range="' + key + '" aria-pressed="' + (S.shopRange === key) + '">' + escapeHtml(t(label)) + '</button>').join('');
+            '<button type="button" class="hf-chip" data-fp-range="' + key + '" aria-pressed="' + (S.shopRange === key) + '">' + escapeHtml(t(label)) + '</button>').join('');
         const order = AISLES.concat(list.aisles.map((a) => a.key).filter((k) => !AISLES.includes(k) && k !== 'spices' && k !== 'none'));
         const cards = order.map((key) => {
             const aisle = list.aisles.find((a) => a.key === key);
@@ -1363,28 +1392,30 @@
             const title = t((E().labels.aisle && E().labels.aisle[key]) || key);
             const rows = aisle.items.map((it) => {
                 const on = ticked.includes(it.food);
-                return '<label class="fp-item' + (on ? ' is-on' : '') + '"><input type="checkbox" data-fp-shop="' + escapeHtml(it.food) + '"' + (on ? ' checked' : '') + '>' +
-                    '<span class="fp-box" aria-hidden="true">' + TICK + '</span>' +
-                    '<span class="fp-item-n"><b data-no-translate>' + escapeHtml(it.name) + '</b><small data-no-translate>' + escapeHtml(forText(it.recipes || [])) + '</small></span>' +
-                    amountHtml(it.amount) + '</label>';
+                const forWhat = forText(it.recipes || []);
+                return '<li><label class="hf-item' + (on ? ' is-on' : '') + '"><input type="checkbox" data-fp-shop="' + escapeHtml(it.food) + '"' + (on ? ' checked' : '') + '>' +
+                    '<span class="hf-box" aria-hidden="true">' + TICK + '</span>' +
+                    '<span class="k-row-text"><b data-no-translate>' + escapeHtml(it.name) + '</b>' + (forWhat ? '<span data-no-translate>' + escapeHtml(forWhat) + '</span>' : '') + '</span>' +
+                    amountHtml(it.amount) + '</label></li>';
             }).join('');
             const spices = key === 'pantry' && list.spices && list.spices.length ? spiceBlock(list.spices) : '';
-            // The violet look counts an aisle as a section heading does (a bare number), so one is never "1 items".
-            const count = VIOLET ? nf(aisle.items.length) : say('{n} items', { n: aisle.items.length });
-            return '<section class="fp-card fp-aisle" aria-label="' + escapeHtml(title) + '"><div class="fp-aisle-h"><h3>' + escapeHtml(title) + '</h3><span>' + count + '</span></div>' + rows + spices + '</section>';
+            const id = 'fpAisle-' + String(key).replace(/[^a-z0-9-]/gi, '');
+            return '<section class="k-section hf-aisle" aria-labelledby="' + id + '"><div class="k-section-head"><h2 id="' + id + '">' + escapeHtml(title) + '</h2><span class="k-aside">' + nf(aisle.items.length) + '</span></div>' +
+                '<ul class="k-list">' + rows + '</ul>' + spices + '</section>';
         }).join('');
         const all = items.length;
         const progress = all && done === all ? say('All in the basket.') : say('{n} of {m} in the basket', { n: done, m: all }, {});
         $('fpShop').innerHTML =
-            '<div class="fp-shop-top"><div><b data-no-translate>' + escapeHtml(rangeText(got.from, got.to)) + '</b><small>' + say('{n} meals, amounts for you', { n: list.meals }) + '</small></div>' +
-            '<button type="button" class="fp-round" data-fp="share" aria-label="' + escapeHtml(t('Share the list')) + '"><i class="ph ph-export" aria-hidden="true"></i></button></div>' +
-            '<div class="fp-chips" role="group" aria-label="' + escapeHtml(t('Shop for')) + '">' + chips + '</div>' +
-            '<div class="fp-shop-prog"><span>' + progress + '</span><div class="fp-bar" aria-hidden="true"><i style="width:' + (all ? Math.round(done / all * 100) : 0) + '%"></i></div></div>' +
-            (cards || '<p class="fp-empty">' + escapeHtml(t('Nothing to buy for these days.')) + '</p>') +
-            '<p class="fp-shop-foot">' + escapeHtml(t('Swap a meal and the list changes with it.')) + '</p>';
+            '<section class="k-section hf-shop" aria-labelledby="fpShopH"><div class="hf-shop-top"><div><h2 id="fpShopH" data-no-translate>' + escapeHtml(rangeText(got.from, got.to)) + '</h2>' +
+            '<p class="k-small">' + say('{n} meals, amounts for you', { n: list.meals }) + '</p></div>' +
+            '<button type="button" class="icon-btn" data-fp="share" aria-label="' + escapeHtml(t('Share the list')) + '">' + ic('share') + '</button></div>' +
+            '<div class="hf-chips" role="group" aria-label="' + escapeHtml(t('Shop for')) + '">' + chips + '</div>' +
+            '<div class="hf-shop-prog"><p>' + progress + '</p><div class="hf-bar" aria-hidden="true"><i style="width:' + (all ? Math.round(done / all * 100) : 0) + '%"></i></div></div></section>' +
+            (cards || '<p class="k-small hf-pad">' + escapeHtml(t('Nothing to buy for these days.')) + '</p>') +
+            '<p class="k-small hf-pad hf-shop-foot">' + escapeHtml(t('Swap a meal and the list changes with it.')) + '</p>';
     }
-    const spiceBlock = (spices) => '<p class="fp-spices"><b>' + escapeHtml(t('Spices to check you have')) + '</b><span data-no-translate>' + escapeHtml(spices.join(', ')) + '</span></p>';
-    const spiceCard = (spices) => '<section class="fp-card fp-aisle">' + spiceBlock(spices) + '</section>';
+    const spiceBlock = (spices) => '<p class="hf-spices"><b>' + escapeHtml(t('Spices to check you have')) + '</b><span data-no-translate>' + escapeHtml(spices.join(', ')) + '</span></p>';
+    const spiceCard = (spices) => '<section class="k-section hf-aisle">' + spiceBlock(spices) + '</section>';
 
     async function shareList() {
         const got = shoppingFor(S.shopRange);
@@ -1451,6 +1482,11 @@
         if (id === 'fpSwap') S.swap = null;
         if (!document.querySelector('.sheet.is-open') && sheetReturn && sheetReturn.isConnected) {
             try { sheetReturn.focus({ preventScroll: true }); } catch (error) { /* gone */ }
+        }
+        // Picks are kept as they are made: the pick buttons' words (Keep picking, Change picks) follow.
+        if (id === 'fpPick' && S.week) {
+            redraw();
+            refocus('[data-fp="pick"]');
         }
     }
     const openSheetId = () => {
@@ -1683,6 +1719,16 @@
                 : '<div class="fp-send"></div>');
     }
 
+    // A redraw replaces the button that had focus; put focus back on its new copy.
+    function refocus(selector) {
+        const active = document.activeElement;
+        if (active && active !== document.body && active.isConnected) return;
+        const again = document.querySelector(selector);
+        if (again) again.focus({ preventScroll: true });
+    }
+    const eatSel = (di, slot) => '[data-fp-eat="' + di + ':' + slot + '"]';
+    const swapSel = (di, slot) => '[data-fp-swap="' + di + ':' + slot + '"]';
+
     function applySwap(di, slot, id) {
         if (lapsed()) return;
         const start = thisMonday();
@@ -1694,6 +1740,7 @@
         closeSheet('fpSwap');
         if (S.recipe) closeSheet('fpRecipe');
         redraw();
+        refocus(swapSel(di, slot));
         saveWeeks();
         const name = recipeName(id);
         const text = res.lunchChanged && di < 6
@@ -1705,6 +1752,7 @@
                 S.weeks[start] = before;
                 rebuild();
                 redraw();
+                refocus(swapSel(di, slot));
                 saveWeeks();
             }
         });
@@ -1730,6 +1778,7 @@
         const after = on ? before.concat(slot) : before.filter((s) => s !== slot);
         S.logs[date] = after;
         redraw();
+        refocus(eatSel(di, slot));
         const client = db();
         const { error } = client
             ? await client.from('calendar_logs').upsert({ user_id: S.uid, log_date: date, meals_done: after }, { onConflict: 'user_id,log_date' })
@@ -1738,6 +1787,7 @@
             console.warn('Eaten tick failed:', error);
             S.logs[date] = before;
             redraw();
+            refocus(eatSel(di, slot));
             failToast();
             return false;
         }
@@ -1945,6 +1995,7 @@
         saveWeeks(true);
         closeSheet('fpPick');
         redraw();
+        refocus('[data-fp="pick"]');
         toast(fill('Next week is saved. Portions are sized to your {kcal} kcal.', { kcal: nf(S.targets.kcal) }));
     }
 
@@ -2176,6 +2227,12 @@
         S.next = null;
         if (S.answers) rebuild();
         render();
+    });
+
+    // The top bar's icons from the HAVOC set (Phosphor stays as the fallback).
+    [['fpBack', 'caretLeft'], ['fpAnswers', 'sliders']].forEach(([id, name]) => {
+        const svg = ic(name);
+        if (svg && $(id)) $(id).innerHTML = svg;
     });
 
     // The tab last open, for this member.

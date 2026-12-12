@@ -20,184 +20,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
-    <link rel="stylesheet" href="/css/violet.css?v=3">
-    <link rel="stylesheet" href="/css/havoc.css?v=1">
+    <link rel="stylesheet" href="/css/violet.css?v=4">
+    <link rel="stylesheet" href="/css/havoc.css?v=2">
     <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
     <link rel="stylesheet" href="/css/startup.css?v=1">
     <script src="/js/appearance.js?v=13"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=29" defer></script>
+    <script src="/js/i18n.js?v=30" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=1"></script>
     <script src="/js/startup.js?v=1"></script>
     <script src="/js/havoc-icons.js?v=1"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=1"></script>
-    <script src="/js/havoc-dock.js?v=1" defer></script>
+    <script src="/js/havoc-ui.js?v=2"></script>
+    <script src="/js/havoc-dock.js?v=2" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->
-    <style>
-        .finder { flex: 1; min-width: 0; max-width: 720px; }
-        .search-row { display: flex; gap: 10px; align-items: center; }
-        .gym-locate { flex: none; }
-        .gym-search-wrap { position: relative; flex: 1; min-width: 0; }
-        .gym-search { display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 5px 0 18px; border-radius: var(--r-pill); border: 1.5px solid var(--line-2); background: var(--surface-2); }
-        .gym-search:focus-within { border-color: var(--accent-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
-        .gym-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.95rem; outline: none; }
-        @media (pointer: coarse) { .gym-search input { font-size: 16px; } }   /* iPhone zooms into smaller fields */
-        .gym-search input::placeholder { color: var(--ink-3); }
-        .gym-search button { height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--ink); color: var(--bg); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
-        .gym-suggestions { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30; overflow: hidden; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-lg); }
-        .gym-suggestions button { display: block; width: 100%; padding: 11px 16px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
-        .gym-suggestions button:first-child { border-top: 0; }
-        .gym-suggestions button:hover { background: var(--bg-2); }
-        .gym-status { margin-top: 8px; min-height: 18px; font-size: 0.86rem; }
-
-        /* Filters | results, with the map setting the height. */
-        .three { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: stretch; }
-        .filters { padding: 20px; align-self: start; }
-        .finder-menu { border: 1px solid var(--line-2); border-radius: 12px; padding: 0 14px; background: var(--surface-2); }
-        .finder-menu + .finder-menu { margin-top: 12px; }
-        .finder-menu > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; color: var(--ink); font-size: 0.94rem; font-weight: 600; cursor: pointer; list-style: none; }
-        .finder-menu > summary::-webkit-details-marker { display: none; }
-        .finder-menu > summary::after { content: "+"; color: var(--accent-text); }
-        .finder-menu[open] > summary::after { content: "\2212"; }
-        .finder-menu-content { padding-bottom: 14px; }
-        .filters-label { margin: 20px 0 10px; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
-        .filters-label:first-child { margin-top: 0; }
-        .gym-privacy { margin: 22px 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--ink-3); }
-
-        .gym-results { display: grid; grid-template-columns: 370px minmax(0, 1fr); gap: 16px; align-items: stretch; }
-        .gym-list-wrap { height: 0; min-height: 100%; overflow-y: auto; padding-right: 4px; }
-        /* isolation keeps Leaflet's own z-indexes (400 to 1000) inside the map box, so the map never covers the dock or the top bar. */
-        .gym-map-wrap { position: relative; isolation: isolate; aspect-ratio: 1; border-radius: var(--r-card); overflow: hidden; box-shadow: var(--shadow); }
-        #gymMap { position: absolute; inset: 0; background: var(--bg-2); }
-        .gym-map-skeleton { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; background: var(--bg-2); color: var(--ink-2); font-size: 0.88rem; }
-
-        /* Before the first search, the list-and-map area says what to do. */
-        .gym-start { display: none; place-items: center; text-align: center; min-height: 420px; padding: 40px; }
-        .gym-results[hidden] + .gym-start { display: grid !important; }
-        .gym-start i { font-size: 2.2rem; color: var(--accent-text); margin-bottom: 10px; display: block; }
-        .gym-start h2 { margin: 0 0 8px; }
-        .gym-start p { margin: 0 auto; max-width: 380px; color: var(--ink-2); line-height: 1.6; font-size: 0.95rem; }
-
-        .gym-count { margin: 0 0 12px; font-size: 0.82rem; font-weight: 600; color: var(--ink-3); }
-        .gym-list, .gym-favorites-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-
-        /* ---- the cards gym-finder.js builds ---- */
-        .gym-item, .gym-empty { padding: 16px 18px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); border: 1.5px solid transparent; }
-        .gym-item.is-clickable { cursor: pointer; }
-        .gym-item.is-clickable:hover { border-color: var(--line-2); }
-        .gym-item.is-highlighted { border-color: var(--accent); }
-        .gym-empty { color: var(--ink-2); font-size: 0.92rem; }
-        .gym-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-        .gym-name-row { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-        .gym-name { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 1rem; font-weight: 600; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
-        .gym-name:hover { text-decoration: underline; }
-        .gym-favorite-btn { display: inline-flex; flex-shrink: 0; padding: 2px; border: 0; background: none; color: var(--ink-3); cursor: pointer; }
-        .gym-favorite-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; }
-        .gym-favorite-btn:hover { color: var(--ink); }
-        .gym-favorite-btn.is-favorite { color: var(--accent-text); }
-        .gym-favorite-btn.is-favorite svg { fill: currentColor; }
-        .gym-side { flex-shrink: 0; display: grid; justify-items: end; gap: 3px; text-align: right; }
-        .gym-distance { font-size: 0.86rem; font-weight: 600; color: var(--accent-text); }
-        .gym-today { max-width: 170px; font-size: 0.78rem; color: var(--ink-3); }
-        .gym-meta { margin: 5px 0 0; font-size: 0.86rem; line-height: 1.5; color: var(--ink-3); overflow-wrap: anywhere; }
-        .gym-links { display: flex; gap: 14px; margin-top: 10px; }
-        .gym-links a { font-size: 0.82rem; font-weight: 600; color: var(--accent-text); }
-        .gym-links a:hover { text-decoration: underline; }
-        .gym-extras { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
-        .gym-extras summary { cursor: pointer; list-style: none; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
-        .gym-extras summary::-webkit-details-marker { display: none; }
-        .gym-extras summary::after { content: " +"; color: var(--accent-text); }
-        .gym-extras[open] summary::after { content: " \2212"; }
-        .gym-extras-body { margin-top: 10px; }
-        .gym-extras-title { margin: 10px 0 6px; font-size: 0.74rem; font-weight: 600; color: var(--ink-3); }
-        .gym-extras-empty, .gym-extras-note { margin: 10px 0 0; font-size: 0.82rem; line-height: 1.5; color: var(--ink-3); }
-        .gym-extras-note a { color: var(--accent-text); font-weight: 600; }
-        .gym-retry-btn { margin-top: 12px; height: 36px; padding: 0 16px; border-radius: var(--r-pill); border: 1.5px solid var(--line-2); background: none; color: var(--ink); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
-        .gym-skeleton { height: 96px; border-radius: 12px; background: linear-gradient(90deg, var(--bg-2) 0%, var(--surface) 50%, var(--bg-2) 100%); background-size: 400px 100%; animation: gym-shimmer 1.4s infinite; }
-        @keyframes gym-shimmer { from { background-position: -400px 0; } to { background-position: 400px 0; } }
-        .gym-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-        .gym-state { font-size: 0.8rem; font-weight: 600; }
-        .gym-state.is-open { color: var(--ok); }
-        .gym-state.is-closed { color: var(--bad); }
-
-        .gym-rating { display: inline-flex; gap: 10px; align-items: center; margin-top: 8px; font-size: 0.92rem; flex-wrap: wrap; }
-        .gym-rating .stars { display: inline-flex; gap: 4px; align-items: center; }
-        .gym-rating .star { width: 26px; height: 26px; padding: 5px; border: 0; background: transparent; color: var(--line-2); cursor: pointer; display: inline-flex; transition: transform .12s ease, color .12s ease; }
-        .gym-rating .star svg { display: block; width: 100%; height: 100%; }
-        .gym-rating .star:hover { transform: translateY(-2px); color: var(--accent-strong); }
-        .gym-rating .star.filled { color: var(--accent-strong); }
-        .gym-rating .star.disabled { cursor: default; transform: none; }
-        .gym-rating .avg { margin-left: 4px; font-size: 0.86rem; font-weight: 600; color: var(--ink-2); }
-        .gym-rating .user-note { font-size: 0.8rem; color: var(--ink-3); }
-        .save-rating-btn { height: 32px; padding: 0 12px; border-radius: var(--r-pill); border: 0; background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-        .gym-review-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-        .gym-review-btn:hover { color: var(--ink); border-color: var(--ink-3); }
-        .gym-review-btn[hidden] { display: none; }
-        .gym-review-input { display: block; width: 100%; min-height: 74px; margin-top: 8px; resize: vertical; }
-        .gym-review-input[hidden] { display: none; }
-        .gym-review-status { margin: 6px 0 0; color: var(--bad); font-size: 0.8rem; }
-        .gym-review-status.is-success { color: var(--ok); }
-        .gym-review-status.is-info { color: var(--ink-2); }
-        .gym-reviews { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); }
-        .gym-reviews summary { color: var(--ink-2); cursor: pointer; font-size: 0.84rem; font-weight: 600; }
-        .gym-review-list { display: grid; gap: 9px; margin-top: 10px; }
-        .gym-review { min-width: 0; padding: 12px; border-radius: 10px; background: var(--bg-2); }
-        .gym-review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-        .gym-review-gym { display: block; color: var(--ink); font-size: 0.88rem; font-weight: 600; }
-        .gym-review-author { display: block; margin-top: 3px; color: var(--ink-3); font-size: 0.76rem; }
-        .gym-review-stars { display: inline-flex; flex: none; gap: 1px; color: var(--accent-strong); }
-        .gym-review-stars svg { width: 13px; height: 13px; }
-        .gym-review-body { margin: 9px 0 0; color: var(--ink-2); font-size: 0.88rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-        .gym-review-actions { display: flex; gap: 12px; margin-top: 9px; }
-        .gym-review-action { display: inline-flex; align-items: center; gap: 5px; padding: 3px 0; border: 0; background: none; color: var(--ink-3); font: inherit; font-size: 0.78rem; cursor: pointer; }
-        .gym-review-action.is-liked { color: var(--bad); }
-        .gym-review-action:disabled { opacity: 0.65; cursor: default; }
-        .gym-review-thread { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-        .gym-review-thread[hidden] { display: none; }
-        .gym-review-reply-list { display: grid; gap: 7px; }
-        .gym-review-reply { font-size: 0.8rem; }
-        .gym-review-reply p { margin: 2px 0 0; color: var(--ink-2); overflow-wrap: anywhere; }
-        .gym-review-reply-form { display: flex; gap: 6px; margin-top: 8px; }
-        .gym-review-reply-form .inp { flex: 1; min-width: 0; height: 36px; }
-        .gym-review-reply-form .btn { flex: 0 0 36px; width: 36px; height: 36px; padding: 0; }
-        .gym-review-empty { margin: 0; color: var(--ink-3); font-size: 0.82rem; }
-
-        /* Saved gyms show only the name and the star. */
-        #gymFavoritesList .gym-item { padding: 11px 13px; border-radius: 10px; box-shadow: none; background: var(--bg-2); }
-        #gymFavoritesList .gym-name { font-size: 0.9rem; }
-        #gymFavoritesList .gym-meta { font-size: 0.78rem; }
-        #gymFavoritesList .gym-side, #gymFavoritesList .gym-links, #gymFavoritesList .gym-extras, #gymFavoritesList .gym-rating { display: none; }
-
-        /* Leaflet, matched to the theme. */
-        #gymMap .leaflet-control-attribution { background: var(--surface); color: var(--ink-3); }
-        #gymMap .leaflet-control-attribution a { color: var(--ink-2); }
-        #gymMap .leaflet-bar a { background: var(--surface); color: var(--ink); border-color: var(--line); }
-        #gymMap .leaflet-popup-content-wrapper, #gymMap .leaflet-popup-tip { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-lg); }
-        #gymMap .leaflet-popup-content { display: grid; gap: 4px; font-family: var(--font-ui); }
-        #gymMap .leaflet-popup-content a { color: var(--accent-text); font-weight: 600; }
-        :root[data-theme="dark"] #gymMap .leaflet-tile { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
-        @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #gymMap .leaflet-tile { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); } }
-
-        @media (max-width: 1180px) {
-            .gym-results { grid-template-columns: 1fr; }
-            .gym-list-wrap { height: auto; min-height: 0; max-height: 520px; }
-        }
-        @media (max-width: 900px) {
-            .three { grid-template-columns: 1fr; }
-            .search-row { flex-wrap: wrap; }
-        }
-        @media (max-width: 600px) {
-          .finder { width: 100%; max-width: none; }
-          .gym-search-wrap { flex-basis: 100%; }
-          .gym-locate { width: 100%; }
-        }
-    </style>
+    <link rel="stylesheet" href="/css/havoc-gyms.css?v=2">
 </head>
-<body>
+<body data-place="tools" data-dock-name="Gyms">
     <a class="skip" href="#main">Skip to content</a>
     <div class="shell">
         <!-- rail -->
@@ -239,101 +81,133 @@
         </nav>
         <!-- /rail -->
 
-        <main class="main" id="main">
-            <div class="page-head">
-                <div>
-                    <h1>Gym finder</h1>
-                    <p class="sub">Every gym near you, open ones first, with today's hours and directions.</p>
+        <main class="main k-page gf" id="main" tabindex="-1">
+            <header class="k-top is-over">
+                <a class="icon-btn on-scene" href="/html/toolbox.html" aria-label="Back to Tools" id="gf-back"></a>
+                <p class="k-top-title is-quiet" aria-hidden="true">Gym finder</p>
+                <div class="k-top-actions">
+                    <button class="icon-btn on-scene gf-opt-btn" type="button" data-k-open="gf-options" aria-label="Search options" id="gf-opt-btn"></button>
                 </div>
-                <section class="finder" aria-label="Search for gyms">
-                    <div class="search-row">
-                        <button type="button" id="gymLocateButton" class="btn quiet gym-locate"><i class="ph ph-crosshair"></i> Use my location</button>
-                        <div class="gym-search-wrap">
-                            <form id="gymSearchForm" class="gym-search" role="search" autocomplete="off">
-                                <i class="ph ph-magnifying-glass v-only" aria-hidden="true" hidden></i>
-                                <input id="gymSearchInput" type="text" aria-label="City or address" placeholder="City or address, e.g. Belgrade" autocomplete="off" />
-                                <button type="submit">Search</button>
-                            </form>
-                            <div id="gymSuggestions" class="gym-suggestions" hidden></div>
-                        </div>
-                    </div>
-                    <div id="gymStatus" class="gym-status" aria-live="polite" role="status"></div>
-                </section>
-            </div>
+            </header>
 
-            <div class="three">
-                <aside class="card filters" aria-label="Saved gyms and search options">
-                    <details id="gymFavorites" class="finder-menu" hidden>
-                        <summary><i class="v-tile v-only ph ph-star" aria-hidden="true" hidden></i>Saved Gyms</summary>
-                        <ul id="gymFavoritesList" class="gym-favorites-list"></ul>
-                    </details>
-
-                    <details class="finder-menu">
-                        <summary><i class="v-tile v-only ph ph-sliders-horizontal" aria-hidden="true" hidden></i>Search Options</summary>
-                        <div class="finder-menu-content">
-                            <p class="filters-label">Sort</p>
-                            <div class="toggle" id="gymSortToggle">
-                                <button type="button" data-sort="open" class="is-active">Open first</button>
-                                <button type="button" data-sort="distance">Nearest</button>
-                            </div>
-
-                            <p class="filters-label">Units</p>
-                            <div class="toggle" id="gymUnitToggle">
-                                <button type="button" data-unit="km" class="is-active">km</button>
-                                <button type="button" data-unit="mi">mi</button>
-                            </div>
-
-                            <p class="filters-label"><label for="gymRadius">Radius</label></p>
-                            <select class="inp" id="gymRadius">
-                                <option value="2">2 km</option>
-                                <option value="5" selected>5 km</option>
-                                <option value="10">10 km</option>
-                                <option value="20">20 km</option>
-                            </select>
-
-                            <p class="filters-label">Filters</p>
-                            <div class="gym-filters" id="gymFilters">
-                                <button type="button" class="gym-filter-chip" data-filter="open24">Open 24/7</button>
-                                <button type="button" class="gym-filter-chip" data-filter="sauna">Sauna</button>
-                                <button type="button" class="gym-filter-chip" data-filter="pool">Swimming pool</button>
-                                <button type="button" class="gym-filter-chip" data-filter="women">Women only</button>
-                                <button type="button" class="gym-filter-chip" data-filter="wheelchair">Wheelchair accessible</button>
-                                <button type="button" class="gym-filter-chip" data-filter="showers">Showers</button>
-                            </div>
-
-                            <p class="gym-privacy">Your location is only used to search and is never saved.</p>
-                        </div>
-                    </details>
-                </aside>
-
-                <div>
-                    <section id="gymResults" class="gym-results" hidden>
-                        <div class="gym-list-wrap">
-                            <p id="gymCount" class="gym-count"></p>
-                            <ul id="gymList" class="gym-list"></ul>
-                        </div>
-                        <div class="gym-map-wrap">
-                            <div id="gymMap" aria-label="Map of gyms"></div>
-                            <div id="gymMapSkeleton" class="gym-map-skeleton" hidden>Loading map</div>
-                        </div>
-                    </section>
-                    <section class="card gym-start" aria-hidden="true">
-                        <!-- Violet look: a gym from the exercise library's photos behind the words (drawn by css/violet.css, so the default look never loads it). -->
-                        <span class="v-photo v-only" hidden></span>
-                        <div><i class="ph ph-map-pin"></i>
-                            <h2>Where are you training?</h2>
-                            <p>Search a city or address, or use your location. Gyms show up here with today's hours, and on the map beside them.</p>
-                        </div>
-                    </section>
+            <!-- Short hero: the drawn map is the lit scene. You stand in the amber light, the gyms are the pins. -->
+            <section class="gf-hero is-short" aria-labelledby="gf-title">
+                <div class="gf-map" id="gf-map" role="group" aria-label="Map of gyms" data-st-hero>
+                    <svg class="gf-map-svg" id="gf-map-svg" viewBox="0 0 390 220" preserveAspectRatio="none" aria-hidden="true"></svg>
+                    <div class="gf-pins" id="gf-pins"></div>
+                    <p class="gf-map-note" id="gf-map-note" hidden></p>
                 </div>
-            </div>
+
+                <div class="gf-hero-body">
+                    <p class="k-kicker" id="gf-kicker">Gyms near you</p>
+                    <h1 class="k-hero-title" id="gf-title">Find a gym</h1>
+                    <p class="k-hero-line" id="gf-line">Search a city or address, or use your location.</p>
+                    <p class="gf-credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></p>
+
+                    <form class="gf-search" id="gymSearchForm" role="search" autocomplete="off" novalidate>
+                        <div class="gf-search-row">
+                            <label class="k-search">
+                                <span class="sr-only">City or address</span>
+                                <span id="gf-search-ic"></span>
+                                <input class="k-input" id="gymSearchInput" type="search" placeholder="City or address" autocomplete="off"
+                                       enterkeyhint="search" maxlength="200" role="combobox" aria-autocomplete="list" aria-controls="gymSuggestions" aria-expanded="false">
+                                <button class="icon-btn k-search-clear" type="button" data-k-clear aria-label="Clear the search" hidden id="gf-clear"></button>
+                            </label>
+                            <button class="icon-btn gf-locate-mini" type="button" id="gf-locate-mini" aria-label="Use my location" hidden></button>
+                        </div>
+                        <ul class="gf-suggest" id="gymSuggestions" role="listbox" aria-label="Places" hidden></ul>
+                    </form>
+                    <p class="gf-status" id="gymStatus" role="status" aria-live="polite"></p>
+
+                    <button class="k-cta" type="button" id="gymLocateButton">Use my location</button>
+                </div>
+            </section>
+
+            <!-- Page-level problems: calm, says what to do. -->
+            <div class="gf-banner-wrap" id="gf-banner" hidden></div>
+
+            <!-- Results -->
+            <section class="k-section" id="gymResults" aria-labelledby="gf-results-h" hidden>
+                <div class="k-section-head">
+                    <h2 id="gf-results-h">Near you</h2>
+                    <button class="k-aside gf-aside-btn" type="button" data-k-open="gf-options" id="gf-radius-btn">Within 5 km</button>
+                </div>
+                <div class="k-seg gf-sort" data-k-seg role="group" aria-label="Sort gyms" id="gymSortToggle">
+                    <button type="button" aria-pressed="true" data-value="open">Open first</button>
+                    <button type="button" aria-pressed="false" data-value="distance">Nearest</button>
+                </div>
+                <div class="gf-active" id="gf-active" hidden></div>
+                <p class="gf-count" id="gymCount"></p>
+                <ul class="k-list" id="gymList" aria-describedby="gymCount"></ul>
+                <div id="gf-none"></div>
+            </section>
+
+            <!-- Saved gyms: signed in, and only when there are some. -->
+            <section class="k-section" id="gf-saved" aria-labelledby="gf-saved-h" hidden>
+                <div class="k-section-head"><h2 id="gf-saved-h">Saved gyms</h2></div>
+                <ul class="k-list" id="gf-saved-list"></ul>
+            </section>
+
+            <!-- Before the first search: what the page gives you. -->
+            <section class="gf-start" id="gf-start" aria-label="What the gym finder shows">
+                <ul class="k-list">
+                    <li class="gf-start-row"><span class="k-row-icon" id="gf-start-ic1"></span><span class="k-row-text"><b>Open ones first</b><span>With today's hours for every gym.</span></span></li>
+                    <li class="gf-start-row"><span class="k-row-icon" id="gf-start-ic2"></span><span class="k-row-text"><b>Ratings from people who train there</b><span>Rate a gym once you have been.</span></span></li>
+                    <li class="gf-start-row"><span class="k-row-icon" id="gf-start-ic3"></span><span class="k-row-text"><b>Save your gyms</b><span>They stay at the top, one tap to the map.</span></span></li>
+                </ul>
+            </section>
+
+            <p class="gf-privacy k-small">Your location is only used to search and is never saved.</p>
         </main>
+    </div>
+
+    <!-- One gym: hours, details, directions, save, rating and reviews. -->
+    <div class="k-overlay" id="gf-gym" hidden>
+        <div class="k-sheet gf-sheet" role="dialog" aria-modal="true" aria-labelledby="gf-gym-title">
+            <span class="k-grabber" aria-hidden="true"></span>
+            <div id="gf-gym-body"></div>
+        </div>
+    </div>
+
+    <!-- Search options -->
+    <div class="k-overlay" id="gf-options" hidden>
+        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="gf-options-title">
+            <span class="k-grabber" aria-hidden="true"></span>
+            <div class="k-sheet-head">
+                <h2 id="gf-options-title">Search options</h2>
+                <button class="icon-btn" type="button" data-k-close="gf-options" aria-label="Close" id="gf-options-x"></button>
+            </div>
+            <div class="gf-opt">
+                <p class="k-label" id="gf-o-sort">Sort</p>
+                <div class="k-seg" data-k-seg role="group" aria-labelledby="gf-o-sort" id="gf-sort2">
+                    <button type="button" aria-pressed="true" data-value="open">Open first</button>
+                    <button type="button" aria-pressed="false" data-value="distance">Nearest</button>
+                </div>
+            </div>
+            <div class="gf-opt">
+                <p class="k-label" id="gf-o-radius">Radius</p>
+                <div class="k-seg" data-k-seg role="group" aria-labelledby="gf-o-radius" id="gymRadius"></div>
+            </div>
+            <div class="gf-opt">
+                <p class="k-label" id="gf-o-unit">Units</p>
+                <div class="k-seg" data-k-seg role="group" aria-labelledby="gf-o-unit" id="gymUnitToggle">
+                    <button type="button" aria-pressed="true" data-value="km">km</button>
+                    <button type="button" aria-pressed="false" data-value="mi">mi</button>
+                </div>
+            </div>
+            <div class="gf-opt">
+                <p class="k-label" id="gf-o-filters">Must have</p>
+                <div class="k-chips is-wrap" role="group" aria-labelledby="gf-o-filters" id="gymFilters"></div>
+            </div>
+            <p class="k-small gf-opt-note">Your location is only used to search and is never saved.</p>
+            <button class="k-cta" type="button" data-k-close="gf-options" id="gf-options-go">Done</button>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/questionnaire.js?v=3"></script>
+    <script src="/js/questionnaire.js?v=4"></script>
     <script>
         const CURRENT_USER_KEY = 'brotein_current_user';
         const db = window.broteinSupabase;
@@ -431,8 +305,10 @@
 
         syncCurrentUserFromProfile().finally(() => updateAccountMenu());
     </script>
-    <script src="/js/gym-finder.js?v=20"></script>
-    <script src="/js/rail.js?v=28"></script>
+    <script src="/js/gym-finder-data.js?v=2"></script>
+    <script src="/js/gym-finder-sheet.js?v=2"></script>
+    <script src="/js/gym-finder.js?v=23"></script>
+    <script src="/js/rail.js?v=29"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

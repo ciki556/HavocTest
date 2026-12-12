@@ -1,0 +1,189 @@
+/* Ranked (html/ranked.html) in Floodlight II: the title card under a cone of
+   light, the week, the ranks as an end-credits roll, how RP works and the top
+   100 with your own row. Loaded after the head block, so these rules follow
+   violet.css section 14 (same selectors, later wins). Colours only from the
+   HAVOC variables; amber is you, never a rank. */
+
+/* ---- the page ---- */
+:root[data-look="violet"] .rk { --rk-row: var(--surface); }
+:root[data-look="violet"] .rk .page-head { position: relative; display: block; text-align: center; }
+:root[data-look="violet"] .rk .page-head > div { width: 100%; }
+:root[data-look="violet"] .rk .page-head h1 { font-family: var(--display); font-weight: 400; letter-spacing: .01em; text-transform: uppercase; }
+:root[data-look="violet"] .rk .page-head .sub { color: var(--muted); }
+:root[data-look="violet"] .rk-body,
+:root[data-look="violet"] .rk-mine { gap: 32px; }
+:root[data-look="violet"] .rk .v-sec h2,
+:root[data-look="violet"] .rk-roll-title {
+    margin: 0; font-family: var(--display); font-size: 32px; font-weight: 400; line-height: 1; letter-spacing: .01em; text-transform: uppercase;
+}
+:root[data-look="violet"] .rk .v-sec > span { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+/* ---- your rank: the title card ---- */
+:root[data-look="violet"] .rk-hero {
+    overflow: hidden; isolation: isolate; padding: 40px 0 0; border: 0; border-radius: 0; background: none;
+}
+:root[data-look="violet"] .rk-hero::before { content: none; }
+/* The cone of light falls from above onto the badge, with a few specks in it. */
+:root[data-look="violet"] .rk-cone {
+    position: absolute; z-index: -1; left: 50%; top: -20px; width: 360px; height: 420px; margin-left: -180px; pointer-events: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--you-beam) 42%, transparent), rgba(var(--you-rgb), .1) 60%, rgba(var(--you-rgb), 0));
+    clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+}
+:root[data-look="violet"] .rk-hero:has(.is-metal) .rk-cone {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--scene-light) 22%, transparent), color-mix(in srgb, var(--scene-light) 6%, transparent) 60%, transparent);
+}
+:root[data-look="violet"] .rk-hero.is-locked-card .rk-cone { opacity: .45; }
+:root[data-look="violet"] .rk-cone i {
+    position: absolute; width: 3px; height: 3px; border-radius: 50%; background: var(--text); opacity: 0;
+    animation: rk-speck 9s linear infinite;
+}
+:root[data-look="violet"] .rk-cone i:nth-child(1) { left: 48%; top: 22%; animation-delay: 0s; }
+:root[data-look="violet"] .rk-cone i:nth-child(2) { left: 55%; top: 40%; animation-delay: -2s; width: 2px; height: 2px; }
+:root[data-look="violet"] .rk-cone i:nth-child(3) { left: 38%; top: 58%; animation-delay: -4s; }
+:root[data-look="violet"] .rk-cone i:nth-child(4) { left: 63%; top: 66%; animation-delay: -6s; width: 2px; height: 2px; }
+:root[data-look="violet"] .rk-cone i:nth-child(5) { left: 44%; top: 78%; animation-delay: -1s; width: 2px; height: 2px; }
+:root[data-look="violet"] .rk-cone i:nth-child(6) { left: 58%; top: 14%; animation-delay: -7s; }
+@keyframes rk-speck {
+    0% { opacity: 0; transform: translate(0, 0); }
+    20% { opacity: .5; }
+    80% { opacity: .35; }
+    100% { opacity: 0; transform: translate(14px, 46px); }
+}
+
+/* The badge: square art at 168px (104px on short phones). */
+:root[data-look="violet"] .rk-hero-art { position: relative; width: 168px; height: 168px; margin-bottom: -8px; }
+:root[data-look="violet"] .rk-hero-badge { width: 168px; height: 168px; object-fit: contain; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .9)); }
+:root[data-look="violet"] .rk-skel.is-badge { width: 120px; height: 120px; border-radius: 50%; }
+:root[data-look="violet"] .rk-hero-art.is-locked .rk-hero-badge { opacity: .35; }
+/* Council fix F21: Gold in brushed metal, so amber on Ranked only ever means you. */
+:root[data-look="violet"] .rk-hero-art.is-metal .rk-hero-badge { filter: grayscale(1) brightness(1.08) contrast(1.05) drop-shadow(0 18px 30px rgba(0, 0, 0, .9)); }
+:root[data-look="violet"] .rk-hero-art.is-metal::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
+    background: linear-gradient(135deg, #F6EFD9 0%, #D9C894 28%, #A89665 50%, #EDE3C2 68%, #8F7F55 100%);
+    -webkit-mask: var(--rk-mask) center / contain no-repeat; mask: var(--rk-mask) center / contain no-repeat;
+}
+:root[data-look="violet"] .rk-rank {
+    margin: 4px 0 0; color: var(--text); font-family: var(--display); font-size: 72px; font-weight: 400;
+    line-height: .95; letter-spacing: .01em; text-transform: uppercase; font-stretch: normal; overflow-wrap: anywhere;
+}
+:root[data-look="violet"] .rk-rp { margin: 8px 0 0; color: var(--you); font: 400 28px/32px var(--display); }
+:root[data-look="violet"] .rk-rp b { color: inherit; font: inherit; letter-spacing: 0; }
+/* Locked: the RP line is words ("Ranked opens in 6 days."), in the body font. */
+:root[data-look="violet"] .rk-hero.is-locked-card .rk-rp { color: var(--text); font: 600 17px/22px var(--body); }
+
+/* The bar to the next rank and the two labels under it, edge to edge of the column. */
+:root[data-look="violet"] .rk-hero > .rk-bar,
+:root[data-look="violet"] .rk-hero > .m-rp-countup-track { justify-self: stretch; margin-top: 28px; }
+:root[data-look="violet"] .m-rp-countup-track > .rk-bar { margin-top: 0; }
+:root[data-look="violet"] .rk-bar { height: 6px; border-radius: 0; background: rgba(243, 241, 236, .14); }
+:root[data-look="violet"] .rk-bar > i { border-radius: 0; background: var(--you); box-shadow: 0 0 12px rgba(var(--you-rgb), .5); }
+:root[data-look="violet"] .rk-foot { margin-top: 10px; color: var(--text); font: 600 13px/18px var(--body); }
+:root[data-look="violet"] .rk-foot b { color: inherit; font-weight: 600; }
+:root[data-look="violet"] .rk-place { color: var(--muted); }
+/* The one line on how to earn more: an amber-tinted strip. Last season's note under it, quiet. */
+:root[data-look="violet"] .rk-note { margin: 16px 0 0; padding: 0; border: 0; }
+:root[data-look="violet"] #rkHint {
+    display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; background: rgba(var(--you-rgb), .08);
+    color: var(--you-soft); font: 600 15px/22px var(--body);
+}
+:root[data-look="violet"] #rkHint i { color: var(--you); margin-top: 2px; }
+:root[data-look="violet"] #rkLast { display: flex; gap: 10px; align-items: flex-start; color: var(--muted); font: 600 14px/20px var(--body); }
+:root[data-look="violet"] .rk-note:not([hidden]) ~ .rk-note { margin-top: 12px; }
+
+/* ---- this week ---- */
+:root[data-look="violet"] .rk-week .v-sec { align-items: baseline; }
+:root[data-look="violet"] #rkWeekRp { color: var(--you); font: 400 22px/1 var(--display); white-space: nowrap; }
+:root[data-look="violet"] .rk-week-list { gap: 2px; }
+:root[data-look="violet"] .rk-week-list .v-row { border: 0; border-radius: 0; background: var(--rk-row); }
+:root[data-look="violet"] .rk-week-list > li:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+:root[data-look="violet"] .rk-week-list > li:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+:root[data-look="violet"] .rk-week-list > li:only-child { border-radius: var(--radius); }
+:root[data-look="violet"] .rk-week-list em { font: 400 20px/1 var(--display); font-style: normal; }
+:root[data-look="violet"] .rk-week-list em.is-up { color: var(--you); }
+:root[data-look="violet"] .rk-week-list em.is-down { color: var(--danger); }
+:root[data-look="violet"] .rk-none {
+    padding: 18px 16px; border: 0; border-radius: var(--radius); background: var(--surface);
+    color: var(--text); font: 600 16px/22px var(--body); text-align: center;
+}
+:root[data-look="violet"] .rk-train { margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* ---- the ranks: an end-credits roll ---- */
+:root[data-look="violet"] .rk-ranks { text-align: center; }
+:root[data-look="violet"] .rk-roll-kicker { margin: 0 0 4px; color: var(--muted); font: 600 13px/18px var(--body); }
+:root[data-look="violet"] .rk-roll-kicker:empty { display: none; }
+:root[data-look="violet"] .rk-ladder.rk-roll {
+    display: grid; gap: 4px; margin: 20px 0 0; padding: 0; overflow: visible; list-style: none; scroll-snap-type: none;
+}
+:root[data-look="violet"] .rk-roll .rk-step {
+    display: grid; grid-template-columns: minmax(0, .8fr) 44px minmax(0, 1.2fr); align-items: center; gap: 12px;
+    width: auto; min-height: 56px; padding: 4px 8px; border: 0; border-radius: 0; background: none; text-align: left;
+}
+:root[data-look="violet"] .rk-roll .rk-step img { width: 44px; height: 44px; margin: 0; object-fit: contain; }
+:root[data-look="violet"] .rk-step-line { justify-self: end; text-align: right; color: var(--muted); font: 600 13px/18px var(--body); }
+:root[data-look="violet"] .rk-step-name { display: grid; min-width: 0; text-align: left; }
+:root[data-look="violet"] .rk-step-name b {
+    color: var(--text); font: 400 22px/1.05 var(--display); letter-spacing: .02em; text-transform: uppercase; overflow-wrap: break-word;
+}
+:root[data-look="violet"] .rk-step-you { color: var(--you-soft); font: 600 13px/18px var(--body); }
+:root[data-look="violet"] .rk-roll .rk-step.is-me {
+    border: 0; background: radial-gradient(60% 120% at 50% 50%, rgba(var(--you-rgb), .18), rgba(var(--you-rgb), 0) 70%);
+}
+:root[data-look="violet"] .rk-roll .rk-step.is-me b { color: var(--you); }
+:root[data-look="violet"] .rk-roll .rk-step.is-me .rk-step-line { color: var(--you-soft); }
+:root[data-look="violet"] .rk-roll .rk-step.is-ahead img { opacity: .55; filter: saturate(.5); }
+:root[data-look="violet"] .rk-roll .rk-skel.is-step { width: auto; height: 52px; border-radius: 0; }
+:root[data-look="violet"] .rk-roll-end { margin: 20px 0 0; color: var(--muted); font: 600 13px/18px var(--body); }
+:root[data-look="violet"] .rk-roll-end:empty { display: none; }
+
+/* ---- how RP works ---- */
+:root[data-look="violet"] .rk-how { border: 0; border-radius: var(--radius); background: var(--surface); }
+:root[data-look="violet"] .rk-how > summary { min-height: 56px; padding: 0 16px; font: 600 16px/22px var(--body); }
+:root[data-look="violet"] .rk-rules li { color: var(--text); font-size: 15px; line-height: 22px; }
+:root[data-look="violet"] .rk-rules i { color: var(--you); }
+
+/* ---- the top 100 ---- */
+:root[data-look="violet"] .rk-board { display: grid; gap: 2px; padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; background: none; }
+:root[data-look="violet"] .rk-board > li + li { border-top: 0; }
+:root[data-look="violet"] .rk-row {
+    grid-template-columns: 44px 36px minmax(0, 1fr) auto; gap: 10px; min-height: 60px; padding: 8px 14px 8px 8px;
+    border-radius: 0; background: var(--rk-row);
+}
+:root[data-look="violet"] a.rk-row:hover { background: var(--surface-2); }
+:root[data-look="violet"] .rk-pos {
+    width: auto; height: auto; border-radius: 0; background: none; color: var(--muted);
+    font: 400 18px/1 var(--display); font-stretch: normal; letter-spacing: 0;
+}
+:root[data-look="violet"] .rk-row.is-top .rk-pos { background: none; color: var(--text); font-size: 22px; }
+:root[data-look="violet"] .rk-name { font: 600 15px/20px var(--body); }
+:root[data-look="violet"] .rk-tier { display: flex; align-items: center; gap: 4px; color: var(--muted); font: 600 13px/18px var(--body); }
+:root[data-look="violet"] .rk-tier img { flex: none; width: 18px; height: 18px; object-fit: contain; }
+:root[data-look="violet"] .rk-tier.is-olympian { color: var(--text); }
+:root[data-look="violet"] .rk-pts { color: var(--text); font: 400 20px/1 var(--display); font-size: 20px; }
+/* Your row: lit amber from the left, your place in amber. */
+:root[data-look="violet"] .rk-row.is-me {
+    background: radial-gradient(80% 140% at 0 50%, rgba(var(--you-rgb), .2), rgba(var(--you-rgb), 0) 70%), var(--surface-2);
+    box-shadow: inset 3px 0 0 var(--you);
+}
+:root[data-look="violet"] .rk-row.is-me .rk-pos,
+:root[data-look="violet"] .rk-row.is-me:not(.is-top) .rk-pos,
+:root[data-look="violet"] .rk-row.is-me .rk-name { color: var(--you); }
+:root[data-look="violet"] .rk-row.is-me .rk-pts { color: var(--text); font-weight: 400; }
+:root[data-look="violet"] .rk-row.is-pinned { grid-template-columns: minmax(44px, auto) 36px minmax(0, 1fr) auto; border-radius: var(--radius); padding-left: 12px; }
+:root[data-look="violet"] .rk-row.is-pinned .rk-pos { min-width: 44px; font-size: 18px; }
+:root[data-look="violet"] .rk-row.is-pinned.is-stuck { box-shadow: inset 3px 0 0 var(--you), 0 12px 30px rgba(0, 0, 0, .7); }
+:root[data-look="violet"] .rk-board .rk-skel.is-line-row { height: 44px; margin: 8px; border-radius: 8px; }
+:root[data-look="violet"] .rk-closed { border: 0; background: var(--surface); }
+
+/* Short phones: a smaller title card, so the week shows sooner. */
+@media (max-height: 700px) {
+    :root[data-look="violet"] .rk-hero { padding-top: 12px; }
+    :root[data-look="violet"] .rk-hero-art,
+    :root[data-look="violet"] .rk-hero-badge { width: 112px; height: 112px; }
+    :root[data-look="violet"] .rk-rank { font-size: 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    :root[data-look="violet"] .rk-cone i { animation: none; opacity: .3; }
+}
+@media (min-width: 1081px) {
+    :root[data-look="violet"] .rk .page-head { text-align: left; }
+}

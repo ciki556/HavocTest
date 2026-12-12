@@ -16,8 +16,8 @@
 // stylesheet it asks for is stored too. If one is missing (new versions, or a
 // page never opened since the worker was installed) the page comes from the
 // network instead, so a page never runs with scripts it was not built for.
-const ASSETS = 'brotein-assets-v9';
-const PAGES = 'brotein-pages-v7';
+const ASSETS = 'brotein-assets-v10';
+const PAGES = 'brotein-pages-v8';
 const OFFLINE = '/html/offline';
 const OFFLINE_ICON = '/photos/havoc-icon-192.png?v=1';
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
@@ -158,7 +158,13 @@ self.addEventListener('fetch', (event) => {
         const cache = await caches.open(ASSETS);
         const hit = await cache.match(request);
         if (hit) return hit;
-        const response = await fetch(request);
+        let response;
+        try {
+            response = await fetch(request);
+        } catch (error) {
+            // Offline or the CDN did not answer: the same network error the page would get, without an uncaught rejection.
+            return Response.error();
+        }
         // Only readable answers are kept; opaque ones cannot be checked.
         if (response.ok && response.type !== 'opaque') event.waitUntil(keep(cache, request, response.clone(), url, versioned));
         return response;

@@ -6,7 +6,8 @@
    (1081px and wider) css/havoc.css hides it and the rail is the navigation.
 
    A page says which place it belongs to with <body data-place="tools">; otherwise PARENT below
-   names it from the file name. body[data-has-start] (or a page in NO_PLAY) hides the play button,
+   names it from the file name. body[data-dock-name] names the pill (e.g. "Shop"); otherwise the place's name.
+   body[data-has-start] (or a page in NO_PLAY) hides the play button,
    so a screen never shows two main buttons. Unread chats: the rail's #messagesLink badge
    (rail.js keeps it up to date) is copied onto Chats.
    window.HavocDock = { open(), close(), isOpen(), place }. Styles: css/havoc.css section 5. */
@@ -35,7 +36,7 @@
     'calendar.html': 'calendar'
   };
   /* Pages with their own Start button: no play button in the dock. */
-  var NO_PLAY = { home: true, workout: true, calendar: true, 'achievements.html': true };
+  var NO_PLAY = { home: true, workout: true, calendar: true };
 
   function t(text) { return window.HavocUI ? window.HavocUI.t(text) : text; }
   function icon(name, cls) { return window.FL_ICON ? window.FL_ICON(name, cls) : ''; }
@@ -62,7 +63,7 @@
     return '<div class="vd-fan" id="vd-menu" role="group" aria-label="' + esc(t('Go to')) + '"><ul>' + rows + '</ul></div>' +
       '<div class="vd-pill">' +
         '<button class="vd-name-btn" id="vd-trigger" type="button" aria-expanded="false" aria-controls="vd-menu">' +
-          '<span class="sr-only">' + esc(t('You are on')) + ' </span><b class="vd-name">' + esc(t(name ? name[1] : 'Tools')) + '</b>' +
+          '<span class="sr-only">' + esc(t('You are on')) + ' </span><b class="vd-name">' + esc(t(document.body.getAttribute('data-dock-name') || (name ? name[1] : 'Tools'))) + '</b>' +
           '<span class="sr-only" data-vd-hint>. ' + esc(t('Open the menu')) + '</span>' + icon('caretUp', 'vd-caret') + '</button>' +
         '<span class="vd-divider" aria-hidden="true"></span>' +
         '<a class="k-play dock-play" href="/html/workout.html" aria-label="' + esc(t('Open today’s workout')) + '">' + icon('play', 'ic-lg') + '</a>' +

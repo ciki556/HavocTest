@@ -4,10 +4,14 @@
 // gate.js sends them on to the shop, which confirms the payment. This page
 // only says what happened: it reads nothing and stores nothing. Stripe
 // always sends ?checkout=done or ?checkout=back; any other visit (a typed
-// or shared address) shows neither, only the link.
+// or shared address) shows the plain "Payments" poster and the link.
 (function () {
     const which = new URLSearchParams(location.search).get('checkout');
-    const id = which === 'done' ? 'payDone' : (which === 'back' ? 'payBack' : '');
-    const shown = id ? document.getElementById(id) : null;
+    const id = which === 'done' ? 'payDone' : (which === 'back' ? 'payBack' : 'payNone');
+    const shown = document.getElementById(id);
     if (shown) shown.hidden = false;
+    // The round mark's icon (HAVOC's own set, js/havoc-icons.js).
+    if (window.HavocUI) {
+        document.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = window.HavocUI.icon(el.dataset.icon); });
+    }
 })();

@@ -19,60 +19,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
-    <link rel="stylesheet" href="/css/violet.css?v=3">
-    <link rel="stylesheet" href="/css/havoc.css?v=1">
+    <link rel="stylesheet" href="/css/violet.css?v=4">
+    <link rel="stylesheet" href="/css/havoc.css?v=2">
     <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
     <link rel="stylesheet" href="/css/startup.css?v=1">
     <script src="/js/appearance.js?v=13"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=29" defer></script>
+    <script src="/js/i18n.js?v=30" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=1"></script>
     <script src="/js/startup.js?v=1"></script>
     <script src="/js/havoc-icons.js?v=1"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=1"></script>
-    <script src="/js/havoc-dock.js?v=1" defer></script>
+    <script src="/js/havoc-ui.js?v=2"></script>
+    <script src="/js/havoc-dock.js?v=2" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
     <script src="/js/icons.js?v=2" defer></script>
     <!-- /head -->
-    <style>
-        /* The column sits in the middle of the screen, rail included: centred in
-           the space beside the rail, then moved left by half the rail. On small
-           screens the rail is a row across the top, so it is simply centred. */
-        .settings { display: grid; gap: 16px; width: min(860px, 100%); margin-left: max(0px, calc((100% - min(860px, 100%)) / 2 - var(--rail-w) / 2)); }
-        @media (max-width: 1080px) { .settings { margin-left: auto; margin-right: auto; } }
-        .settings .card h3 { font-size: 1.3rem; }
-        .handle-form { display: grid; gap: 10px; margin-top: 10px; max-width: 420px; }
-        .handle-form .row { gap: 8px; }
-        .handle-form .inp { max-width: 300px; }
-        .handle-note { display: block; margin-top: 4px; font-size: 0.84rem; color: var(--ink-3); }
-        .settings .card > .sub { margin-bottom: 18px; }
-        .stats-form .fields { margin-top: 4px; }
-        .stats-form .actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
-        .plan-line { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-        .plan-line .price { font-family: var(--font-display); font-stretch: 108%; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em; }
-        .plan-line .price small { font-family: var(--font-ui); font-stretch: normal; font-weight: 500; font-size: 0.86rem; letter-spacing: 0; margin-left: 4px; color: var(--ink-3); }
-        .danger-card h3 { color: var(--bad); }
-        .confirm { display: grid; gap: 10px; margin-top: 14px; max-width: 420px; }
-        .confirm[hidden] { display: none; }
-        .confirm label { font-size: 0.9rem; color: var(--ink-2); }
-        .confirm code { font-family: var(--font-ui); font-weight: 700; color: var(--ink); }
-        /* Every button here is a 44 px target. */
-        .settings .btn.sm { height: 44px; }
-        /* An empty status line at the end of a card takes no room until it
-           has something to say; it stays on the page so screen readers still
-           hear it then. */
-        .settings .card > .status:empty { position: absolute; min-height: 0; margin: 0; }
-        /* Back from saving, with the account saved: how it went, under the
-           page heading where it is seen first. */
-        .settings > .save-return { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--ok-soft); color: var(--ink); font-size: 0.95rem; line-height: 1.45; overflow-wrap: anywhere; }
-        .settings > .save-return i { flex: none; margin-top: 1px; font-size: 1.2rem; color: var(--ok); }
-        .settings > .save-return.bad { background: var(--bad-soft); }
-        .settings > .save-return.bad i { color: var(--bad); }
-    </style>
+    <link rel="stylesheet" href="/css/havoc-settings.css?v=1">
 </head>
-<body>
+<body data-place="tools" data-dock-name="Settings">
     <a class="skip" href="#main">Skip to content</a>
     <div class="shell">
         <!-- rail -->
@@ -114,212 +80,249 @@
         </nav>
         <!-- /rail -->
 
-        <main class="main" id="main">
-          <div class="settings">
-            <div class="topbar">
-                <!-- Violet look: the way back to the profile, whose gear opens this page. -->
-                <a class="v-back v-only" href="/html/dashboard.html" hidden><i class="ph ph-arrow-left" aria-hidden="true"></i> Profile</a>
-                <div>
-                    <h1>Settings</h1>
-                    <p class="sub">How HAVOC looks, who you are to it, and your subscription.</p>
+        <main class="main k-page set-page" id="main" tabindex="-1">
+            <header class="k-top" id="set-top">
+                <a class="icon-btn" href="/html/toolbox.html" aria-label="Back to Tools" data-set-icon="caretLeft"></a>
+                <p class="k-top-title is-quiet" aria-hidden="true">Settings</p>
+            </header>
+
+            <!-- Everyone: the title and who you are. Hidden while the account is not saved (the hero below says what to do). -->
+            <div class="k-title set-title" id="set-title">
+                <h1>Settings</h1>
+                <div class="set-me" id="set-me" hidden>
+                    <a class="set-face" href="/html/dashboard.html" id="topAvatar" aria-label="Your profile" tabindex="-1"></a>
+                    <span class="set-me-text">
+                        <b id="set-me-name"></b>
+                        <span><span id="set-me-handle"></span><span id="set-me-rank"></span></span>
+                    </span>
+                    <a class="k-btn set-me-edit" href="/html/dashboard.html">Edit profile</a>
                 </div>
-                <a class="avatar me v-hide" href="/html/dashboard.html" id="topAvatar" title="Your profile"></a>
             </div>
 
-            <!-- Only for an account the intro made, until Google or an email is added (account.js). -->
-            <section class="card" id="save-account" aria-labelledby="saveAccountTitle" hidden>
-                <h3 id="saveAccountTitle">Save your account</h3>
-                <p class="sub">Until you add Google or an email, this account lives on this phone only. Logging out or losing the phone would lose your plan and progress.</p>
-                <div id="saveAccountForm"></div>
-            </section>
-            <!-- Back from saving with Google or an email link: how it went. Moved to the top of the card above while the account is not saved; once it is, it stays here, under the heading. -->
-            <p class="status save-return" id="saveReturn" aria-live="polite" hidden></p>
-
-            <section class="card" id="appearance" aria-labelledby="appearanceTitle">
-                <h3 id="appearanceTitle">Appearance</h3>
-                <p class="sub">Your choice is kept on this account, so it follows you between devices.</p>
-                <!-- Violet look: one look, always dark, so the theme is read-only here (words the translations already have). Theme and accent colour stay saved for the default look, out of sight here. -->
-                <div class="settings-row v-only" hidden>
-                    <i class="v-tile ph ph-moon" aria-hidden="true"></i>
-                    <div><b>Theme</b><span>Dark</span></div>
-                </div>
-                <div class="settings-row">
-                    <i class="v-tile v-only ph ph-circle-half" aria-hidden="true" hidden></i>
-                    <div><b>Theme</b><span>Auto follows your device.</span></div>
-                    <div class="theme-seg" role="group" aria-label="Theme">
-                        <button type="button" data-theme-pick="light">Light</button>
-                        <button type="button" data-theme-pick="dark">Dark</button>
-                        <button type="button" data-theme-pick="auto">Auto</button>
-                    </div>
-                </div>
-                <div class="settings-row">
-                    <i class="v-tile v-only ph ph-palette" aria-hidden="true" hidden></i>
-                    <div><b>Accent colour</b><span>Buttons, rings, badges and the ink between pages.</span></div>
-                    <div class="swatches" role="group" aria-label="Accent colour">
-                        <button type="button" class="swatch" data-accent-pick="lime" style="--sw:#b7d83a"><i></i>Lime</button>
-                        <button type="button" class="swatch" data-accent-pick="orange" style="--sw:#ea7a3a"><i></i>Orange</button>
-                        <button type="button" class="swatch" data-accent-pick="cobalt" style="--sw:#3b74f0"><i></i>Cobalt</button>
-                        <button type="button" class="swatch" data-accent-pick="pink" style="--sw:#fd4e7a"><i></i>Pink</button>
-                        <div class="custom-accent-option" id="customAccentOption">
-                            <button type="button" class="swatch custom-swatch" id="customAccentSelect" aria-pressed="false" aria-disabled="true" aria-expanded="false" aria-controls="customAccentPicker">
-                                <i></i>Custom
-                                <span class="custom-accent-lock" id="customAccentLock"><i class="ph ph-lock-key" aria-hidden="true"></i> Premium</span>
-                            </button>
-                            <div class="custom-accent-picker" id="customAccentPicker" hidden>
-                                <input type="color" id="customAccentColor" value="#b7d83a" aria-label="Choose a custom accent colour" disabled>
-                                <button type="button" class="custom-accent-close" id="customAccentClose" aria-label="Close custom accent picker" title="Close custom accent picker">&times;</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <p class="sub custom-accent-note" id="customAccentNote" hidden>Custom accent colours are a Premium feature. <a href="/html/upgrade.html">Go Premium</a> to unlock.</p>
-                <p class="status" id="customAccentStatus" aria-live="polite"></p>
-                <!-- Moved here from the profile page. -->
-                <div class="settings-row op-lang">
-                    <i class="v-tile v-only ph ph-translate" aria-hidden="true" hidden></i>
-                    <div><b>Language</b><span>Choose the language used across HAVOC.</span><span id="languageNote">Automatic uses your browser's language and country settings; English is the fallback.</span></div>
-                    <div class="op-lang-pick">
-                        <label class="hide" for="languagePreference">Display language</label>
-                        <select class="inp" id="languagePreference">
-                            <option value="auto">Automatic (detected)</option>
-                            <option value="en" data-no-translate>English</option>
-                            <option value="es" data-no-translate>Español</option>
-                            <option value="fr" data-no-translate>Français</option>
-                            <option value="de" data-no-translate>Deutsch</option>
-                        </select>
-                        <p class="status" id="languageStatus" role="status" aria-live="polite"></p>
-                    </div>
+            <!-- Only for an account the intro made, until Google or an email is added (account.js draws the form). -->
+            <section class="k-hero is-short set-hero" id="save-account" aria-labelledby="saveAccountTitle" hidden>
+                <div class="k-hero-media" data-scene="bench" data-seed="41" data-raised></div>
+                <div class="k-hero-body">
+                    <p class="k-kicker">Only on this phone</p>
+                    <h1 class="k-hero-title is-long" id="saveAccountTitle">Save your account</h1>
+                    <p class="k-hero-line">Until you add Google or an email, this account lives on this phone only. <span class="muted">Logging out or losing the phone would lose your plan and progress.</span></p>
+                    <div class="set-save" id="saveAccountForm"></div>
                 </div>
             </section>
 
-            <section class="card" id="account" aria-labelledby="accountTitle">
-                <h3 id="accountTitle">Account</h3>
-                <p class="sub">Your name and bio are edited on your <a href="/html/dashboard.html" style="color:var(--accent-text);font-weight:600">profile</a>. Your username can change once every 14 days.</p>
-                <div class="settings-row">
-                    <i class="v-tile v-only ph ph-envelope-simple" aria-hidden="true" hidden></i>
-                    <div><b>Email</b><span id="accountEmail">Loading</span></div>
-                </div>
-                <div class="settings-row" style="flex-wrap:wrap">
-                    <i class="v-tile v-only ph ph-at" aria-hidden="true" hidden></i>
-                    <div style="flex:1 1 auto;min-width:0"><b>Username</b><span id="accountUsername">Loading</span><span class="handle-note" id="usernameNote"></span></div>
-                    <button type="button" class="btn quiet sm" id="usernameEdit">Change</button>
-                    <form class="handle-form" id="usernameForm" hidden style="flex-basis:100%">
-                        <label class="lbl" for="usernameInput">New username</label>
-                        <input class="inp" id="usernameInput" type="text" maxlength="30" autocomplete="off" spellcheck="false" placeholder="letters, numbers, _" />
-                        <div class="row">
-                            <button type="submit" class="btn accent sm">Save username</button>
-                            <button type="button" class="btn quiet sm" id="usernameCancel">Cancel</button>
-                        </div>
-                        <p class="status" id="usernameStatus" style="margin:0"></p>
-                    </form>
-                </div>
-                <div class="settings-row">
-                    <i class="v-tile v-only ph ph-calendar" aria-hidden="true" hidden></i>
-                    <div><b>Member since</b><span id="accountSince">Loading</span></div>
-                </div>
+            <!-- Back from saving with Google or an email link: how it went (account.js readReturn). -->
+            <div class="k-pad set-banner-wrap" id="saveReturnWrap" hidden>
+                <p class="k-banner is-info set-banner" id="saveReturn" role="status" tabindex="-1"></p>
+            </div>
 
-                <form class="stats-form" id="statsForm" style="margin-top:20px">
-                    <b style="display:block;margin-bottom:4px">Body stats</b>
-                    <p class="sub">Weight, height, age and gender feed every plan and calculator.</p>
-                    <div class="fields two">
-                        <div class="fld">
-                            <label for="statWeight">Weight</label>
-                            <div style="display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px">
-                                <input class="inp" id="statWeight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0" />
-                                <div class="seg" id="statWeightUnit" role="radiogroup" aria-label="Weight unit">
-                                    <button type="button" data-v="kg" class="on" role="radio" aria-checked="true">kg</button>
-                                    <button type="button" data-v="lbs" role="radio" aria-checked="false">lbs</button>
+            <!-- Loading: the same shapes, no numbers. -->
+            <section class="k-section set-loading" id="set-loading" aria-busy="true" aria-label="Loading settings">
+                <span class="k-skel k-skel-line set-skel-title"></span>
+                <div class="k-skel-row"><span class="k-skel set-skel-disc"></span><span class="set-skel-text"><span class="k-skel k-skel-line set-w30"></span><span class="k-skel k-skel-line set-w60"></span></span></div>
+                <div class="k-skel-row"><span class="k-skel set-skel-disc"></span><span class="set-skel-text"><span class="k-skel k-skel-line set-w40"></span><span class="k-skel k-skel-line set-w70"></span></span></div>
+                <div class="k-skel-row"><span class="k-skel set-skel-disc"></span><span class="set-skel-text"><span class="k-skel k-skel-line set-w30"></span><span class="k-skel k-skel-line set-w50"></span></span></div>
+                <span class="k-skel k-skel-block set-skel-block"></span>
+            </section>
+
+            <!-- Could not load the profile. -->
+            <section class="k-section" id="set-error" hidden>
+                <div class="k-banner" role="alert"><span data-set-icon="warning"></span><span>Could not load your settings. Check your connection, then try again.</span></div>
+                <button class="k-btn is-primary is-block set-retry" type="button" id="set-retry">Try again</button>
+            </section>
+
+            <div class="set-body" id="set-body" hidden>
+                <!-- Account -->
+                <section class="k-section" id="account" aria-labelledby="accountTitle">
+                    <div class="k-section-head"><h2 id="accountTitle">Account</h2></div>
+                    <ul class="k-list">
+                        <li><div class="k-row">
+                            <span class="k-row-icon" data-set-icon="envelope"></span>
+                            <span class="k-row-text"><b>Email</b><span id="accountEmail">Loading</span></span>
+                            <span class="k-row-end" id="accountEmailEnd" hidden><a class="k-btn set-small-btn" href="#save-account" id="saveIt">Save it</a></span>
+                        </div></li>
+                        <li><div class="k-row">
+                            <span class="k-row-icon" data-set-icon="at"></span>
+                            <span class="k-row-text"><b>Username</b><span id="accountUsername">Loading</span><span class="set-row-note" id="usernameNote"></span></span>
+                            <span class="k-row-end"><button type="button" class="k-btn set-small-btn" id="usernameEdit" aria-describedby="usernameNote">Change</button></span>
+                        </div></li>
+                        <li><div class="k-row">
+                            <span class="k-row-icon" data-set-icon="calendar"></span>
+                            <span class="k-row-text"><b>Member since</b><span class="set-num" id="accountSince">Loading</span></span>
+                        </div></li>
+                    </ul>
+                    <p class="k-small set-note">Your name and bio are edited on your <a class="k-link" href="/html/dashboard.html">profile</a>. Your username can change once every 14 days.</p>
+                </section>
+
+                <!-- Subscription -->
+                <section class="k-section" id="subscription" aria-labelledby="subscriptionTitle">
+                    <div class="k-section-head"><h2 id="subscriptionTitle">Subscription</h2></div>
+                    <div class="k-surface set-plan" id="set-plan">
+                        <div class="set-plan-top">
+                            <span class="k-badge" id="planChip">Free</span>
+                            <span class="set-plan-price" id="planPrice"><b class="set-price">$0</b></span>
+                        </div>
+                        <p class="set-plan-note" id="planNote">Everything you need to start.</p>
+                        <p class="k-small set-status" id="planStatus" role="status" aria-live="polite"></p>
+                        <a class="k-btn is-primary set-plan-btn" href="/html/upgrade.html" id="goPremium">Go Premium</a>
+                        <button type="button" class="k-btn set-plan-btn" id="cancelPremium" hidden>Cancel Premium</button>
+                    </div>
+                    <p class="k-small set-note">Premium adds workout plans, food plans and PDFs of both.</p>
+                </section>
+
+                <!-- Body stats: every change saves itself. -->
+                <section class="k-section" id="stats" aria-labelledby="statsTitle">
+                    <div class="k-section-head"><h2 id="statsTitle">Body stats</h2><span class="k-aside" id="statsStatus" role="status" aria-live="polite"></span></div>
+                    <p class="k-small set-lead">Weight, height, age and gender feed every plan and calculator. Changes save by themselves.</p>
+                    <form class="k-form set-stats" id="statsForm" novalidate>
+                        <div class="k-field">
+                            <label class="k-label" for="statWeight">Weight</label>
+                            <div class="set-weight">
+                                <span class="k-unit"><input class="k-input" id="statWeight" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="statWeightErr"><span class="k-unit-label" id="statWeightUnitLabel">kg</span></span>
+                                <div class="k-seg" data-k-seg role="group" aria-label="Weight unit" id="statWeightUnit">
+                                    <button type="button" aria-pressed="true" data-value="kg">kg</button>
+                                    <button type="button" aria-pressed="false" data-value="lbs">lbs</button>
                                 </div>
                             </div>
+                            <p class="k-error" id="statWeightErr" hidden></p>
                         </div>
-                        <div class="fld">
-                            <label for="statHeight">Height (cm)</label>
-                            <input class="inp" id="statHeight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0" />
-                        </div>
-                        <div class="fld">
-                            <label for="statAge">Age</label>
-                            <input class="inp" id="statAge" type="number" min="0" max="120" inputmode="numeric" placeholder="0" />
-                        </div>
-                        <div class="fld">
-                            <label>Gender</label>
-                            <div class="seg" id="statGender" role="radiogroup" aria-label="Gender">
-                                <button type="button" data-v="male" class="on" role="radio" aria-checked="true">Male</button>
-                                <button type="button" data-v="female" role="radio" aria-checked="false">Female</button>
+                        <div class="k-pair">
+                            <div class="k-field">
+                                <label class="k-label" for="statHeight">Height</label>
+                                <span class="k-unit"><input class="k-input" id="statHeight" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="statHeightErr"><span class="k-unit-label">cm</span></span>
+                                <p class="k-error" id="statHeightErr" hidden></p>
+                            </div>
+                            <div class="k-field">
+                                <label class="k-label" for="statAge">Age</label>
+                                <span class="k-unit"><input class="k-input" id="statAge" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="statAgeErr"><span class="k-unit-label">years</span></span>
+                                <p class="k-error" id="statAgeErr" hidden></p>
                             </div>
                         </div>
+                        <div class="k-field">
+                            <span class="k-label" id="statGenderLabel">Gender</span>
+                            <div class="k-seg" data-k-seg role="group" aria-labelledby="statGenderLabel" id="statGender">
+                                <button type="button" aria-pressed="true" data-value="male">Male</button>
+                                <button type="button" aria-pressed="false" data-value="female">Female</button>
+                            </div>
+                        </div>
+                        <p class="k-error" id="statsErr" role="alert" hidden></p>
+                    </form>
+                </section>
+
+                <!-- Appearance: one look for now. Light mode and colours come later; the values saved for them are left alone. -->
+                <section class="k-section" id="appearance" aria-labelledby="appearanceTitle">
+                    <div class="k-section-head"><h2 id="appearanceTitle">Appearance</h2></div>
+                    <ul class="k-list">
+                        <li><div class="k-row is-soon" aria-disabled="true">
+                            <span class="k-row-icon" data-set-icon="moon"></span>
+                            <span class="k-row-text"><b>Theme</b><span>Dark. Light mode is coming soon.</span></span>
+                            <span class="k-row-end"><span class="k-badge set-soon">Coming soon</span></span>
+                        </div></li>
+                        <li><div class="k-row is-soon" aria-disabled="true">
+                            <span class="k-row-icon"><span class="set-swatch" aria-hidden="true"></span></span>
+                            <span class="k-row-text"><b>Colour</b><span>Amber. More colours are coming soon.</span></span>
+                            <span class="k-row-end"><span class="k-badge set-soon">Coming soon</span></span>
+                        </div></li>
+                    </ul>
+                    <div class="k-field set-lang">
+                        <label class="k-label" for="languagePreference">Language</label>
+                        <span class="k-select">
+                            <select class="k-input" id="languagePreference" aria-describedby="languageNote languageStatus">
+                                <option value="auto">Automatic (detected)</option>
+                                <option value="en" data-no-translate>English</option>
+                                <option value="es" data-no-translate>Español</option>
+                                <option value="fr" data-no-translate>Français</option>
+                                <option value="de" data-no-translate>Deutsch</option>
+                            </select>
+                            <span data-set-icon="caretDown"></span>
+                        </span>
+                        <span class="k-hint" id="languageNote">Automatic uses your browser's language and country settings; English is the fallback.</span>
+                        <p class="k-small set-status" id="languageStatus" role="status" aria-live="polite"></p>
                     </div>
-                    <div class="actions">
-                        <button type="submit" class="btn accent sm">Save stats</button>
-                        <span class="status" id="statsStatus" style="margin:0"></span>
-                    </div>
-                </form>
-            </section>
+                </section>
 
-            <section class="card" id="subscription" aria-labelledby="subscriptionTitle">
-                <h3 id="subscriptionTitle">Subscription</h3>
-                <p class="sub">Premium adds workout plans, food plans and PDFs of both.</p>
-                <div class="plan-line">
-                    <span class="chip" id="planChip">Free</span>
-                    <span class="price" id="planPrice">$0</span>
-                    <span class="sub" id="planNote" style="flex-basis:100%">Everything you need to start.</span>
-                </div>
-                <div class="row" style="margin-top:18px">
-                    <a class="btn accent sm" href="/html/upgrade.html" id="goPremium">Go Premium <i class="ph ph-arrow-right"></i></a>
-                    <button type="button" class="btn quiet sm" id="cancelPremium" hidden>Cancel Premium</button>
-                </div>
-                <p class="status" id="planStatus"></p>
-            </section>
+                <!-- Your data -->
+                <section class="k-section" id="privacy" aria-labelledby="privacyTitle">
+                    <div class="k-section-head"><h2 id="privacyTitle">Your data</h2></div>
+                    <p class="k-small set-lead">What HAVOC keeps, and the rules it keeps it under.</p>
+                    <ul class="k-list">
+                        <li><a class="k-row" href="/html/privacy.html"><span class="k-row-icon" data-set-icon="lock"></span><span class="k-row-text"><b>Privacy policy</b></span><span class="k-row-end" data-set-icon="caretRight"></span></a></li>
+                        <li><a class="k-row" href="/html/tos.html"><span class="k-row-icon" data-set-icon="book"></span><span class="k-row-text"><b>Terms of service</b></span><span class="k-row-end" data-set-icon="caretRight"></span></a></li>
+                        <li><div class="k-row is-off" aria-disabled="true"><span class="k-row-icon" data-set-icon="comment"></span><span class="k-row-text"><b>Contact us</b><span>Not available right now</span></span></div></li>
+                    </ul>
+                </section>
 
-            <section class="card" id="privacy" aria-labelledby="privacyTitle">
-                <h3 id="privacyTitle">Your data</h3>
-                <p class="sub">What HAVOC keeps, and the rules it keeps it under.</p>
-                <div class="row">
-                    <a class="btn quiet sm" href="/html/privacy.html"><i class="v-tile v-only ph ph-lock-key" aria-hidden="true" hidden></i>Privacy policy</a>
-                    <a class="btn quiet sm" href="/html/tos.html"><i class="v-tile v-only ph ph-scroll" aria-hidden="true" hidden></i>Terms of service</a>
-                    <a class="btn quiet sm is-off" aria-disabled="true" tabindex="-1" title="Not available right now"><i class="v-tile v-only ph ph-chat-circle-text" aria-hidden="true" hidden></i>Contact us</a>
-                </div>
-            </section>
+                <!-- Admin: only for admins (settings.js shows it). -->
+                <section class="k-section" id="adminCard" aria-labelledby="adminTitle" hidden>
+                    <div class="k-section-head"><h2 id="adminTitle">Admin</h2></div>
+                    <ul class="k-list">
+                        <li><a class="k-row" href="/html/admin.html"><span class="k-row-icon" data-set-icon="shield"></span><span class="k-row-text"><b>Open the admin panel</b><span>Members, reports and photos.</span></span><span class="k-row-end" data-set-icon="caretRight"></span></a></li>
+                    </ul>
+                </section>
 
-            <!-- Only for admins (settings.js shows it). -->
-            <section class="card" id="adminCard" aria-labelledby="adminTitle" hidden>
-                <h3 id="adminTitle">Admin</h3>
-                <p class="sub">Members, reports and photos.</p>
-                <a class="btn quiet sm" href="/html/admin.html"><i class="ph ph-shield-check" aria-hidden="true"></i> Open the admin panel</a>
-            </section>
-
-            <section class="card danger-card" id="delete" aria-labelledby="deleteTitle">
-                <h3 id="deleteTitle">Delete account</h3>
-                <p class="sub" style="margin-bottom:0">Removes your profile, plans, logs, friends and messages for good. There is no undo.</p>
-                <p class="sub">Cancel a booked saved week in the shop first if you want your money back.</p>
-                <div class="row" style="margin-top:16px">
-                    <button type="button" class="btn danger sm" id="deleteStart">Delete my account</button>
-                </div>
-                <div class="confirm" id="deleteConfirm" hidden>
-                    <label for="deleteWord">Type <code>DELETE</code> to confirm.</label>
-                    <input class="inp" id="deleteWord" type="text" autocomplete="off" spellcheck="false" placeholder="DELETE" />
-                    <div class="row">
-                        <button type="button" class="btn danger sm" id="deleteGo" disabled>Delete everything</button>
-                        <button type="button" class="btn quiet sm" id="deleteCancel">Keep my account</button>
-                    </div>
-                    <p class="status" id="deleteStatus" style="margin:0"></p>
-                </div>
-            </section>
-
-            <div class="row" style="margin-top:8px">
-                <button type="button" class="btn quiet sm" id="logoutBtn2"><i class="ph ph-sign-out"></i> Log out</button>
+                <!-- Leaving: set apart, at the end. -->
+                <section class="k-section set-leave" id="delete" aria-label="Log out or delete your account">
+                    <ul class="k-list">
+                        <li><button type="button" class="k-row" id="logoutBtn2"><span class="k-row-icon" data-set-icon="signOut"></span><span class="k-row-text"><b>Log out</b></span></button></li>
+                        <li><button type="button" class="k-row is-danger" id="deleteStart" aria-haspopup="dialog"><span class="k-row-icon" data-set-icon="trash"></span><span class="k-row-text"><b>Delete account</b><span>Everything goes, for good.</span></span></button></li>
+                    </ul>
+                </section>
             </div>
-          </div>
         </main>
+    </div>
+
+    <!-- Username -->
+    <div class="k-overlay" id="sheet-username" hidden>
+        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-username-title">
+            <span class="k-grabber" aria-hidden="true"></span>
+            <div class="k-sheet-head">
+                <h2 id="sheet-username-title" tabindex="-1">Username</h2>
+                <button class="icon-btn" type="button" data-k-close="sheet-username" aria-label="Close" data-set-icon="x"></button>
+            </div>
+            <form class="k-form" id="usernameForm" novalidate>
+                <div class="k-field">
+                    <label class="k-label" for="usernameInput">New username</label>
+                    <span class="set-at-wrap"><span class="set-at" aria-hidden="true">@</span><input class="k-input" id="usernameInput" type="text" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="letters, numbers, _" aria-describedby="usernameHint usernameStatus"></span>
+                    <span class="k-hint" id="usernameHint">This is how people find you. You can change it once every 14 days.</span>
+                    <p class="k-error" id="usernameStatus" role="alert" hidden></p>
+                </div>
+                <button class="k-cta" type="submit">Save username</button>
+                <button class="k-ghost" type="button" data-k-close="sheet-username" id="usernameCancel">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete account -->
+    <div class="k-overlay" id="sheet-delete" hidden>
+        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-delete-title">
+            <span class="k-grabber" aria-hidden="true"></span>
+            <div class="k-sheet-head">
+                <h2 id="sheet-delete-title" tabindex="-1">Delete account</h2>
+                <button class="icon-btn" type="button" data-k-close="sheet-delete" aria-label="Close" data-set-icon="x"></button>
+            </div>
+            <p class="set-sheet-text">Removes your profile, plans, logs, friends and messages for good. There is no undo.</p>
+            <p class="set-sheet-text is-muted">Cancel a booked saved week in the shop first if you want your money back.</p>
+            <p class="set-sheet-text"><a class="k-link" href="/html/shop.html">Open the shop</a></p>
+            <form class="k-form set-delete-form" id="deleteConfirm" novalidate>
+                <div class="k-field">
+                    <label class="k-label" for="deleteWord">Type <b class="set-code">DELETE</b> to confirm.</label>
+                    <input class="k-input" id="deleteWord" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DELETE" aria-describedby="deleteStatus">
+                    <p class="k-small set-status" id="deleteStatus" role="status" aria-live="polite"></p>
+                </div>
+                <button class="k-btn is-danger is-block" type="submit" id="deleteGo" disabled>Delete everything</button>
+                <button class="k-btn is-block" type="button" id="deleteCancel">Keep my account</button>
+            </form>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/xp-system.js?v=10"></script>
+    <script src="/js/ranks.js?v=2"></script>
     <script src="/js/local-price.js?v=1"></script>
     <script src="/js/profanity.js?v=1"></script>
     <script src="/js/account.js?v=3"></script>
-    <script src="/js/settings.js?v=16"></script>
-    <script src="/js/rail.js?v=28"></script>
+    <script src="/js/settings.js?v=17"></script>
+    <script src="/js/rail.js?v=29"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

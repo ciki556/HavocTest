@@ -23,6 +23,8 @@
     // The violet look (prototype): a strip of recipe photos over each question,
     // as the intro has. The default look is untouched.
     const VIOLET = document.documentElement.dataset.look === 'violet';
+    // HAVOC (css/havoc.css loaded on top of the violet look) draws the questions without photos.
+    const HAVOC = Boolean(document.querySelector('link[href*="/css/havoc.css"]'));
 
     const t = (text) => (window.BroteinI18n ? window.BroteinI18n.t(text) : text);
     const language = () => (window.BroteinI18n ? window.BroteinI18n.getLanguage() : document.documentElement.lang || 'en');
@@ -560,7 +562,8 @@
             + `<div class="intro-body intro-col">${screen.body}</div>`
             + (screen.bar ? `<div class="intro-bar"><div class="intro-bar-in">${screen.bar}</div></div>` : '');
 
-        if (VIOLET && step.indexOf('q-') === 0) main.querySelector('.intro-body').insertAdjacentHTML('beforebegin', collage(step));
+        // HAVOC: the questions open on black, no photo strip (collage() stays for the old look).
+        if (VIOLET && !HAVOC && step.indexOf('q-') === 0) main.querySelector('.intro-body').insertAdjacentHTML('beforebegin', collage(step));
 
         const backButton = main.querySelector('.intro-back');
         if (backButton) backButton.addEventListener('click', back);

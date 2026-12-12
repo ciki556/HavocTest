@@ -1,0 +1,288 @@
+/* Calendar (Floodlight II), the real page: html/calendar.html.
+   Today is the hero; the week's numbers sit on one ruled line; the week is a call sheet of
+   ruled day rows with big Anton dates; the year is a small lit grid; reminders sit quietly at
+   the end; one day opens as a bottom sheet. Mockup: zz-havoc/concept-11/pages/calendar.*
+   Colours only from the HAVOC variables (css/havoc.css). Selectors start with an id or
+   :root[data-look] where the old violet.css rules for the same parts must lose. */
+
+#main.calp {
+  --cal-date-w: 56px;
+  --cal-heat-gap: 4px;
+  --cal-quiet: rgba(243, 241, 236, .4);
+  --cal-cell: rgba(243, 241, 236, .07);
+}
+
+/* ---------- loading, signed out, could not load ---------- */
+#main.calp.is-loading :is(#summaryStrip, #calWeekFoot, #yearPanel, #calRemind),
+#main.calp.is-signed-out :is(#summaryStrip, #calWeek, #yearPanel, #calRemind),
+#main.calp.is-load-error :is(#summaryStrip, #calWeek, #yearPanel, #calRemind) { display: none !important; }
+#main.calp.is-loading #weekGrid { pointer-events: none; }
+.cal-skel-kick { width: 44%; height: 18px; }
+.cal-skel-line { width: 70%; }
+.cal-skel-cta { height: 56px; margin-top: 20px; border-radius: var(--radius-btn); }
+.cal-skel-date { width: 40px; height: 40px; flex: none; }
+#weekGrid .k-skel-row { padding: 0; }
+.cal-load-error { display: grid; gap: 16px; padding: 16px var(--pad) 0; }
+.cal-load-error[hidden] { display: none; }
+.cal-load-error .k-banner .ic { width: 20px; height: 20px; }
+
+/* ---------- hero: today ---------- */
+.cal-hero .k-hero-body { padding-top: calc(var(--safe-top) + 88px); }
+.cal-hero.is-short .k-hero-media { top: calc(var(--safe-top) - 72px); }
+.cal-hero.is-short .k-hero-title { font-size: clamp(52px, calc(52px + (100vw - 375px) * .5), 64px); overflow-wrap: anywhere; }
+.cal-hero.is-short .k-hero-title.is-very-long { font-size: 40px; line-height: 1; }
+.cal-hero.is-rest .k-hero-title { text-shadow: none; }
+.cal-hero .k-kicker.is-quiet { color: var(--muted); }
+.cal-hero .k-hero-line { max-width: 40ch; }
+.cal-acts { display: grid; gap: 4px; }
+.cal-acts:empty { display: none; }
+.cal-acts .k-cta { gap: 10px; }
+.cal-acts .k-ghost { justify-self: center; }
+@media (min-width: 1081px) {
+  .cal-hero .k-hero-body { padding-top: 120px; }
+  .cal-hero.is-short .k-hero-media { top: -60px; inset-inline: 0; }
+}
+
+/* ---------- the week's numbers: one ruled line, three figures ---------- */
+#summaryStrip.cal-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 24px var(--pad) 0; padding: 0;
+  border-top: 1px solid var(--k-line); border-bottom: 1px solid var(--k-line);
+}
+.cal-stats > div { padding: 12px 0 12px 12px; min-width: 0; }
+.cal-stats > div:first-child { padding-left: 0; }
+.cal-stats > div + div { border-left: 1px solid var(--k-line); }
+.cal-stats dt { font: 400 13px/18px var(--body); color: var(--muted); }
+.cal-stats dd { margin: 2px 0 0; font: 400 28px/32px var(--display); letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-stats dd small { margin-left: 4px; font: 600 14px/1 var(--body); letter-spacing: 0; color: var(--muted); }
+.cal-stats .is-you dd { color: var(--you); }
+
+/* ---------- the week head ---------- */
+#calWeek { scroll-margin-top: calc(var(--safe-top) + 64px); }
+.cal-week-head { align-items: center; margin-bottom: 4px; }
+.cal-week-name { min-width: 0; }
+.cal-week-name .k-small { margin-top: 2px; font-variant-numeric: tabular-nums; }
+.cal-week-nav { display: flex; gap: 4px; flex: none; margin-right: -10px; }
+.cal-week-nav .icon-btn[disabled] { opacity: .3; pointer-events: none; }
+.cal-back-now { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: 600 15px/20px var(--body); cursor: pointer; }
+.cal-back-now[hidden] { display: none; }
+
+/* ---------- the call sheet: one row per day ---------- */
+#weekGrid.cal-days { margin-top: 8px; }
+#weekGrid .cal-dr {
+  position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 10px 0;
+  border: 0; border-radius: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: background 150ms linear;
+}
+#weekGrid .cal-dr:active { background: rgba(243, 241, 236, .04); }
+#weekGrid .cal-dr:focus-visible { outline: 2px solid var(--you); outline-offset: -2px; border-radius: 8px; }
+.cal-date { width: var(--cal-date-w); flex: none; display: flex; flex-direction: column; align-items: flex-start; }
+.cal-date small { font: 600 13px/16px var(--body); color: var(--muted); }
+.cal-date b { font: 400 40px/40px var(--display); font-weight: 400; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.cal-day-text { flex: 1; min-width: 0; }
+.cal-day-text > b { display: block; font: 600 17px/22px var(--body); overflow-wrap: anywhere; }
+.cal-day-sub { display: block; font: 400 14px/20px var(--body); color: var(--muted); }
+.cal-day-end { flex: none; display: flex; align-items: center; gap: 6px; font: 600 14px/18px var(--body); color: var(--muted); }
+.cal-caret { display: grid; color: rgba(243, 241, 236, .35); }
+.cal-caret .ic { width: 18px; height: 18px; }
+
+/* Rest days are slim and quiet: a rest day is not a gap to fill. */
+#weekGrid .cal-dr.is-rest { min-height: 56px; }
+#weekGrid .cal-dr.is-rest .cal-date b { font-size: 28px; line-height: 30px; color: var(--cal-quiet); }
+#weekGrid .cal-dr.is-rest .cal-day-text > b { font-weight: 400; color: var(--muted); }
+#weekGrid .cal-dr.is-past:not(.is-done-day) .cal-date b { color: var(--cal-quiet); }
+
+/* Today: the one lit row, a thin amber light down its left edge. */
+#weekGrid .cal-dr.is-today .cal-date b,
+#weekGrid .cal-dr.is-today .cal-date small { color: var(--you); }
+#weekGrid .cal-dr.is-today::before {
+  content: ''; position: absolute; left: calc(var(--pad) * -1); top: 8px; bottom: 8px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--you); box-shadow: 0 0 16px var(--you);
+}
+#weekGrid .cal-dr.is-open { background: rgba(243, 241, 236, .05); }
+.cal-tag { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border-radius: 13px; background: var(--surface); color: var(--text); font: 600 13px/16px var(--body); white-space: nowrap; }
+.cal-tag .ic { width: 16px; height: 16px; }
+.cal-tag.is-today { background: rgba(var(--you-rgb), .16); color: var(--you); }
+.cal-tag.is-done { padding: 0; background: none; color: var(--you-soft); }
+.cal-tag.is-done .ic { color: var(--you); }
+.cal-tag.is-missed { background: rgba(255, 77, 94, .12); color: var(--danger-text); }
+.cal-tag.is-moved { padding: 0; background: none; color: var(--muted); font-weight: 400; }
+
+/* Changing days: training rows can be picked up, rest days ahead are slots. */
+#weekGrid.is-editing .cal-dr { min-height: 64px; padding-left: 12px; padding-right: 12px; }
+#weekGrid.is-editing .cal-dr.is-today::before { left: -20px; }
+#weekGrid .cal-dr.is-rest-slot { outline: 1.5px dashed rgba(var(--you-rgb), .45); outline-offset: -4px; border-radius: 10px; }
+#weekGrid .cal-dr.is-swap-selected { background: rgba(var(--you-rgb), .1); outline: 2px solid var(--you); outline-offset: -2px; border-radius: 10px; }
+#weekGrid .cal-dr.is-locked { opacity: .45; }
+.cal-hint { display: block; font: 600 13px/18px var(--body); color: var(--you); }
+.cal-edit-bar { margin-top: 8px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface); }
+.cal-edit-bar[hidden], .cal-edit-acts[hidden], .cal-week-foot[hidden] { display: none; }
+.cal-edit-text { margin: 0; font: 400 14px/20px var(--body); color: var(--muted); }
+.cal-edit-text b { color: var(--text); font-weight: 600; }
+.cal-edit-acts {
+  position: sticky; z-index: 5; bottom: calc(var(--safe-bottom) + 84px);
+  margin: 16px calc(var(--pad) * -1) 0; padding: 12px var(--pad);
+  background: rgba(0, 0, 0, .88); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+@media (min-width: 1081px) { .cal-edit-acts { bottom: 0; } }
+.cal-week-foot { margin-top: 16px; }
+:root[data-look] body #editScheduleBtn { height: auto; min-height: 52px; gap: 10px; border: 0; border-radius: var(--radius-btn); }
+:root[data-look] body #editScheduleBtn .ic { width: 20px; height: 20px; }
+:root[data-look] body #editScheduleBtn.is-used-up { opacity: .6; }
+.cal-foot-note { margin-top: 10px; text-align: center; }
+
+/* ---------- the year: a lit grid, a row per week, Monday first ---------- */
+.cal-heat, .cal-heat-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--cal-heat-gap); }
+.cal-heat-days { margin: 8px 0 4px; font: 600 12px/16px var(--body); color: var(--muted); text-align: center; }
+#heat button, #heat .cal-heat-pad {
+  aspect-ratio: 1; width: 100%; min-width: 0; padding: 0; border: 0; border-radius: 6px; background: var(--cal-cell);
+  display: grid; place-items: center; font: 600 13px/1 var(--body); color: var(--muted); cursor: pointer;
+}
+#heat .cal-heat-pad { background: transparent; cursor: default; }
+#heat .cal-heat-m { grid-column: 1 / -1; padding: 8px 0 2px; font: 600 12px/16px var(--body); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+#heat .cal-heat-m:first-child { padding-top: 0; }
+#heat button.is-weigh { background: rgba(var(--you-rgb), .22); color: var(--text); }
+#heat button.is-done { background: var(--you); color: var(--you-ink); box-shadow: 0 0 8px rgba(var(--you-rgb), .35); }
+#heat button.is-before { background: rgba(243, 241, 236, .03); color: rgba(243, 241, 236, .3); }
+#heat button.is-week { box-shadow: inset 0 0 0 1px rgba(243, 241, 236, .3); }
+#heat button.is-week.is-done { box-shadow: 0 0 8px rgba(var(--you-rgb), .35); }
+#heat button.is-today { box-shadow: 0 0 0 1.5px var(--text); color: var(--text); }
+#heat button.is-today.is-done { color: var(--you-ink); }
+#heat button:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+/* Wider screens: the grid fills the column; the squares grow with it, up to a size that stays a calendar. */
+@media (min-width: 761px) {
+  #main.calp { --cal-heat-gap: 6px; }
+  #heat button, #heat .cal-heat-pad { aspect-ratio: auto; height: 44px; }
+}
+.cal-heat-legend { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.cal-legend { display: flex; flex: none; align-items: center; gap: 4px; margin: 0; font: 400 12px/16px var(--body); color: var(--muted); }
+.cal-legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--cal-cell); }
+.cal-legend i.is-weigh { background: rgba(var(--you-rgb), .22); }
+.cal-legend i.is-done { background: var(--you); }
+
+/* ---------- reminders: a row with a switch ---------- */
+.cal-remind-row {
+  display: flex; align-items: center; gap: 16px; width: 100%; min-height: 72px; padding: 12px 0;
+  border: 0; border-top: 1px solid var(--k-line); border-bottom: 1px solid var(--k-line); background: none;
+  color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.cal-remind-row .k-row-text { flex: 1; min-width: 0; }
+.cal-remind-row .k-row-text b { display: block; font: 600 16px/22px var(--body); }
+.cal-remind-row .k-row-text span { display: block; font: 400 14px/20px var(--body); color: var(--muted); }
+.cal-remind-row:disabled { cursor: default; }
+.cal-remind-row:disabled .k-switch { opacity: .4; }
+.cal-remind-row:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; border-radius: 8px; }
+
+/* ---------- the day: a bottom sheet ---------- */
+#dayModalBackdrop.cal-day-overlay { margin: 0; padding: 0; border: 0; }
+#dayModalBackdrop .cal-sheet { min-height: 40dvh; }
+:root[data-look] #dayModalBackdrop #dayModalTitle {
+  margin: 0; font: 400 28px/32px var(--display); letter-spacing: .01em; text-transform: uppercase; color: var(--text);
+}
+#dayModalTitle:focus { outline: none; }
+#dayModalBody .day-modal-section { margin-top: 24px; }
+#dayModalBody .day-modal-section:first-child { margin-top: 4px; }
+#dayModalBody .day-modal-section > h4 { margin: 0 0 8px; font: 400 20px/24px var(--display); letter-spacing: .01em; text-transform: uppercase; color: var(--text); }
+#dayModalBody .day-modal-section > p { margin: 0; font: 400 15px/22px var(--body); color: var(--muted); }
+#dayModalBody .modal-login-hint { margin-top: 4px; }
+#dayModalBody .modal-login-hint .ic { width: 20px; height: 20px; flex: none; }
+
+/* The session's name, big, with the pencil beside it. */
+#dayModalBody .day-title-row { display: flex; align-items: flex-end; gap: 8px; margin: 0; }
+#dayModalBody .day-title-text { flex: 1; min-width: 0; font: 400 48px/.95 var(--display); text-transform: uppercase; letter-spacing: .01em; overflow-wrap: anywhere; color: var(--text); }
+#dayModalBody .day-title-edit { flex: none; margin-right: -10px; border: 0; background: none; color: var(--muted); }
+#dayModalBody .day-title-edit .ic { width: 20px; height: 20px; }
+#dayModalBody .day-title-input {
+  flex: 1; min-width: 0; height: 52px; padding: 0 14px; border: 0; border-radius: var(--radius-btn);
+  background: var(--surface); color: var(--text); font: 400 28px/1 var(--display); text-transform: uppercase;
+}
+#dayModalBody .day-title-input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--you); }
+#dayModalBody .cal-sheet-sub { margin: 6px 0 0; font: 400 15px/22px var(--body); color: var(--muted); }
+:root[data-look] #dayModalBody .moved-note { display: block; height: auto; margin: 8px 0 0; padding: 0; border-radius: 0; background: none; font: 600 14px/20px var(--body); color: var(--muted); }
+
+/* Start, or mark it done: Start in amber, Mark done the quiet button under it. */
+:root[data-look] #dayModalBody .modal-done-toggle { display: grid; gap: 8px; margin-top: 16px; }
+:root[data-look] #dayModalBody .start-workout,
+:root[data-look] #dayModalBody .start-workout:hover {
+  display: flex; gap: 10px; height: auto; min-height: 56px; margin: 0; padding: 0 20px; border: 0;
+  background: var(--you); color: var(--you-ink); font: 600 17px/22px var(--body);
+  box-shadow: 0 0 40px rgba(var(--you-rgb), .28);
+}
+:root[data-look] #dayModalBody .modal-done-toggle span { font-size: inherit; color: inherit; }
+:root[data-look] #dayModalBody .start-workout .ic { width: 22px; height: 22px; }
+:root[data-look] body #modalDoneBtn {
+  order: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: auto; min-height: 52px;
+  padding: 0 20px; border: 0; border-radius: var(--radius-btn); background: var(--surface); color: var(--text);
+  font: 600 16px/20px var(--body); transform: none;
+}
+:root[data-look] body #modalDoneBtn .ic { width: 20px; height: 20px; }
+:root[data-look] body #modalDoneBtn.is-done { background: rgba(var(--you-rgb), .14); color: var(--you); }
+:root[data-look] body #modalDoneBtn:disabled { opacity: .5; background: var(--surface); color: var(--muted); cursor: default; }
+:root[data-look] body #modalDoneBtn.is-done:disabled { background: rgba(var(--you-rgb), .1); color: var(--you-soft); }
+#dayModalBody .cal-why { margin: 0; font: 400 14px/20px var(--body); color: var(--muted); text-align: center; }
+#dayModalBody .cal-note-line { margin: 16px 0 0; font: 400 15px/22px var(--body); color: var(--muted); }
+#dayModalBody .reschedule-status { margin: 8px 0 0; font: 400 14px/20px var(--body); color: var(--muted); }
+#dayModalBody .reschedule-status:empty { display: none; }
+#dayModalBody .reschedule-status.is-error { color: var(--danger-text); }
+#dayModalBody .cal-undo { margin-top: 12px; }
+
+/* Exercises: numbered, because the order is the order you do them. */
+:root[data-look] #dayModalBody .modal-exercise-list { display: block; margin: 0; padding: 0; list-style: none; }
+:root[data-look] #dayModalBody .modal-exercise-list > li.vt-ex {
+  display: flex; align-items: flex-start; gap: 10px; min-height: 0; margin: 0; padding: 12px 0;
+  border: 0; border-top: 1px solid var(--k-line); border-radius: 0; background: none; box-shadow: none;
+}
+:root[data-look] #dayModalBody .modal-exercise-list > li.vt-ex:last-child { border-bottom: 1px solid var(--k-line); }
+:root[data-look] #dayModalBody .vt-ex > .vx-th {
+  position: static; display: block; flex: none; width: 22px; height: auto; padding-top: 1px; overflow: visible;
+  border-radius: 0; background: none; box-shadow: none;
+}
+:root[data-look] #dayModalBody .vt-ex > .vx-th :is(img, i) { display: none; }
+:root[data-look] #dayModalBody .vt-ex > .vx-th .no {
+  position: static; display: block; width: auto; height: auto; padding: 0; border-radius: 0; background: none;
+  font: 400 20px/22px var(--display); color: var(--cal-quiet, rgba(243, 241, 236, .4)); font-variant-numeric: tabular-nums;
+}
+:root[data-look] #dayModalBody .logged-extra .vt-ex > .vx-th::before { content: '+'; font: 400 20px/22px var(--display); color: rgba(243, 241, 236, .4); }
+:root[data-look] #dayModalBody .vt-ex-body { flex: 1; min-width: 0; min-height: 0; display: block; }
+:root[data-look] #dayModalBody .vt-ex-body h5 { margin: 0; font: 600 16px/22px var(--body); color: var(--text); overflow-wrap: anywhere; }
+:root[data-look] #dayModalBody .vt-ex-body .ex-target { margin: 0; font: 400 14px/20px var(--body); color: var(--muted); }
+:root[data-look] #dayModalBody .vt-ex-body .ex-alt { margin: 2px 0 0; font: 400 13px/18px var(--body); color: var(--muted); }
+:root[data-look] #dayModalBody .vx-last { margin: 4px 0 0; font: 600 14px/20px var(--body); color: var(--you-soft); font-variant-numeric: tabular-nums; }
+:root[data-look] #dayModalBody .vx-last > span { display: inline; margin-right: 6px; font: 400 14px/20px var(--body); color: var(--muted); }
+:root[data-look] #dayModalBody .vx-last b { font-weight: 600; white-space: normal; }
+:root[data-look] #dayModalBody .vt-ex .ex-icon.vt-ex-rm { margin: 0; padding: 0; cursor: pointer; }
+/* The word stays for screen readers (the button's own label says it too). */
+#dayModalBody .cal-sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+:root[data-look] #dayModalBody .vt-ex > .ex-icons { display: flex; flex: none; flex-direction: row; gap: 0; margin: -10px -10px -10px 0; }
+:root[data-look] #dayModalBody .vt-ex .ex-icon {
+  display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--muted);
+}
+:root[data-look] #dayModalBody .vt-ex .ex-icon:active { background: rgba(243, 241, 236, .12); }
+:root[data-look] #dayModalBody .vt-ex .ex-icon .ic { width: 20px; height: 20px; }
+:root[data-look] #dayModalBody .extra-cap { margin: 16px 0 6px; font: 600 14px/20px var(--body); letter-spacing: 0; text-transform: none; color: var(--muted); }
+:root[data-look] #dayModalBody .day-add-btn { display: inline-flex; gap: 8px; height: auto; min-height: 52px; margin-top: 12px; border: 0; border-radius: var(--radius-btn); }
+:root[data-look] #dayModalBody .day-add-btn .ic { width: 20px; height: 20px; color: var(--text); }
+
+/* Move this session: pick a day, one button. */
+:root[data-look] #dayModalBody .reschedule-panel { margin-top: 16px; padding: 16px; border: 0; border-radius: var(--radius); background: var(--surface); }
+:root[data-look] #dayModalBody .reschedule-panel h4 { margin: 0; font: 400 20px/24px var(--display); letter-spacing: .01em; text-transform: uppercase; color: var(--text); }
+:root[data-look] #dayModalBody .reschedule-panel p { margin: 6px 0 0; font: 400 14px/20px var(--body); color: var(--muted); }
+#dayModalBody .reschedule-controls { display: grid; gap: 12px; margin-top: 12px; }
+#dayModalBody .reschedule-field { display: grid; gap: 6px; }
+#dayModalBody .reschedule-field label { font: 600 14px/20px var(--body); color: var(--muted); }
+
+/* Weigh-in: one field, kg inside it, saves on change. */
+:root[data-look] #dayModalBody .modal-weight-section { margin-top: 24px; padding: 0; border: 0; border-radius: 0; background: none; }
+:root[data-look] #dayModalBody .modal-weight-field { position: relative; display: grid; gap: 8px; max-width: 200px; }
+:root[data-look] #dayModalBody .modal-weight-field input { padding-right: 56px; font-variant-numeric: tabular-nums; }
+:root[data-look] #dayModalBody .modal-weight-unit { position: absolute; top: 0; right: 16px; display: flex; align-items: center; height: 52px; font: 600 15px/20px var(--body); color: var(--muted); pointer-events: none; }
+:root[data-look] #dayModalBody .modal-weight-field .reschedule-status { order: 2; margin: 0; }
+
+/* rail.js puts the copyright line inside <main>: it keeps the page's side margin. */
+.calp > .page-copyright { margin-inline: var(--pad); }
+
+@media (prefers-reduced-motion: reduce) {
+  #weekGrid .cal-dr { transition: none; }
+}

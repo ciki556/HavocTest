@@ -1,6 +1,6 @@
-// The logged-in home: the top bar (your rank and RP, the bell, your face), the
-// To-dos (today's training, drawn by tasks.js) with your streak, the events
-// (events.js) and the duel (duels.js) under them, then your friends' feed.
+// The logged-in home (HAVOC, Home B): the top bar (your rank and RP, the bell,
+// your face) over today's lit hero (today's training, drawn by tasks.js), the
+// streak reel, the duel (duels.js), the events (events.js), then friends.
 // Social interactions come from social-feed.js, the rail from rail.js; this
 // file draws the top bar, works out today's training and the streak, and asks
 // for your rank, the events and the duel.
@@ -59,6 +59,8 @@
         if (lastStreak !== undefined) drawStreakBadge();
         drawHello();
         drawCrew();
+        dotShown = -1;   // the bell's "N new" in the new language
+        drawDot();
     }));
 
     // This week, Monday to Sunday, as the plan lays it out after any moves in
@@ -111,6 +113,7 @@
         // a number (moved from an older plan) shows its first letter.
         const week = days.map((day) => ({
             short: day.date.toLocaleDateString(lang, { weekday: 'short' }),
+            narrow: day.date.toLocaleDateString(lang, { weekday: 'narrow' }),
             long: weekday(day.date),
             label: day.session ? String(day.number || named(day.session).charAt(0).toUpperCase()) : '',
             title: day.session ? named(day.session) : '',
@@ -119,32 +122,129 @@
             today: day.today,
             past: day.past
         }));
+        // The next session after today this week, for the rest and done views.
+        const nextDay = days.slice(index + 1).find((day) => day.session && !day.done);
+        const next = nextDay ? {
+            weekday: weekday(nextDay.date),
+            title: named(nextDay.session),
+            detail: sizeText(nextDay.session),
+            tomorrow: days.indexOf(nextDay) === index + 1
+        } : null;
+        // How far through the week's sessions you are, for the rest day's line.
+        const progress = {
+            total: days.filter((day) => day.session).length,
+            done: days.filter((day) => day.session && day.done).length
+        };
         if (!today.session) {
-            const next = days.slice(index + 1).find((day) => day.session);
             setTraining({
                 kind: 'rest',
+                progress,
                 title: 'Rest day',
-                detail: next ? fill('Next: {session}, {day}', { session: named(next.session), day: weekday(next.date) }) : 'Recovery is part of the plan.',
+                detail: next ? fill('Next: {session}, {day}', { session: next.title, day: next.weekday }) : 'Recovery is part of the plan.',
                 href: '/html/calendar.html',
                 done: false,
-                week
+                week,
+                next
             });
             return;
         }
         const session = today.session;
+        const lines = (session.exercises || []).map((line) => {
+            const parsed = parseExerciseLine(line);
+            return { name: parsed.name, scheme: parsed.target ? `${parsed.sets} × ${parsed.target}` : '' };
+        });
         setTraining({
             kind: 'training',
             title: session.title,
-            exercises: (session.exercises || []).map((line) => parseExerciseLine(line).name),
+            exercises: lines.map((line) => line.name),
+            lines,
             noTranslate: true,
-            kicker: today.moved ? 'Moved here' : fill('Day {n} of {total}', { n: today.number, total: planRow.days }),
-            detail: today.done ? 'Workout done'
-                : session.minutes ? fill('{n} exercises, {m} min', { n: session.exercises.length, m: session.minutes })
-                : fill('{n} exercises', { n: session.exercises.length }),
+            kicker: today.moved ? t('Moved here') : fill('Day {n} of {total}', { n: today.number, total: planRow.days }),
+            detail: today.done ? 'Workout done' : sizeText(session),
             href: '/html/workout.html',
             done: today.done,
-            week
+            week,
+            next
         });
+        if (!today.done) loadHistory(lines.map((line) => line.name));
+        else loadGoalHit(lines.map((line) => line.name));
+    }
+
+    // "6 exercises, 36 min": how big a session is.
+    function sizeText(session) {
+        const n = (session.exercises || []).length;
+        return session.minutes ? fill('{n} exercises, {m} min', { n, m: session.minutes }) : fill('{n} exercises', { n });
+    }
+
+    // What you lifted the last time you did each of today's exercises (the
+    // heaviest set of that day), for the goal line and the list. Read only;
+    // without it (an error, or never done) the hero just leaves the goal out.
+    const HISTORY_WEEKS = 6;
+    let historyAsked = '';
+    // The sets of these exercises from HISTORY_WEEKS back up to `until`
+    // (a day key), newest first. Read only; null on an error (warned).
+    async function setsUntil(names, until) {
+        const since = new Date();
+        since.setDate(since.getDate() - HISTORY_WEEKS * 7);
+        let data = null;
+        let error = null;
+        try {
+            ({ data, error } = await db.from('set_logs')
+                .select('exercise, log_date, weight_kg, reps')
+                .eq('user_id', currentUser.id)
+                .in('exercise', names)
+                .gte('log_date', dayKey(since))
+                .lte('log_date', until)
+                .order('log_date', { ascending: false }));
+        } catch (thrown) {
+            error = thrown;
+        }
+        if (error) {
+            console.warn('Could not load what you lifted last time:', error.message);
+            return null;
+        }
+        return data || [];
+    }
+    // The heaviest set (more reps on a tie) of the newest day of each
+    // exercise among the rows, skipping rows the test leaves out.
+    const better = (a, b) => !b || a.kg > b.kg || (a.kg === b.kg && a.reps > b.reps);
+    function heaviestOfNewestDay(rows, keep) {
+        const last = {};
+        rows.forEach((row) => {
+            const set = { kg: Number(row.weight_kg), reps: Number(row.reps), date: row.log_date };
+            if (!(set.kg > 0) || !(set.reps > 0) || !keep(row)) return;
+            const seen = last[row.exercise];
+            if (seen && seen.date !== row.log_date) return;   // only the newest day counts
+            if (better(set, seen)) last[row.exercise] = set;
+        });
+        return last;
+    }
+    async function loadHistory(names) {
+        const key = names.join('\n');
+        if (!db || !currentUser || !names.length || key === historyAsked) return;
+        historyAsked = key;
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const rows = await setsUntil(names, dayKey(yesterday));
+        if (!rows) return;
+        const last = heaviestOfNewestDay(rows, () => true);
+        if (window.BroteinTasks && window.BroteinTasks.setHistory) window.BroteinTasks.setHistory(last);
+    }
+    // On a finished day: the first of today's exercises whose heaviest set
+    // today beat the heaviest of the last time before, for the done hero's
+    // "Goal hit" line. Nothing beaten (or an error): the line stays out.
+    async function loadGoalHit(names) {
+        const key = 'done\n' + names.join('\n');
+        if (!db || !currentUser || !names.length || key === historyAsked) return;
+        historyAsked = key;
+        const todayKey = dayKey(new Date());
+        const rows = await setsUntil(names, todayKey);
+        if (!rows) return;
+        const now = heaviestOfNewestDay(rows, (row) => row.log_date === todayKey);
+        const before = heaviestOfNewestDay(rows, (row) => row.log_date !== todayKey);
+        const name = names.find((n) => now[n] && before[n] && better(now[n], before[n]));
+        const hit = name ? { exercise: name, kg: now[name].kg, reps: now[name].reps } : null;
+        if (window.BroteinTasks && window.BroteinTasks.setGoalHit) window.BroteinTasks.setGoalHit(hit);
     }
 
     // ---- the top of Home ---------------------------------------------------
@@ -208,6 +308,7 @@
 
     function drawRank() {
         const view = rankView();
+        drawRankExtras();
         const key = view ? [view.state, view.label, view.html].join('\n') : '';
         if (key === rankDrawn) return;
         rankDrawn = key;
@@ -219,6 +320,92 @@
             pill.setAttribute('aria-label', view.label);
         });
         fitRank();
+        countRpUp();
+    }
+
+    // ---- what the rank adds to Home B ------------------------------------------
+    // The "+8 RP" badge on the hero (not while Ranked is locked) and the RP line
+    // under the streak reel: how far the next rank is, when Ranked opens, or
+    // the placement workouts still to do. All numbers come from my_rank().
+    // In the reader's language, like the rank pill (ranks.js).
+    const fmtNum = (n) => Math.max(0, Math.round(Number(n) || 0)).toLocaleString(window.BroteinI18n ? window.BroteinI18n.getLanguage() : undefined);
+    function rankLine() {
+        const ranks = window.BroteinRanks;
+        const status = rank && ranks ? ranks.status(rank) : null;
+        if (!status) return null;
+        const perWorkout = Math.round(Number(rank.rules && rank.rules.workout_sets)) || 0;
+        if (status.state === 'locked') {
+            return { icon: 'lock', lead: [t('Ranked'), status.value].filter(Boolean).join(' '), rest: t('The lifts you log now set your first rank.') };
+        }
+        if (status.state === 'unplaced') {
+            const needed = Math.round(Number(rank.rules && rank.rules.placement)) || 0;
+            return {
+                icon: 'lightning', lead: fill('Placement {value}', { value: status.value }),
+                rest: needed ? fill('After {n} workouts your first rank is set from your lifts.', { n: needed }) : ''
+            };
+        }
+        const next = rank.next;
+        const nextName = next && next.rank && ranks.name ? t(ranks.name(next.rank)) : '';
+        const gap = next && Number.isFinite(Number(next.at)) ? Number(next.at) - Number(rank.rp) : null;
+        return {
+            icon: 'lightning',
+            lead: nextName && gap > 0 ? fill('{n} RP to {rank}', { n: fmtNum(gap), rank: nextName }) : status.title,
+            rest: perWorkout ? fill('Every logged workout adds {n} RP.', { n: perWorkout }) : ''
+        };
+    }
+    function drawRankExtras() {
+        const status = rank && window.BroteinRanks ? window.BroteinRanks.status(rank) : null;
+        const perWorkout = Math.round(Number(rank && rank.rules && rank.rules.workout_sets)) || 0;
+        if (window.BroteinTasks && window.BroteinTasks.setRp) {
+            window.BroteinTasks.setRp(status && status.state !== 'locked' && perWorkout > 0 ? perWorkout : null);
+        }
+        drawReel();
+    }
+
+    // ---- after a finished workout: the RP counts up on the pill, once ----------
+    // workout.html leaves sessionStorage['brotein_workout_finished'] = JSON
+    // { date, at, streak, xp } (xp = the RP that workout added). Home plays the
+    // count the first time it shows after that finish, from rank.rp - xp (or the
+    // RP it showed before), never on a plain visit. The flag
+    // brotein_rp_lit_<date> keeps it to one time. The older key
+    // brotein_just_finished is still read as a fallback.
+    const RP_SEEN_KEY = 'brotein_home_rp';
+    const FINISHED_KEYS = ['brotein_workout_finished', 'brotein_just_finished'];
+    function readStore(store, key) {
+        try { return store.getItem(key); } catch (error) { return null; }
+    }
+    function writeStore(store, key, value) {
+        try { store.setItem(key, value); } catch (error) { /* private mode: it may play again */ }
+    }
+    function justFinished() {
+        const raw = FINISHED_KEYS.map((key) => readStore(sessionStorage, key)).find(Boolean);
+        if (!raw) return null;
+        let info = {};
+        try { info = JSON.parse(raw); } catch (error) { info = { date: raw }; }
+        if (!info || typeof info !== 'object') info = {};
+        const today = dayKey(new Date());
+        if (info.date && String(info.date).slice(0, 10) !== today && raw !== '1') return null;
+        return info;
+    }
+    function countRpUp() {
+        if (!rank || !currentUser || !window.BroteinRanks) return;
+        const status = window.BroteinRanks.status(rank);
+        if (!status || status.state !== 'placed') return;
+        const now = Math.max(0, Math.round(Number(rank.rp) || 0));
+        const key = `${RP_SEEN_KEY}:${currentUser.id}`;
+        const before = Number(readStore(localStorage, key));
+        writeStore(localStorage, key, String(now));
+        const done = justFinished();
+        const litKey = `brotein_rp_lit_${dayKey(new Date())}`;
+        if (!done || readStore(sessionStorage, litKey)) return;
+        const gained = typeof done.xp === 'number' && Number.isFinite(done.xp) ? done.xp : null;
+        const from = gained !== null ? now - gained : Number.isFinite(Number(done.rpFrom)) ? Number(done.rpFrom) : before;
+        if (!Number.isFinite(from) || from <= 0 || from >= now || !window.HM) return;
+        writeStore(sessionStorage, litKey, '1');
+        const pill = $('helloRank');
+        const num = pill.querySelector('.hello-rank-t > span > b') || pill.querySelector('.hello-rank-t span');
+        const next = rank.next && Number.isFinite(Number(rank.next.at)) ? Number(rank.next.at) : now;
+        window.HM.play('rp-countup', pill, { from, to: now, floor: Number(rank.line) || 0, ceil: Math.max(next, now), num, step: 0 });
     }
 
     // Keeps an answer and when it came. True when it is a new one.
@@ -332,7 +519,7 @@
     const bells = Array.from(document.querySelectorAll('.hello-bell'));
     let seenKey = '';    // set once the session is known
     let seenBefore = 0;  // the newest you had seen when the panel last opened
-    let dotShown = false;
+    let dotShown = 0;   // how many the bell's pill says (0: hidden)
     let opener = null;
 
     const isBellOpen = () => pop.classList.contains('is-open');
@@ -355,12 +542,16 @@
         if (isBellOpen() && newest > readSeen()) writeSeen(newest);
         // In the panel, a dot on each one that came since you last looked.
         rows.forEach((row) => row.classList.toggle('is-new', sentAt(row) > seenBefore));
-        const fresh = !isBellOpen() && newest > readSeen();
-        if (fresh === dotShown) return;
-        dotShown = fresh;
+        // On the bell, "N new" for the ones since you last opened the panel (the mockup's pill).
+        const seen = readSeen();
+        const count = isBellOpen() ? 0 : rows.filter((row) => sentAt(row) > seen).length;
+        if (count === dotShown) return;
+        dotShown = count;
         bells.forEach((bell) => {
-            bell.querySelector('.bell-dot').hidden = !fresh;
-            bell.setAttribute('aria-label', fresh ? 'New notifications' : 'Notifications');
+            const dot = bell.querySelector('.bell-dot');
+            dot.hidden = !count;
+            dot.textContent = count ? fill('{n} new', { n: count }) : '';
+            bell.setAttribute('aria-label', count ? fill('Notifications, {n} new', { n: count }) : t('Notifications'));
         });
     }
     new MutationObserver(drawDot).observe(list, { childList: true });
@@ -500,18 +691,30 @@
     }
     $('helloCrew').addEventListener('click', (event) => openCrew(event.currentTarget));
 
+    let currentUser = null;
+
     async function start() {
         if (!db) return;
         const { data: { session } } = await db.auth.getSession();
         if (!session) return;   // gate.js is already sending them to log in
         const user = session.user;
+        currentUser = user;
         seenKey = `brotein-bell-seen:${user.id}`;
         drawDot();
         renderStreak();   // needs nothing below; asked for alongside it
+        // A rank that arrived before the session was known was drawn without
+        // the after-workout count (it needs the user): give it its chance now.
+        if (rank) ready.then(countRpUp);
         askRank(false);
         loadEvents();
         ready.then(loadCrew);   // the words need i18n.js
+        attachPull();
+        await loadTraining(user);
+    }
 
+    // Today's training: the plan, the moves, this week's logs. The duel is
+    // asked for once the hero is drawn, so it never pushes the page about.
+    async function loadTraining(user) {
         const monday = mondayOf(new Date());
         const sunday = new Date(monday);
         sunday.setDate(monday.getDate() + 6);
@@ -535,12 +738,49 @@
         try {
             renderTraining(planRow, overrides, doneDays, movesRes.data || []);
         } finally {
-            loadDuel();   // under the To-dos, once they have today's training
+            await loadDuel();   // under the hero, once it has today's training
         }
     }
 
+    // ---- pull to refresh -----------------------------------------------------
+    // Pulling the top of Home down asks again for what Home draws itself: the
+    // rank, the streak, today's training, the duel, the crew and the events.
+    // (The feed keeps itself fresh: social-feed.js polls it.)
+    function refresh() {
+        if (!currentUser) return Promise.resolve();
+        askRank(true);
+        loadEvents();
+        loadCrew();
+        historyAsked = '';
+        return Promise.all([renderStreak(), loadTraining(currentUser)]);
+    }
+    const PULL_BLOCKERS = 'dialog[open], .sheet.is-open, .crew-sheet.is-open, .k-overlay:not([hidden]), .vdock.is-open, .dock-scrim.is-on, .m-crack';
+    function attachPull() {
+        if (!window.HM) return;
+        window.HM.play('pull-refresh', $('main'), {
+            load: refresh,
+            rows: '.hb-reel, .hb-duel, .events',
+            // Not while the bell, a sheet (the crew sheet too), a dialog, the
+            // dock's fan or the crack is open.
+            when: () => !isBellOpen() && !document.querySelector(PULL_BLOCKERS)
+        });
+    }
+
+    // HAVOC's own icons in the page's static markup ([data-hv-icon]), and the
+    // bell drawn with them (havoc-icons.js; Phosphor stays as the fallback).
+    function paintIcons() {
+        if (!window.FL_ICON) return;
+        document.querySelectorAll('#main [data-hv-icon]').forEach((el) => {
+            el.innerHTML = window.FL_ICON(el.getAttribute('data-hv-icon'));
+        });
+        document.querySelectorAll('.hello-bell > i.ph-bell').forEach((el) => {
+            el.outerHTML = window.FL_ICON('bell');
+        });
+    }
+    paintIcons();
+
     // ---- events (events.js) ---------------------------------------------------
-    // What is on, under the To-dos, drawn by BroteinEvents into #events. With
+    // What is on, under the duel, drawn by BroteinEvents into #events. With
     // nothing on, or if the list cannot be loaded, the section keeps the row
     // that says so (it is in home.html from the start).
     function loadEvents() {
@@ -555,34 +795,57 @@
     // duel, before the database update, or if the server fails, the holder
     // stays hidden and duels.js only warns in the console.
     function loadDuel() {
-        if (!window.BroteinDuels) return;
-        window.BroteinDuels.home($('duelHome'), { today: dayKey(new Date()) })
-            .catch((error) => console.warn('Could not show the duel on Home:', error));
+        if (!window.BroteinDuels) {
+            syncDuel();
+            return Promise.resolve();
+        }
+        return window.BroteinDuels.home($('duelHome'), { today: dayKey(new Date()) })
+            .then((overview) => {
+                syncDuel();
+                playDuel(overview);
+            })
+            .catch((error) => {
+                syncDuel();
+                console.warn('Could not show the duel on Home:', error);
+            });
+    }
+
+    // The Duel section's own head: duels.js's heading stays for screen readers
+    // (its card is labelled by it) and its "Ends Sunday" moves to the head.
+    // With nothing to show (no duel, no challenge, no friends yet) one row
+    // invites you to find a rival.
+    function syncDuel() {
+        const holder = $('duelHome');
+        const count = holder.querySelector('.todo-count');
+        $('hbDuelAside').textContent = !holder.hidden && count ? count.textContent : '';
+        $('hbRival').hidden = !holder.hidden && holder.innerHTML.trim() !== '';
+    }
+    new MutationObserver(syncDuel).observe($('duelHome'), { childList: true, attributes: true, attributeFilter: ['hidden'] });
+
+    // The duel's moments: the score bars fill on the first show of this week's
+    // card, and a won result cracks the screen the first time it is seen:
+    // BroteinDuels.celebrate (duels.js), the same crack and once-key
+    // (duel:<id> in brotein_crack_seen) as on the Duels page.
+    let barsPlayed = false;
+    function playDuel(overview) {
+        const holder = $('duelHome');
+        if (!window.HM || holder.hidden) return;
+        if (!barsPlayed && holder.querySelector('.dt-score, .dc-score')) {
+            barsPlayed = true;
+            window.HM.play('duel-bars', holder);
+        }
+        const result = overview && overview.result;
+        if (result && window.BroteinDuels && typeof window.BroteinDuels.celebrate === 'function') {
+            window.BroteinDuels.celebrate(result);
+        }
     }
     // Back on Home with the Back button: a challenge answered or a result seen
     // on Duels meanwhile is drawn as it is now.
     window.addEventListener('pageshow', (event) => { if (event.persisted) loadDuel(); });
 
-    // On a computer the side column sticks under the top bar (brotein.css).
-    // With the events and the duel under the To-dos it can be taller than the
-    // window, and a sticky column that tall keeps its end out of reach until
-    // the feed ends, so then it scrolls with the page (.is-tall, home.html).
-    // On a phone the column has no box of its own (display: contents), so it
-    // is never tall.
-    const side = document.querySelector('.social.hub .col-side');
-    if (side && typeof ResizeObserver === 'function') {
-        const fitSide = () => {
-            const top = parseFloat(getComputedStyle(side).top) || 0;
-            side.classList.toggle('is-tall', side.offsetHeight > window.innerHeight - top);
-        };
-        new ResizeObserver(fitSide).observe(side);
-        window.addEventListener('resize', fitSide);
-    }
-
-    // The streak, worked out on the server, on today's training card
-    // (tasks.js draws it): the flame, the count and the savers, with what to
-    // do about today as its tooltip. Tapping it opens the sheet that says
-    // what each day was.
+    // The streak, worked out on the server: the reel, the "Streak N" chip on
+    // the done hero (tasks.js draws it) and the compact bar's chip. Tapping
+    // any of them opens the sheet that says what each day was.
     async function renderStreak() {
         if (!window.BroteinStreak) return;
         const streak = await window.BroteinStreak.mine();
@@ -591,7 +854,59 @@
         lastStreak = streak;
         drawStreakBadge();
         drawStreakChip();
+        drawReel();
     }
+
+    // ---- the streak reel (Home B) ------------------------------------------------
+    // The count (the morning count: the server counts today only once today's
+    // workout is done), the savers with a "?" that says what they are, the last
+    // ten days on film (streak.js) and the RP line from your rank. Tapping the
+    // count opens the streak sheet. Hidden until the streak has answered.
+    const icon = (name, cls) => (window.FL_ICON ? window.FL_ICON(name, cls) : '');
+    let reelKey = '';
+    function drawReel() {
+        const reel = $('hbReel');
+        const s = lastStreak;
+        if (!reel || !s || !window.BroteinStreak || !window.BroteinStreak.filmHtml) {
+            if (reel && lastStreak === null) reel.hidden = true;
+            return;
+        }
+        const current = Number(s.current) || 0;
+        const savers = (Number(s.shields) || 0) + (Number(s.savers) || 0);
+        const line = rankLine();
+        const risk = s.today === 'pending' && s.at_risk ? window.BroteinStreak.riskText(s) : '';
+        const label = fill('{n} day streak', { n: current }) + (savers ? '. ' + fill(savers === 1 ? '{n} saver' : '{n} savers', { n: savers }) : '') + '. ' + t('What each day means');
+        const lead = current ? '' : !s.has_plan ? t(window.BroteinStreak.riskText(s)) : (Number(s.best) > 0 ? t('Today’s session starts a new streak.') : t('Your streak starts once today’s workout is done.'));
+        const html = '<div class="reel-top">'
+            + `<button type="button" class="reel-count" data-streak-open aria-haspopup="dialog" aria-label="${escapeHtml(label)}">${icon('flame')}<b class="num" data-streak-num>${current}</b><span>${escapeHtml(t('day streak'))}</span></button>`
+            + (savers ? `<span class="reel-savers"><span class="k-badge">${icon('shield')}<span data-no-translate>${escapeHtml(fill(savers === 1 ? '{n} saver' : '{n} savers', { n: savers }))}</span></span>`
+                + `<button type="button" class="hb-help" data-hb-toast="A saver keeps your streak on a missed day." aria-label="${escapeHtml(t('What is a saver?'))}">${icon('question')}</button></span>` : '')
+            + '</div>'
+            + window.BroteinStreak.filmHtml(s.history)
+            + (risk ? `<p class="reel-risk" data-no-translate>${icon('warning', 'ic-sm')}<span>${escapeHtml(t(risk))}</span></p>` : '')
+            + (lead ? `<p class="reel-risk is-quiet" data-no-translate>${icon('flame', 'ic-sm')}<span>${escapeHtml(lead)}</span></p>` : '')
+            + (line ? `<a class="reel-line" href="/html/ranked.html" data-no-translate>${icon(line.icon, 'ic-sm')}<span><b>${escapeHtml(line.lead)}</b>${line.rest ? '. ' + escapeHtml(line.rest) : ''}</span></a>` : '');
+        if (html === reelKey) return;
+        reelKey = html;
+        reel.innerHTML = html;
+        reel.hidden = false;
+        igniteStreak(reel, s);
+    }
+
+    // After a finished workout the reel lights today's frame and rolls the
+    // count from N - 1 to N, the first time Home shows after that finish
+    // (flag brotein_streak_lit_<date>). Never on a plain visit.
+    function igniteStreak(reel, s) {
+        const current = Number(s.current) || 0;
+        const litKey = `brotein_streak_lit_${dayKey(new Date())}`;
+        if (s.today !== 'done' || current < 1 || !justFinished() || readStore(sessionStorage, litKey) || !window.HM) return;
+        writeStore(sessionStorage, litKey, '1');
+        window.HM.play('streak-ignite', reel, { from: current - 1, to: current });
+    }
+    $('hbReel').addEventListener('click', (event) => {
+        const help = event.target.closest('[data-hb-toast]');
+        if (help && window.HavocUI) window.HavocUI.toast(t(help.getAttribute('data-hb-toast')));
+    });
 
     function drawStreakBadge() {
         if (!window.BroteinTasks || !window.BroteinTasks.setStreak) return;
@@ -605,16 +920,16 @@
         } : null);
     }
 
-    // The streak on the training card opens the streak sheet, not the workout
-    // the card links to. On the document in the capture phase, added before
+    // The streak on the done hero ("Streak N") and the reel's count open the
+    // streak sheet, not the workout the hero links to. On the document in the capture phase, added before
     // page-transition.js adds its own there (on DOMContentLoaded), so it runs
     // first and that one never starts the move to the workout.
     document.addEventListener('click', (event) => {
-        const mark = event.target.closest('#tasks [data-streak-open]');
+        const mark = event.target.closest('#tasks [data-streak-open], #hbReel [data-streak-open]');
         if (!mark) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (lastStreak) window.BroteinStreak.openSheet(lastStreak, $('trainingTask'));
+        if (lastStreak) window.BroteinStreak.openSheet(lastStreak, mark);
     }, true);
 
     start();

@@ -2,8 +2,8 @@
 // screen at a time, like an app.
 //
 //   code      the access code, first, while HAVOC is in testing
-//   relock    the code again for an account that is not saved yet, after a
-//             break (the automatic logout sends it here instead of logging out)
+//   relock    the code again for an account that is not saved yet, when its
+//             access has run out (a new sign-in), instead of logging out
 //   welcome   what HAVOC does: Build my plan, or log in
 //   q-name ... q-body   nine questions, one to a screen, as a chat: HAVOC
 //             asks in a bubble, your last answer sits above as your own
@@ -227,14 +227,11 @@
         }
     }
 
+    // Dates read day/month everywhere in HAVOC: 02/11.
     function shortDate(value) {
         const date = value instanceof Date ? value : new Date(value);
-        try {
-            // Kept on one line: "27." and "Okt." apart read badly.
-            return date.toLocaleDateString(language(), { month: 'short', day: 'numeric' }).replace(/ /g, ' ');
-        } catch (error) {
-            return date.toDateString();
-        }
+        if (Number.isNaN(date.getTime())) return '';
+        return String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0');
     }
 
     function memberName() {
@@ -504,7 +501,7 @@
         const name = relock ? memberName() : '';
         const title = !relock ? say('Enter the access code') : name ? say('Welcome back, {name}.', { name }) : say('Welcome back.');
         const lead = relock
-            ? 'HAVOC is in testing, so the access code is asked again after a break. Your plan and progress are safe.'
+            ? 'HAVOC is in testing, so the access code is asked again when you sign in again. Your plan and progress are safe.'
             : 'HAVOC is in testing. Enter the code you were given to continue.';
         return {
             body: `<div class="intro-code">
@@ -569,8 +566,8 @@
         };
     }
 
-    // Where the relock screen goes back to: the page the automatic logout came
-    // from, when it is one of ours, or Home.
+    // Where the relock screen goes back to: the page that sent someone here
+    // (the access check in gate.js), when it is one of ours, or Home.
     function relockNext() {
         const next = new URLSearchParams(location.search).get('next') || '';
         const ours = /^[a-z0-9-]+\.html(\?[^#\s]*)?(#[^\s]*)?$/i.test(next) && !/^(index|login)\.html/i.test(next);
@@ -1209,7 +1206,7 @@
     // exercise-index.json itself.
     function exerciseLib() {
         const ready = () => window.BroteinExercises.ready();
-        return window.BroteinExercises ? ready() : loadScript('/js/exercise-library.js?v=9').then(ready);
+        return window.BroteinExercises ? ready() : loadScript('/js/exercise-library.js?v=10').then(ready);
     }
 
     // The photo sizes, about twice the size they show at: the preview's pair,
@@ -2108,7 +2105,7 @@
     // with the intro; loadView() fetches them only if they aren't there yet.
     // If they cannot load, the screens above are drawn.
     let VIEW = null;
-    const VIEW_SCRIPTS = ['/js/intro-photos.js?v=2', '/js/intro-violet.js?v=3'];
+    const VIEW_SCRIPTS = ['/js/intro-photos.js?v=2', '/js/intro-violet.js?v=5'];
     function loadView() {
         const loaded = window.BroteinIntroPhotos && window.BroteinIntroViolet;
         return (loaded ? Promise.resolve() : Promise.all(VIEW_SCRIPTS.map(loadScript))).then(() => {
@@ -2145,7 +2142,7 @@
 
         const access = window.BroteinAccess;
 
-        // An account that is not saved yet, back after a break: the code again,
+        // An account that is not saved yet whose access ran out: the code again,
         // never a logout (it would lose everything). Read from the saved login,
         // so it shows at once, without waiting for (or, offline, losing) a token refresh.
         if (access && access.isUnsaved() && !access.ok()) {

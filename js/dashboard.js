@@ -9,10 +9,9 @@
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
     const DAY = 86400000;
-    // The violet look (css/violet.css, section 7): a strip of your own exercise
-    // photos over the header, Edit profile beside your face, the streak on a
-    // photo, each trend on a card of its own. Off, the page is as it was.
-    const VIOLET = document.documentElement.dataset.look === 'violet';
+    // The HAVOC look (css/havoc-profile.css): a letterbox cover with your name,
+    // your face beside your handle and rank, the streak as a film reel, your
+    // records, then the calendar, trends, achievements and More.
 
     let user = null;
     let profile = null;
@@ -109,6 +108,22 @@
         if (window.BroteinToast) window.BroteinToast.show(text, options);
     }
 
+    // A HAVOC icon (js/havoc-icons.js); nothing when the kit is missing.
+    function icon(name, cls) {
+        return window.HavocUI ? window.HavocUI.icon(name, cls) : '';
+    }
+
+    // Plays a motion module when the kit has it (js/havoc-motion.js); a page
+    // without it simply shows the end state.
+    function rise(elements) {
+        if (window.HM && elements.length) window.HM.stagger(elements, 'hm-rise', 50);
+    }
+
+    // The static icons in the markup ([data-pf-icon]).
+    document.querySelectorAll('[data-pf-icon]').forEach((el) => {
+        el.insertAdjacentHTML('afterbegin', icon(el.dataset.pfIcon));
+    });
+
     // i18n.js is deferred, so it may not have run yet when the answers come
     // back: wait for it before drawing anything with numbers filled in.
     const ready = new Promise((resolve) => {
@@ -147,10 +162,10 @@
         const on = photosOn();
         let face = $('opFace');
         if (!face || wrap.dataset.photos !== String(on)) {
-            const span = `<span class="avatar op-face" id="opFace" data-avatar="${escapeHtml(faceKey())}" data-avatar-url="${escapeHtml(profile.avatar_url || '')}">${escapeHtml(initials(profile.name || profile.username))}</span>`;
+            const span = `<span class="avatar pf-face" id="opFace" data-avatar="${escapeHtml(faceKey())}" data-avatar-url="${escapeHtml(profile.avatar_url || '')}">${escapeHtml(initials(profile.name || profile.username))}</span>`;
             wrap.innerHTML = on
-                ? `<button type="button" class="op-face-btn" id="faceBtn">${span}</button>` +
-                  '<button type="button" class="op-cam" tabindex="-1" aria-hidden="true"><span><i class="ph ph-camera" aria-hidden="true"></i></span></button>'
+                ? `<button type="button" class="pf-face-btn" id="faceBtn">${span}</button>` +
+                  `<button type="button" class="pf-cam" tabindex="-1" aria-hidden="true">${icon('camera')}</button>`
                 : span;
             wrap.dataset.photos = String(on);
             face = $('opFace');
@@ -212,6 +227,7 @@
     function drawHeader() {
         drawFace();
         $('opName').textContent = profile.name || (profile.username ? '@' + profile.username : t('Your profile'));
+        drawNameFlame();
         $('opHandle').innerHTML = handleHtml();
         const bar = rankProgress();
         const percent = Math.round(bar.value * 100);
@@ -225,7 +241,14 @@
         // The link's one name: its line, or the page it opens while there is
         // none (else it was the bar's value and the line read twice, or "0").
         $('opRank').setAttribute('aria-label', bar.meta || t('Ranked'));
+        $('opRank').classList.toggle('is-empty', !bar.label && !bar.meta);
         if ($('vpXpLabel')) $('vpXpLabel').textContent = bar.label;
+        // See what others see: your public page, once you have a handle.
+        const pub = $('pfPublic');
+        if (pub) {
+            pub.hidden = !profile.username;
+            if (profile.username) pub.href = `/html/profile.html?u=${encodeURIComponent(profile.username)}`;
+        }
     }
 
     // ranks.js announces every answer for your rank, and the same one again
@@ -258,7 +281,7 @@
     }
 
     $('faceWrap').addEventListener('click', (event) => {
-        if (event.target.closest('.op-face-btn, .op-cam')) openPicker();
+        if (event.target.closest('.pf-face-btn, .pf-cam')) openPicker();
     });
     document.addEventListener('brotein:photo-changed', (event) => {
         const detail = event.detail || {};
@@ -273,10 +296,66 @@
         drawAchievements();
     });
 
-    // ---- the streak: Home's card, as it is --------------------------------
+    // ---- the streak: a reel -------------------------------------------------
+    // The number as a title card, then the last ten days as frames of a film
+    // strip (today last). The count is the server's (my_streak): today only
+    // counts once the workout is finished. A tap opens streak.js's sheet with
+    // what each mark means.
+    // The ten frames are streak.js's (BroteinStreak.filmHtml), the same as
+    // Home's reel, so both pages show the same days the same way.
+    const SAVER_DAYS = 7;
+
+    // A saver that covered a miss this past week, said once under the film so
+    // it is not a surprise (the same line Home's old chain showed). Within a
+    // week the weekday name says which day.
+    function saverLine(history) {
+        const list = (history || []).slice(-SAVER_DAYS).reverse();
+        const saved = list.find((entry) => entry && entry.s === 'shield');
+        if (!saved) return '';
+        const day = parseDay(saved.d).toLocaleDateString(lang(), { weekday: 'long' });
+        return `<p class="pf-saved pf-pad">${icon('shield')}<span>${escapeHtml(fill('A saver covered {day}’s miss.', { day }))}</span></p>`;
+    }
+
+    // The flame for your current streak (one of streak.js's five) beside your
+    // name, as someone's profile shows it beside theirs. Nothing at zero.
+    function drawNameFlame() {
+        const name = $('opName');
+        if (!name) return;
+        const old = name.querySelector('.flame');
+        if (old) old.remove();
+        if (!streak || !window.BroteinStreak || typeof window.BroteinStreak.tierIcon !== 'function') return;
+        const mark = window.BroteinStreak.tierIcon(Number(streak.current) || 0);
+        if (mark) name.insertAdjacentHTML('beforeend', mark);
+    }
+
     function drawStreak() {
-        if (streak === undefined || !window.BroteinStreak) return;
-        window.BroteinStreak.renderChain($('streakCard'), streak, { sheet: true });
+        if (streak === undefined) return;
+        const box = $('streakCard');
+        if (!streak) {
+            box.innerHTML = `<p class="k-small pf-pad">${escapeHtml(t('Your streak is not available right now.'))}</p>`;
+            drawNameFlame();
+            return;
+        }
+        const current = Number(streak.current) || 0;
+        const note = window.BroteinStreak && typeof window.BroteinStreak.noteText === 'function' ? window.BroteinStreak.noteText(streak) : '';
+        const zeroLine = streak.today === 'pending'
+            ? (Number(streak.best) > 0 ? 'Today’s session starts a new streak.' : 'Your first session is today.')
+            : (Number(streak.best) > 0 ? 'Your next session starts a new streak.' : 'Your first session starts your streak.');
+        const line = current ? note : t(zeroLine);
+        const savers = saversText();
+        box.innerHTML = `<div class="pf-reel-head">
+                <div class="pf-reel-big"><span class="pf-reel-num" data-streak-num>${current}</span>
+                    <span class="pf-reel-label"><b>${escapeHtml(t('day streak'))}</b>${line ? `<span>${escapeHtml(line)}</span>` : ''}</span></div>
+                ${savers ? `<span class="k-badge pf-savers">${icon('shield')}${escapeHtml(savers)}</span>` : ''}
+            </div>
+            ${window.BroteinStreak && typeof window.BroteinStreak.filmHtml === 'function'
+                ? `<div class="pf-film">${window.BroteinStreak.filmHtml(streak.history)}</div>` : ''}
+            ${saverLine(streak.history)}
+            ${window.BroteinStreak && typeof window.BroteinStreak.openSheet === 'function'
+                ? `<button type="button" class="pf-reel-open" id="streakOpen" aria-haspopup="dialog" aria-label="${escapeHtml(t('Your streak: what each day means'))}"></button>` : ''}`;
+        const open = $('streakOpen');
+        if (open) open.addEventListener('click', (event) => window.BroteinStreak.openSheet(streak, event.currentTarget));
+        drawNameFlame();
     }
 
     // ---- the rows ---------------------------------------------------------
@@ -284,11 +363,10 @@
         return Boolean(window.BroteinAccess && window.BroteinAccess.isUnsaved());
     }
 
-    function rowInner(icon, title, note, value, extra) {
-        return `<i class="ph ${icon}" aria-hidden="true"></i>
-            <span class="op-row-t"><b>${escapeHtml(t(title))}</b>${note ? `<small>${escapeHtml(t(note))}</small>` : ''}</span>
-            ${value ? `<em>${escapeHtml(value)}</em>` : ''}${extra || ''}
-            <i class="ph ph-caret-right op-row-go" aria-hidden="true"></i>`;
+    function rowInner(name, title, note, value, extra) {
+        return `<span class="k-row-icon">${icon(name)}</span>
+            <span class="k-row-text"><b>${escapeHtml(t(title))}</b>${note ? `<span>${escapeHtml(t(note))}</span>` : ''}</span>
+            <span class="k-row-end">${value ? `<span>${escapeHtml(value)}</span>` : ''}${extra || ''}${icon('caretRight')}</span>`;
     }
 
     function saversText() {
@@ -300,47 +378,113 @@
     function drawRows() {
         const rows = [];
         if (unsaved()) {
-            rows.push(`<a class="op-row is-save" href="/html/settings.html#save-account">${rowInner('ph-lock-key', 'Save your account', 'So your plan isn’t lost with this phone', '', '<span class="op-dot" aria-hidden="true"></span>')}</a>`);
+            rows.push(`<a class="k-row pf-save" href="/html/settings.html#save-account">${rowInner('lock', 'Save your account', 'So your plan isn’t lost with this phone', '', '<span class="dot-badge" aria-hidden="true"></span>')}</a>`);
         }
-        // The violet look has Edit profile beside your face instead.
-        if (!VIOLET) rows.push(`<button type="button" class="op-row" id="editBtn" aria-haspopup="dialog">${rowInner('ph-pencil-simple', 'Edit profile', 'Name, about line and favourite gym', '')}</button>`);
-        rows.push(`<a class="op-row" href="/html/shop.html">${rowInner('ph-storefront', 'Shop', '', saversText())}</a>`);
-        rows.push(`<a class="op-row" href="/html/referrals.html">${rowInner('ph-users-three', 'Invite friends', '', '')}</a>`);
-        // Needs the database update (profiles.show_records); hidden before it.
-        if ('show_records' in profile) {
-            const on = Boolean(profile.show_records);
-            rows.push(`<button type="button" class="op-row is-switch" id="recordsSwitch" role="switch" aria-checked="${on}">
-                <i class="ph ph-trophy" aria-hidden="true"></i>
-                <span class="op-row-t"><b>${escapeHtml(t('Friends can see my records'))}</b><small>${escapeHtml(t('Your best lifts, on your profile'))}</small></span>
-                <span class="op-switch" aria-hidden="true"></span>
-            </button>`);
-        }
+        rows.push(`<a class="k-row" href="/html/shop.html">${rowInner('storefront', 'Shop', '', saversText())}</a>`);
+        rows.push(`<a class="k-row" href="/html/referrals.html">${rowInner('userPlus', 'Invite friends', '', '')}</a>`);
         if (profile.username) {
-            rows.push(`<a class="op-row" href="/html/profile.html?u=${encodeURIComponent(profile.username)}">${rowInner('ph-eye', 'See what others see', '', '')}</a>`);
+            rows.push(`<a class="k-row" href="/html/profile.html?u=${encodeURIComponent(profile.username)}">${rowInner('eye', 'See what others see', '', '')}</a>`);
         }
-        $('opRows').innerHTML = rows.join('');
+        $('opRows').innerHTML = rows.map((row) => `<li>${row}</li>`).join('');
+        drawRecords();
     }
+
+    // ---- your records: the best set of each lift (my_records) --------------
+    // The lifts you train most first, four of them, then Show all. The switch
+    // under them says whether friends see them (profiles.show_records, from
+    // the database update; the section waits for it). Without my_records the
+    // list is left out and only the switch shows.
+    let recordsAll = false;
+    const RECORDS_SHOWN = 4;
+
+    // Big lifts first, the same order as your public page (profile-page.js
+    // bigLiftsFirst, copied: the two pages load no shared script for it):
+    // squat, bench, deadlift, overhead press, barbell row and pull-ups, then
+    // other compound moves, then accessories. Within a group, the lifts you
+    // train most first.
+    const BIG_LIFTS = [
+        /squat/i, /bench press/i, /deadlift/i, /(overhead|military|shoulder) press/i,
+        /(barbell|bent[- ]over|pendlay).*\brow\b/i, /(pull|chin)[- ]?ups?\b/i
+    ];
+    const NOT_BIG = /split|goblet|jump|sissy|hack|bulgarian/i;
+    const COMPOUND = /press|\brow\b|dip|lunge|thrust|clean|snatch|step[- ]?up|push[- ]?up|pulldown/i;
+
+    function liftRank(name) {
+        const big = NOT_BIG.test(name) ? -1 : BIG_LIFTS.findIndex((re) => re.test(name));
+        if (big !== -1) return big;
+        return COMPOUND.test(name) ? BIG_LIFTS.length : BIG_LIFTS.length + 1;
+    }
+
+    function recordsSorted() {
+        return (records || []).slice().sort((a, b) => (liftRank(String(a.exercise || '')) - liftRank(String(b.exercise || '')))
+            || ((Number(b.sessions) || 0) - (Number(a.sessions) || 0)));
+    }
+
+    function drawRecords() {
+        const section = $('pfRecords');
+        if (!section || !profile) return;
+        const hasSwitch = 'show_records' in profile;
+        const list = recordsSorted();
+        if (!hasSwitch && !list.length) { section.hidden = true; return; }
+        section.hidden = false;
+        const on = Boolean(profile.show_records);
+        $('recAside').textContent = hasSwitch ? t(on ? 'Friends can see these' : 'Only you') : '';
+        const shown = recordsAll ? list : list.slice(0, RECORDS_SHOWN);
+        const tiles = shown.map((row) => {
+            const when = row.achieved_on ? dayMonth(parseDay(row.achieved_on)) : '';
+            return `<li class="pf-record"><span data-no-translate>${escapeHtml(row.exercise)}</span><b data-no-translate>${escapeHtml(setText(row.weight_kg, row.reps, true))}</b>${when ? `<span class="pf-num">${escapeHtml(when)}</span>` : ''}</li>`;
+        }).join('');
+        let body = '';
+        if (records === null) body = '';
+        else if (!list.length) body = `<p class="pf-empty-note">${escapeHtml(t('Log a set with a weight and your best shows here.'))}</p>`;
+        else body = `<ul class="pf-records-grid${shown.length % 2 ? ' is-odd' : ''}">${tiles}</ul>`;
+        const more = list.length > RECORDS_SHOWN
+            ? `<button type="button" class="k-ghost pf-all" id="recAll" aria-expanded="${recordsAll}">${escapeHtml(recordsAll ? t('Show fewer') : fill('Show all {n} lifts', { n: list.length }))}</button>`
+            : '';
+        const toggle = hasSwitch
+            ? `<div class="pf-toggle"><span class="k-row-text"><b id="recSwitchLabel">${escapeHtml(t('Friends can see my records'))}</b><span>${escapeHtml(t('Your best lifts, on your profile'))}</span></span>
+                <button type="button" class="k-switch" id="recordsSwitch" role="switch" aria-checked="${on}" aria-labelledby="recSwitchLabel"></button></div>`
+            : '';
+        $('recBody').innerHTML = body + more + toggle;
+    }
+
+    // The kit (havoc-ui.js) flips a .k-switch by itself and says so with
+    // k:change; the save follows that.
+    $('pfRecords').addEventListener('k:change', (event) => {
+        if (event.target.closest('#recordsSwitch')) toggleRecords();
+    });
+    $('pfRecords').addEventListener('click', (event) => {
+        if (event.target.closest('#recAll')) {
+            recordsAll = !recordsAll;
+            drawRecords();
+            if ($('recAll')) $('recAll').focus({ preventScroll: true });
+            if (recordsAll) rise([...document.querySelectorAll('#recBody .pf-record')].slice(RECORDS_SHOWN));
+        }
+    });
 
     let savingSwitch = false;
     async function toggleRecords() {
-        if (savingSwitch) return;
+        if (savingSwitch) {
+            // A second tap while the first is saving: show what is being saved.
+            $('recordsSwitch').setAttribute('aria-checked', String(Boolean(profile.show_records)));
+            return;
+        }
         const next = !profile.show_records;
         // Flipped at once; put back if the save fails.
         profile.show_records = next;
         $('recordsSwitch').setAttribute('aria-checked', String(next));
+        $('recAside').textContent = t(next ? 'Friends can see these' : 'Only you');
         savingSwitch = true;
         const { error } = await db.from('profiles').update({ show_records: next }).eq('id', user.id);
         savingSwitch = false;
         if (!error) return;
         profile.show_records = !next;
         if ($('recordsSwitch')) $('recordsSwitch').setAttribute('aria-checked', String(!next));
+        $('recAside').textContent = t(!next ? 'Friends can see these' : 'Only you');
         toast('Couldn’t save. Check your signal and try again.', { tone: 'error' });
     }
 
-    $('opRows').addEventListener('click', (event) => {
-        if (event.target.closest('#editBtn')) openEdit(event.target.closest('#editBtn'));
-        else if (event.target.closest('#recordsSwitch')) toggleRecords();
-    });
+    $('editBtn').addEventListener('click', (event) => openEdit(event.currentTarget));
     // Saved from the picker's "Save your account first" sheet: the row goes.
     document.addEventListener('brotein:account-saved', () => { if (profile) drawRows(); });
 
@@ -421,12 +565,12 @@
         for (let i = 0; i < 7; i++) names.push(new Date(2026, 0, 5 + i).toLocaleDateString(locale, { weekday: 'narrow' }));
 
         const cells = [];
-        for (let i = 0; i < weekdayIndex(first); i++) cells.push('<span class="op-day" aria-hidden="true"></span>');
+        for (let i = 0; i < weekdayIndex(first); i++) cells.push('<span class="pf-day is-blank" aria-hidden="true"></span>');
         const shown = new Set();
         for (let d = 1; d <= last; d++) {
             const date = new Date(first.getFullYear(), first.getMonth(), d);
             const key = dayKey(date);
-            const classes = ['op-day'];
+            const classes = ['pf-day'];
             const said = [];
             let button = false;
             if (days.done.has(key)) {
@@ -457,21 +601,21 @@
         const monthName = first.toLocaleDateString(locale, { month: 'long' });
         const count = sessionsIn(dayKey(first), dayKey(new Date(first.getFullYear(), first.getMonth(), last)));
         const foot = `<b data-no-translate>${escapeHtml(countLine(count, monthName))}</b>`
-            + (firstToday ? `<a class="btn accent sm op-start" href="/html/workout.html">${escapeHtml(t('Start workout'))}<i class="ph ph-arrow-right" aria-hidden="true"></i></a>` : '');
+            + (firstToday ? `<a class="k-btn pf-start" href="/html/workout.html">${escapeHtml(t('Start workout'))}${icon('caretRight')}</a>` : '');
         const legend = ['<span><i></i>' + escapeHtml(t('Trained')) + '</span>'];
         if (shown.has('plan')) legend.push('<span><i class="p"></i>' + escapeHtml(t('Planned')) + '</span>');
         if (shown.has('rest')) legend.push('<span><i class="r"></i>' + escapeHtml(t('Rest day')) + '</span>');
 
         $('calCard').setAttribute('aria-label', monthTitle(first));
         $('calCard').innerHTML = `
-            <div class="op-cal-head">
-                <button type="button" class="op-arrow" data-cal-go="${dayKey(prev)}" aria-label="${escapeHtml(monthTitle(prev))}"${prev < min ? ' disabled' : ''}><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+            <div class="pf-cal-head">
+                <button type="button" class="icon-btn pf-arrow" data-cal-go="${dayKey(prev)}" aria-label="${escapeHtml(monthTitle(prev))}"${prev < min ? ' disabled' : ''}>${icon('caretLeft')}</button>
                 <h3 data-no-translate>${escapeHtml(monthTitle(first))}</h3>
-                <button type="button" class="op-arrow" data-cal-go="${dayKey(next)}" aria-label="${escapeHtml(monthTitle(next))}"${next > max ? ' disabled' : ''}><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+                <button type="button" class="icon-btn pf-arrow" data-cal-go="${dayKey(next)}" aria-label="${escapeHtml(monthTitle(next))}"${next > max ? ' disabled' : ''}>${icon('caretRight')}</button>
             </div>
-            <div class="op-dow" aria-hidden="true" data-no-translate>${names.map((n) => `<span>${escapeHtml(n)}</span>`).join('')}</div>
-            <div class="op-days">${cells.join('')}</div>
-            <div class="op-cal-foot">${foot}<span class="op-key" aria-hidden="true" data-no-translate>${legend.join('')}</span></div>`;
+            <div class="pf-dow" aria-hidden="true" data-no-translate>${names.map((n) => `<span>${escapeHtml(n)}</span>`).join('')}</div>
+            <div class="pf-days">${cells.join('')}</div>
+            <div class="pf-cal-foot">${foot}<span class="pf-key" aria-hidden="true" data-no-translate>${legend.join('')}</span></div>`;
     }
 
     function drawYear() {
@@ -503,19 +647,19 @@
             // A month the Month view can show is a button that opens it.
             const open = first >= min && first <= max;
             months.push(open
-                ? `<button type="button" class="op-mini${isNow}" data-cal-month="${dayKey(first)}" aria-label="${escapeHtml(label)}"><b aria-hidden="true">${escapeHtml(name)}</b><span class="op-mini-days" aria-hidden="true">${cells.join('')}</span></button>`
-                : `<div class="op-mini is-off${isNow}" role="img" aria-label="${escapeHtml(label)}"><b aria-hidden="true">${escapeHtml(name)}</b><span class="op-mini-days" aria-hidden="true">${cells.join('')}</span></div>`);
+                ? `<button type="button" class="pf-mini${isNow}" data-cal-month="${dayKey(first)}" aria-label="${escapeHtml(label)}"><b aria-hidden="true">${escapeHtml(name)}</b><span class="pf-mini-days" aria-hidden="true">${cells.join('')}</span></button>`
+                : `<div class="pf-mini is-off${isNow}" role="img" aria-label="${escapeHtml(label)}"><b aria-hidden="true">${escapeHtml(name)}</b><span class="pf-mini-days" aria-hidden="true">${cells.join('')}</span></div>`);
         }
         const count = sessionsIn(`${year}-01-01`, `${year}-12-31`);
         $('calCard').setAttribute('aria-label', String(year));
         $('calCard').innerHTML = `
-            <div class="op-cal-head">
-                <button type="button" class="op-arrow" data-cal-year="${year - 1}" aria-label="${year - 1}"${year - 1 < minYear ? ' disabled' : ''}><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+            <div class="pf-cal-head">
+                <button type="button" class="icon-btn pf-arrow" data-cal-year="${year - 1}" aria-label="${year - 1}"${year - 1 < minYear ? ' disabled' : ''}>${icon('caretLeft')}</button>
                 <h3 data-no-translate>${year}</h3>
-                <button type="button" class="op-arrow" data-cal-year="${year + 1}" aria-label="${year + 1}"${year + 1 > maxYear ? ' disabled' : ''}><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+                <button type="button" class="icon-btn pf-arrow" data-cal-year="${year + 1}" aria-label="${year + 1}"${year + 1 > maxYear ? ' disabled' : ''}>${icon('caretRight')}</button>
             </div>
-            <div class="op-year" data-no-translate>${months.join('')}</div>
-            <div class="op-cal-foot"><b data-no-translate>${escapeHtml(countLine(count, String(year)))}</b></div>`;
+            <div class="pf-year" data-no-translate>${months.join('')}</div>
+            <div class="pf-cal-foot"><b data-no-translate>${escapeHtml(countLine(count, String(year)))}</b></div>`;
     }
 
     function drawCalendar() {
@@ -534,7 +678,7 @@
         drawCalendar();
     }
 
-    document.querySelector('.op-seg').addEventListener('click', (event) => {
+    $('calSeg').addEventListener('click', (event) => {
         const b = event.target.closest('[data-cal-view]');
         if (b && b.dataset.calView !== cal.view) setView(b.dataset.calView);
     });
@@ -548,7 +692,7 @@
             else cal.year = Number(target.dataset.calYear);
             drawCalendar();
             // The arrows are drawn again: the focus goes to the new one.
-            const again = $('calCard').querySelector(`.op-arrow:${back ? 'first-child' : 'last-child'}`);
+            const again = $('calCard').querySelector(`.pf-arrow:${back ? 'first-child' : 'last-child'}`);
             if (again && !again.disabled) again.focus();
         } else if (target.dataset.calMonth) {
             cal.month = parseDay(target.dataset.calMonth);
@@ -668,7 +812,7 @@
             : line.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
         const dots = opts.dots ? raw.map((v, i) => `<circle class="raw" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.2"/>`).join('') : '';
         const end = line[line.length - 1];
-        return `<svg class="op-spark" viewBox="0 0 ${W} ${H}" aria-hidden="true">${dots}<path class="line" d="${d}"/><circle class="end" cx="${x(line.length - 1).toFixed(1)}" cy="${y(end).toFixed(1)}" r="4"/></svg>`;
+        return `<svg class="pf-spark" viewBox="0 0 ${W} ${H}" aria-hidden="true">${dots}<path class="line" d="${d}"/><circle class="end" cx="${x(line.length - 1).toFixed(1)}" cy="${y(end).toFixed(1)}" r="4"/></svg>`;
     }
 
     // An arrow and a few words. In the accent only when the way it moves is
@@ -677,22 +821,41 @@
         const path = way === 'up' ? 'M8 13V3M3.5 7.5L8 3l4.5 4.5'
             : way === 'down' ? 'M8 3v10M3.5 8.5L8 13l4.5-4.5'
                 : 'M2.5 8h11M9 3.5L13.5 8 9 12.5';
-        return `<span class="op-dir${good ? ' is-good' : ''}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>${escapeHtml(text)}</span>`;
+        return `<span class="pf-dir${good ? ' is-good' : ''}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>${escapeHtml(text)}</span>`;
     }
 
     // One row. `href` makes it a link; `body` is the value line or the empty line.
-    // `photo` (the violet look) lays the row on that exercise photo.
-    function trendRow({ href, label, value, direction, line, sparkline, note, empty, emptyLink, photo }) {
+    function trendRow({ href, label, value, direction, line, sparkline, note, empty, emptyLink }) {
         const tag = href ? 'a' : 'div';
         const main = empty
-            ? `<p class="op-trend-empty">${escapeHtml(t(empty))}${emptyLink || ''}</p>`
-            : `<div class="op-trend-v"><b data-no-translate>${escapeHtml(value)}</b>${direction || ''}</div>${line ? `<p class="op-trend-line">${escapeHtml(line)}</p>` : ''}`;
-        return `<${tag} class="op-trend${photo ? ' vp-on-photo' : ''}"${href ? ` href="${href}"` : ''}>
-            ${photo ? photoHtml(photo) : ''}
-            <div class="op-trend-txt"><div class="op-trend-k">${label}</div>${main}</div>
+            ? `<p class="pf-trend-empty">${escapeHtml(t(empty))}${emptyLink || ''}</p>`
+            : `<b class="pf-trend-v" data-no-translate>${escapeHtml(value)}</b>${direction || ''}${line ? `<p class="pf-trend-line">${escapeHtml(line)}</p>` : ''}`;
+        return `<${tag} class="pf-trend"${href ? ` href="${href}"` : ''}>
+            <div class="pf-trend-txt"><div class="pf-trend-k">${label}</div>${main}</div>
             ${sparkline || ''}
-            ${note ? `<p class="op-trend-note">${escapeHtml(t(note))}</p>` : ''}
+            ${note ? `<p class="pf-trend-note">${escapeHtml(t(note))}</p>` : ''}
         </${tag}>`;
+    }
+
+    // Sessions in each of the last four weeks as four bars, oldest first, this
+    // week's in your colour (the mockup's chart). Heights against the busiest.
+    const TREND_WEEKS = 4;
+    function weekBars(now) {
+        const counts = [];
+        for (let w = TREND_WEEKS - 1; w >= 0; w--) {
+            counts.push(sessionsIn(dayKey(addDays(now, -7 * w - 6)), dayKey(addDays(now, -7 * w))));
+        }
+        const top = Math.max(1, ...counts);
+        const W = 110;
+        const H = 40;
+        const MIN_BAR = 4;
+        const bar = 20;
+        const step = (W - bar) / (TREND_WEEKS - 1);
+        const rects = counts.map((n, i) => {
+            const h = Math.max(MIN_BAR, Math.round((n / top) * H));
+            return `<rect class="${i === TREND_WEEKS - 1 ? 'now' : 'week'}" x="${(i * step).toFixed(1)}" y="${H - h}" width="${bar}" height="${h}"/>`;
+        }).join('');
+        return `<svg class="pf-spark pf-bars" viewBox="0 0 ${W} ${H}" aria-hidden="true">${rects}</svg>`;
     }
 
     function sessionsTrend() {
@@ -711,17 +874,18 @@
         const weeks = Math.min(28, since) / 7;
         const rate = (n) => num(n / weeks, 1);
         const value = fill('{n} a week', { n: rate(recent) });
-        if (since < 56) return trendRow({ href: '/html/calendar.html', label, value });
-        if (recent > before) return trendRow({ href: '/html/calendar.html', label, value, direction: dir('up', true, fill('up from {m}', { m: rate(before) })) });
+        const bars = weekBars(now);
+        if (since < 56) return trendRow({ href: '/html/calendar.html', label, value, sparkline: bars });
+        if (recent > before) return trendRow({ href: '/html/calendar.html', label, value, sparkline: bars, direction: dir('up', true, fill('up from {m}', { m: rate(before) })) });
         if (recent < before) {
-            return trendRow({ href: '/html/calendar.html', label, value, direction: dir('down', false, fill('down from {m}', { m: rate(before) })),
+            return trendRow({ href: '/html/calendar.html', label, value, sparkline: bars, direction: dir('down', false, fill('down from {m}', { m: rate(before) })),
                 note: 'A quiet stretch. A short session still counts.' });
         }
-        return trendRow({ href: '/html/calendar.html', label, value, direction: dir('flat', false, t('same as the 4 weeks before')) });
+        return trendRow({ href: '/html/calendar.html', label, value, sparkline: bars, direction: dir('flat', false, t('same as the 4 weeks before')) });
     }
 
     function weightTrend() {
-        const label = `${escapeHtml(t('Body weight'))} <span class="op-lock"><i class="ph ph-lock-key" aria-hidden="true"></i>${escapeHtml(t('Only you'))}</span>`;
+        const label = `${escapeHtml(t('Body weight'))} <span class="pf-lock">${icon('lock', 'ic-sm')}${escapeHtml(t('Only you'))}</span>`;
         const ins = logs
             .filter((l) => l.weight_kg != null && Number(l.weight_kg) > 0)
             .map((l) => ({ d: l.log_date, w: Number(l.weight_kg) }));
@@ -801,12 +965,11 @@
             if (w > 0) perDay.set(s.log_date, Math.max(perDay.get(s.log_date) || 0, w));
         });
         const spk = spark([...perDay.keys()].sort().map((k) => perDay.get(k)), { step: true });
-        const photo = VIOLET ? photos.get(lift.exercise) : '';
         if (!now) {
-            return trendRow({ label, value: setText(lift.weight_kg, lift.reps, true), line: t('No sets in the last 4 weeks'), sparkline: spk, photo });
+            return trendRow({ label, value: setText(lift.weight_kg, lift.reps, true), line: t('No sets in the last 4 weeks'), sparkline: spk });
         }
         const value = setText(now.w, now.r, true);
-        if (!earlier) return trendRow({ label, value, sparkline: spk, photo });
+        if (!earlier) return trendRow({ label, value, sparkline: spk });
         const month = parseDay(earlier.d).toLocaleDateString(lang(), { month: 'long' });
         let direction;
         if (now.w > earlier.w) direction = dir('up', true, fill('up {d} kg since {month}', { d: num(now.w - earlier.w), month }));
@@ -814,7 +977,7 @@
         else if (now.r > earlier.r) direction = dir('up', true, fill('up {d} reps since {month}', { d: now.r - earlier.r, month }));
         else if (now.r < earlier.r) direction = dir('down', false, fill('down {d} reps since {month}', { d: earlier.r - now.r, month }));
         else direction = dir('flat', false, t('same as 4 weeks ago'));
-        return trendRow({ label, value, direction, sparkline: spk, photo });
+        return trendRow({ label, value, direction, sparkline: spk });
     }
 
     function drawTrends() {
@@ -838,26 +1001,27 @@
         const next = typeof XP.nextUp === 'function' ? XP.nextUp(profile.achievements, facts) : null;
         let nextHtml;
         if (!next) {
-            nextHtml = `<div class="op-next is-all"><span class="op-next-ic"><i class="ph ph-trophy" aria-hidden="true"></i></span><div><b>${escapeHtml(t('Every achievement earned.'))}</b></div></div>`;
+            nextHtml = `<div class="pf-next is-all"><span class="pf-next-ic">${icon('trophy')}</span><span class="k-row-text"><b>${escapeHtml(t('Every achievement earned.'))}</b></span></div>`;
         } else {
             const bar = next.have != null && next.need
-                ? `<div class="op-next-bar"><div class="tally-track" role="progressbar" aria-valuemin="0" aria-valuemax="${next.need}" aria-valuenow="${next.have}" aria-label="${escapeHtml(t(next.title))}"><div class="tally-fill" style="width:${Math.round(next.have / next.need * 100)}%"></div></div><em>${escapeHtml(fill('{done} of {total}', { done: next.have, total: next.need }))}</em></div>`
+                ? `<span class="pf-bar pf-next-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${next.need}" aria-valuenow="${next.have}" aria-label="${escapeHtml(t(next.title))}"><i style="width:${Math.min(100, Math.round(next.have / next.need * 100))}%"></i></span>`
                 : '';
-            nextHtml = `<div class="op-next"><span class="op-next-ic"><i class="ph ph-trophy" aria-hidden="true"></i></span>
-                <div><b>${escapeHtml(fill('Next up: {title}', { title: t(next.title) }))}</b><small>${escapeHtml(t(next.note))}</small></div>${bar}</div>`;
+            const tally = next.have != null && next.need ? `<span class="pf-tally">${escapeHtml(fill('{done} of {total}', { done: next.have, total: next.need }))}</span>` : '';
+            nextHtml = `<div class="pf-next"><span class="pf-next-ic">${icon('trophy')}</span>
+                <span class="k-row-text"><b>${escapeHtml(fill('Next up: {title}', { title: t(next.title) }))}</b><span>${escapeHtml(t(next.note))}</span></span>${tally}${bar}</div>`;
         }
 
         const newest = earned[0];
         let newestHtml;
         if (newest) {
             const when = newest.at ? dayMonth(newest.at) : '';
-            newestHtml = `<span>${escapeHtml(t('Newest:'))} <b data-no-translate>${escapeHtml(t(newest.title))}${when ? `<span class="op-when">, ${escapeHtml(when)}</span>` : ''}</b></span>
-                <span class="op-go">${escapeHtml(t('See all'))}<i class="ph ph-caret-right" aria-hidden="true"></i></span>`;
+            newestHtml = `<span class="k-row-icon">${icon('star')}</span><span class="k-row-text"><b>${escapeHtml(t('Newest:'))} <span data-no-translate>${escapeHtml(t(newest.title))}</span></b>${when ? `<span class="pf-num">${escapeHtml(when)}</span>` : ''}</span>
+                <span class="k-row-end">${escapeHtml(t('See all'))}${icon('caretRight')}</span>`;
         } else {
-            newestHtml = `<span>${escapeHtml(t('None yet'))}</span>
-                <span class="op-go" data-no-translate>${escapeHtml(fill('See all {n}', { n: all.length }))}<i class="ph ph-caret-right" aria-hidden="true"></i></span>`;
+            newestHtml = `<span class="k-row-icon">${icon('star')}</span><span class="k-row-text"><b>${escapeHtml(t('None yet'))}</b></span>
+                <span class="k-row-end" data-no-translate>${escapeHtml(fill('See all {n}', { n: all.length }))}${icon('caretRight')}</span>`;
         }
-        $('achBody').innerHTML = `${nextHtml}<a class="op-newest" href="/html/achievements.html">${newestHtml}</a>`;
+        $('achBody').innerHTML = `${nextHtml}<a class="k-row pf-newest" href="/html/achievements.html">${newestHtml}</a>`;
     }
 
     // ---- editing: name, about line and favourite gym, saved as you type ---
@@ -986,93 +1150,6 @@
         closeDay();
     });
 
-    // ---- the violet look: its frame and its photos -----------------------
-    // Exercise form photos from the library (exercise-library.js, loaded
-    // here only for the look), by exercise name: your lifts and your plan's
-    // exercises. A card without one stays a plain violet surface.
-    const photos = new Map();   // exercise name -> photo address, '' for none
-    let library = null;
-
-    function withLibrary() {
-        if (!library) {
-            library = new Promise((resolve) => {
-                if (window.BroteinExercises) return resolve();
-                const script = document.createElement('script');
-                script.src = '/js/exercise-library.js?v=9';
-                script.onload = resolve;
-                script.onerror = resolve;
-                document.head.appendChild(script);
-            }).then(() => (window.BroteinExercises
-                ? window.BroteinExercises.ready().then(() => window.BroteinExercises, () => null)
-                : null));
-        }
-        return library;
-    }
-
-    // The library's own name for it, else its best match that has every
-    // word of the name ("Squat" finds a squat, never a lunge).
-    function photoFor(lib, name) {
-        const words = String(name).toLowerCase().split(/\s+/).filter(Boolean);
-        const hit = lib.search(name)[0];
-        const item = lib.find(name) || (hit && words.every((w) => hit.name.toLowerCase().includes(w)) ? hit : null);
-        const pair = item ? lib.photos(item) : null;
-        return pair ? pair[0] : '';
-    }
-
-    function photoHtml(url) {
-        return `<span class="vp-photo" aria-hidden="true">${url ? `<img src="${escapeHtml(url)}" alt="" decoding="async">` : ''}</span>`;
-    }
-
-    // Your lifts, the most trained first, then the exercises in your plan.
-    function photoNames() {
-        const names = (records || []).map((r) => r.exercise);
-        if (planRow && typeof sessionsFromRow === 'function' && typeof parseExerciseLine === 'function') {
-            try {
-                sessionsFromRow(planRow).forEach((s) => s.exercises.forEach((line) => names.push(parseExerciseLine(line).name)));
-            } catch (error) { /* a plan the engine can't read gives no photos */ }
-        }
-        return [...new Set(names.filter(Boolean))];
-    }
-
-    // Seven tilted cards, the first photo raised in the middle; the cards
-    // without a photo stay plain.
-    const DECK = [3, 2, 4, 1, 5, 0, 6];
-    function drawCollage(urls) {
-        const cards = Array(7).fill('');
-        urls.slice(0, 7).forEach((url, i) => { cards[DECK[i]] = url; });
-        $('vpCollage').innerHTML = `<div class="vp-deck">${cards.map((url, i) =>
-            `<span${i === 3 ? ' class="is-focus"' : ''}>${url ? `<img src="${escapeHtml(url)}" alt="" decoding="async">` : ''}</span>`).join('')}</div>`;
-    }
-
-    function drawPhotos() {
-        withLibrary().then((lib) => {
-            if (!lib) return;
-            const names = photoNames();
-            names.forEach((name) => photos.set(name, photoFor(lib, name)));
-            const urls = [...new Set(names.map((name) => photos.get(name)).filter(Boolean))];
-            drawCollage(urls);
-            // The streak's photo: another one than the middle card's when there is one.
-            const streakPhoto = urls[1] || urls[0];
-            if (streakPhoto) $('vpStreakPhoto').innerHTML = `<img src="${escapeHtml(streakPhoto)}" alt="" decoding="async">`;
-            const lift = pickLift();
-            if (lift && photos.get(lift.exercise)) drawTrends();
-        });
-    }
-
-    // The look's own pieces around the page's: the photo strip, Edit profile
-    // beside the face (the same #editBtn the row was), the words over the
-    // rank's bar, the streak's photo and a heading over the rows.
-    function violetFrame() {
-        document.querySelector('.op-side').insertAdjacentHTML('afterbegin', '<div class="vp-collage" id="vpCollage" aria-hidden="true"></div>');
-        drawCollage([]);
-        $('faceWrap').insertAdjacentHTML('afterend', `<button type="button" class="btn vp-edit" id="editBtn" aria-haspopup="dialog"><i class="ph ph-pencil-simple" aria-hidden="true"></i>${escapeHtml(t('Edit profile'))}</button>`);
-        $('editBtn').addEventListener('click', (event) => openEdit(event.currentTarget));
-        document.querySelector('.op-xp').insertAdjacentHTML('afterbegin', '<span class="vp-xp-label" id="vpXpLabel" aria-hidden="true"></span>');
-        document.querySelector('.op-streak').insertAdjacentHTML('afterbegin', '<span class="vp-photo" id="vpStreakPhoto" aria-hidden="true"></span>');
-        $('opRows').insertAdjacentHTML('beforebegin', `<h2 class="vp-more" id="vpMoreTitle">${escapeHtml(t('More'))}</h2>`);
-    }
-    if (VIOLET) violetFrame();
-
     // ---- a new language: everything with words filled in is drawn again --
     // i18n.js is deferred, so its own languagechange listener (the one that
     // switches the translations) runs after this one: redraw once it has.
@@ -1160,10 +1237,12 @@
         }
 
         loaded = true;
+        drawRecords();
         drawCalendar();
         drawTrends();
         drawAchievements();
-        if (VIOLET) drawPhotos();
+        // The records come in one after another (screen-transitions' rise).
+        rise([...document.querySelectorAll('#recBody .pf-record')]);
 
         // Catches anything earned without visiting a page that claims it
         // (the 'brotein:claimed' listener above redraws the achievements).

@@ -1,0 +1,357 @@
+/* Food plan (html/food-plan.html) in HAVOC Floodlight II, after zz-havoc/concept-11/pages/food-plan.
+   The page's own markup:
+   - hf-* : the parts food-plan-menu.js draws the HAVOC way (hero, meter, day, meals, week, shop);
+   - fp-* / fq-* / intro-* : the older markup still used by the sheets, the questions and cook mode.
+     brotein.css and violet.css style those; the rules here sit on the page's ids (#fp, #fpRecipe,
+     #foodQuestions, #fpCook, ...) so they win without !important.
+   Colours only from the HAVOC variables (css/havoc.css). */
+
+/* ---------- the page ---------- */
+#fp { position: relative; max-width: none; margin: 0; padding: 0; }
+#fp .fp-sub[hidden] { display: none; }
+.fp-ktop .icon-btn .ic { width: 22px; height: 22px; }
+.fp-ktop .icon-btn i.ph { font-size: 22px; }
+.fp-ktop #fpAnswers[hidden] { display: none; }
+
+/* ---------- hero (every state) ---------- */
+.fp-hero .k-hero-body { padding-top: calc(var(--safe-top) + 206px); }
+.fp-hero .k-hero-line .muted { color: var(--muted); }
+.fp-hero .k-cta .ic { width: 22px; height: 22px; }
+.fp-hero-acts { margin-top: 4px; display: grid; justify-items: stretch; }
+.fp-hero-acts .k-ghost { justify-self: center; }
+.fp-ghost-btn { background: none; border: 0; cursor: pointer; font: inherit; }
+.fp-hero-fine { margin-top: 12px; text-align: center; }
+.fp-hero.is-dim .k-hero-media { opacity: .5; }
+@media (max-height: 700px) { .fp-hero .k-hero-body { padding-top: calc(var(--safe-top) + 150px); } }
+
+.fp-skel-wrap .k-skel { display: block; }
+.fp-skel-hero { padding: calc(var(--safe-top) + 200px) var(--pad) 0; }
+
+/* ---------- above the tabs: banners and today so far ---------- */
+#fp .fp-top { padding: 16px var(--pad) 0; }
+#fp .fp-drift { margin: 0; padding: 16px; border: 0; background: var(--surface); }
+#fp .fp-drift p { margin: 0 0 12px; font: 600 15px/22px var(--body); color: var(--text); }
+#fp .fp-top .k-banner { margin: 0; }
+#fp .fp-top .k-banner .k-link { color: var(--amber); }
+
+.fp-meter { margin: 24px var(--pad) 0; padding-top: 16px; border-top: 1px solid var(--k-line); }
+.fp-meter-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.fp-meter-row p { margin: 0; font: 400 15px/22px var(--body); color: var(--text); }
+.fp-meter-row .k-muted { color: var(--muted); }
+.fp-meter-row .fp-num { font: 400 30px/1 var(--display); color: var(--amber); margin-right: 4px; }
+.fp-meter .fp-bar { margin: 10px 0; }
+#fp .fp-bar, .hf-bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+#fp .fp-bar i, .hf-bar i { display: block; height: 100%; background: var(--amber); border-radius: 3px; box-shadow: 0 0 12px rgba(var(--you-rgb), .5); }
+
+/* ---------- tabs (real tabs, drawn as the kit's segmented control) ---------- */
+#fp .fp-tabs {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0;
+  margin: 28px var(--pad) 0; padding: 4px; border: 0; border-radius: 999px; background: var(--surface); box-shadow: none;
+}
+#fp .fp-tabs button {
+  min-height: 44px; padding: 0 6px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  font: 600 15px/20px var(--body); color: var(--muted); box-shadow: none; white-space: nowrap;
+  transition: background 250ms var(--ease), color 250ms var(--ease);
+}
+#fp .fp-tabs button[aria-selected="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 1px 0 rgba(var(--you-rgb), .45); }
+
+/* ---------- Day: the strip of days ---------- */
+#fp .fp-strip {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px;
+  margin: 0; padding: 20px var(--pad) 0; border: 0; background: none; box-shadow: none; overflow: visible;
+}
+#fp .fp-strip button {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 64px; padding: 8px 0;
+  border: 0; border-radius: 12px; background: none; color: var(--muted); font: 600 12px/16px var(--body); cursor: pointer; box-shadow: none;
+}
+#fp .fp-strip button { flex-direction: column; }
+#fp .fp-strip .fp-strip-d { order: 0; }
+#fp .fp-strip .fp-strip-n { order: 1; }
+#fp .fp-strip .fp-strip-d { font: 600 12px/16px var(--body); color: var(--muted); letter-spacing: 0; text-transform: none; }
+#fp .fp-strip .fp-strip-n {
+  width: auto; height: auto; display: block; border: 0; border-radius: 0; background: none; box-shadow: none;
+  font: 400 22px/1 var(--display); color: var(--text);
+}
+#fp .fp-strip .is-today .fp-strip-d { color: var(--amber); }
+#fp .fp-strip button[aria-pressed="true"] { background: var(--surface-2); box-shadow: inset 0 1px 0 rgba(var(--you-rgb), .45); }
+#fp .fp-strip button[aria-pressed="true"] .fp-strip-n { color: var(--amber); background: none; box-shadow: none; }
+
+/* Notes on the answers */
+#fp .fp-notes { margin: 16px var(--pad) 0; }
+#fp .fp-notes > div { flex: 1; min-width: 0; }
+#fp .fp-notes p { margin: 0 0 6px; font: 400 14px/20px var(--body); color: var(--text); }
+#fp .fp-notes-more summary { cursor: pointer; min-height: 32px; font: 600 14px/20px var(--body); color: var(--muted); }
+#fp .fp-linkbtn { background: none; border: 0; padding: 0; min-height: 32px; font: 600 14px/20px var(--body); color: var(--amber); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---------- Day: the day and its meals ---------- */
+.hf-day .k-section-head h2 { white-space: nowrap; }
+.hf-day .k-section-head { flex-wrap: wrap; row-gap: 0; }
+.hf-stats { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; margin: 4px 0 0; }
+.hf-stats div { display: flex; flex-direction: column-reverse; padding-right: 8px; min-width: 0; }
+.hf-stats dt { font: 400 13px/18px var(--body); color: var(--muted); white-space: nowrap; }
+.hf-stats dd { margin: 0; font: 400 26px/1.1 var(--display); color: var(--text); white-space: nowrap; }
+.hf-stats .is-p dd { color: var(--amber); font-size: 32px; }
+.hf-ok { color: var(--success); }
+.hf-ok .ic { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
+.hf-dayline { margin-top: 10px; }
+
+.hf-meals { margin-top: 16px; }
+.hf-meal { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 8px 0; }
+.hf-meal-open {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 6px 0; background: none; border: 0; color: var(--text); text-align: left; cursor: pointer; font: inherit;
+}
+.hf-slot { font: 600 13px/16px var(--body); color: var(--muted); }
+.hf-meal-open b {
+  font: 600 17px/22px var(--body); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.hf-mac { display: block; font: 400 14px/20px var(--body); color: var(--muted); }
+.hf-mac em { font-style: normal; color: var(--amber); font-weight: 600; }
+.hf-mac i.ph, .hf-lo i.ph, .hf-key i.ph { font-size: 14px; vertical-align: -2px; margin-right: 3px; }
+.hf-tick, .hf-tick-space { flex: none; width: 44px; height: 44px; }
+.hf-tick { display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; }
+.hf-tick > span {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 28%, transparent); color: transparent;
+  transition: background 150ms linear, box-shadow 150ms linear;
+}
+.hf-tick svg, .hf-box svg, .hf-ing svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.hf-tick.is-on > span { background: var(--amber); color: var(--amber-ink); box-shadow: 0 0 16px rgba(var(--you-rgb), .45); }
+.hf-tick.is-still { cursor: default; }
+.hf-meal.is-eaten .hf-meal-open b { color: var(--muted); }
+.hf-meal.is-none b { font-weight: 400; color: var(--muted); }
+.hf-swapbtn { flex: none; color: var(--muted); }
+
+/* Close the gap */
+.hf-gap { margin: 24px var(--pad) 0; }
+.hf-gap-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hf-gap h3, .hf-next h3 { margin: 0; font: 400 24px/28px var(--display); text-transform: uppercase; letter-spacing: .01em; }
+.hf-tag { font: 600 13px/18px var(--body); color: var(--amber); padding: 3px 10px; border-radius: 999px; background: rgba(var(--you-rgb), .12); white-space: nowrap; }
+.hf-gap .k-small { margin-top: 6px; }
+.hf-gap-swap { margin: 10px 0 14px; font: 400 15px/22px var(--body); color: var(--text); }
+.hf-up { color: var(--amber); font-weight: 600; white-space: nowrap; }
+
+/* Next week */
+.hf-next .k-small { margin: 8px 0 14px; }
+.hf-next-state { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; font: 600 15px/20px var(--body); color: var(--amber); }
+.hf-next-state .ic { width: 18px; height: 18px; }
+
+/* The foot: the PDF and the credits */
+#fp .fp-foot { padding: 32px var(--pad) 0; }
+#fp .fp-foot .k-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+#fp .fp-foot .k-btn .ic { width: 20px; height: 20px; }
+#fp .fp-foot .k-small { margin-top: 14px; font-size: 13px; line-height: 18px; }
+#fp .fp-foot .k-link { color: var(--text); }
+
+/* ---------- Week ---------- */
+.hf-wk .k-section-head { flex-wrap: wrap; row-gap: 2px; }
+.hf-wk .k-section-head .k-aside { white-space: normal; }
+.hf-avg { margin: 0 0 12px; font: 400 15px/22px var(--body); color: var(--muted); }
+.hf-avg b { color: var(--text); font-weight: 600; }
+.hf-avg b.k-you { color: var(--amber); }
+.hf-wk-item { padding: 4px 0 8px; }
+.hf-wk-row {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 6px 0;
+  background: none; border: 0; color: var(--text); text-align: left; cursor: pointer; font: inherit;
+}
+.hf-wk-row > .ic { width: 18px; height: 18px; color: var(--muted); flex: none; }
+.hf-wk-item.is-today .hf-wk-day b { color: var(--amber); }
+.hf-wk-day { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.hf-wk-day b { font: 400 22px/24px var(--display); text-transform: uppercase; }
+.hf-wk-day span { font: 400 14px/18px var(--body); color: var(--muted); }
+.hf-wk-end { flex: none; display: flex; flex-direction: column; align-items: flex-end; font: 400 13px/18px var(--body); color: var(--muted); }
+.hf-wk-end b { font: 600 15px/20px var(--body); color: var(--text); white-space: nowrap; }
+.hf-wk-end .is-you { color: var(--amber); font-weight: 600; white-space: nowrap; }
+.hf-wk-end .is-warn { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.hf-wk-meals { list-style: none; margin: 0; padding: 0; }
+.hf-wk-meal {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 0;
+  background: none; border: 0; color: var(--text); text-align: left; cursor: pointer; font: 400 15px/20px var(--body);
+}
+.hf-wk-meal .hf-slot { flex: none; width: 76px; }
+.hf-wk-meal b { flex: 1; min-width: 0; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hf-wk-meal.is-none { cursor: default; }
+.hf-wk-meal.is-none b { color: var(--muted); white-space: normal; }
+.hf-lo { flex: none; color: var(--muted); }
+button.hf-wk-meal:active, .hf-wk-row:active { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.hf-key { margin-top: 12px; }
+
+/* ---------- Shopping list ---------- */
+.hf-shop-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.hf-shop-top h2 { margin: 0; font: 400 28px/32px var(--display); text-transform: uppercase; }
+.hf-shop-top .k-small { margin-top: 2px; }
+.hf-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--pad) * -1); padding: 2px var(--pad); }
+.hf-chips::-webkit-scrollbar { display: none; }
+.hf-chip {
+  display: inline-flex; align-items: center; flex: none; min-height: 44px; padding: 0 16px; border: 0;
+  border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer;
+  font: 600 15px/20px var(--body); white-space: nowrap; box-shadow: inset 0 0 0 1px var(--k-line);
+}
+.hf-chip[aria-pressed="true"] { background: rgba(var(--you-rgb), .16); color: var(--amber); box-shadow: inset 0 0 0 1.5px var(--amber); }
+.hf-shop-prog { margin-top: 16px; }
+.hf-shop-prog p { margin: 0 0 8px; font: 600 15px/20px var(--body); color: var(--text); }
+.hf-aisle { padding-top: 28px; }
+.hf-item { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 0; cursor: pointer; position: relative; }
+.hf-item input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.hf-item:focus-within .hf-box { outline: 2px solid var(--amber); outline-offset: 3px; }
+.hf-item .k-row-text b { display: block; font: 600 16px/22px var(--body); color: var(--text); overflow-wrap: anywhere; }
+.hf-item .k-row-text span { display: block; font: 400 13px/18px var(--body); color: var(--muted); }
+.hf-item.is-on .k-row-text b { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); }
+.hf-box {
+  flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; color: transparent;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 28%, transparent);
+}
+.hf-box svg { width: 16px; height: 16px; }
+.hf-item.is-on .hf-box { background: var(--amber); color: var(--amber-ink); box-shadow: none; }
+#fp .hf-item .fp-amt { flex: none; margin: 0; font: 600 15px/20px var(--body); color: var(--text); white-space: nowrap; text-align: right; }
+#fp .hf-item .fp-amt small { display: block; font: 400 12px/16px var(--body); color: var(--muted); }
+#fp .hf-item .fp-amt.is-taste { color: var(--muted); font-weight: 400; }
+.hf-spices { margin: 12px 0 0; font: 400 14px/20px var(--body); color: var(--muted); }
+.hf-spices b { display: block; color: var(--text); font-weight: 600; }
+.hf-pad { padding: 0 var(--pad); }
+.hf-shop-foot { margin-top: 20px; }
+
+/* ---------- sheets: recipe, swap, pick your week, note ---------- */
+.fp-sheet .sheet-card { background: var(--k-sheet); }
+.fp-sheet .fp-sh-title, #fpRecipe .fp-r-title {
+  margin: 0; font: 400 30px/32px var(--display); letter-spacing: .01em; color: var(--text); text-transform: none;
+}
+.fp-sheet .fp-sh-title { text-transform: uppercase; }
+.fp-sheet .fp-sh-sub, .fp-sheet .fp-r-sum { font: 400 15px/22px var(--body); color: var(--muted); }
+.fp-sheet .fp-sh-date, #fpRecipe .fp-r-meta { font: 600 14px/20px var(--body); color: var(--amber); letter-spacing: 0; text-transform: none; }
+#fpRecipe .fp-r-mac {
+  display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; margin-top: 18px; padding: 14px 16px;
+  border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: none;
+}
+#fpRecipe .fp-r-mac div { display: flex; flex-direction: column; padding: 0 8px 0 0; border: 0; min-width: 0; }
+#fpRecipe .fp-r-mac b { font: 400 26px/1.1 var(--display); color: var(--text); white-space: nowrap; }
+#fpRecipe .fp-r-mac .is-p b { color: var(--amber); font-size: 32px; }
+#fpRecipe .fp-r-mac span { font: 400 13px/18px var(--body); color: var(--muted); }
+#fpRecipe .fp-r-sized { font: 400 14px/20px var(--body); color: var(--muted); }
+#fpRecipe .fp-r-h, #fpPick .fp-pk-slot-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 26px; }
+#fpRecipe .fp-r-h h3, #fpPick .fp-pk-slot-h h3 { margin: 0; font: 400 22px/26px var(--display); text-transform: uppercase; letter-spacing: .01em; color: var(--text); }
+#fpRecipe .fp-r-h span, #fpPick .fp-pk-slot-h span { font: 400 14px/20px var(--body); color: var(--muted); }
+#fpRecipe .fp-r-h b { color: var(--amber); }
+#fpRecipe .fp-ings li, #fpRecipe .fp-steps li { border-top: 1px solid var(--k-line); }
+#fpRecipe .fp-ing { min-height: 52px; background: none; border: 0; color: var(--text); }
+#fpRecipe .fp-ing.is-on b { color: var(--muted); }
+#fpRecipe .fp-box { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 28%, transparent); border: 0; background: none; color: transparent; }
+#fpRecipe .fp-ing.is-on .fp-box { background: var(--amber); color: var(--amber-ink); box-shadow: none; }
+#fpRecipe .fp-sn { font: 400 22px/24px var(--display); color: var(--amber); background: none; box-shadow: none; }
+#fpRecipe .fp-tpill { color: var(--amber); background: none; padding: 0; }
+#fpRecipe .fp-r-contains i, #fpRecipe .fp-r-notes i { color: var(--amber); }
+#fpRecipe .fp-r-credits, #fpRecipe .fp-r-pcredit { font: 400 13px/18px var(--body); color: var(--muted); }
+.fp-sheet .fp-tag { color: var(--muted); background: var(--surface); }
+.fp-sheet .fp-tag.is-accent { color: var(--amber); background: rgba(var(--you-rgb), .12); }
+
+/* The sticky foot of a sheet: one amber button, the round ones quiet. */
+.fp-sheet .fp-sfoot, #fpPick .fp-pk-foot { background: var(--k-sheet); box-shadow: 0 -1px 0 var(--k-line); border: 0; }
+.fp-sheet .fp-sfoot .btn.accent, #fpPick .fp-pk-foot .btn.accent {
+  background: var(--amber); color: var(--amber-ink); box-shadow: 0 0 24px rgba(var(--you-rgb), .3); border: 0;
+}
+.fp-sheet .fp-sfoot .btn.quiet, #fpPick .fp-pk-foot .btn.quiet { background: var(--surface-2); color: var(--text); border: 0; box-shadow: none; }
+.fp-sheet .fp-round { border: 0; border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: none; }
+
+/* Chips in the swap sheet and the 1 meal / 2 meals control */
+.fp-sheet .fp-chip {
+  min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--surface); color: var(--text);
+  font: 600 15px/20px var(--body); box-shadow: inset 0 0 0 1px var(--k-line);
+}
+.fp-sheet .fp-chip.is-on, .fp-sheet .fp-chip[aria-pressed="true"] { background: rgba(var(--you-rgb), .16); color: var(--amber); box-shadow: inset 0 0 0 1.5px var(--amber); }
+#fpRecipe .fp-mseg { background: var(--surface); border: 0; border-radius: 999px; padding: 4px; }
+#fpRecipe .fp-mseg button { border-radius: 999px; color: var(--muted); background: none; box-shadow: none; }
+#fpRecipe .fp-mseg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 1px 0 rgba(var(--you-rgb), .45); }
+
+/* Swap rows */
+#fpSwap .fp-sw-now { border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: none; }
+#fpSwap .fp-sw-list li { border-top: 1px solid var(--k-line); }
+#fpSwap .fp-sw-row { background: none; border: 0; box-shadow: none; color: var(--text); }
+#fpSwap .fp-mac strong { color: var(--amber); font-weight: 600; }
+#fpSwap .fp-delta { color: var(--muted); }
+#fpSwap .fp-delta.is-up { color: var(--amber); }
+#fpSwap .fp-tag-now { color: var(--muted); background: var(--surface-2); }
+
+/* Pick your week */
+#fpPick .fp-pk-day { border: 0; border-radius: 12px; background: none; color: var(--muted); box-shadow: none; }
+#fpPick .fp-pk-day b { font: 400 20px/1 var(--display); color: var(--text); background: none; box-shadow: none; }
+#fpPick .fp-pk-day[aria-pressed="true"] { background: var(--surface-2); box-shadow: inset 0 1px 0 rgba(var(--you-rgb), .45); }
+#fpPick .fp-pk-day[aria-pressed="true"] b { color: var(--amber); }
+#fpPick .fp-pk-dots i { background: var(--k-line-strong); }
+#fpPick .fp-pk-dots i.is-on { background: var(--amber); }
+#fpPick .fp-pk-dayline b { color: var(--text); }
+#fpPick .fp-opt { border: 0; border-radius: 14px; background: var(--surface); color: var(--muted); box-shadow: none; }
+#fpPick .fp-opt.is-on { background: var(--you-surface); box-shadow: inset 0 0 0 1.5px var(--amber); }
+#fpPick .fp-opt-name { color: var(--text); }
+#fpPick .fp-opt-p { color: var(--text); font-weight: 600; }
+#fpPick .fp-opt.is-on .fp-opt-p, #fpPick .fp-opt-lo, #fpPick .fp-opt-best { color: var(--amber); }
+#fpPick .fp-opt-best { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+#fpPick .fp-opt-check { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 40%, transparent); background: color-mix(in srgb, var(--bg) 45%, transparent); color: transparent; border: 0; }
+#fpPick .fp-opt.is-on .fp-opt-check { background: var(--amber); color: var(--amber-ink); box-shadow: none; }
+
+/* Photos keep a quiet frame on black */
+.fp-sheet .fp-pic { background: var(--surface); }
+
+/* ---------- the food questions (full screen) ---------- */
+#foodQuestions { background: var(--bg); }
+#foodQuestions .intro-title, #foodQuestions .intro-q {
+  font: 400 38px/1.02 var(--display); text-transform: uppercase; letter-spacing: .01em; color: var(--text);
+}
+#foodQuestions .intro-sub, #foodQuestions .intro-hint, #foodQuestions .intro-fine, #foodQuestions .fq-fine { font-family: var(--body); color: var(--muted); }
+#foodQuestions .intro-step { font: 600 15px/20px var(--body); color: var(--amber); letter-spacing: 0; text-transform: none; }
+#foodQuestions .fq-segs i, #foodQuestions .intro-progress i { background: var(--surface-2); }
+#foodQuestions .fq-segs i.is-on, #foodQuestions .fq-segs i.is-done, #foodQuestions .fq-segs i.is-now { background: var(--amber); }
+#foodQuestions .intro-answer {
+  border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--k-line); color: var(--text);
+}
+#foodQuestions .intro-answer.is-on { background: none; box-shadow: none; color: var(--amber); }
+#foodQuestions .intro-answer.is-on .intro-answer-label { color: var(--amber); }
+#foodQuestions .intro-answer-note { color: var(--muted); }
+#foodQuestions .intro-main {
+  background: var(--amber); color: var(--amber-ink); border: 0; border-radius: var(--radius-btn);
+  font: 600 17px/22px var(--body); min-height: 56px; box-shadow: 0 0 24px rgba(var(--you-rgb), .3);
+}
+#foodQuestions .intro-main[disabled] { opacity: .4; box-shadow: none; }
+#foodQuestions .fq-row { border-top: 1px solid var(--k-line); background: none; color: var(--text); }
+#foodQuestions .fq-row-label { color: var(--muted); }
+#foodQuestions .fq-targets b, #foodQuestions .fq-protein { font-family: var(--display); }
+#foodQuestions .fq-protein { color: var(--amber); }
+#foodQuestions .fq-note { background: var(--surface); border: 0; color: var(--text); }
+#foodQuestions .intro-input { background: var(--surface); border: 0; box-shadow: inset 0 0 0 1px var(--k-line); color: var(--text); }
+#foodQuestions .intro-input:focus { box-shadow: inset 0 0 0 2px var(--amber); }
+
+/* ---------- cook mode (full screen) ---------- */
+#fpCook { background: var(--bg); }
+#fpCook .fp-cook-title b { font: 400 22px/26px var(--display); text-transform: uppercase; letter-spacing: .02em; color: var(--text); }
+#fpCook .fp-cook-title span { color: var(--muted); }
+#fpCook .fp-prog i, #fpCook .fp-prog span { background: var(--surface-2); }
+#fpCook .fp-prog .is-done, #fpCook .fp-prog .is-on { background: var(--amber); }
+#fpCook .fp-step-text { font: 600 26px/34px var(--body); letter-spacing: -.01em; color: var(--text); }
+#fpCook .fp-timer { border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: none; }
+#fpCook .fp-timer.is-on { box-shadow: inset 0 1px 0 rgba(var(--you-rgb), .5); }
+#fpCook .fp-clock { font: 400 56px/1 var(--display); letter-spacing: .02em; color: var(--text); }
+#fpCook .fp-timer.is-on .fp-clock, #fpCook .fp-timer.is-done .fp-clock { color: var(--amber); text-shadow: 0 0 24px rgba(var(--you-rgb), .35); }
+#fpCook .fp-play { background: var(--amber); color: var(--amber-ink); border: 0; box-shadow: none; }
+#fpCook .fp-for { font: 400 20px/24px var(--display); text-transform: uppercase; letter-spacing: .01em; color: var(--text); }
+#fpCook .fp-sing li { border-top: 1px solid var(--k-line); }
+#fpCook .fp-cook-other { color: var(--amber); }
+#fpCook .fp-cook-foot { background: linear-gradient(180deg, transparent, var(--bg) 24px); border: 0; box-shadow: none; }
+#fpCook .fp-cook-foot .btn.accent { background: var(--amber); color: var(--amber-ink); border: 0; box-shadow: 0 0 24px rgba(var(--you-rgb), .3); }
+#fpCook .fp-round { border: 0; border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: none; }
+
+.fp-main .page-copyright { padding-top: 24px; } /* side margin: shared .k-page > .page-copyright in havoc.css */
+
+/* ---------- computers ---------- */
+@media (min-width: 1081px) {
+  .fp-hero .k-hero-body { padding-top: 220px; }
+  /* The sheet's close row runs the card's full width in the card's own colour, so it never shows as a band. */
+  :root[data-look="violet"] .fp-sheet:not(.fp-pick) .sheet-top {
+    margin: 0 calc(-1 * var(--fp-sheet-pad, 24px)); padding: 0 12px; background: var(--k-sheet);
+  }
+}
+
+/* The toast's Undo style is shared now (css/havoc.css). */
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-tick > span, #fp .fp-tabs button { transition: none; }
+}

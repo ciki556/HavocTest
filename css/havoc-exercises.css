@@ -1,0 +1,200 @@
+/* Exercise forms (html/exercises.html) and the two shared exercise sheets that
+   js/exercise-library.js draws on every page that uses them (the form sheet and the
+   picker). Linked by exercises.html; exercise-library.js adds this same file to any
+   other page the first time it builds a sheet, so the sheets look the same everywhere.
+   Mockup: zz-havoc/concept-11/pages/exercises.html. Page classes start with exf-;
+   the shared sheets keep their old ex- names (other pages' scripts look for them).
+   Colours only from the HAVOC variables. */
+
+/* =========================================================== the page */
+
+/* ---------- hero: the search sits where the button would ---------- */
+.exf .exf-hero .k-hero-body { padding-top: calc(var(--safe-top) + 96px); }
+.exf .exf-hero .k-hero-title.is-long { max-width: 12ch; overflow-wrap: normal; hyphens: manual; }
+.exf-searchform { margin: 18px 0 0; }
+.exf-searchform .k-search > .ic { width: 20px; height: 20px; }
+.exf-searchform .k-input { background: rgba(28, 29, 34, .92); font-size: 17px; }
+.exf-searchform .k-input:focus-visible { box-shadow: inset 0 0 0 1.5px var(--you); outline: none; }
+.exf-searchform .k-search-clear .ic { width: 20px; height: 20px; }
+.exf-back .ic { width: 24px; height: 24px; }
+
+/* Typing on a phone: the picture, the line and the big title step aside so the
+   results start right under the search. */
+body.exf-is-searching .exf-hero .k-hero-media,
+body.exf-is-searching .exf-hero .k-hero-line,
+body.exf-is-searching .exf-hero .k-hero-title { display: none; }
+body.exf-is-searching .exf-hero .k-hero-body { padding-top: calc(var(--safe-top) + 60px); }
+body.exf-is-searching .exf-hero::after { display: none; }
+body.exf-is-searching .exf-searchform { margin-top: 0; }
+
+/* ---------- chips stay with the list while it scrolls ---------- */
+.exf-chipbar {
+  position: sticky; top: 0; z-index: 20; padding: 12px var(--pad) 10px;
+  background: linear-gradient(#000 78%, rgba(0, 0, 0, 0));
+}
+/* The solid backing reaches up under the top bar's fade, so row photos never
+   show through between the bar and the chips. */
+.exf-chipbar { box-shadow: 0 -12px 0 #000; }
+.exf .k-top.is-stuck { background: #000; }
+/* Under the fixed top bar once it shows (phone). */
+body:has(.exf .k-top.is-stuck) .exf-chipbar { top: calc(var(--safe-top) + 60px); }
+.exf-chipbar .k-chip { min-height: 44px; flex: none; }
+body[data-exf-state="loading"] .exf-chipbar,
+body[data-exf-state="error"] .exf-chipbar { display: none; }
+
+/* ---------- results ---------- */
+.exf .exf-results { padding-top: 20px; }
+.exf .exf-results[hidden], .exf .exf-loading[hidden], .exf .exf-error[hidden] { display: none; }
+.exf-row { text-align: left; }
+.exf-thumb {
+  width: 56px; height: 56px; flex: none; border-radius: 12px; overflow: hidden;
+  background: var(--surface); display: grid; place-items: center; color: var(--muted);
+}
+.exf-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.exf-thumb svg {
+  width: 28px; height: 28px; display: block;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.exf-row .k-row-text b { overflow-wrap: anywhere; }
+.exf-row .k-row-end .ic { width: 20px; height: 20px; }
+@media (hover: hover) {
+  .exf-row:hover .k-row-text b { color: var(--you-soft); }
+}
+.exf-more { padding-top: 16px; }
+.exf-more[hidden] { display: none; }
+
+/* Nothing matches: say so, then two ways out. */
+.exf-none { padding: 8px 0 0; }
+.exf-none[hidden] { display: none; }
+.exf-none-big { margin: 0; font: 600 20px/28px var(--body); color: var(--text); }
+.exf-results.is-none .k-section-head { display: none; }
+.exf-none .k-small { margin-top: 8px; }
+.exf-none-actions { margin-top: 18px; flex-wrap: wrap; }
+.exf-none-actions [hidden] { display: none; }
+
+/* ---------- loading and error ---------- */
+.exf .exf-loading { padding-top: 12px; }
+.exf-skel-chips { display: flex; gap: 8px; margin: 0 0 20px; overflow: hidden; }
+.exf-skel-chips .k-skel { width: 72px; height: 44px; border-radius: 999px; flex: none; }
+.exf-skel-row { padding: 10px 0; }
+.exf-skel-thumb { width: 56px; height: 56px; border-radius: 12px; flex: none; }
+.exf .exf-error { padding-top: 20px; }
+.exf-error .k-banner .ic { width: 22px; height: 22px; flex: none; }
+.exf-retry { margin-top: 12px; }
+
+/* rail.js adds the copyright line to <main>; give it the page margins. */
+.exf .page-copyright { margin-inline: var(--pad); }
+
+/* Computers: the rail is beside the page; the hero needs no room for a bar. */
+@media (min-width: 1081px) {
+  .exf .exf-hero .k-hero-body { padding-top: 40px; }
+  .exf .exf-back { display: none; }
+  .exf .k-top { display: none; }
+  body.exf-is-searching .exf-hero .k-hero-body { padding-top: 8px; }
+}
+@media (max-height: 700px) and (max-width: 1080px) {
+  .exf .exf-hero .k-hero-body { padding-top: calc(var(--safe-top) + 72px); }
+}
+
+/* =========================================================== the shared sheets */
+/* Scoped to the HAVOC look (data-look="violet" keeps its old internal name). */
+
+/* ---------- the form sheet ---------- */
+:root[data-look="violet"] .ex-form-sheet .ex-form-head h3 {
+  margin: 0; padding-right: 48px;
+  font: 400 34px/36px var(--display); text-transform: uppercase; letter-spacing: .01em;
+  overflow-wrap: anywhere; text-wrap: balance;
+}
+:root[data-look="violet"] .ex-form-sheet .ex-shown { margin: 6px 0 0; font: 400 14px/20px var(--body); color: var(--muted); }
+:root[data-look="violet"] .ex-form-sheet .ex-shown span { color: var(--text); font-weight: 600; }
+:root[data-look="violet"] .ex-form-sheet .ex-meta { gap: 8px; margin-top: 14px; }
+:root[data-look="violet"] .ex-form-sheet .ex-meta .tag {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px;
+  border: 0; border-radius: 999px; background: var(--surface-2); color: var(--text);
+  font: 600 14px/20px var(--body);
+}
+:root[data-look="violet"] .ex-form-sheet .ex-meta .tag :is(i, svg) { color: var(--muted); font-size: 16px; }
+:root[data-look="violet"] .ex-form-sheet .ex-also { margin-top: 10px; font: 400 14px/20px var(--body); color: var(--muted); }
+
+/* The photo pair: one frame, a hard cut between start and end, and a Start / End switch. */
+:root[data-look="violet"] .ex-photo { border-radius: var(--radius); background: #000; box-shadow: none; margin-bottom: 20px; }
+:root[data-look="violet"] .ex-photo-wrap .ex-photo { margin-bottom: 0; }
+:root[data-look="violet"] .ex-photo img { filter: saturate(.85) contrast(1.04); }
+/* exercise-library.js flips the pair itself (data-at) once both photos are in, so the
+   switch below can show which one is up and stop the flip when pressed. */
+:root[data-look="violet"] .ex-photo.is-js figure + figure,
+:root[data-look="violet"] .ex-photo.is-js.is-ready figure + figure { animation: none; opacity: 0; }
+:root[data-look="violet"] .ex-photo.is-js[data-at="end"] figure + figure { opacity: 1; }
+:root[data-look="violet"] .ex-photo.is-js figcaption { display: none; }
+:root[data-look="violet"] .ex-photo-seg { width: max-content; margin: 10px 0 0 auto; }
+:root[data-look="violet"] .ex-photo-seg button { min-height: 44px; min-width: 64px; padding: 0 14px; }
+:root[data-look="violet"] .ex-photo-seg[hidden] { display: none; }
+:root[data-look="violet"] .ex-photo-wrap { margin: 0 0 20px; }
+
+/* Steps: ruled rows with big quiet numbers. */
+:root[data-look="violet"] .ex-form-sheet .ex-steps { display: block; counter-reset: ex-step; }
+:root[data-look="violet"] .ex-form-sheet .ex-steps li {
+  display: block; position: relative; padding: 12px 0 12px 40px;
+  font: 400 16px/24px var(--body); color: var(--text);
+  border-top: 1px solid var(--k-line);
+}
+:root[data-look="violet"] .ex-form-sheet .ex-steps li:last-child { border-bottom: 1px solid var(--k-line); }
+:root[data-look="violet"] .ex-form-sheet .ex-steps li::before {
+  content: counter(ex-step); position: absolute; left: 0; top: 12px;
+  width: auto; height: auto; margin: 0; border-radius: 0; background: none;
+  font: 400 22px/24px var(--display); color: var(--muted);
+}
+:root[data-look="violet"] .ex-form-sheet .ex-loading { color: var(--muted); }
+:root[data-look="violet"] .ex-form-sheet .ex-none { margin: 4px 0 0; font: 400 15px/22px var(--body); color: var(--muted); }
+:root[data-look="violet"] .ex-sheet .ex-fail {
+  padding: 14px 16px; border-radius: var(--radius); background: rgba(255, 77, 94, .1);
+  color: var(--text); font: 600 15px/22px var(--body);
+}
+:root[data-look="violet"] .ex-sheet .ex-fail p { margin: 0 0 10px; }
+:root[data-look="violet"] .ex-sheet .ex-fail .btn { min-height: 44px; }
+:root[data-look="violet"] .ex-form-sheet .sheet-actions { border-top: 0; margin-top: 20px; padding-top: 0; }
+:root[data-look="violet"] .ex-sheet .ex-credit { font: 400 13px/18px var(--body); color: var(--muted); }
+:root[data-look="violet"] .ex-sheet .ex-credit a { color: inherit; }
+:root[data-look="violet"] .ex-sheet .ex-credit a:hover { color: var(--text); }
+
+/* ---------- the picker: search and parts stay put, ruled rows below ---------- */
+:root[data-look="violet"] .ex-picker .ex-pick-head { background: var(--k-sheet); box-shadow: 0 1px 0 var(--k-line); }
+:root[data-look="violet"] .ex-picker .ex-pick-top h3 { font: 400 28px/32px var(--display); text-transform: uppercase; letter-spacing: .01em; }
+:root[data-look="violet"] .ex-picker .inp.ex-search { min-height: 52px; border-radius: 999px; }
+:root[data-look="violet"] .ex-picker .ex-results { display: block; margin-top: 8px; }
+:root[data-look="violet"] .ex-picker .ex-item {
+  padding: 6px 0; border: 0; border-radius: 0; background: none;
+  border-top: 1px solid var(--k-line);
+}
+:root[data-look="violet"] .ex-picker .ex-item:last-child { border-bottom: 1px solid var(--k-line); }
+:root[data-look="violet"] .ex-picker .ex-item .ex-thumb { border-radius: 12px; background: var(--surface-2); color: var(--muted); }
+:root[data-look="violet"] .ex-picker .ex-item-name b { font: 600 16px/22px var(--body); color: var(--text); }
+:root[data-look="violet"] .ex-picker .ex-item-name small { font: 400 14px/20px var(--body); color: var(--muted); }
+:root[data-look="violet"] .ex-picker .ex-item-form { width: 44px; height: 44px; flex: none; }
+:root[data-look="violet"] .ex-picker .ex-msg { color: var(--muted); }
+:root[data-look="violet"] .ex-picker .ex-more .btn { width: 100%; min-height: 48px; border-radius: var(--radius-btn); }
+
+/* Amber is "you": the kit tag icons and the How to do it book stay grey. */
+:root[data-look="violet"] :is(.ex-form-sheet .ex-meta .tag, .ex-picker .ex-item-form) .ico { --ico-accent: var(--muted); }
+
+/* ---------- the close X beside the title ---------- */
+/* Phone: ui.js puts its X in the sheet's top bar; lay it over the title row
+   (plain, no filled circle) so the title moves up into that row. */
+:root[data-look="violet"] .ex-sheet .ex-form-x { display: none; }
+@media (max-width: 1080px) {
+  :root[data-look="violet"] .ex-sheet .sheet-card > .sheet-top { height: 20px; margin-bottom: 0; }
+  :root[data-look="violet"] .ex-sheet .sheet-top .sheet-x {
+    position: absolute; top: 14px; right: -10px; margin: 0;
+    background: none; color: var(--text); font-size: 22px;
+  }
+  :root[data-look="violet"] .ex-sheet .sheet-top .sheet-x:active { background: rgba(243, 241, 236, .12); }
+  :root[data-look="violet"] .ex-picker .ex-pick-top { padding-right: 48px; }
+}
+/* Computers: no top bar from ui.js, so the head carries its own X. */
+@media (min-width: 1081px) {
+  :root[data-look="violet"] .ex-form-sheet .ex-form-head { position: relative; }
+  :root[data-look="violet"] .ex-sheet .ex-form-x { display: grid; flex: none; margin-right: -10px; }
+  :root[data-look="violet"] .ex-form-sheet .ex-form-head .ex-form-x { position: absolute; top: -4px; right: 0; }
+  :root[data-look="violet"] .ex-picker .ex-pick-top .sheet-actions { display: none; }
+  :root[data-look="violet"] .ex-sheet .ex-form-x .ph { font-size: 22px; }
+}

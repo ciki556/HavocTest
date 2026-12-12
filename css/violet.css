@@ -3996,7 +3996,7 @@
    default look), their notes, the language's second line, and the subscription's
    line, which the plan card already says. */
 :root[data-look="violet"] #appearance > .settings-row:has(> :is(.theme-seg, .swatches)),
-:root[data-look="violet"] :is(#customAccentNote, #customAccentStatus, #languageNote, #appearance > .sub, #subscription > .sub) { display: none !important; }
+:root[data-look="violet"] :is(#customAccentNote, #customAccentStatus, #appearance > .sub, #subscription > .sub) { display: none !important; }
 
 /* A setting: icon tile, its name and a line under it, the control on the right
    (or under it on a phone, for the wide ones). */

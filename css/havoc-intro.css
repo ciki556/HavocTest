@@ -1,0 +1,521 @@
+/* The intro (index.html) in HAVOC's Floodlight II look: the approved mockup
+   zz-havoc/concept-11/pages/intro.html on intro.js's own screens.
+   Loaded by index.html only, after the stamped head. Every rule sits under
+   :root[data-look] main.intro, so it wins over brotein.css and violet.css
+   section 12 and never reaches food-questions.js (which borrows the .intro-*
+   classes on the food plan). Colours only from the HAVOC variables.
+
+   1. page and top bar     5. building           9. sheets
+   2. words and fields     6. your week          10. computer, short screens
+   3. answers              7. what you get       11. reduced motion
+   4. the thumb bar        8. the trial, save */
+
+/* ---------- 1. page and top bar ---------- */
+:root[data-look] main.intro {
+  --intro-col: 430px;
+  --hv-col: min(var(--intro-col), calc(100% - 2 * var(--pad)));
+  min-height: 100vh; min-height: 100dvh;
+  padding-bottom: calc(var(--intro-bar-h, 0px) + 24px);
+  background: var(--hv-bg); color: var(--text); font-family: var(--body);
+}
+:root[data-look] main.intro::before { display: none; }
+:root[data-look] main.intro .intro-col { width: var(--hv-col); padding: 12px 0 28px; }
+:root[data-look] main.intro .intro-body:not(.intro-col) { width: 100%; max-width: var(--intro-col); margin: 0 auto; }
+
+:root[data-look] main.intro .intro-top {
+  position: sticky; top: 0; z-index: 30; height: auto;
+  padding-top: var(--safe-top);
+  background: linear-gradient(var(--hv-bg) 70%, rgba(0, 0, 0, 0));
+}
+:root[data-look] main.intro .intro-top-in {
+  display: flex; align-items: center; gap: 8px;
+  width: min(var(--intro-col), 100%); height: 60px; margin: 0 auto; padding: 0 var(--pad) 0 8px;
+}
+:root[data-look] main.intro .intro-back {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer;
+}
+:root[data-look] main.intro .intro-back .ic { width: 24px; height: 24px; }
+:root[data-look] main.intro .intro-back:active { background: var(--surface); }
+:root[data-look] main.intro .intro-back:focus-visible { outline: 2px solid var(--you); outline-offset: -2px; }
+:root[data-look] main.intro .intro-progress {
+  flex: 1; height: 4px; overflow: hidden; border-radius: 2px; background: var(--k-line);
+}
+:root[data-look] main.intro .intro-progress span {
+  display: block; height: 100%; background: var(--you);
+  box-shadow: 0 0 12px rgba(var(--you-rgb), .6);
+  clip-path: inset(0 calc(100% - var(--p, 0) * 100%) 0 0);
+  transition: clip-path 420ms var(--ease);
+}
+:root[data-look] main.intro .intro-step {
+  flex: none; min-width: 3.4em; text-align: right;
+  font: 600 13px/18px var(--body); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+
+/* One quiet entrance per move. */
+:root[data-look] main.intro .intro-from-right { animation: hv-in-right 260ms var(--ease) both; }
+:root[data-look] main.intro .intro-from-left { animation: hv-in-left 260ms var(--ease) both; }
+@keyframes hv-in-right { from { opacity: 0; transform: translateX(14px); } }
+@keyframes hv-in-left { from { opacity: 0; transform: translateX(-14px); } }
+
+/* ---------- 2. words and fields ---------- */
+:root[data-look] main.intro .intro-title,
+:root[data-look] main.intro h1.intro-title {
+  margin: 0; font: 400 clamp(40px, calc(40px + (100vw - 375px) * .35), 48px)/.98 var(--display);
+  text-transform: uppercase; letter-spacing: .01em; color: var(--text); overflow-wrap: anywhere; text-wrap: balance;
+}
+:root[data-look] main.intro .intro-sub,
+:root[data-look] main.intro .intro-lead {
+  margin: 12px 0 0; max-width: 38ch; font: 400 16px/24px var(--body); color: var(--muted); text-wrap: pretty;
+}
+:root[data-look] main.intro .intro-head { margin-top: 0; }
+:root[data-look] main.intro .intro-h2 {
+  margin: 0; font: 400 24px/1.05 var(--display); text-transform: uppercase; letter-spacing: .01em; color: var(--text);
+}
+:root[data-look] main.intro .intro-fine { margin: 18px 0 0; max-width: 44ch; font: 400 13px/19px var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-label { display: block; margin: 0 0 6px; font: 600 14px/20px var(--body); color: var(--text); }
+
+:root[data-look] main.intro .intro-input {
+  display: block; width: 100%; height: 56px; padding: 0 16px; border: 0; border-radius: var(--radius-btn);
+  background: var(--k-input); color: var(--text); font: 600 17px/24px var(--body);
+  box-shadow: inset 0 0 0 1px var(--k-line); -webkit-appearance: none; appearance: none;
+  transition: box-shadow 150ms linear;
+}
+:root[data-look] main.intro #introName { height: 60px; font-size: 20px; }
+:root[data-look] main.intro .intro-input::placeholder { color: var(--ink-3); font-weight: 400; }
+:root[data-look] main.intro .intro-input:focus { outline: none; border: 0; box-shadow: inset 0 0 0 2px var(--you); }
+:root[data-look] main.intro .intro-unit .intro-input { padding-right: 56px; font-variant-numeric: tabular-nums; }
+:root[data-look] main.intro .intro-suffix { right: 16px; font: 600 15px/20px var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-fields { gap: 18px; margin-top: 20px; }
+:root[data-look] main.intro .intro-field { gap: 0; }
+:root[data-look] main.intro .intro-field-head { margin-bottom: 8px; }
+:root[data-look] main.intro .intro-field-head .intro-label { margin: 0; }
+:root[data-look] main.intro .intro-pair { gap: 12px; }
+
+/* Units: a small segmented switch, the chosen one lifted (not amber: amber is the main button). */
+:root[data-look] main.intro .intro-seg {
+  display: inline-flex; flex: none; width: 132px; gap: 2px; padding: 3px; border: 0; border-radius: 999px; background: var(--surface);
+}
+:root[data-look] main.intro .intro-seg > * {
+  flex: 1; height: 38px; min-width: 0; padding: 0 8px; border: 0; border-radius: 999px;
+  background: none; color: var(--muted); font: 600 14px/1 var(--body); cursor: pointer; box-shadow: none;
+}
+:root[data-look] main.intro .intro-seg > .on { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--k-line-strong); }
+:root[data-look] main.intro .intro-seg > :focus-visible { outline: 2px solid var(--you); outline-offset: -2px; }
+
+/* Status lines: one line, under what it is about. */
+:root[data-look] main.intro .intro-status { margin: 10px 0 0; font: 600 14px/20px var(--body); color: var(--muted); text-align: left; }
+:root[data-look] main.intro .intro-status:empty { margin: 0; }
+:root[data-look] main.intro .intro-status.bad { color: var(--danger-text); }
+:root[data-look] main.intro .intro-bar .intro-status { margin: 0; text-align: center; }
+
+/* The chat: your last answer (amber, you), HAVOC's line, the question in Anton. */
+:root[data-look] main.intro .intro-chat { display: flex; flex-direction: column; gap: 0; padding-top: 12px; }
+:root[data-look] main.intro .intro-me {
+  align-self: flex-end; width: fit-content; max-width: 80%; margin: 0 0 18px; padding: 8px 14px;
+  border-radius: 16px 16px 4px 16px; background: rgba(var(--you-rgb), .14); color: var(--you);
+  font: 600 15px/20px var(--body); overflow-wrap: anywhere;
+}
+:root[data-look] main.intro .intro-bot { display: block; }
+:root[data-look] main.intro .intro-avatar { display: none; }
+:root[data-look] main.intro .intro-bubble { padding: 0; border: 0; border-radius: 0; background: none; }
+:root[data-look] main.intro .intro-react { margin: 0 0 8px; font: 600 15px/20px var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-q {
+  margin: 0; font: 400 clamp(36px, calc(36px + (100vw - 375px) * .3), 42px)/1 var(--display);
+  text-transform: uppercase; letter-spacing: .01em; color: var(--text); overflow-wrap: anywhere; text-wrap: balance;
+}
+:root[data-look] main.intro .intro-hint { margin: 12px 0 0; max-width: 40ch; font: 400 15px/22px var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-chat .intro-status:not(:empty) { margin-top: 12px; }
+
+/* ---------- 3. answers: ruled rows, an amber bar and a lit mark on yours ---------- */
+:root[data-look] main.intro .intro-answers {
+  display: block; margin: 24px 0 0; border-top: 1px solid var(--k-line);
+}
+:root[data-look] main.intro .intro-answer {
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin: 0;
+  padding: 12px 4px 12px 16px; border: 0; border-bottom: 1px solid var(--k-line); border-radius: 0;
+  background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; box-shadow: none;
+  transition: background 160ms linear;
+}
+:root[data-look] main.intro .intro-answer::before {
+  content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 2px;
+  background: var(--you); box-shadow: 0 0 14px rgba(var(--you-rgb), .7);
+  transform: scaleY(0); transition: transform 200ms var(--ease);
+}
+:root[data-look] main.intro .intro-answer::after {
+  content: '\2713'; display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin: 0;
+  border: 0; border-radius: 50%; background: none; color: transparent; font: 700 15px/1 var(--body);
+  box-shadow: inset 0 0 0 1.5px var(--k-line-strong); transform: none;
+  transition: background 160ms linear;
+}
+:root[data-look] main.intro .intro-answer:active { background: rgba(243, 241, 236, .04); transform: none; }
+:root[data-look] main.intro .intro-answer:hover { border-color: var(--k-line); }
+:root[data-look] main.intro .intro-answer.is-on,
+:root[data-look] main.intro .intro-answer.is-on:hover { border-color: var(--k-line); background: none; color: var(--text); box-shadow: none; }
+:root[data-look] main.intro .intro-answer.is-on::before { transform: scaleY(1); }
+:root[data-look] main.intro .intro-answer.is-on::after { background: var(--you); color: var(--you-ink); box-shadow: none; }
+:root[data-look] main.intro .intro-answer.is-on .intro-answer-label { color: var(--you); }
+:root[data-look] main.intro .intro-answer.is-none { border-style: solid; }
+:root[data-look] main.intro .intro-answer:focus-visible { outline: 2px solid var(--you); outline-offset: -2px; border-radius: 8px; }
+:root[data-look] main.intro .intro-answer-text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+:root[data-look] main.intro .intro-answer-label { font: 600 19px/24px var(--body); color: var(--text); }
+:root[data-look] main.intro .intro-answer-note { margin: 0; font: 400 14px/20px var(--body); color: var(--muted); }
+
+/* ---------- 4. the thumb bar: the screen's one button ---------- */
+:root[data-look] main.intro .intro-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+  padding: 52px var(--pad) calc(var(--safe-bottom) + 14px);
+  border: 0; background: linear-gradient(rgba(0, 0, 0, 0), var(--hv-bg) 30px);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:root[data-look] main.intro .intro-bar-in { display: grid; gap: 0; width: min(var(--intro-col) - 2 * var(--pad), 100%); margin: 0 auto; }
+:root[data-look] main.intro .intro-main.btn {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: auto; min-height: 56px;
+  margin: 0; padding: 0 20px; border: 0; border-radius: var(--radius-btn);
+  font: 600 17px/22px var(--body); text-decoration: none; transition: filter 120ms linear, transform 120ms linear;
+}
+:root[data-look] main.intro .intro-main.btn.accent { background: var(--you); color: var(--you-ink); box-shadow: 0 0 40px rgba(var(--you-rgb), .28); }
+:root[data-look] main.intro .intro-main.btn.quiet { min-height: 52px; background: var(--surface); color: var(--text); box-shadow: none; }
+:root[data-look] main.intro .intro-main.btn:active:not(:disabled) { filter: brightness(.85); transform: scale(.98); }
+:root[data-look] main.intro .intro-main.btn:disabled,
+:root[data-look] main.intro .intro-main.btn.accent:disabled { opacity: .4; background: var(--you); color: var(--you-ink); box-shadow: none; cursor: default; transform: none; }
+:root[data-look] main.intro .intro-main.btn:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+:root[data-look] main.intro #introTrial::after { display: none; }
+:root[data-look] main.intro .intro-alt {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 4px 0 0; padding: 0 14px;
+  font: 600 15px/20px var(--body); color: var(--text);
+  text-decoration: underline; text-decoration-color: rgba(243, 241, 236, .35); text-underline-offset: 4px;
+}
+:root[data-look] main.intro .intro-alt:focus-visible { outline: 2px solid var(--you); outline-offset: -4px; border-radius: 10px; }
+:root[data-look] main.intro .intro-bar-note { margin: 0 0 10px; text-align: center; font: 600 14px/20px var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-bar .intro-main + .intro-bar-note { margin: 10px 0 0; }
+:root[data-look] main.intro .intro-terms { margin: 10px 0 0; text-align: center; font: 400 12px/17px var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-terms a { font-weight: 600; color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
+:root[data-look] main.intro .intro-bar .captcha-widget.is-asking { margin-bottom: 10px; }
+
+/* iPhone in Safari: add HAVOC to the Home Screen first (a quiet info banner). */
+:root[data-look] main.intro .intro-ios {
+  display: flex; align-items: flex-start; gap: 12px; margin: 20px 0 0; padding: 14px 16px 4px;
+  border: 0; border-radius: var(--radius); background: var(--surface); animation: none;
+}
+:root[data-look] main.intro .intro-ios > i { flex: none; margin-top: 2px; font-size: 22px; color: var(--you); animation: none; }
+:root[data-look] main.intro .intro-ios p { margin: 0; font: 600 15px/22px var(--body); color: var(--text); }
+:root[data-look] main.intro .intro-ios .link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none;
+  font: 600 15px/20px var(--body); color: var(--you); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+
+/* The access code (and the code again): the six lit tiles, like a gym timer. */
+:root[data-look] main.intro .hv-code { display: flex; flex-direction: column; padding-top: calc(var(--safe-top) + 24px); }
+:root[data-look] main.intro .hv-code-logo { display: block; width: 44px; height: 44px; margin: 0 0 40px; }
+:root[data-look] main.intro .hv-code .intro-lead { margin-bottom: 28px; }
+:root[data-look] main.intro .hv-boxes { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+:root[data-look] main.intro .hv-box {
+  display: grid; place-items: center; height: 64px; border-radius: 12px;
+  background: var(--k-input); box-shadow: inset 0 0 0 1px var(--k-line);
+  font: 400 36px/1 var(--display); color: var(--you); font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 18px rgba(var(--you-rgb), .45); transition: box-shadow 150ms linear;
+}
+:root[data-look] main.intro .hv-box.is-filled { box-shadow: inset 0 0 0 1px rgba(var(--you-rgb), .35); }
+:root[data-look] main.intro .hv-boxes.is-focus .hv-box.is-next { box-shadow: inset 0 0 0 2px var(--you); }
+:root[data-look] main.intro .hv-boxes.is-error .hv-box { box-shadow: inset 0 0 0 2px var(--danger); }
+:root[data-look] main.intro .hv-boxes.is-locked { opacity: .5; }
+:root[data-look] main.intro .hv-boxes-input {
+  position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; padding: 0; border: 0;
+  background: transparent; color: transparent; caret-color: transparent; font-size: 17px; letter-spacing: 0;
+  -webkit-appearance: none; appearance: none; opacity: .01;
+}
+:root[data-look] main.intro .hv-boxes-input:focus { outline: none; }
+:root[data-look] main.intro .intro-hint-line { margin: 8px 0 0; font: 400 14px/20px var(--body); color: var(--muted); }
+
+/* The welcome: the lit scene, the line, the belt of frames. */
+:root[data-look] main.intro .hv-welcome { position: relative; }
+:root[data-look] main.intro .hv-welcome-logo { position: absolute; top: calc(var(--safe-top) + 8px); left: 12px; z-index: 3; width: 44px; height: 44px; }
+:root[data-look] main.intro .hv-hero { position: relative; isolation: isolate; overflow: hidden; }
+:root[data-look] main.intro .hv-hero-media { position: absolute; left: 0; right: 0; top: calc(var(--safe-top) + 24px); aspect-ratio: 390 / 260; z-index: -2; }
+:root[data-look] main.intro .hv-hero-media .scene-svg { display: block; width: 100%; height: 100%; }
+:root[data-look] main.intro .hv-hero::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 28%, rgba(0, 0, 0, .9) 62%, var(--hv-bg) 82%);
+}
+:root[data-look] main.intro .hv-hero-body { padding: calc(var(--safe-top) + 190px) var(--pad) 8px; }
+:root[data-look] main.intro .hv-hero-title {
+  margin: 0; font: 400 clamp(52px, calc(52px + (100vw - 375px) * .5), 64px)/.9 var(--display);
+  text-transform: uppercase; letter-spacing: .01em; color: var(--text); overflow-wrap: anywhere;
+  text-shadow: 0 0 40px rgba(var(--you-rgb), .3);
+}
+:root[data-look] main.intro .hv-hero-line { margin: 12px 0 0; max-width: 36ch; font: 600 15px/22px var(--body); color: var(--text); }
+:root[data-look] main.intro .hv-belt {
+  margin-top: 24px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+:root[data-look] main.intro .hv-belt-track { display: flex; gap: 8px; width: max-content; margin: 0; padding: 0; list-style: none; animation: hv-belt 42s linear infinite; }
+:root[data-look] main.intro .hv-frame {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  width: 148px; min-height: 92px; padding: 12px 14px; border-radius: var(--radius);
+  background: var(--surface); box-shadow: inset 0 1px 0 rgba(var(--you-rgb), .18);
+}
+:root[data-look] main.intro .hv-frame b { font: 400 24px/1 var(--display); text-transform: uppercase; letter-spacing: .01em; overflow-wrap: anywhere; }
+:root[data-look] main.intro .hv-frame span { font: 400 13px/17px var(--body); color: var(--muted); }
+:root[data-look] main.intro .hv-pad { padding: 0 var(--pad); }
+@keyframes hv-belt { to { transform: translateX(-50%); } }
+
+/* ---------- 5. building: a light per step ---------- */
+:root[data-look] main.intro .intro-building {
+  display: block; min-height: 0; padding-top: calc(var(--safe-top) + 56px); text-align: left;
+}
+:root[data-look] main.intro .intro-building-face,
+:root[data-look] main.intro .intro-ready-mark { display: none; }
+:root[data-look] main.intro .intro-building .intro-sub { margin-top: 12px; }
+/* The progress bar stays for screen readers; the lights show it. */
+:root[data-look] main.intro .intro-build-bar {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+:root[data-look] main.intro .intro-build { display: block; max-width: none; margin: 28px 0 0; padding: 0; list-style: none; }
+:root[data-look] main.intro .intro-build li {
+  display: flex; align-items: flex-start; gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(243, 241, 236, .08);
+  visibility: visible; animation: none;
+}
+:root[data-look] main.intro .intro-build-mark {
+  position: relative; flex: none; width: 12px; height: 12px; margin-top: 5px; border: 0; border-radius: 50%;
+  background: var(--surface-2); animation: none;
+  transition: background 240ms linear, box-shadow 240ms linear;
+}
+:root[data-look] main.intro .intro-build li.is-shown:not(.is-done):not(.is-skipped) .intro-build-mark { background: rgba(var(--you-rgb), .45); }
+:root[data-look] main.intro .intro-build li.is-done .intro-build-mark {
+  background: var(--you); box-shadow: 0 0 0 4px rgba(var(--you-rgb), .14), 0 0 18px rgba(var(--you-rgb), .8);
+}
+:root[data-look] main.intro .intro-build li.is-done .intro-build-mark::after,
+:root[data-look] main.intro .intro-build li.is-skipped .intro-build-mark::after { display: none; }
+:root[data-look] main.intro .intro-build li.is-skipped .intro-build-mark { background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--muted); }
+:root[data-look] main.intro .intro-build-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+:root[data-look] main.intro .intro-build-line { font: 600 16px/22px var(--body); color: var(--muted); transition: color 240ms linear; }
+:root[data-look] main.intro .intro-build li.is-done .intro-build-line { color: var(--text); }
+:root[data-look] main.intro .intro-build-detail {
+  font: 400 14px/20px var(--body); color: var(--muted); visibility: visible; opacity: 0; transform: translateY(-4px);
+  transition: opacity 240ms linear, transform 300ms var(--ease);
+}
+:root[data-look] main.intro .intro-build li.is-done .intro-build-detail { opacity: 1; transform: none; }
+:root[data-look] main.intro .intro-retry { margin-top: 24px; }
+:root[data-look] main.intro .intro-retry.btn { min-height: 56px; padding: 0 24px; border: 0; border-radius: var(--radius-btn); background: var(--you); color: var(--you-ink); font: 600 17px/22px var(--body); }
+
+/* ---------- 6. your week ---------- */
+:root[data-look] main.intro .intro-week { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 20px 0; }
+:root[data-look] main.intro .intro-week > span {
+  position: relative; height: 52px; gap: 3px; border: 0; border-radius: 12px; background: none; color: var(--muted);
+}
+:root[data-look] main.intro .intro-week small { font: 600 12px/1 var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-week b { font: 400 20px/1 var(--display); color: var(--text); }
+:root[data-look] main.intro .intro-week .is-train { background: none; color: var(--you); box-shadow: inset 0 0 0 1px rgba(var(--you-rgb), .3); }
+:root[data-look] main.intro .intro-week .is-train small { color: var(--you); }
+:root[data-look] main.intro .intro-week .is-train b { color: var(--you); }
+:root[data-look] main.intro .intro-week .is-train:not(.is-train ~ .is-train) { box-shadow: inset 0 0 0 1.5px var(--you), 0 0 14px rgba(var(--you-rgb), .25); }
+
+:root[data-look] main.intro .intro-days { gap: 0; }
+:root[data-look] main.intro .intro-day { overflow: visible; border: 0; border-top: 1px solid var(--k-line); border-radius: 0; background: none; }
+:root[data-look] main.intro .intro-day:last-child { border-bottom: 1px solid var(--k-line); }
+:root[data-look] main.intro .intro-day-head { min-height: 64px; padding: 12px 0; }
+:root[data-look] main.intro .intro-day .day-tag {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 0; border-radius: 6px;
+  background: rgba(var(--you-rgb), .14); color: var(--you); font: 600 12px/16px var(--body);
+}
+:root[data-look] main.intro .intro-day-title { font: 400 22px/1.05 var(--display); text-transform: uppercase; letter-spacing: .01em; color: var(--text); overflow-wrap: anywhere; }
+:root[data-look] main.intro .intro-day-meta { font: 400 14px/20px var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-day.is-locked .day-tag { background: rgba(243, 241, 236, .08); color: var(--muted); }
+:root[data-look] main.intro .intro-day.is-locked .intro-day-title { color: var(--muted); }
+:root[data-look] main.intro .intro-day-head > i { color: var(--muted); }
+:root[data-look] main.intro .intro-lifts { padding: 0; }
+:root[data-look] main.intro .intro-lift { padding-top: 0; border-top: 0; }
+:root[data-look] main.intro .intro-lift-photos .fp-pic,
+:root[data-look] main.intro .intro-thumb { border-radius: 12px; background: var(--surface); }
+:root[data-look] main.intro .intro-row { min-height: 56px; padding: 10px 0; border-top: 1px solid var(--k-line); font: 400 15px/20px var(--body); }
+:root[data-look] main.intro .intro-lift .intro-row { border-top: 0; }
+:root[data-look] main.intro .intro-row-name { font: 600 16px/22px var(--body); color: var(--text); }
+:root[data-look] main.intro .intro-row b { font: 600 15px/20px var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-veil ul { padding: 0 0 8px; filter: blur(5px); opacity: .6; }
+:root[data-look] main.intro .intro-veil li { border-top: 1px solid var(--k-line); color: var(--text); }
+:root[data-look] main.intro .intro-veil li b { color: var(--muted); }
+:root[data-look] main.intro .intro-veil-lock {
+  min-height: 40px; padding: 10px 14px; border: 0; border-radius: 999px; transform: translateY(-50%);
+  background: rgba(0, 0, 0, .72); box-shadow: inset 0 0 0 1px rgba(var(--you-rgb), .3);
+  font: 600 14px/18px var(--body); color: var(--text);
+}
+:root[data-look] main.intro .intro-veil-lock > i { color: var(--you); }
+:root[data-look] main.intro .intro-chips { gap: 8px; margin-top: 20px; }
+:root[data-look] main.intro .intro-chips span {
+  min-height: 32px; padding: 4px 12px; border: 0; border-radius: 999px; background: var(--surface);
+  font: 600 13px/18px var(--body); color: var(--text);
+}
+:root[data-look] main.intro .intro-unlock { margin-top: 28px; }
+:root[data-look] main.intro .intro-unlock .intro-h2 { margin: 0 0 8px; font-size: 24px; }
+:root[data-look] main.intro .intro-unlock p { font: 400 15px/22px var(--body); color: var(--muted); }
+
+/* ---------- 7. what you get: a ruled row per part, an icon, a tag ---------- */
+/* The app-screen pictures stay out: the mockup lists the parts in words.
+   His own food targets (the numbers) stay. */
+:root[data-look] main.intro .intro-tour .intro-cards,
+:root[data-look] main.intro .intro-tour .intro-plan-card,
+:root[data-look] main.intro .intro-tour .intro-lib { display: none; }
+:root[data-look] main.intro .intro-tour .intro-head { margin-bottom: 24px; }
+:root[data-look] main.intro .intro-sec { margin: 0; padding: 18px 0; border-top: 1px solid var(--k-line); }
+:root[data-look] main.intro .intro-sec.has-ic { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 14px; }
+:root[data-look] main.intro .intro-sec.has-ic > :not(.hv-sec-ic) { grid-column: 2; }
+:root[data-look] main.intro .hv-sec-ic { grid-column: 1; grid-row: 1 / span 4; color: var(--muted); padding-top: 1px; }
+:root[data-look] main.intro .hv-sec-ic .ic { width: 22px; height: 22px; }
+:root[data-look] main.intro .intro-sec-head { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin: 0; }
+:root[data-look] main.intro .intro-sec-head .intro-h2 { margin: 0; font: 600 17px/22px var(--body); text-transform: none; letter-spacing: 0; }
+:root[data-look] main.intro .intro-tag {
+  flex: none; height: 26px; padding: 0 10px; border: 0; border-radius: 999px; font: 600 12px/1 var(--body);
+}
+:root[data-look] main.intro .intro-tag.is-premium { background: rgba(var(--you-rgb), .14); color: var(--you); }
+:root[data-look] main.intro .intro-tag.is-free { background: var(--surface); color: var(--muted); }
+:root[data-look] main.intro .intro-sec-line { margin: 6px 0 0; font: 400 14px/21px var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-targets {
+  display: flex; gap: 20px; margin: 12px 0 0; padding: 0; border: 0; border-radius: 0; background: none;
+}
+:root[data-look] main.intro .intro-targets > span { font: 400 14px/20px var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-targets b { font: 400 30px/1 var(--display); letter-spacing: .01em; color: var(--you); }
+:root[data-look] main.intro .intro-targets span + span b { color: var(--you); }
+:root[data-look] main.intro .intro-targets small { margin-top: 2px; font: 400 14px/20px var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-targets p { display: none; }
+:root[data-look] main.intro .intro-sec:last-of-type { border-bottom: 1px solid var(--k-line); }
+:root[data-look] main.intro .intro-sec > .intro-h2 { margin: 0 0 14px; font-size: 24px; }
+:root[data-look] main.intro .intro-after { gap: 20px; }
+:root[data-look] main.intro .intro-after h3 { margin: 0 0 8px; font: 600 15px/20px var(--body); }
+:root[data-look] main.intro .intro-after ul { gap: 0; }
+:root[data-look] main.intro .intro-after li { gap: 10px; padding: 6px 0; font: 400 15px/21px var(--body); color: var(--text); }
+:root[data-look] main.intro .intro-after li > i { font-size: 18px; color: var(--muted); }
+:root[data-look] main.intro .intro-after > div:first-child li > i { color: var(--you); }
+
+/* ---------- 8. the trial, and saving the account ---------- */
+:root[data-look] main.intro .hv-pay-scene {
+  position: relative; height: 150px; margin: -60px calc(-1 * var(--pad)) 0; overflow: hidden; pointer-events: none;
+}
+:root[data-look] main.intro .hv-pay-scene .hv-hero-media { top: -70px; opacity: .8; }
+:root[data-look] main.intro .hv-pay-scene::after {
+  content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 30%, var(--hv-bg) 96%);
+}
+:root[data-look] main.intro .intro-at-paywall .intro-head { position: relative; margin-top: -12px; }
+:root[data-look] main.intro .plan-choice { display: grid; gap: 8px; margin: 20px 0; }
+:root[data-look] main.intro .plan-choice-opt {
+  position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 100%; min-height: 76px;
+  padding: 14px 16px 14px 52px; border: 0; border-radius: var(--radius); background: var(--surface); color: var(--text);
+  text-align: left; font: inherit; cursor: pointer; box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow 160ms linear;
+}
+:root[data-look] main.intro .plan-choice-opt::after {
+  content: ''; position: absolute; top: 50%; left: 16px; right: auto; width: 22px; height: 22px; margin-top: -11px;
+  border: 0; border-radius: 50%; background: none; box-shadow: inset 0 0 0 2px var(--k-line-strong);
+}
+:root[data-look] main.intro .plan-choice-opt[aria-checked="true"] {
+  padding: 14px 16px 14px 52px; border: 0; background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--you), 0 0 28px rgba(var(--you-rgb), .14);
+}
+:root[data-look] main.intro .plan-choice-opt[aria-checked="true"]::after { content: ''; left: 16px; right: auto; border: 0; background: none; box-shadow: inset 0 0 0 7px var(--you); }
+:root[data-look] main.intro .plan-choice-opt:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+:root[data-look] main.intro .plan-choice-opt:active { transform: none; }
+:root[data-look] main.intro .plan-choice-top b { font: 600 17px/22px var(--body); }
+:root[data-look] main.intro .plan-choice-save {
+  height: 26px; padding: 0 10px; border-radius: 999px; background: rgba(var(--you-rgb), .14); color: var(--you); font: 600 12px/1 var(--body);
+}
+:root[data-look] main.intro .plan-choice-price { font: 400 15px/20px var(--body); color: var(--text); }
+:root[data-look] main.intro .plan-choice-price [data-local-price] { font: 600 15px/20px var(--body); color: var(--text); }
+:root[data-look] main.intro .plan-choice-note { font: 400 13px/18px var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-anchor { margin: 0 0 24px; font: 400 13px/19px var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-anchor [data-local-price] { color: var(--text); }
+:root[data-look] main.intro .intro-timeline { margin: 0 0 8px; padding: 0 0 0 4px; }
+:root[data-look] main.intro .intro-timeline li { gap: 2px; padding: 0 0 18px 26px; }
+:root[data-look] main.intro .intro-timeline li::before {
+  top: 5px; width: 10px; height: 10px; border: 0; background: var(--you); box-shadow: 0 0 12px rgba(var(--you-rgb), .7);
+}
+:root[data-look] main.intro .intro-timeline li:last-child::before { border: 0; background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--muted); }
+:root[data-look] main.intro .intro-timeline li:not(:last-child)::after { top: 20px; left: 4.5px; width: 1px; background: rgba(243, 241, 236, .2); }
+:root[data-look] main.intro .intro-timeline b { font: 600 16px/22px var(--body); }
+:root[data-look] main.intro .intro-timeline span { font: 400 14px/20px var(--body); color: var(--muted); }
+:root[data-look] main.intro .intro-print { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--k-line); }
+
+:root[data-look] main.intro .hv-save-logo { display: block; width: 44px; height: 44px; margin: calc(var(--safe-top) + 8px) 0 0 -8px; }
+:root[data-look] main.intro .intro-done {
+  display: inline-flex; align-items: center; gap: 8px; width: fit-content; margin: 20px 0 18px;
+  padding: 8px 14px 8px 10px; border-radius: 999px; background: rgba(61, 220, 151, .12); color: var(--success);
+  font: 600 14px/18px var(--body);
+}
+:root[data-look] main.intro .intro-done i { font-size: 18px; color: var(--success); }
+:root[data-look] main.intro .intro-save { margin-top: 24px; }
+/* account.js's save form, in the kit's look (Google and email as quiet blocks, Send code amber). */
+:root[data-look] main.intro .save-acct[data-context="intro"] { gap: 8px; }
+:root[data-look] main.intro .save-acct[data-context="intro"] > .btn,
+:root[data-look] main.intro .save-acct[data-context="intro"] .btn.quiet {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; height: auto;
+  border: 0; border-radius: var(--radius-btn); background: var(--surface); color: var(--text); font: 600 16px/20px var(--body); box-shadow: none;
+}
+:root[data-look] main.intro .save-acct[data-context="intro"] > .btn:hover,
+:root[data-look] main.intro .save-acct[data-context="intro"] .btn.quiet:hover { background: var(--surface-2); }
+:root[data-look] main.intro .save-acct[data-context="intro"] > .btn > :is(.save-acct-g, i) { position: static; transform: none; }
+:root[data-look] main.intro .save-acct[data-context="intro"] .save-acct-g:not(.is-logo) {
+  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--text); color: var(--hv-bg); font: 600 14px/1 var(--body);
+}
+:root[data-look] main.intro .save-acct[data-context="intro"] .btn.accent {
+  width: 100%; min-height: 52px; height: auto; border: 0; border-radius: var(--radius-btn);
+  background: var(--you); color: var(--you-ink); font: 600 17px/22px var(--body); box-shadow: 0 0 40px rgba(var(--you-rgb), .28);
+}
+:root[data-look] main.intro .save-acct[data-context="intro"] .btn.accent:hover { background: var(--you); filter: brightness(1.05); }
+:root[data-look] main.intro .save-acct[data-context="intro"] .btn:disabled { opacity: .4; background: var(--surface-2); color: var(--muted); box-shadow: none; }
+:root[data-look] main.intro .save-acct[data-context="intro"] .btn.accent:disabled { background: var(--you); color: var(--you-ink); }
+:root[data-look] main.intro .save-acct[data-context="intro"] > h3 { font: 400 26px/1.05 var(--display); text-transform: uppercase; letter-spacing: .01em; text-align: left; }
+:root[data-look] main.intro .save-acct[data-context="intro"] > .save-acct-lead { margin: 0 0 8px; font: 400 15px/22px var(--body); color: var(--muted); text-align: left; }
+:root[data-look] main.intro .save-acct[data-context="intro"] .field label { font: 600 14px/20px var(--body); color: var(--text); }
+:root[data-look] main.intro .save-acct[data-context="intro"] .field input {
+  height: 56px; padding: 0 16px; border: 0; border-radius: var(--radius-btn); background: var(--k-input); color: var(--text);
+  font: 600 17px/24px var(--body); box-shadow: inset 0 0 0 1px var(--k-line);
+}
+:root[data-look] main.intro .save-acct[data-context="intro"] .field input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--you); }
+:root[data-look] main.intro .save-acct[data-context="intro"] .save-acct-code input { height: 64px; font: 400 32px/1 var(--display); letter-spacing: .3em; text-align: center; color: var(--you); }
+:root[data-look] main.intro .save-acct[data-context="intro"] .save-acct-note { font: 400 14px/20px var(--body); color: var(--muted); text-align: left; }
+:root[data-look] main.intro .save-acct[data-context="intro"] .save-acct-text {
+  min-height: 44px; font: 600 15px/20px var(--body); color: var(--text); text-decoration: underline; text-decoration-color: rgba(243, 241, 236, .35); text-underline-offset: 4px;
+}
+:root[data-look] main.intro .save-acct[data-context="intro"] .status.error { color: var(--danger-text); }
+:root[data-look] main.intro .save-acct[data-context="intro"] .status.success { color: var(--success); }
+:root[data-look] main.intro .save-acct[data-context="intro"] .save-acct-done {
+  align-items: flex-start; gap: 12px; padding: 16px; border-radius: var(--radius); background: var(--surface);
+  box-shadow: inset 0 1px 0 rgba(61, 220, 151, .35); color: var(--text); font: 600 16px/22px var(--body);
+}
+:root[data-look] main.intro .save-acct[data-context="intro"] .save-acct-done i {
+  display: grid; place-items: center; width: 24px; height: 24px; margin: 0; border-radius: 0; background: none; color: var(--success); font-size: 20px;
+}
+
+/* ---------- 9. sheets (Add to Home Screen; opened outside main) ---------- */
+:root[data-look] .intro-a2hs h3 { font: 400 26px/1.05 var(--display); text-transform: uppercase; letter-spacing: .01em; }
+:root[data-look] .intro-a2hs ol { gap: 0; margin: 4px 0 20px; }
+:root[data-look] .intro-a2hs li { gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(243, 241, 236, .08); font: 400 16px/22px var(--body); }
+:root[data-look] .intro-a2hs li::before { width: 28px; height: 28px; background: var(--surface-2); color: var(--text); font: 400 16px/1 var(--display); }
+:root[data-look] .intro-a2hs li > i { font-size: 22px; color: var(--muted); }
+
+/* ---------- 10. computer, short screens ---------- */
+@media (min-width: 760px) {
+  :root[data-look] main.intro .hv-hero-media { left: 50%; right: auto; width: 430px; margin-left: -215px; }
+  :root[data-look] main.intro .hv-pay-scene { margin-left: 0; margin-right: 0; }
+}
+@media (max-height: 700px) {
+  :root[data-look] main.intro .hv-hero-body { padding-top: calc(var(--safe-top) + 120px); }
+  :root[data-look] main.intro .hv-code { padding-top: calc(var(--safe-top) + 8px); }
+  :root[data-look] main.intro .hv-code-logo { margin-bottom: 20px; }
+  :root[data-look] main.intro .hv-pay-scene { height: 90px; }
+  :root[data-look] main.intro .intro-bar { padding-top: 40px; }
+  :root[data-look] main.intro .intro-terms { margin-top: 6px; line-height: 16px; }
+  :root[data-look] main.intro .plan-choice-opt { min-height: 64px; padding-top: 10px; padding-bottom: 10px; }
+}
+
+/* ---------- 11. reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look] main.intro .hv-belt-track { animation: none; }
+  :root[data-look] main.intro .hv-belt { overflow-x: auto; }
+  :root[data-look] main.intro .intro-from-right,
+  :root[data-look] main.intro .intro-from-left { animation: none; }
+  :root[data-look] main.intro .intro-progress span,
+  :root[data-look] main.intro .intro-answer::before,
+  :root[data-look] main.intro .intro-build-mark,
+  :root[data-look] main.intro .intro-build-line,
+  :root[data-look] main.intro .intro-build-detail { transition: none; }
+}

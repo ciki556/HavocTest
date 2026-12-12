@@ -225,7 +225,8 @@
   font-family: var(--body); box-shadow: 0 10px 40px rgba(0, 0, 0, .8);
 }
 :root[data-look="violet"] .app-toast.is-error { --toast-tick: var(--danger); }
-:root[data-look="violet"] .app-toast button { color: var(--you); }
+:root[data-look="violet"] .app-toast button { background: transparent; color: var(--you); box-shadow: none; }
+:root[data-look="violet"] .app-toast button:active { background: rgba(var(--you-rgb), .12); }
 body.k-no-dock .app-toast, body[data-no-dock] .app-toast { bottom: calc(var(--safe-bottom) + 16px); }
 @media (min-width: 1081px) { :root[data-look="violet"] .app-toast { bottom: 24px; } }
 
@@ -240,6 +241,8 @@ body.k-no-dock .app-toast, body[data-no-dock] .app-toast { bottom: calc(var(--sa
 
 /* The © line rail.js puts at the end of every member page. */
 :root[data-look="violet"] .page-copyright { color: var(--muted); font-size: 12px; border-top-color: var(--k-line) !important; }
+/* rail.js / ui.js put the (c) line at the end of <main>; kit pages have no side padding, so give it the page margin */
+.k-page > .page-copyright { margin-inline: var(--pad); }
 
 /* ---- small shared helpers (names checked free in brotein.css / violet.css) ---- */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
