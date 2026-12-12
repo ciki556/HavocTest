@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!-- The HAVOC link-preview picture (photos/havoc-share.png, 1200x630), drawn in the
+     Floodlight II look (zz-havoc/concept-11 startup). Rendered by tools/build-share-image.py.
+     Every piece of text sits inside the centred 630x630 square, so a square crop keeps it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HAVOC share image</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@600&display=block" rel="stylesheet">
+<style>
+  :root {
+    --text: #F3F1EC;
+    --muted: #B4B6BC;
+    --you: #FFB547;
+    --you-rgb: 255, 181, 71;
+    --you-beam: #FFD696;
+  }
+  html, body { margin: 0; background: #000; }
+  .stage { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #000; }
+
+  /* The floodlight: a soft cone from a lamp above the top edge (startup.css .hs-beam). */
+  .beam { position: absolute; left: 50%; top: -40px; width: 1100px; height: 720px; margin-left: -550px; filter: blur(14px); mix-blend-mode: screen; }
+  .beam::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(to bottom,
+      color-mix(in srgb, var(--you-beam) 50%, transparent) 0%,
+      color-mix(in srgb, var(--you) 24%, transparent) 40%,
+      color-mix(in srgb, var(--you) 8%, transparent) 75%,
+      transparent 100%);
+    clip-path: polygon(46% 0, 54% 0, 74% 100%, 26% 100%);
+  }
+  .lamp { position: absolute; left: 50%; top: -70px; width: 360px; height: 140px; margin-left: -180px; border-radius: 50%;
+    background: radial-gradient(closest-side, #FFF1D6 0%, color-mix(in srgb, var(--you) 70%, transparent) 35%, rgba(var(--you-rgb), 0) 100%); filter: blur(6px); }
+  .glow { position: absolute; left: 50%; top: 150px; width: 640px; height: 360px; margin-left: -320px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(var(--you-rgb), .22), rgba(var(--you-rgb), 0)); }
+  .floor { position: absolute; left: 50%; bottom: -120px; width: 760px; height: 220px; margin-left: -380px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(var(--you-rgb), .16), rgba(var(--you-rgb), 0)); }
+
+  /* A few drifting particles caught in the light. */
+  .dust { position: absolute; border-radius: 50%; background: var(--you-beam); box-shadow: 0 0 8px rgba(var(--you-rgb), .9); }
+
+  .lockup { position: absolute; left: 50%; top: 0; width: 630px; margin-left: -315px; height: 630px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  /* The logo tile is black, so "screen" leaves only the white shattered H over the light. */
+  .mark { display: block; width: 330px; height: 330px; margin: -40px 0 -78px; mix-blend-mode: screen; }
+  .word { margin: 0; padding-left: .32em; font: 400 112px/1 'Anton', sans-serif; letter-spacing: .32em; color: var(--text);
+    text-shadow: 0 0 36px rgba(var(--you-rgb), .45); }
+  .line { margin: 22px 0 0; font: 600 30px/1.2 'Hanken Grotesk', sans-serif; letter-spacing: .01em; color: var(--you-beam); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="beam"></div>
+  <div class="lamp"></div>
+  <div class="glow"></div>
+  <div class="floor"></div>
+  <i class="dust" style="left:520px;top:120px;width:4px;height:4px;opacity:.7"></i>
+  <i class="dust" style="left:690px;top:180px;width:3px;height:3px;opacity:.55"></i>
+  <i class="dust" style="left:455px;top:300px;width:5px;height:5px;opacity:.45"></i>
+  <i class="dust" style="left:760px;top:350px;width:4px;height:4px;opacity:.5"></i>
+  <i class="dust" style="left:600px;top:80px;width:3px;height:3px;opacity:.8"></i>
+  <i class="dust" style="left:405px;top:500px;width:3px;height:3px;opacity:.35"></i>
+  <i class="dust" style="left:820px;top:520px;width:5px;height:5px;opacity:.3"></i>
+  <i class="dust" style="left:650px;top:250px;width:2px;height:2px;opacity:.7"></i>
+  <div class="lockup">
+    <img class="mark" src="../photos/havoc-logo.png" alt="">
+    <p class="word">HAVOC</p>
+    <p class="line">Less thinking, more lifting</p>
+  </div>
+</div>
+</body>
+</html>

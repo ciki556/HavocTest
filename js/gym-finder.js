@@ -3,15 +3,18 @@
    this file draws the page and talks to Supabase: favourite gyms (favorite_gyms), ratings
    (gym_ratings), reviews (save_gym_review, gym_reviews_for_gym), likes and replies.
 
-   The map is the drawn hero: you in the amber light, each gym a pin at its real direction and
-   distance (scaled so the search radius is the dotted ring). A tap on a pin or a row opens the
-   gym's sheet; Directions opens Google Maps. */
+   The map is a real one you can pan and zoom (js/gym-finder-map.js, HavocGymMap: Leaflet and
+   OpenStreetMap tiles, drawn dark). Until it is ready, and for good if Leaflet or the tiles cannot
+   load, the drawn hero stands in: you in the amber light, each gym a pin at its real direction and
+   distance (scaled so the search radius is the dotted ring). A tap on a marker, a pin or a row
+   opens the gym's sheet; Directions opens Google Maps. */
 (function () {
     'use strict';
 
     const D = window.HavocGymData;
     const UI = window.HavocUI;
     const db = window.broteinSupabase;
+    const REAL = window.HavocGymMap || null;
     if (!D || !UI) {
         console.error('Gym finder: HavocGymData or HavocUI is missing.');
         return;
@@ -32,6 +35,7 @@
     const MAP_W = 390;
     const STREET_ORIGIN = { x: 195, y: 128 };
     const BASE_RADIUS_KM = 5;
+    const GYM_ZOOM = 16;
     const PIN_GAP = 22;          // drawing units between two pins (a dot with its ring is about 20 wide)
     const PIN_FROM_YOU = 22;     // drawing units between a pin and the "you" dot
     const PIN_PUSH_STEP = 2;
@@ -204,7 +208,31 @@
         return list;
     }
 
+    // The real map gets the same gyms the drawn one would pin (all of them, not only the first PIN_MAX).
+    function drawRealMap(fresh) {
+        const has = !!view.place && view.phase !== 'error';
+        REAL.update({
+            place: has ? view.place : null,
+            radiusKm: view.radius,
+            phase: view.phase,
+            selected: view.selected,
+            fresh,
+            gyms: has && view.phase === 'results' ? shown().map((g) => ({
+                id: g.id, name: g.name, lat: g.lat, lon: g.lon, status: g.today.status, saved: isSaved(g.id),
+                label: g.name + ', ' + dist(g.distance) + ', ' + t(g.today.text)
+            })) : []
+        });
+    }
+
     function drawMap() {
+        if (REAL && REAL.active) {
+            const fresh = newPins;
+            newPins = false;
+            $('#gf-pins').innerHTML = '';
+            drawRealMap(fresh);
+            drawMapNote();
+            return;
+        }
         const f = frame();
         const has = !!view.place && view.phase !== 'error';
         const k = BASE_RADIUS_KM / view.radius;
@@ -240,6 +268,10 @@
         fitLabel(pins);
         pins.classList.toggle('is-new', newPins);
         newPins = false;
+        drawMapNote();
+    }
+
+    function drawMapNote() {
         const note = $('#gf-map-note');
         note.hidden = view.phase !== 'loading';
         note.textContent = view.phase === 'loading' ? t('Looking for gyms') : '';
@@ -632,7 +664,8 @@
         if (view.place && view.phase === 'results' && inList) {
             view.selected = id;
             render();
-            returnTo = '#gf-pins [data-gym="' + cssId(id) + '"]';
+            const onReal = REAL && REAL.active && REAL.focus(id, GYM_ZOOM);
+            returnTo = onReal ? '#gf-leaflet [data-mk="' + cssId(id) + '"]' : '#gf-pins [data-gym="' + cssId(id) + '"]';
             window.scrollTo({ top: 0, behavior: UI.reduced() ? 'auto' : 'smooth' });
             setStatus(t('Showing') + ' ' + findGym(id).name + ' ' + t('on the map') + '.', 'ok');
             return;
@@ -739,7 +772,7 @@
         let resizeTimer = null;
         window.addEventListener('resize', () => {
             clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(drawMap, RESIZE_MS);
+            resizeTimer = setTimeout(() => { if (REAL) REAL.resize(); drawMap(); }, RESIZE_MS);
         });
 
         // Focus goes back to the row or pin that opened the sheet, even after a redraw.
@@ -811,11 +844,14 @@
     function openGym(id, from) {
         const g = findGym(id);
         if (!g) return;
-        const host = from && from.closest('#gymList, #gf-pins');
-        returnTo = host ? '#' + host.id + ' [data-gym="' + cssId(id) + '"]' : null;
+        const host = from && from.closest('#gymList, #gf-pins, #gf-leaflet');
+        const attr = host && host.id === 'gf-leaflet' ? 'data-mk' : 'data-gym';
+        returnTo = host ? '#' + host.id + ' [' + attr + '="' + cssId(id) + '"]' : null;
         openGymId = id;
         view.selected = id;
         $$('#gymList .gf-row').forEach((r) => r.classList.toggle('is-selected', r.getAttribute('data-gym') === id));
+        // On the real map the gym is marked and brought into view behind the sheet.
+        if (REAL && REAL.active) { drawMap(); REAL.focus(id); }
         $('#gf-gym-body').innerHTML = window.GymSheet.html(g);
         window.GymSheet.updateRateState();
         UI.openSheet('gf-gym');
@@ -857,6 +893,23 @@
         todayLine
     };
 
+    // The real map replaces the drawn one once Leaflet and the first tile are in; if not, the drawn one stays.
+    function startRealMap() {
+        if (!REAL) return;
+        REAL.start({
+            host: $('#gf-map'),
+            t,
+            reduced: UI.reduced,
+            onPick: (id, el) => openGym(id, el),
+            onMode: (on) => {
+                $('#gf-map').classList.toggle('is-real', on);
+                $('.gf-hero').classList.toggle('has-real', on);
+                drawMap();
+            }
+        }).then((ok) => { if (ok) drawMap(); })
+            .catch((error) => console.error('Gym map could not start:', error));
+    }
+
     async function boot() {
         paintIcons();
         const last = readStore(LAST_QUERY_KEY);
@@ -865,6 +918,7 @@
         syncOptions();
         render();
         wire();
+        startRealMap();
         try {
             await ensureCurrentUserId();
             await loadFavorites();

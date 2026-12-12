@@ -2829,7 +2829,11 @@
             'Map data from': 'Datos del mapa de',
             'contributors, drawn by HAVOC': 'colaboradores, dibujado por HAVOC',
             'Map data ©': 'Datos del mapa ©',
-            'OpenStreetMap contributors': 'colaboradores de OpenStreetMap'
+            'OpenStreetMap contributors': 'colaboradores de OpenStreetMap',
+            // HAVOC build: round 2
+            'Zoom in': 'Acercar',
+            'Zoom out': 'Alejar',
+            'contributors, shown with Leaflet': 'colaboradores, mostrado con Leaflet'
         },
         fr: {
             'Skip to content': 'Aller au contenu',
@@ -5660,7 +5664,11 @@
             'Map data from': 'Données cartographiques de',
             'contributors, drawn by HAVOC': 'contributeurs, dessiné par HAVOC',
             'Map data ©': 'Données cartographiques ©',
-            'OpenStreetMap contributors': 'contributeurs d’OpenStreetMap'
+            'OpenStreetMap contributors': 'contributeurs d’OpenStreetMap',
+            // HAVOC build: round 2
+            'Zoom in': 'Zoom avant',
+            'Zoom out': 'Zoom arrière',
+            'contributors, shown with Leaflet': 'contributeurs, affiché avec Leaflet'
         },
         de: {
             'Skip to content': 'Zum Inhalt springen',
@@ -8491,7 +8499,11 @@
             'Map data from': 'Kartendaten von',
             'contributors, drawn by HAVOC': 'Mitwirkenden, gezeichnet von HAVOC',
             'Map data ©': 'Kartendaten ©',
-            'OpenStreetMap contributors': 'OpenStreetMap-Mitwirkende'
+            'OpenStreetMap contributors': 'OpenStreetMap-Mitwirkende',
+            // HAVOC build: round 2
+            'Zoom in': 'Vergrößern',
+            'Zoom out': 'Verkleinern',
+            'contributors, shown with Leaflet': 'Mitwirkenden, angezeigt mit Leaflet'
         }
     };
 

@@ -283,7 +283,33 @@ body.is-locked-scroll { overflow: hidden; }
   transition: background 150ms linear, filter 120ms linear;
 }
 .icon-btn:active { background: rgba(243, 241, 236, .12); }
-.icon-btn.on-scene { background: rgba(0, 0, 0, .45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+/* Round buttons over photos and lit scenes (Back, Settings, More...): a dark disc with a
+   1px hairline and a faint top highlight so it reads as a real button on bright and dark
+   areas alike. No blur (the bans list says no glass). Hover and press only lift the line. */
+.icon-btn.on-scene {
+  background: rgba(0, 0, 0, .5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .1);
+}
+@media (hover: hover) {
+  .icon-btn.on-scene:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26), inset 0 1px 0 rgba(255, 255, 255, .14); }
+}
+.icon-btn.on-scene:active {
+  background: rgba(0, 0, 0, .62);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .32), inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+/* The builder's Back (#wbBack) is also caught by violet.css's id-weighted back-link rule
+   (light disc + border); repeat the on-scene look with enough weight to win. */
+:root[data-look="violet"] #wbBack.icon-btn.on-scene {
+  border: 0; background: rgba(0, 0, 0, .5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .1);
+}
+@media (hover: hover) {
+  :root[data-look="violet"] #wbBack.icon-btn.on-scene:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26), inset 0 1px 0 rgba(255, 255, 255, .14); }
+}
+:root[data-look="violet"] #wbBack.icon-btn.on-scene:active {
+  background: rgba(0, 0, 0, .62);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .32), inset 0 1px 0 rgba(255, 255, 255, .16);
+}
 .dot-badge { position: absolute; top: 10px; right: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px #000; }
 .count-badge {
   position: absolute; top: 8px; right: 8px; min-width: 20px; height: 20px; padding: 0 6px;

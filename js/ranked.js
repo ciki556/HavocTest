@@ -677,6 +677,8 @@
     // ---- motion: what changed since the last visit ------------------------------------------
     // The page remembers the rank and RP it last showed (this device only). On
     // the next visit in the same season: RP that went up counts up (rp-countup),
+    // but only on a day with a finished workout (other days it just shows the
+    // new number, and the remembered RP still moves on so it never replays),
     // and a higher rank plays the opening credits (rank-up) once per rank. The
     // moment of the rank up itself is the workout's crack; this is the credits.
     // Nothing plays on a first visit, while Ranked is locked, or with motion off
@@ -700,6 +702,19 @@
         }
     }
 
+    // workout.js leaves sessionStorage['brotein_workout_finished'] = JSON
+    // { date: 'YYYY-MM-DD' (local), ... } when a workout is finished.
+    const FINISHED_KEY = 'brotein_workout_finished';
+
+    function finishedToday() {
+        try {
+            const info = JSON.parse(sessionStorage.getItem(FINISHED_KEY) || 'null');
+            return !!info && typeof info === 'object' && String(info.date || '').slice(0, 10) === dayKey(new Date());
+        } catch (error) {
+            return false;
+        }
+    }
+
     function countUp(m, from) {
         const number = $('rkRp').querySelector('b');
         if (!number) return;
@@ -717,7 +732,7 @@
         writeSeen({ season: m.season.year, rank: m.rank, rp: m.rp });
         const HM = window.HM;
         if (!was || was.season !== m.season.year || !HM) return;
-        if (m.rp > was.rp && HM.get('rp-countup')) countUp(m, int(was.rp));
+        if (m.rp > was.rp && finishedToday() && HM.get('rp-countup')) countUp(m, int(was.rp));
         const rose = m.placed && RANKS.KEYS.includes(was.rank) && RANKS.index(m.rank) > RANKS.index(was.rank);
         const UI = window.HavocUI;
         if (!rose || !HM.get('rank-up') || !UI || !UI.once(`credits:${m.season.year}:${m.rank}`)) return;
