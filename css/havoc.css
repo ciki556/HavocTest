@@ -266,6 +266,32 @@ svg.ic.ic-sm { width: 16px; height: 16px; }
 }
 body.is-locked-scroll { overflow: hidden; }
 
+/* ---- the page behind an open full-screen layer stays still (no scroll, no rubber-band) ----
+   The viewport is held on html; body goes back to visible so it never turns into its own
+   scroller (which would move sticky headers behind the layer). Old browsers without :has()
+   keep the body lock above. The :has(> body) on the class rules only lifts them over
+   havoc-motion.css's html.m-pull-refresh-on (overscroll-behavior-y: contain), which loads later. */
+html:has(body.is-locked-scroll), html:has(.vdock.is-open), html:has(body > .hs-overlay:not(.hs-in-frame)),
+html:has(body > .m-crack), html:has(body > .m-rank-up), html:has(.k-overlay:not([hidden])),
+html:has(.sheet.is-open), html:has(.plan-modal:not([hidden])), html:has(.bq-backdrop),
+html:has(.fq-layer:not([hidden])), html:has(.pic-crop:not([hidden])), html:has(.fp-cook:not([hidden])),
+html:is(.in-cook, .pic-open, .in-food-questions):has(> body) { overflow: hidden; overscroll-behavior: none; }
+html:has(body.is-locked-scroll) body, html:has(.vdock.is-open) body, html:has(body > .hs-overlay:not(.hs-in-frame)) body,
+html:has(body > .m-crack) body, html:has(body > .m-rank-up) body, html:has(.k-overlay:not([hidden])) body,
+html:has(.sheet.is-open) body, html:has(.plan-modal:not([hidden])) body, html:has(.bq-backdrop) body,
+html:has(.fq-layer:not([hidden])) body, html:has(.pic-crop:not([hidden])) body, html:has(.fp-cook:not([hidden])) body { overflow: visible; }
+/* its own rule: a browser that does not know :modal drops only this one */
+html:has(dialog[open]:modal) { overflow: hidden; overscroll-behavior: none; }
+html:has(dialog[open]:modal) body { overflow: visible; }
+
+/* ---- one-screen pages (<html data-screen="one">: the intro, 404, offline; js/screen-lock.js) ----
+   No double-tap zoom; while the content fits, no scroll and no rubber-band. screen-lock.js
+   drops .is-screen-locked by itself when the content does not fit or a field is being typed in.
+   Side-scrolling rows inside (the welcome cards) keep their own overflow-x. */
+html[data-screen="one"] { touch-action: manipulation; }
+html.is-screen-locked:has(> body), html.is-screen-locked body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.is-screen-locked body { height: 100dvh; }
+
 /* ---- the HAVOC logo: always exactly as supplied (no filter, no recolour), square ---- */
 :root, :root[data-look="violet"], :root[data-look="violet"][data-bg] { --logo-filter: none; }
 :root[data-look="violet"] img[src*="havoc-logo"] { filter: none; }

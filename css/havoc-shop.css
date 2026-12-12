@@ -186,7 +186,7 @@
 .ref-fallback { margin-top: 12px; }
 .ref-fallback[hidden] { display: none; }
 .ref-fallback .k-label { color: var(--muted); }
-.ref-fallback .k-input { font-size: 15px; }
+.ref-fallback .k-input { font-size: 16px; } /* iPhone zooms into smaller fields */
 
 /* "Show all" opens a long Joined list. */
 .ref-more { width: 100%; min-height: 52px; border: 0; background: none; color: var(--text); font: 600 15px/20px var(--body);
