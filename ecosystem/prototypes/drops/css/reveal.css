@@ -1,0 +1,73 @@
+/* Open and Reveal (rules 68 to 71). Transform and opacity only. No sound, no glow sweep. */
+
+.phone[data-route="open"] .proto-bar { display: none; }
+.phone[data-route="open"] .screen { padding-bottom: 0; }
+
+.rv {
+  position: relative; min-height: 100%; display: grid; grid-template-rows: auto 1fr auto; justify-items: center;
+  padding: calc(var(--safe-top) + 34px) var(--pad) calc(28px + var(--safe-bottom)); overflow: hidden;
+}
+/* one lamp above the drop, the house look */
+.rv::before {
+  content: ''; position: absolute; left: 50%; top: 0; width: 360px; height: 560px; transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(var(--you-rgb), .16), rgba(var(--you-rgb), 0) 80%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); pointer-events: none;
+}
+.rv.p-common::before { background: linear-gradient(180deg, rgba(243, 241, 236, .12), rgba(243, 241, 236, 0) 80%); }
+.rv.p-legendary.is-done::after, .rv.p-mythic.is-done::after {
+  content: ''; position: absolute; right: -60px; top: 0; width: 260px; height: 520px; pointer-events: none;
+  background: linear-gradient(200deg, rgba(var(--them-rgb), .18), rgba(var(--them-rgb), 0) 75%);
+  clip-path: polygon(70% 0, 80% 0, 100% 100%, 0 100%);
+}
+.rv-head { width: 100%; display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 3; }
+.rv-msg { grid-row: 2; align-self: center; display: grid; gap: 12px; justify-items: center; text-align: center; }
+
+.rv-slab { grid-row: 2; align-self: center; position: relative; display: grid; border: 0; background: none; padding: 0; cursor: pointer; --amp: 1; z-index: 2; }
+.rv-half { grid-area: 1 / 1; display: block; transition: transform 460ms var(--ease), opacity 460ms var(--ease); }
+.rv-half.is-a { clip-path: polygon(0 0, 53% 0, 47% 28%, 56% 47%, 45% 69%, 52% 100%, 0 100%); }
+.rv-half.is-b { clip-path: polygon(53% 0, 100% 0, 100% 100%, 52% 100%, 45% 69%, 56% 47%, 47% 28%); }
+.rv-cracks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.rv-crack { fill: none; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset 260ms var(--ease), opacity 200ms linear; }
+.rv-crack.is-on { stroke-dashoffset: 0; }
+.rv-slab:not(.is-hit):hover .rv-half { transform: translateY(-2px); }
+.rv-slab.is-hit { animation: rv-shake 240ms var(--ease); }
+@keyframes rv-shake {
+  0% { transform: none; }
+  25% { transform: translate(calc(var(--amp) * -3px), calc(var(--amp) * 1px)) rotate(calc(var(--amp) * -.8deg)); }
+  50% { transform: translate(calc(var(--amp) * 3px), calc(var(--amp) * -1px)) rotate(calc(var(--amp) * .8deg)); }
+  75% { transform: translate(calc(var(--amp) * -1.5px), 0); }
+  100% { transform: none; }
+}
+.rv.is-split .rv-half.is-a { transform: translate(-70%, 6%) rotate(-14deg); opacity: 0; }
+.rv.is-split .rv-half.is-b { transform: translate(70%, 10%) rotate(12deg); opacity: 0; }
+.rv.is-split .rv-crack { opacity: 0; }
+.rv.is-fade .rv-slab { opacity: 0; transition: opacity 200ms linear; }
+
+.rv-cap { grid-row: 3; display: grid; justify-items: center; gap: 2px; text-align: center; z-index: 2; transition: opacity 200ms linear; }
+.rv-cap b { font: 400 24px/28px var(--display); text-transform: uppercase; }
+.rv-cap span { color: var(--muted); font-size: 14px; }
+.rv-cap .rv-tap { color: var(--you); font-weight: 600; margin-top: 6px; }
+.rv.is-running .rv-cap, .rv.is-fade .rv-cap { opacity: 0; }
+
+.rv-result { grid-row: 2 / span 2; align-self: center; width: 100%; display: none; justify-items: center; text-align: center; z-index: 2; }
+.rv.is-done .rv-slab, .rv.is-done .rv-cap { display: none; }
+.rv.is-done .rv-result { display: grid; }
+.rv-result .rv-card { opacity: 0; transform: scale(.9) translateY(10px); transition: opacity 360ms var(--ease), transform 460ms var(--ease); }
+.rv-result.is-on .rv-card { opacity: 1; transform: none; }
+.rv-print { margin: 18px 0 0; display: flex; align-items: center; gap: 12px; font: 400 40px/1 var(--display); text-transform: uppercase; color: var(--you); }
+.rv.p-common .rv-print { color: var(--text); }
+.rv-print .cd-notches { font-size: 14px; }
+.rv-result.is-on .rv-print { animation: rv-stamp 380ms var(--ease) both; animation-delay: 120ms; }
+@keyframes rv-stamp { 0% { opacity: 0; transform: scale(1.5); } 70% { opacity: 1; transform: scale(.96); } 100% { transform: none; } }
+.rv-name { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+.rv-lines { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+.rv-more { max-width: 30ch; }
+.rv-actions { width: 100%; margin-top: 20px; }
+
+/* Reduced motion (rule 70): a plain fade to the card with the print word. */
+.rv.is-fade .rv-result .rv-card { transform: none; }
+.rv.is-fade .rv-result.is-on .rv-print { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .rv-result .rv-card { transform: none; }
+  .rv-result.is-on .rv-print { animation: none; }
+}

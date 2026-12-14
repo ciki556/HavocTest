@@ -1,0 +1,1116 @@
+/* HAVOC motion styles: every motion module of the Floodlight II mockup in one file
+   (zz-havoc/concept-11/motion/*.css), plus the moves between pages that css/page-transition.css
+   used to draw. Transform and opacity only. Reduced motion lands every part on its end state.
+   Colours only through the variables of css/havoc.css. */
+
+/* ==== motion core ==== */
+/* Havoc motion core (Floodlight II).
+   Tokens and shared keyframes for every motion module in this folder.
+   Rules: animate transform and opacity only; UI feedback <= 600ms; celebrations may run longer.
+   Motion off: html[data-motion="off"] or prefers-reduced-motion: reduce. */
+
+:root {
+  /* easing */
+  --ease-out-expo: cubic-bezier(.16, 1, .3, 1);
+  --ease-out-quart: cubic-bezier(.25, 1, .5, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  /* spring approximations (one overshoot, then settle) */
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-spring-soft: cubic-bezier(.22, 1.25, .36, 1);
+  /* durations */
+  --dur-1: 120ms;  /* press, tap feedback */
+  --dur-2: 240ms;  /* small enter / exit */
+  --dur-3: 420ms;  /* cards, sheets, counters */
+  --dur-4: 600ms;  /* the most any UI feedback may take */
+  --dur-celebrate: 1400ms; /* celebrations only */
+  /* stagger step */
+  --stagger: 40ms;
+}
+
+/* ---------- shared keyframes ---------- */
+@keyframes hm-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hm-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes hm-rise-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes hm-drop-in { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+@keyframes hm-scale-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes hm-pop { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes hm-press { 0% { transform: scale(1); } 50% { transform: scale(.96); } 100% { transform: scale(1); } }
+@keyframes hm-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@keyframes hm-glow-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes hm-flicker-on { 0% { opacity: 0; } 10% { opacity: .8; } 14% { opacity: .2; } 22% { opacity: 1; } 30% { opacity: .6; } 100% { opacity: 1; } }
+@keyframes hm-slide-up { from { transform: translateY(100%); } to { transform: none; } }
+
+/* ---------- utility classes used by HM.stagger and modules ---------- */
+.hm-rise { animation: hm-rise-in var(--dur-3) var(--ease-out-expo) both; }
+.hm-fade { animation: hm-fade-in var(--dur-2) linear both; }
+.hm-scale { animation: hm-scale-in var(--dur-3) var(--ease-spring) both; }
+.hm-pop { animation: hm-pop var(--dur-3) var(--ease-spring) both; }
+.hm-shake { animation: hm-shake var(--dur-3) var(--ease-out-quart) both; }
+.hm-num { font-variant-numeric: tabular-nums; }
+
+/* ---------- motion off: kill everything ---------- */
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==== micro ==== */
+/* micro (Floodlight II): the small motions every screen shares.
+   Everything here is switched on by html.m-micro, which HM.play('micro', document, { kind: 'wire' })
+   sets. Without it this file changes nothing. Transform and opacity only.
+   Parts: press (JS), switch knob, chip select, lit skeleton, toast slide, bottom sheet spring.
+   Motion off and reduced motion: motion-core.css cuts every animation and transition to 1ms,
+   so each part lands on its end state at once. */
+
+/* ---------- switch: the knob stretches while held, then springs across ---------- */
+/* Held: the knob widens toward the side it will travel (24px knob, 52px track, 20px travel). */
+html.m-micro .k-switch.m-micro-down::after { transform: translateX(3px) scaleX(1.25); }
+html.m-micro .k-switch[aria-checked="true"].m-micro-down::after { transform: translateX(17px) scaleX(1.25); }
+html.m-micro .k-switch::after { transition: transform var(--dur-1, 120ms) var(--ease-out-quart, ease-out); }
+html.m-micro .k-switch.m-micro-sw-on::after { animation: m-micro-knob-on 380ms var(--ease-spring, ease-out) both; }
+html.m-micro .k-switch.m-micro-sw-off::after { animation: m-micro-knob-off 380ms var(--ease-spring, ease-out) both; }
+@keyframes m-micro-knob-on {
+  0% { transform: translateX(3px) scaleX(1.25); }
+  45% { transform: translateX(12px) scaleX(1.32); }
+  100% { transform: translateX(20px) scaleX(1); }
+}
+@keyframes m-micro-knob-off {
+  0% { transform: translateX(17px) scaleX(1.25); }
+  45% { transform: translateX(8px) scaleX(1.32); }
+  100% { transform: translateX(0) scaleX(1); }
+}
+
+/* ---------- chip select: a pop, and the light hits it from the tap point ---------- */
+html.m-micro .m-micro-chip { position: relative; overflow: hidden; isolation: isolate; }
+html.m-micro .m-micro-chip.m-micro-chip-pop { animation: m-micro-chip-pop 320ms var(--ease-spring, ease-out) both; }
+html.m-micro .m-micro-chip.m-micro-chip-pop::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(closest-side at var(--m-micro-x, 50%) 50%, rgba(var(--you-rgb), .55), rgba(var(--you-rgb), 0));
+  transform-origin: var(--m-micro-x, 50%) 50%;
+  animation: m-micro-chip-light 460ms var(--ease-out-expo, ease-out) both;
+}
+html.m-micro .m-micro-chip.m-micro-chip-drop { animation: m-micro-chip-drop 220ms var(--ease-out-quart, ease-out) both; }
+@keyframes m-micro-chip-pop { 0% { transform: scale(.95); } 45% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes m-micro-chip-drop { 0% { transform: scale(.97); } 100% { transform: scale(1); } }
+@keyframes m-micro-chip-light {
+  0% { opacity: 0; transform: scale(.3); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: scale(2.4); }
+}
+
+/* ---------- skeleton: a floodlight beam sweeps across, never grey ---------- */
+html.m-micro .k-skel, .m-micro-skel {
+  background: rgba(var(--you-rgb), .07);
+  box-shadow: inset 0 1px 0 rgba(var(--you-rgb), .14);
+}
+.m-micro-skel { display: block; position: relative; overflow: hidden; border-radius: 8px; }
+html.m-micro .k-skel::after, .m-micro-skel::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -50%; width: 200%; pointer-events: none;
+  background: linear-gradient(100deg,
+    rgba(var(--you-rgb), 0) 30%,
+    rgba(var(--you-rgb), .16) 44%,
+    color-mix(in srgb, var(--you-hot, #FFE6B8) 26%, transparent) 50%,
+    rgba(var(--you-rgb), .16) 56%,
+    rgba(var(--you-rgb), 0) 70%);
+  transform: translateX(-60%);
+  animation: m-micro-beam 1600ms var(--ease-in-out, ease-in-out) infinite;
+  animation-delay: calc(var(--m-skel-i, 0) * 70ms);
+}
+@keyframes m-micro-beam { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+/* Motion off: no sweep, the soft amber tint and lit top edge stay. */
+html[data-motion="off"].m-micro .k-skel::after, html[data-motion="off"] .m-micro-skel::after { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  html.m-micro .k-skel::after, .m-micro-skel::after { animation: none; opacity: 0; }
+}
+
+/* ---------- toast: springs up from below, drops away faster ---------- */
+html.m-micro .k-toast {
+  transform: translateY(28px) scale(.94);
+  transition: opacity 180ms linear, transform 220ms cubic-bezier(.4, 0, 1, 1);
+}
+html.m-micro .k-toast.is-on {
+  transform: none;
+  transition: opacity 160ms linear, transform 460ms var(--ease-spring-soft, ease-out);
+}
+
+/* ---------- bottom sheet (kit .k-overlay > .k-sheet): spring in, quick out, drag down ---------- */
+html.m-micro .k-overlay .k-sheet {
+  transition: transform 240ms cubic-bezier(.4, 0, 1, 1);
+  /* the last shadow is the sheet's own colour below it, so the spring's overshoot never shows a gap */
+  box-shadow: 0 -1px 0 rgba(243, 241, 236, .1), 0 -24px 48px rgba(0, 0, 0, .6), 0 120px 0 0 rgb(14, 14, 16);
+}
+html.m-micro .k-overlay.is-on .k-sheet { transition: transform 560ms var(--ease-spring-soft, ease-out); }
+html.m-micro .k-sheet .k-sheet-head, html.m-micro .k-sheet .k-grabber { touch-action: none; }
+html.m-micro .k-sheet .k-grabber::before { content: ''; position: absolute; left: -60px; right: -60px; top: -10px; bottom: -14px; }
+html.m-micro .k-sheet.m-micro-dragging { transition: none !important; }
+html.m-micro .k-overlay.m-micro-held { cursor: grabbing; }
+
+/* ==== dock-fan ==== */
+/* dock-fan: dock idea 2 (the floating "HOME ^" pill) fanning the places up.
+   Loads after dock-variants.css. Everything is scoped to nav[data-m-dock-fan] (set by dock-fan.js
+   when it attaches), so dock ideas 1 and 3 and an unwired dock render exactly as before.
+   dock-fan.js drives the rows' rise and the pill's stretch with the Web Animations API; this file
+   keeps the end states, the finger highlight, the scrim and the caret. Transform and opacity only,
+   apart from the row colour that dock-variants.css already changes. */
+
+/* The pill stretches up from its bottom edge; its contents counter-scale around their centre. */
+.vdock[data-m-dock-fan] .vd-pill { transform-origin: 50% 100%; }
+.vdock[data-m-dock-fan] .vd-name-btn,
+.vdock[data-m-dock-fan] .vd-pill .k-play { transform-origin: 50% 50%; }
+
+/* The JS owns the rows' fade and lift, so the CSS transitions on them step aside (a running CSS
+   transition would win over a script animation). Colour and the finger nudge stay in CSS. */
+.vdock[data-m-dock-fan] .vd-row,
+.vdock[data-m-dock-fan].is-open .vd-row {
+  transform-origin: 0 50%;
+  transition: color 120ms linear, translate 140ms cubic-bezier(.22, 1, .36, 1);
+  transition-delay: 0ms;
+}
+
+/* The fan hides once the closing rows are gone (dock-variants.css waits 420ms). */
+.vdock[data-m-dock-fan] .vd-fan { transition: visibility 0s linear 280ms; }
+.vdock[data-m-dock-fan].is-open .vd-fan { transition: none; }
+.vdock[data-m-dock-fan] .vd-fan::before { transition: opacity 180ms cubic-bezier(.4, 0, 1, 1); }
+.vdock[data-m-dock-fan].is-open .vd-fan::before { transition: opacity 240ms cubic-bezier(.22, 1, .36, 1); }
+
+/* The caret flips with a small spring. */
+.vdock[data-m-dock-fan] .vd-name-btn .vd-caret { transition: transform 240ms cubic-bezier(.34, 1.56, .64, 1); }
+
+/* ---------- press, drag, release: the row under the finger ---------- */
+/* A short bar in your colour on the left of the lit row. Only its transform and opacity move. */
+.vdock[data-m-dock-fan] .vd-row::before {
+  content: ''; position: absolute; left: -4px; top: 10px; bottom: 10px; width: 4px; border-radius: 4px;
+  background: var(--you); box-shadow: 0 0 16px rgba(var(--you-rgb), .7);
+  opacity: 0; transform: scaleY(0);
+  transition: opacity 100ms linear, transform 160ms cubic-bezier(.34, 1.56, .64, 1);
+  pointer-events: none;
+}
+.vdock[data-m-dock-fan].is-open .vd-row.is-hot,
+.vdock[data-m-dock-fan] .vd-row.m-dock-fan-picked { transform: none; translate: 10px 0; color: #fff; }
+.vdock[data-m-dock-fan].is-open .vd-row.is-hot[aria-current="page"],
+.vdock[data-m-dock-fan] .vd-row.m-dock-fan-picked[aria-current="page"] { color: var(--you); }
+.vdock[data-m-dock-fan].is-open .vd-row.is-hot::before,
+.vdock[data-m-dock-fan] .vd-row.m-dock-fan-picked::before { opacity: 1; transform: none; }
+/* While a finger is on a row, the other rows step back so the lit one is the only choice. */
+.vdock[data-m-dock-fan] .vd-fan:has(.vd-row.is-hot) .vd-row:not(.is-hot):not([aria-current="page"]) { color: rgba(243, 241, 236, .4); }
+
+/* ---------- the scrim: fast in (100ms, up before the first place at 60ms), a touch slower out ---------- */
+body[data-dockv] .dock-scrim[data-m-dock-fan-scrim] { transition: opacity 180ms cubic-bezier(.4, 0, 1, 1) 40ms; }
+body[data-dockv] .dock-scrim[data-m-dock-fan-scrim].is-on { transition: opacity 100ms cubic-bezier(.22, 1, .36, 1); }
+
+/* ---------- motion off (the Motion switch) or reduced motion: the end state at once ---------- */
+html[data-motion="off"] .vdock[data-m-dock-fan] *,
+html[data-motion="off"] .vdock[data-m-dock-fan] *::before,
+html[data-motion="off"] body .dock-scrim[data-m-dock-fan-scrim] {
+  transition-duration: 1ms !important; transition-delay: 0ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vdock[data-m-dock-fan] *,
+  .vdock[data-m-dock-fan] *::before,
+  body .dock-scrim[data-m-dock-fan-scrim] { transition-duration: 1ms !important; transition-delay: 0ms !important; }
+  .vdock[data-m-dock-fan].is-open .vd-row.is-hot,
+  .vdock[data-m-dock-fan] .vd-row.m-dock-fan-picked { translate: none; }
+}
+
+/* ==== pull-refresh (js/motion/pull-refresh.js or js/havoc-motion.js) ==== */
+/* pull-refresh (Floodlight II): the spark, the ring and the rows dropping in.
+   Colours come from --you / --you-rgb, so every colorway works. Transform and opacity only.
+   JS sets --m-pr-p (0 to 1, how far the pull is) and data-phase on .m-pull-refresh-well:
+   idle, pull, loading, done, failed. */
+
+/* The page must not do the browser's own pull to refresh (or bounce) while ours is on. */
+html.m-pull-refresh-on, html.m-pull-refresh-on body { overscroll-behavior-y: contain; }
+
+.m-pull-refresh-content { will-change: auto; }
+.m-pull-refresh-content.m-pull-refresh-glide { transition: transform 360ms var(--ease-out-expo, cubic-bezier(.16, 1, .3, 1)); }
+
+/* ---------- the well: a dark disc that rides down with the pull ---------- */
+.m-pull-refresh-well {
+  --m-pr-p: 0;
+  position: absolute; top: 0; left: 50%; z-index: 45;
+  width: 40px; height: 40px; margin-left: -20px;
+  pointer-events: none;
+  opacity: calc(var(--m-pr-p) * 1.8);
+  transform: translate3d(0, -20px, 0);
+}
+.m-pull-refresh-well.is-fixed { position: fixed; top: var(--safe-top, 0px); }
+.m-pull-refresh-well.m-pull-refresh-glide { transition: transform 360ms var(--ease-out-expo, cubic-bezier(.16, 1, .3, 1)), opacity 240ms linear; }
+.m-pull-refresh-well[data-phase="loading"],
+.m-pull-refresh-well[data-phase="failed"] { opacity: 1; }
+/* Loaded: the disc goes with the ring's flare, so no empty disc rides back up. */
+.m-pull-refresh-well[data-phase="done"] { opacity: 0; transition: opacity 180ms linear 60ms, transform 360ms var(--ease-out-expo, cubic-bezier(.16, 1, .3, 1)); }
+.m-pull-refresh-well[data-phase="idle"]:not(.is-shown) { opacity: 0; }
+/* Motion off: the well does not move; it sits just under the top and only lights up. */
+.m-pull-refresh-well.is-still { transform: none; top: 12px; }
+.m-pull-refresh-well.is-still.is-fixed { top: calc(var(--safe-top, 0px) + 72px); }
+
+.m-pull-refresh-disc {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: #0b0b0d;
+  box-shadow: 0 0 0 1px rgba(243, 241, 236, .1), 0 8px 24px rgba(0, 0, 0, .7);
+}
+
+/* The light behind the spark: it grows and brightens with the pull. */
+.m-pull-refresh-glow {
+  position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--you-rgb), .55) 0%, rgba(var(--you-rgb), .18) 38%, rgba(var(--you-rgb), 0) 68%);
+  opacity: calc(var(--m-pr-p) * var(--m-pr-p));
+  transform: scale(calc(.45 + var(--m-pr-p) * .65));
+}
+.m-pull-refresh-well.is-armed .m-pull-refresh-glow { opacity: 1; }
+
+/* ---------- the spark ---------- */
+.m-pull-refresh-spark {
+  position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  transform: rotate(calc(var(--m-pr-p) * 90deg)) scale(calc(.6 + var(--m-pr-p) * .4));
+}
+.m-pull-refresh-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.m-pull-refresh-spark-dim { fill: rgba(var(--you-rgb), .3); }
+.m-pull-refresh-spark-lit { fill: var(--you-soft, #FFD99A); opacity: var(--m-pr-p); }
+.m-pull-refresh-well.is-armed .m-pull-refresh-spark { animation: m-pull-refresh-arm 240ms var(--ease-spring, ease) both; }
+.m-pull-refresh-well.is-armed .m-pull-refresh-spark-lit { fill: #fff; opacity: 1; }
+@keyframes m-pull-refresh-arm {
+  0% { transform: rotate(90deg) scale(1); }
+  45% { transform: rotate(100deg) scale(1.25); }
+  100% { transform: rotate(90deg) scale(1.08); }
+}
+
+/* ---------- the ring ---------- */
+.m-pull-refresh-ring {
+  position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px;
+  opacity: 0; transform: rotate(-120deg) scale(.4);
+}
+.m-pull-refresh-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.m-pull-refresh-track { fill: none; stroke: rgba(var(--you-rgb), .18); stroke-width: 3; }
+.m-pull-refresh-arc {
+  fill: none; stroke: var(--you); stroke-width: 3; stroke-linecap: round;
+  stroke-dasharray: 68 32;
+}
+
+/* Release: the spark spins away as the ring spins in, then the ring keeps turning. */
+.m-pull-refresh-well[data-phase="loading"] .m-pull-refresh-spark {
+  animation: none;
+  opacity: 0; transform: rotate(300deg) scale(.2);
+  transition: transform 240ms var(--ease-in-out, ease), opacity 240ms linear;
+}
+.m-pull-refresh-well[data-phase="loading"] .m-pull-refresh-ring {
+  opacity: 1; transform: none;
+  transition: transform 240ms var(--ease-spring, ease), opacity 160ms linear;
+}
+.m-pull-refresh-well[data-phase="loading"] .m-pull-refresh-ring svg {
+  animation: m-pull-refresh-spin 760ms linear 240ms infinite;
+}
+.m-pull-refresh-well[data-phase="loading"] .m-pull-refresh-glow {
+  opacity: 1; transform: scale(.9);
+  animation: hm-glow-pulse 1200ms var(--ease-in-out, ease) infinite;
+}
+@keyframes m-pull-refresh-spin { to { transform: rotate(360deg); } }
+
+/* Loaded: the ring flares out. Failed: a small shake, the ring goes grey. */
+.m-pull-refresh-well[data-phase="done"] .m-pull-refresh-spark,
+.m-pull-refresh-well[data-phase="failed"] .m-pull-refresh-spark { opacity: 0; }
+.m-pull-refresh-well[data-phase="done"] .m-pull-refresh-ring {
+  opacity: 0; transform: scale(1.3);
+  transition: transform 200ms var(--ease-out-quart, ease), opacity 200ms linear;
+}
+.m-pull-refresh-well[data-phase="done"] .m-pull-refresh-glow { opacity: 0; transform: scale(1.2); transition: opacity 200ms linear, transform 200ms var(--ease-out-quart, ease); }
+.m-pull-refresh-well[data-phase="failed"] .m-pull-refresh-ring { opacity: 1; transform: none; }
+.m-pull-refresh-well[data-phase="failed"] .m-pull-refresh-arc { stroke: var(--muted); stroke-dasharray: 100 0; }
+.m-pull-refresh-well[data-phase="failed"] .m-pull-refresh-glow { opacity: 0; }
+.m-pull-refresh-well[data-phase="failed"] .m-pull-refresh-disc { animation: hm-shake 360ms var(--ease-out-quart, ease) both; }
+
+/* ---------- the rows drop in after a refresh ---------- */
+.m-pull-refresh-drop { animation: m-pull-refresh-drop 360ms var(--ease-out-quart, cubic-bezier(.25, 1, .5, 1)) var(--m-pr-d, 0ms) both; }
+@keyframes m-pull-refresh-drop {
+  from { opacity: 0; transform: translate3d(0, -14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Motion off: the ring stands still (motion-core.css also cuts every animation to 1ms). */
+html[data-motion="off"] .m-pull-refresh-ring svg,
+html[data-motion="off"] .m-pull-refresh-glow { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .m-pull-refresh-ring svg, .m-pull-refresh-glow { animation: none !important; }
+}
+
+/* ==== achievement-unlock (js/motion/achievement-unlock.js or js/havoc-motion.js) ==== */
+/* achievement-unlock (Floodlight II): a medal flips in on a bottom toast, a light sweeps across
+   it and the RP chip counts up. Tapping the toast opens Achievements. The same flip and sweep
+   play in place on a newly earned row of the Achievements page.
+   Colours come from --you / --you-rgb / --you-ink, so every colorway works.
+   Transform and opacity only. Motion off / reduced motion: the global rule in motion-core.css
+   cuts every animation here to 1ms, so the end state shows at once. */
+
+:root {
+  --m-au-bottom: calc(var(--dock-h, 64px) + 16px);
+  --m-au-rise: 420ms;     /* toast rises */
+  --m-au-flip: 640ms;     /* medal flips in (celebration) */
+  --m-au-flip-at: 140ms;
+  --m-au-sweep: 600ms;    /* light across the medal */
+  --m-au-sweep-at: 560ms;
+  --m-au-shine: 900ms;    /* softer light across the whole card */
+  --m-au-shine-at: 760ms;
+  --m-au-chip-at: 640ms;  /* chip pops, then counts */
+  --m-au-leave: 260ms;
+}
+body.k-no-dock { --m-au-bottom: calc(var(--safe-bottom, 0px) + 16px); }
+/* The finish screen shows the streak block (count, film strip) low on the screen: there the toast
+   drops in at the top instead, so it never sits over the streak while the flame lights. */
+body[data-top="workout"]:has(#layer-workout .streak-block) .m-achievement-unlock {
+  top: calc(var(--safe-top, 0px) + 12px); bottom: auto;
+}
+body[data-top="workout"]:has(#layer-workout .streak-block) .m-achievement-unlock-card { animation-name: m-achievement-unlock-drop; }
+body[data-top="workout"]:has(#layer-workout .streak-block) .m-achievement-unlock.is-leaving .m-achievement-unlock-card { animation-name: m-achievement-unlock-lift; }
+
+/* ---------- the toast ---------- */
+.m-achievement-unlock {
+  position: fixed; left: 16px; right: 16px; bottom: var(--m-au-bottom); z-index: 130;
+  max-width: calc(var(--frame, 430px) - 32px); margin: 0 auto;
+  pointer-events: none;
+}
+.m-achievement-unlock-card {
+  position: relative; display: flex; align-items: center; gap: 14px;
+  padding: 14px 14px 14px 12px; border-radius: 16px; overflow: hidden;
+  background: radial-gradient(70% 140% at 0% 50%, rgba(var(--you-rgb), .2), rgba(var(--you-rgb), 0) 70%), var(--surface-2, #202127);
+  box-shadow: inset 0 0 0 1px rgba(var(--you-rgb), .28), 0 12px 40px rgba(0, 0, 0, .8);
+  color: var(--text); text-decoration: none; pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  animation: m-achievement-unlock-rise var(--m-au-rise) var(--ease-spring-soft, ease-out) both;
+}
+.m-achievement-unlock-card:active { filter: brightness(.9); }
+.m-achievement-unlock-card:focus-visible { outline: 2px solid var(--you); outline-offset: 3px; }
+.m-achievement-unlock.is-leaving .m-achievement-unlock-card {
+  animation: m-achievement-unlock-leave var(--m-au-leave) var(--ease-in-out, ease-in) both;
+}
+
+/* The toast's own medal (the Achievements page has .ach-medal; this one needs no page CSS). */
+.m-achievement-unlock-medal {
+  position: relative; flex: none; display: grid; place-items: center;
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--you); color: var(--you-ink);
+  box-shadow: 0 0 0 3px rgba(var(--you-rgb), .22), 0 0 24px rgba(var(--you-rgb), .45);
+}
+.m-achievement-unlock-medal .ic { width: 26px; height: 26px; }
+
+/* Text */
+.m-achievement-unlock-text { flex: 1; min-width: 0; }
+.m-achievement-unlock-kicker { display: block; font: 600 12px/16px var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--you); }
+.m-achievement-unlock-title {
+  display: block; margin-top: 2px; font: 400 24px/26px var(--display); text-transform: uppercase; letter-spacing: .01em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.m-achievement-unlock-note { display: block; margin-top: 2px; font: 400 14px/18px var(--body); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* RP chip (reuses .chip .chip-amber) */
+.m-achievement-unlock-chip { flex: none; align-self: center; font-variant-numeric: tabular-nums; }
+.m-achievement-unlock-chip b { font: 400 17px/1 var(--display); letter-spacing: .02em; color: var(--you); }
+.m-achievement-unlock.is-running .m-achievement-unlock-chip {
+  animation: m-achievement-unlock-chip 360ms var(--ease-spring, ease-out) var(--m-au-chip-at) both;
+}
+
+/* ---------- flip + sweep: shared by the toast medal and a page row's .ach-medal ---------- */
+.m-achievement-unlock-flip {
+  animation: m-achievement-unlock-flip var(--m-au-flip) var(--ease-out-quart, ease-out) var(--m-au-flip-at) both;
+  backface-visibility: hidden;
+}
+.m-achievement-unlock-clip {
+  position: absolute; inset: 0; border-radius: 50%; overflow: hidden; pointer-events: none;
+}
+.m-achievement-unlock-sweep {
+  position: absolute; top: -10%; bottom: -10%; left: 0; width: 100%;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 25%, rgba(255, 255, 255, .85) 50%, rgba(255, 255, 255, 0) 75%);
+  transform: translateX(-130%); opacity: 0;
+  animation: m-achievement-unlock-sweep var(--m-au-sweep) var(--ease-in-out, ease-in-out) var(--m-au-sweep-at) both;
+}
+/* A softer, wider light across the whole toast. */
+.m-achievement-unlock-shine {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 60%; pointer-events: none;
+  background: linear-gradient(105deg, rgba(var(--you-rgb), 0) 20%, rgba(255, 255, 255, .10) 45%, rgba(var(--you-rgb), .18) 50%, rgba(255, 255, 255, .10) 55%, rgba(var(--you-rgb), 0) 80%);
+  transform: translateX(-110%); opacity: 0;
+  animation: m-achievement-unlock-shine var(--m-au-shine) var(--ease-in-out, ease-in-out) var(--m-au-shine-at) both;
+}
+/* One glow pulse when the medal lands. */
+.m-achievement-unlock-glow {
+  position: absolute; inset: -8px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(var(--you-rgb), .55), rgba(var(--you-rgb), 0));
+  opacity: 0; transform: scale(.7);
+  animation: m-achievement-unlock-glow 700ms var(--ease-out-expo, ease-out) 600ms both;
+}
+
+/* ---------- a row on the Achievements page ---------- */
+.m-achievement-unlock-row { position: relative; }
+.m-achievement-unlock-row::before {
+  content: ''; position: absolute; inset: 0 -12px; border-radius: 12px; pointer-events: none;
+  background: radial-gradient(60% 120% at 0% 50%, rgba(var(--you-rgb), .22), rgba(var(--you-rgb), 0) 70%);
+  opacity: 0;
+  animation: m-achievement-unlock-row 1400ms var(--ease-out-quart, ease-out) both;
+}
+.m-achievement-unlock-row > * { position: relative; }
+.m-achievement-unlock-new { min-height: 24px; padding: 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.m-achievement-unlock-row .m-achievement-unlock-new { animation: hm-scale-in var(--dur-2, 240ms) var(--ease-spring, ease-out) 520ms both; }
+
+.m-achievement-unlock-sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- keyframes ---------- */
+@keyframes m-achievement-unlock-rise {
+  from { opacity: 0; transform: translateY(calc(100% + 24px)) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes m-achievement-unlock-drop {
+  from { opacity: 0; transform: translateY(calc(-100% - 24px)) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes m-achievement-unlock-lift {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-24px) scale(.98); }
+}
+@keyframes m-achievement-unlock-leave {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(24px) scale(.98); }
+}
+@keyframes m-achievement-unlock-flip {
+  0% { opacity: 0; transform: perspective(360px) rotateY(-95deg) scale(.55); }
+  20% { opacity: 1; }
+  55% { transform: perspective(360px) rotateY(18deg) scale(1.1); }
+  78% { transform: perspective(360px) rotateY(-7deg) scale(.98); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes m-achievement-unlock-sweep {
+  0% { opacity: 0; transform: translateX(-130%); }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(130%); }
+}
+@keyframes m-achievement-unlock-shine {
+  0% { opacity: 0; transform: translateX(-110%); }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(190%); }
+}
+@keyframes m-achievement-unlock-glow {
+  0% { opacity: 0; transform: scale(.7); }
+  35% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+@keyframes m-achievement-unlock-chip {
+  0% { opacity: 0; transform: scale(.6); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes m-achievement-unlock-row {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ==== crack (js/motion/crack.js or js/havoc-motion.js) ==== */
+/* crack (Floodlight II): the screen cracks and shatters, then the result card slams in.
+   Built by crack.js; every class is .m-crack-*. Every moving part is driven by the Web
+   Animations API (transform and opacity only), so the plain CSS here is the resting end state:
+   a skip or motion off simply shows it. Colours come from the colorway (--you, --you-rgb,
+   --you-hot, --scene-light), so every theme works. The logo stamp is the supplied image, as is. */
+
+.m-crack {
+  position: fixed; inset: 0; z-index: 170;
+  display: grid; place-items: center;
+  /* the bottom padding keeps the headline clear of Share and Done, so it sits a little above the middle */
+  padding: calc(var(--safe-top, 0px) + 24px) var(--pad, 20px) calc(var(--safe-bottom, 0px) + 24px + var(--m-crack-actions-h, 150px));
+  overflow: hidden; isolation: isolate;
+  color: var(--text); text-align: center;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.m-crack:focus { outline: none; }
+
+/* black behind everything, then a calm pool of your light behind the value (crack.js sets its top) */
+.m-crack-bg { position: absolute; inset: 0; z-index: -6; background: #000; }
+.m-crack-pool {
+  position: absolute; left: 50%; top: 42%; width: 720px; height: 720px; margin: -360px 0 0 -360px; z-index: -5;
+  background:
+    radial-gradient(closest-side, rgba(var(--you-rgb), .30), rgba(var(--you-rgb), .08) 55%, rgba(var(--you-rgb), 0)),
+    radial-gradient(closest-side, color-mix(in srgb, var(--scene-light) 18%, transparent), transparent 40%);
+  opacity: .8; pointer-events: none;
+}
+
+/* ---------- the break (only while it runs; removed once settled) ---------- */
+.m-crack-backdrop { position: absolute; z-index: -4; background: #000; }
+/* the light, the shards and the canvas shake together */
+.m-crack-quake { position: absolute; inset: 0; z-index: -3; pointer-events: none; }
+.m-crack-light {
+  position: absolute; inset: 0; z-index: 0; opacity: 0;
+  transform-origin: var(--ix, 50%) var(--iy, 50%);
+  background:
+    radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), var(--you-hot) 0, rgba(var(--you-rgb), .7) 6%, rgba(var(--you-rgb), .25) 22%, rgba(var(--you-rgb), 0) 45%);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+.m-crack-fx { position: absolute; inset: 0; z-index: 1; perspective: 1000px; pointer-events: none; }
+.m-crack-shard {
+  position: absolute; inset: 0; overflow: hidden;
+  backface-visibility: hidden; will-change: transform, opacity;
+}
+/* the copies must not take the overlay's centred text: they look exactly like the page */
+.m-crack-clip { position: absolute; overflow: hidden; contain: paint; text-align: start; }
+.m-crack-copy {
+  position: absolute !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important;
+  width: 100% !important; height: 100% !important; margin: 0 !important; transform: none !important;
+  animation: none !important; transition: none !important; pointer-events: none;
+}
+.m-crack-copy *, .m-crack-copy *::before, .m-crack-copy *::after { animation-play-state: paused !important; transition: none !important; }
+.m-crack-sheen {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .0) 20%, rgba(255, 255, 255, .55) 50%, rgba(var(--you-rgb), .2) 60%, rgba(255, 255, 255, 0) 80%);
+  mix-blend-mode: screen;
+}
+/* each shard darkens as it tilts away */
+.m-crack-shade { position: absolute; inset: 0; opacity: 0; background: #000; pointer-events: none; }
+/* the lit inner edge of each shard (the clip keeps only the inner half of the stroke) */
+.m-crack-edge { position: absolute; left: 0; top: 0; opacity: 0; overflow: visible; pointer-events: none; }
+.m-crack-edge-glow { fill: none; stroke: rgba(var(--you-rgb), .35); stroke-width: 3; stroke-linejoin: miter; }
+.m-crack-edge-core { fill: none; stroke: var(--you-hot); stroke-width: 1.5; stroke-linejoin: miter; opacity: .75; }
+.m-crack-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+
+/* ---------- the result card ---------- */
+.m-crack-stage { width: 100%; max-width: 380px; }
+.m-crack-card { display: grid; justify-items: center; }
+.m-crack-stamp {
+  display: block; width: 56px; height: 56px; margin: 0 0 20px;
+  transform: rotate(-4deg);
+  box-shadow: 0 0 0 1px rgba(243, 241, 236, .14), 0 0 28px rgba(var(--you-rgb), .35), 0 10px 30px rgba(0, 0, 0, .8);
+}
+.m-crack-kicker { margin: 0; color: var(--you); font: 600 13px/18px var(--body); text-transform: uppercase; letter-spacing: .12em; }
+.m-crack-title {
+  margin: 10px 0 0; font: 400 44px/.95 var(--display); text-transform: uppercase; letter-spacing: .01em;
+  color: var(--text); text-wrap: balance; overflow-wrap: anywhere;
+}
+.m-crack-value {
+  margin: 6px 0 0; max-width: 100%;
+  font: 400 min(92px, calc((100vw - 2 * var(--pad, 20px)) / (var(--len, 6) * .5))) / .95 var(--display);
+  text-transform: uppercase; letter-spacing: .01em; white-space: nowrap;
+  color: var(--you);
+  text-shadow: 0 0 34px rgba(var(--you-rgb), .5), 0 0 2px rgba(var(--you-rgb), .6);
+  font-variant-numeric: tabular-nums;
+}
+/* the "v" in a duel score: small, lower-case, quiet */
+.m-crack-vs { display: inline-block; margin: 0 .08em; font-size: .5em; vertical-align: .32em; text-transform: none; color: var(--muted); text-shadow: none; }
+.m-crack-line { margin: 14px 0 0; max-width: 32ch; text-wrap: balance; color: var(--muted); font: 400 15px/22px var(--body); }
+.m-crack-kicker[hidden], .m-crack-value[hidden], .m-crack-line[hidden] { display: none; }
+/* Share and Done near the thumb, pinned to the bottom */
+.m-crack-actions {
+  position: absolute; left: var(--pad, 20px); right: var(--pad, 20px); bottom: calc(var(--safe-bottom, 0px) + 24px);
+  max-width: 380px; margin: 0 auto; display: grid; gap: 8px;
+}
+.m-crack-actions .k-btn.is-primary { box-shadow: 0 0 40px rgba(var(--you-rgb), .3); }
+.m-crack-actions svg { width: 20px; height: 20px; fill: currentColor; margin-right: 8px; }
+.m-crack-status { min-height: 20px; margin: 2px 0 0; color: var(--muted); font: 400 14px/20px var(--body); }
+
+@media (max-height: 700px) {
+  .m-crack-stamp { width: 44px; height: 44px; margin-bottom: 14px; }
+  .m-crack-title { font-size: 38px; }
+  .m-crack { padding-bottom: calc(var(--safe-bottom, 0px) + 16px + var(--m-crack-actions-h, 150px)); }
+  .m-crack-actions { bottom: calc(var(--safe-bottom, 0px) + 16px); }
+}
+
+/* ==== rank-up (js/motion/rank-up.js or js/havoc-motion.js) ==== */
+/* rank-up (Floodlight II): the full-screen rank-up moment.
+   The new badge slams in, light shards burst out of the impact, then it settles to a
+   "New rank" card with Share and Continue. Built by rank-up.js; every class is .m-rank-up-*.
+   Colours come from the colorway (--you, --you-rgb, --you-hot, --you-glint), so every theme works.
+   Transform and opacity only. Motion off / reduced motion: .is-done shows the last frame. */
+
+.m-rank-up {
+  --m-ru-impact: 340ms;   /* the badge lands here; the flash, shards, rays and thud start with it */
+  --m-ru-card: 760ms;     /* the card starts to rise */
+  position: fixed; inset: 0; z-index: 160;
+  display: grid; place-items: center;
+  padding: calc(var(--safe-top, 0px) + 24px) var(--pad, 20px) calc(var(--safe-bottom, 0px) + 24px);
+  overflow: hidden; isolation: isolate;
+  background: #000; color: var(--text);
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+  animation: m-rank-up-in var(--dur-1, 120ms) linear both;
+}
+.m-rank-up:focus { outline: none; }
+.m-rank-up.is-leaving { animation: m-rank-up-out var(--dur-2, 240ms) linear both; pointer-events: none; }
+
+/* light: a soft pool behind the badge and the beam from above */
+.m-rank-up-glow {
+  position: absolute; left: 50%; top: 42%; width: 640px; height: 640px; margin: -320px 0 0 -320px; z-index: -2;
+  background: radial-gradient(closest-side, rgba(var(--you-rgb), .34), rgba(var(--you-rgb), .1) 55%, rgba(var(--you-rgb), 0));
+  pointer-events: none;
+  animation: m-rank-up-glow 900ms var(--ease-out-expo, ease-out) 80ms both;
+}
+.m-rank-up-cone {
+  position: absolute; left: 50%; top: 0; width: 440px; height: 64dvh; margin-left: -220px; z-index: -1;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--you-beam, #FFD696) 46%, transparent), rgba(var(--you-rgb), .08) 70%, rgba(var(--you-rgb), 0));
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+  animation: m-rank-up-cone 700ms var(--ease-out-quart, ease-out) calc(var(--m-ru-impact) + 60ms) both;
+}
+
+.m-rank-up-stage {
+  position: relative; width: 100%; max-width: 360px;
+  display: grid; justify-items: center;
+  animation: m-rank-up-thud 260ms linear var(--m-ru-impact) both;
+}
+
+/* the badge and everything that bursts out of it */
+.m-rank-up-badge { position: relative; width: 184px; height: 184px; z-index: 2; margin-bottom: -44px; }
+.m-rank-up-badge img {
+  position: relative; z-index: 2; display: block; width: 100%; height: 100%; margin: 0;
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .9));
+  animation: m-rank-up-slam calc(var(--m-ru-impact) + 160ms) linear 0ms both;
+  will-change: transform, opacity;
+}
+.m-rank-up-halo, .m-rank-up-flash, .m-rank-up-burst { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.m-rank-up-halo {
+  width: 260px; height: 260px; margin: -130px 0 0 -130px; z-index: 1; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--you-rgb), .5), rgba(var(--you-rgb), 0));
+  animation: m-rank-up-halo 700ms var(--ease-out-expo, ease-out) var(--m-ru-impact) both;
+}
+.m-rank-up-flash {
+  width: 180px; height: 180px; margin: -90px 0 0 -90px; z-index: 3; border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--you-glint, #FFF1D6), 0 0 40px 8px rgba(var(--you-rgb), .7), inset 0 0 30px rgba(var(--you-rgb), .6);
+  animation: m-rank-up-flash 560ms var(--ease-out-expo, ease-out) var(--m-ru-impact) both;
+  will-change: transform, opacity;
+}
+.m-rank-up-burst { width: 0; height: 0; z-index: 3; }
+
+/* shards: broken pieces of light, the shattered H in the logo, thrown out of the impact */
+.m-rank-up-shard {
+  position: absolute; left: 0; top: 0; width: var(--s, 20px); height: var(--s, 20px);
+  margin: calc(var(--s, 20px) / -2) 0 0 calc(var(--s, 20px) / -2);
+  background: linear-gradient(135deg, var(--you-glint, #FFF1D6), var(--you, #FFB547) 70%);
+  box-shadow: 0 0 12px rgba(var(--you-rgb), .8);
+  opacity: 0;
+  animation: m-rank-up-shard var(--t, 820ms) var(--ease-out-expo, ease-out) calc(var(--m-ru-impact) + var(--d, 0ms)) both;
+  will-change: transform, opacity;
+}
+.m-rank-up-shard.is-white { background: linear-gradient(135deg, #fff, #d9d6cf); box-shadow: 0 0 10px rgba(255, 255, 255, .6); }
+.m-rank-up-shard.k0 { clip-path: polygon(0 0, 100% 30%, 20% 100%); }
+.m-rank-up-shard.k1 { clip-path: polygon(10% 0, 100% 0, 60% 100%, 0 70%); }
+.m-rank-up-shard.k2 { clip-path: polygon(50% 0, 100% 100%, 0 80%); }
+.m-rank-up-shard.k3 { clip-path: polygon(0 20%, 100% 0, 80% 100%, 30% 80%); }
+
+/* rays: thin streaks of light, pointing out from the centre */
+.m-rank-up-ray {
+  position: absolute; left: -1.5px; bottom: 0; width: 3px; height: var(--l, 150px);
+  border-radius: 3px;
+  background: linear-gradient(0deg, rgba(var(--you-rgb), 0), var(--you-hot, #FFE6B8) 60%, rgba(255, 255, 255, .95));
+  transform-origin: 50% 100%;
+  opacity: 0;
+  animation: m-rank-up-ray 620ms var(--ease-out-expo, ease-out) calc(var(--m-ru-impact) + var(--d, 0ms)) both;
+  will-change: transform, opacity;
+}
+
+/* the New rank card */
+.m-rank-up-card {
+  position: relative; z-index: 1; width: 100%;
+  padding: 60px 20px 20px; border-radius: var(--radius, 16px);
+  background: radial-gradient(90% 70% at 50% 0%, rgba(var(--you-rgb), .26), rgba(var(--you-rgb), 0) 75%), var(--surface, #16171B);
+  box-shadow: inset 0 0 0 1px rgba(243, 241, 236, .08), inset 0 1px 0 rgba(var(--you-rgb), .3), 0 24px 60px rgba(0, 0, 0, .7);
+  animation: m-rank-up-rise var(--dur-3, 420ms) var(--ease-out-expo, ease-out) var(--m-ru-card) both;
+}
+.m-rank-up-card > * { animation: m-rank-up-rise var(--dur-3, 420ms) var(--ease-out-expo, ease-out) calc(var(--m-ru-card) + 40ms + var(--i, 0) * var(--stagger, 40ms)) both; }
+.m-rank-up-kicker { margin: 0; color: var(--amber); font: 600 13px/18px var(--body); text-transform: uppercase; letter-spacing: .08em; }
+.m-rank-up-title {
+  /* one line for every rank, Grandmaster included: --len is the name's length (set by rank-up.js) */
+  margin: 4px 0 0; white-space: nowrap; line-height: .9; overflow-wrap: normal;
+  font-size: min(88px, calc(min(320px, 100vw - 80px) / (var(--len, 8) * .56)));
+  text-shadow: 0 0 30px rgba(var(--you-rgb), .3);
+}
+.m-rank-up-line { margin: 10px 0 0; color: var(--muted); font: 400 15px/22px var(--body); }
+.m-rank-up-line b { color: var(--text); font-weight: 600; }
+.m-rank-up-actions { display: grid; gap: 8px; margin-top: 20px; }
+.m-rank-up-actions .k-btn { min-height: 52px; gap: 8px; }
+.m-rank-up-actions .k-btn:not(.is-primary) { background: var(--surface-2, #202127); }
+.m-rank-up-actions .k-btn.is-primary { box-shadow: 0 0 40px rgba(var(--you-rgb), .3); }
+.m-rank-up-actions svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.m-rank-up-status { min-height: 20px; margin: 10px 0 0; color: var(--you-soft, #FFE1AE); font: 600 14px/20px var(--body); }
+.m-rank-up-status:empty { margin-top: 0; min-height: 0; }
+
+/* Short phones (375 x 667 and below): a smaller badge and title so the card fits. */
+@media (max-height: 700px) {
+  .m-rank-up-badge { width: 148px; height: 148px; margin-bottom: -36px; }
+  .m-rank-up-card { padding-top: 48px; }
+  .m-rank-up-title { font-size: min(72px, calc(min(320px, 100vw - 80px) / (var(--len, 8) * .56))); }
+  .m-rank-up-actions .k-btn { min-height: 48px; }
+}
+
+/* Last frame at once: motion off, reduced motion, or a tap that skips the run. */
+.m-rank-up.is-done,
+.m-rank-up.is-done *,
+.m-rank-up.is-done *::before,
+.m-rank-up.is-done *::after { animation: none !important; }
+.m-rank-up.is-done .m-rank-up-glow, .m-rank-up.is-done .m-rank-up-cone { opacity: 1; }
+.m-rank-up.is-done .m-rank-up-halo { opacity: .7; }
+.m-rank-up.is-done .m-rank-up-flash, .m-rank-up.is-done .m-rank-up-shard, .m-rank-up.is-done .m-rank-up-ray { opacity: 0; }
+.m-rank-up.is-done.is-leaving { animation: m-rank-up-out var(--dur-2, 240ms) linear both !important; }
+html[data-motion="off"] .m-rank-up.is-leaving { animation: none !important; opacity: 0; }
+
+/* ---------- keyframes ---------- */
+@keyframes m-rank-up-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes m-rank-up-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes m-rank-up-glow { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes m-rank-up-cone { from { opacity: 0; } to { opacity: 1; } }
+/* the slam: in from huge and faint, hits at 68% (= the impact), squashes, then settles */
+@keyframes m-rank-up-slam {
+  0% { opacity: 0; transform: scale(3); animation-timing-function: cubic-bezier(.55, 0, .9, .4); }
+  20% { opacity: 1; }
+  68% { opacity: 1; transform: scale(.9); animation-timing-function: cubic-bezier(.2, .8, .3, 1.4); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes m-rank-up-thud {
+  0%, 100% { transform: none; }
+  20% { transform: translateY(6px); }
+  45% { transform: translateY(-3px); }
+  70% { transform: translateY(1px); }
+}
+@keyframes m-rank-up-halo { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; } 100% { opacity: .7; transform: none; } }
+@keyframes m-rank-up-flash { 0% { opacity: 0; transform: scale(.4); } 2% { opacity: 1; } 100% { opacity: 0; transform: scale(2.4); } }
+@keyframes m-rank-up-shard {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(.4); }
+  4%, 55% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x, 0px), var(--y, 0px)) rotate(var(--r, 180deg)) scale(1); }
+}
+@keyframes m-rank-up-ray {
+  0% { opacity: 0; transform: rotate(var(--a, 0deg)) translateY(-20px) scaleY(.1); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a, 0deg)) translateY(-120px) scaleY(1); }
+}
+@keyframes m-rank-up-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+/* ==== streak-ignite (js/motion/streak-ignite.js or js/havoc-motion.js) ==== */
+/* streak-ignite: the streak flame lights when the workout is finished (Floodlight II).
+   Plays on a streak reel (Home B .reel-card) or the finish screen's .streak-block.
+   JS adds .m-streak-ignite-run to the root for one run (about 1.4s), then removes it.
+   Timeline: 0-520ms the film slides to today; 480ms today's frame lights from an ember
+   with sparks; 600ms the big flame grows and the count rolls 29 -> 30.
+   Transform and opacity only. Colours come from --you / --you-rgb, so every colorway works. */
+
+.m-streak-ignite-run {
+  --m-si-slide: 520ms;
+  --m-si-light: 480ms;   /* today's frame lights */
+  --m-si-count: 600ms;   /* big flame + number */
+}
+/* Right after the Finish tap (opts.fast): the payoff lands sooner, sparks kept. */
+.m-streak-ignite-run.m-streak-ignite-fast {
+  --m-si-slide: 320ms;
+  --m-si-light: 200ms;
+  --m-si-count: 250ms;
+}
+
+/* ---------- 1. the film slides to today ---------- */
+.m-streak-ignite-run.m-streak-ignite-sliding .filmstrip,
+.m-streak-ignite-run.m-streak-ignite-sliding .k-film { overflow: hidden; }
+.m-streak-ignite-run .film-frames,
+.m-streak-ignite-run .k-film {
+  animation: m-streak-ignite-slide var(--m-si-slide) var(--ease-out-quart, cubic-bezier(.25, 1, .5, 1)) both;
+}
+@keyframes m-streak-ignite-slide {
+  from { transform: translateX(var(--m-si-shift, 40px)); }
+  to { transform: none; }
+}
+
+/* ---------- 2. today's frame: ember, then flame and sparks ---------- */
+.m-streak-ignite-frame { position: relative; isolation: isolate; }
+.m-streak-ignite-frame > * { position: relative; z-index: 2; }
+
+/* the unlit frame laid over the lit one, fading away as it catches */
+.m-streak-ignite-frame > .m-streak-ignite-cover {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: #121316;
+  animation: m-streak-ignite-cover 360ms linear var(--m-si-light) both;
+}
+@keyframes m-streak-ignite-cover { from { opacity: 1; } to { opacity: 0; } }
+
+.m-streak-ignite-run .m-streak-ignite-frame > .ic {
+  transform-origin: 50% 85%;
+  animation: m-streak-ignite-grow 560ms var(--ease-spring, cubic-bezier(.34, 1.56, .64, 1)) var(--m-si-light) both;
+}
+@keyframes m-streak-ignite-grow {
+  0% { transform: scale(.3); opacity: .55; }
+  60% { transform: scale(1.3); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* the ember glows and breathes while the film slides */
+.m-streak-ignite-ember {
+  position: absolute; left: 50%; top: 50%; z-index: 1; width: 10px; height: 10px; margin: -5px 0 0 -5px;
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, var(--you-hot, #FFE6B8) 0, var(--you, #FFB547) 45%, rgba(var(--you-rgb, 255, 181, 71), 0) 72%);
+  animation:
+    m-streak-ignite-ember-breathe 240ms var(--ease-in-out, ease-in-out) 0ms 2 alternate both,
+    m-streak-ignite-ember-out 200ms linear var(--m-si-light) forwards;
+}
+@keyframes m-streak-ignite-ember-breathe { from { transform: scale(.6); opacity: .5; } to { transform: scale(1.1); opacity: 1; } }
+@keyframes m-streak-ignite-ember-out { to { transform: scale(2.4); opacity: 0; } }
+
+/* one soft burst of light behind the new flame */
+.m-streak-ignite-halo {
+  position: absolute; left: 50%; top: 50%; z-index: 1; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(var(--you-rgb, 255, 181, 71), .75) 0, rgba(var(--you-rgb, 255, 181, 71), 0) 70%);
+  animation: m-streak-ignite-halo 640ms var(--ease-out-quart, ease-out) var(--m-si-light) both;
+}
+@keyframes m-streak-ignite-halo {
+  0% { transform: scale(.3); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+/* sparks: a few hot points thrown up and out (angle and reach set per spark by JS) */
+.m-streak-ignite-spark {
+  position: absolute; left: 50%; top: 45%; z-index: 3; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%; pointer-events: none;
+  background: var(--you-hot, #FFE6B8);
+  box-shadow: 0 0 6px 1px rgba(var(--you-rgb, 255, 181, 71), .9);
+  animation: m-streak-ignite-spark 700ms var(--ease-out-quart, ease-out) calc(var(--m-si-light) + var(--m-si-d, 0ms)) both;
+}
+@keyframes m-streak-ignite-spark {
+  0% { transform: translate(0, 0) scale(1.4); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translate(var(--m-si-x, 0px), var(--m-si-y, -24px)) scale(.3); opacity: 0; }
+}
+
+/* ---------- 3. the big flame grows, the count rolls ---------- */
+.m-streak-ignite-run .m-streak-ignite-flame {
+  transform-origin: 50% 85%;
+  animation: m-streak-ignite-flame 620ms var(--ease-spring, cubic-bezier(.34, 1.56, .64, 1)) var(--m-si-count) both;
+}
+/* waits as a dim ember (not a tiny broken flame) until the count rolls */
+@keyframes m-streak-ignite-flame {
+  0% { transform: scale(.7); opacity: .4; }
+  55% { transform: scale(1.35); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.m-streak-ignite-flame-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.m-streak-ignite-flame-wrap > .m-streak-ignite-halo { width: 64px; height: 64px; margin: -32px 0 0 -32px; animation-delay: var(--m-si-count); }
+
+/* old and new share one grid cell, so both sit on the text's baseline (no absolute box) */
+.m-streak-ignite-num { display: inline-grid; vertical-align: baseline; }
+.m-streak-ignite-num > span { grid-area: 1 / 1; display: inline-block; }
+.m-streak-ignite-num > .m-streak-ignite-old {
+  animation: m-streak-ignite-old 220ms var(--ease-in-out, ease-in-out) var(--m-si-count) both;
+}
+.m-streak-ignite-num > .m-streak-ignite-new {
+  animation: m-streak-ignite-new 460ms var(--ease-spring, cubic-bezier(.34, 1.56, .64, 1)) calc(var(--m-si-count) + 140ms) both;
+}
+@keyframes m-streak-ignite-old { from { transform: none; opacity: 1; } to { transform: translateY(-.55em); opacity: 0; } }
+@keyframes m-streak-ignite-new { from { transform: translateY(.6em); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ==== rp-countup (js/motion/rp-countup.js or js/havoc-motion.js) ==== */
+/* rp-countup (Floodlight II): RP count-up, rank bar fill and tick marks.
+   Works on the real parts: .title-card .rp, .rank-pill .num, .rank-progress .bar > i.
+   Colours come from --you / --you-rgb / --you-hot, so every colorway follows. */
+
+/* The wrapper rp-countup.js puts round .bar so the ticks can stand taller than the bar. */
+.m-rp-countup-track { position: relative; display: block; }
+
+/* The fill is always full width and slides (transform only, no width animation). */
+.bar > i.m-rp-countup-fill { width: 100% !important; transition: none; }
+
+/* A hot glint at the fill's leading edge while the bar moves. */
+.m-rp-countup-head {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 18px; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(var(--you-rgb), 0), var(--you-hot, #fff));
+}
+
+/* Tick marks every 100 RP: dim on the track, lit (with a glow) once the bar has passed. */
+.m-rp-countup-ticks { position: absolute; left: 0; right: 0; top: -3px; bottom: -3px; pointer-events: none; }
+.m-rp-countup-tick {
+  position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px;
+  background: rgba(243, 241, 236, .22); transform-origin: 50% 50%;
+}
+.m-rp-countup-tick::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0;
+  background: var(--you-hot, #fff); box-shadow: 0 0 6px 1px rgba(var(--you-rgb), .8);
+  transition: opacity var(--dur-1, 120ms) linear;
+}
+.m-rp-countup-tick.is-lit::after { opacity: 1; }
+
+/* Inline numbers (the Home pill's "1,240 RP") need a box to scale. */
+.m-rp-countup-inline { display: inline-block; }
+
+/* ==== duel-bars (js/motion/duel-bars.js or js/havoc-motion.js) ==== */
+/* duel-bars (Floodlight II). Works on the real .dc-bars (Home A card, Home B ticker) and the
+   Duels poster. Colours come from --you / --them (and their -rgb pairs), so every colorway works.
+   Only transform and opacity move. */
+
+/* Each bar grows from its own outer end: yours from the left, the rival's from the right. */
+.m-duel-bars i { position: relative; }
+.m-duel-bars .you { transform-origin: 0 50%; }
+.m-duel-bars .them { transform-origin: 100% 50%; }
+.m-duel-bars-moving i { will-change: transform; }
+
+/* The pulse glow: a soft halo that only fades (opacity), drawn once on the leading bar. */
+.m-duel-bars i::after {
+  content: ''; position: absolute; inset: -3px -2px; border-radius: 6px; opacity: 0; pointer-events: none;
+}
+.m-duel-bars .you::after { box-shadow: 0 0 14px 3px rgba(var(--you-rgb), .85); background: var(--you-soft, var(--you)); }
+.m-duel-bars .them::after { box-shadow: 0 0 14px 3px rgba(var(--them-rgb), .85); background: var(--them-pale, var(--them)); }
+.m-duel-bars-glow::after { animation: m-duel-bars-glow 600ms cubic-bezier(.25, 1, .5, 1) both; }
+@keyframes m-duel-bars-glow {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* The leading number pops from its outer edge, so it never crowds the bar. */
+.m-duel-bars-num.is-you { transform-origin: 0 50%; }
+.m-duel-bars-num.is-them { transform-origin: 100% 50%; }
+
+/* Bars added to the Duels poster, under the two numbers. */
+.m-duel-bars-poster { grid-column: 1 / -1; margin: 14px 0 0; height: 6px; }
+
+/* "+N" chips. Home: beside the number, over the bar's end. Poster: inside the name label. */
+.m-duel-bars-host { position: relative; }
+.m-duel-bars-chip {
+  position: absolute; top: 50%; margin-top: -11px; z-index: 2;
+  display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
+  font: 600 12px/18px var(--body); white-space: nowrap; pointer-events: none;
+  background: rgba(10, 10, 12, .92);
+}
+.m-duel-bars-chip.is-you { color: var(--you-soft, var(--you)); box-shadow: inset 0 0 0 1px rgba(var(--you-rgb), .6), 0 0 14px rgba(var(--you-rgb), .35); }
+.m-duel-bars-chip.is-them { color: var(--them-pale, var(--them)); box-shadow: inset 0 0 0 1px rgba(var(--them-rgb), .6), 0 0 14px rgba(var(--them-rgb), .35); }
+.m-duel-bars-chip.is-inline { position: static; margin: 0; height: 18px; padding: 0 7px; vertical-align: top; }
+.m-duel-bars-chip.is-inline.is-you { margin-left: 8px; }
+.m-duel-bars-chip.is-inline.is-them { margin-right: 8px; }
+
+/* ==== set-tick (js/motion/set-tick.js or js/havoc-motion.js) ==== */
+/* set-tick (Floodlight II): logging a set.
+   The check fills with a ring ripple, the set row settles, the rest bar rises and its timer ring
+   starts sweeping. Every class here is .m-set-tick-*. Colours come from --you / --amber, so it
+   follows every colorway. Movement is done in set-tick.js (Web Animations); this file holds the
+   parts and their resting looks. */
+
+/* ---------- the check ---------- */
+.tick.m-set-tick-host { position: relative; isolation: isolate; }
+.tick.m-set-tick-host > .ic { position: relative; z-index: 2; }
+/* While the fill runs, the button shows its empty look and the disc does the filling.
+   When the run ends the class goes and the real .is-done amber takes over under a full disc. */
+.tick.m-set-tick-run { background: transparent; box-shadow: inset 0 0 0 2px rgba(243, 241, 236, .3); transition: none; }
+
+.m-set-tick-fill,
+.m-set-tick-ring {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  will-change: transform, opacity;
+}
+.m-set-tick-fill { z-index: 1; background: var(--amber); opacity: 0; transform: scale(.2); }
+.m-set-tick-ring { z-index: 0; box-shadow: inset 0 0 0 2px var(--amber), 0 0 12px rgba(var(--you-rgb), .5); opacity: 0; }
+
+/* ---------- the row ---------- */
+.set-row.m-set-tick-row { will-change: transform; }
+.m-set-tick-wash {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 0;
+  background: linear-gradient(90deg, rgba(var(--you-rgb), .28), rgba(var(--you-rgb), .06) 70%, rgba(var(--you-rgb), 0));
+}
+
+/* ---------- the rest timer ring (sits before "Rest" in the rest bar) ---------- */
+.wo-bar .rest-label.m-set-tick-label { display: flex; align-items: center; gap: 8px; }
+.m-set-tick-clock { width: 22px; height: 22px; flex: none; display: block; overflow: visible; }
+.m-set-tick-clock circle { fill: none; stroke-width: 3; }
+.m-set-tick-clock .m-set-tick-track { stroke: color-mix(in srgb, var(--you-ink) 22%, transparent); }
+.m-set-tick-clock .m-set-tick-sweep { stroke: var(--amber-ink); stroke-linecap: round; }
+
+/* Motion off (switch, ?motion=off or the system setting): the disc and the ripple never show. */
+html[data-motion="off"] .m-set-tick-ring, html[data-motion="off"] .m-set-tick-wash { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-set-tick-ring, .m-set-tick-wash { display: none; }
+}
+
+/* ==== moves between pages ====
+   js/page-transition.js picks the move and puts vt-<move> on <html> while it plays (phones,
+   browsers with cross-document view transitions). Drawn the Floodlight way: the old screen
+   fades and is pushed back, the new one rises in; going back the other way. The dock holds
+   still. The arriving page's hero, title and rows are moved by js/havoc-motion.js. */
+@media (max-width: 1080px) {
+  @view-transition { navigation: auto; }
+  .vdock { view-transition-name: vt-dock; }
+}
+::view-transition { pointer-events: none; }
+::view-transition-group(vt-dock) { z-index: 10; }
+::view-transition-old(vt-dock) { animation: none; opacity: 0; }
+::view-transition-new(vt-dock) { animation: none; }
+html[class*="vt-"]::view-transition-old(*),
+html[class*="vt-"]::view-transition-new(*) { mix-blend-mode: normal; }
+:root { --m-st-out: 140ms; --m-st-in: 280ms; --m-st-gap: 60ms; }
+@keyframes m-st-old-forward { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-24px) scale(.97); } }
+@keyframes m-st-new-forward { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes m-st-old-back { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(32px); } }
+@keyframes m-st-new-back { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes vt-hold { from, to { opacity: 1; } }
+@keyframes vt-show-late { 0%, 44% { opacity: 0; } 45%, 100% { opacity: 1; } }
+@keyframes vt-flood {
+  0% { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 90%)); transform: translateY(0); animation-timing-function: cubic-bezier(.7, 0, .3, 1); }
+  44% { clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 90%)); transform: translateY(0); animation-timing-function: cubic-bezier(.4, 0, 1, 1); }
+  100% { clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 90%)); transform: translateY(-100%); }
+}
+html:is(.vt-tab-next, .vt-push, .vt-swap, .vt-morph)::view-transition-old(root) { animation: m-st-old-forward var(--m-st-out) cubic-bezier(.4, 0, 1, 1) both; }
+html:is(.vt-tab-next, .vt-push, .vt-swap, .vt-morph)::view-transition-new(root) { animation: m-st-new-forward var(--m-st-in) var(--ease-out-expo) var(--m-st-gap) both; }
+html:is(.vt-tab-prev, .vt-pop, .vt-morph-back)::view-transition-old(root) { animation: m-st-old-back var(--m-st-out) cubic-bezier(.4, 0, 1, 1) both; }
+html:is(.vt-tab-prev, .vt-pop, .vt-morph-back)::view-transition-new(root) { animation: m-st-new-back var(--m-st-in) var(--ease-out-expo) var(--m-st-gap) both; }
+/* Home's training card into the workout page and back: the card and its title travel. */
+html:is(.vt-morph, .vt-morph-back)::view-transition-group(vt-session),
+html:is(.vt-morph, .vt-morph-back)::view-transition-group(vt-session-title) { animation-duration: 340ms; animation-timing-function: var(--ease-out-expo); }
+html:is(.vt-morph, .vt-morph-back)::view-transition-group(vt-session-title) { z-index: 2; }
+html:is(.vt-morph, .vt-morph-back)::view-transition-old(vt-session),
+html:is(.vt-morph, .vt-morph-back)::view-transition-new(vt-session) { height: 100%; object-fit: cover; object-position: 50% 0; }
+/* The ripple: the amber floods out from the tap and lifts away over the workout page. */
+.vt-ripple { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--you); color: var(--you-ink); font-size: 3.4rem; pointer-events: none; view-transition-name: vt-ripple; }
+html.vt-ripple::view-transition-old(root) { animation: vt-hold 520ms both; }
+html.vt-ripple::view-transition-new(root) { animation: vt-show-late 520ms both; }
+html.vt-ripple::view-transition-new(vt-ripple) { animation: vt-flood 520ms both; }
+
+/* Computers and browsers without view transitions: a quick fade and push (page-transition.js
+   sets pf-out on the old page, pf-in on the new). */
+@keyframes pf-out { to { opacity: 0; transform: translateY(-12px) scale(.985); } }
+@keyframes pf-in { from { opacity: 0; transform: translateY(16px); } }
+html.pf-out :is(header, main, footer, body > .page-shell) { animation: pf-out 200ms cubic-bezier(.4, 0, 1, 1) both; }
+html.pf-in :is(header, main, footer, body > .page-shell) { animation: pf-in 320ms var(--ease-out-expo) both; }
+/* The cover (an older move to a page): black with the HAVOC word, then it fades away. */
+html.pt-covered body { visibility: hidden; }
+html.pt-covered::before { content: ""; position: fixed; inset: 0; z-index: 9998; background: #000; }
+.pt-overlay {
+  position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #000; pointer-events: none;
+  clip-path: circle(0 at var(--pt-x, 50%) var(--pt-y, 50%)); transition: clip-path 520ms cubic-bezier(.7, 0, .3, 1);
+}
+.pt-overlay.is-covering { clip-path: circle(var(--pt-r, 150vmax) at var(--pt-x, 50%) var(--pt-y, 50%)); }
+.pt-overlay.is-dissolving { opacity: 0; transition: opacity 420ms ease-out; }
+.pt-overlay.is-instant, .pt-overlay.is-instant .pt-word { transition: none; }
+.pt-overlay.is-idle { display: none; }
+.pt-word {
+  font: 400 clamp(2.4rem, 8vw, 4.8rem)/1 var(--display); letter-spacing: .3em; text-indent: .3em; text-transform: uppercase;
+  color: var(--text); text-shadow: 0 0 40px rgba(var(--you-rgb), .45); opacity: 0; transform: scale(.9);
+  transition: opacity 300ms ease, transform 420ms var(--ease-out-expo);
+}
+.pt-overlay.is-covering .pt-word { opacity: 1; transform: scale(1); transition-delay: 180ms; }
+.pt-overlay.is-dissolving .pt-word { transform: scale(1.05); transition: transform 420ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .vt-ripple, .pt-overlay { display: none; }
+  html.pf-out :is(header, main, footer, body > .page-shell), html.pf-in :is(header, main, footer, body > .page-shell) { animation: none; }
+}
+html[data-motion="off"]::view-transition-group(*),
+html[data-motion="off"]::view-transition-old(*),
+html[data-motion="off"]::view-transition-new(*) { animation: none !important; }

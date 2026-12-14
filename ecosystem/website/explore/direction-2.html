@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HAVOC direction 2: Floodlight Stage (monumental)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="still-phone.css">
+<style>
+  /* Direction 2. Monumental stage: the app's floodlight, scaled to a room. One overhead lamp
+     cone (max .18), a floor pool under the phone, pure black around. Only the app's own fonts,
+     set bigger and tighter; tabular Hanken numbers in the callouts. */
+  .page { height: 100vh; display: grid; grid-template-rows: 64px 1fr 24px; padding: 0 40px; position: relative; overflow: hidden; }
+  .lamp { position: absolute; inset: 0; pointer-events: none; }
+  .lamp::before { /* the cone */
+    content: ''; position: absolute; left: 50%; top: 0; width: 1100px; height: 100%; transform: translateX(-50%);
+    background: linear-gradient(180deg, rgba(var(--you-rgb), .18), rgba(var(--you-rgb), .05) 70%, rgba(var(--you-rgb), 0));
+    clip-path: polygon(44% 0, 56% 0, 86% 100%, 14% 100%);
+  }
+  .lamp::after { /* the floor pool */
+    content: ''; position: absolute; left: 50%; bottom: 40px; width: 720px; height: 120px; transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(var(--you-rgb), .16), rgba(var(--you-rgb), 0));
+  }
+  .lamp i { /* the lamp head */
+    position: absolute; left: 50%; top: 0; width: 132px; height: 3px; transform: translateX(-50%); background: var(--you); border-radius: 0 0 3px 3px; opacity: .7;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 2; }
+  header nav { display: flex; align-items: center; gap: 24px; }
+  .link { background: none; border: 0; cursor: pointer; font-weight: 600; font-size: 15px; }
+  .dl.sm { height: 40px; padding: 0 18px; font-size: 15px; }
+
+  main { display: grid; grid-template-columns: 34% 1fr 24%; align-items: center; position: relative; z-index: 1; min-height: 0; }
+  h1 { font-family: var(--display); font-weight: 400; font-size: clamp(56px, 6vw, 104px); line-height: .92; margin: 0; text-transform: uppercase; }
+  h1 span { color: var(--you); }
+  .desc { font-size: 18px; line-height: 1.5; max-width: 32ch; color: var(--muted); margin: 24px 0 32px; }
+  .dl.lg { height: 56px; padding: 0 30px; font-size: 17px; }
+  .hero-cta { margin-top: 8px; }
+  .sub { font-size: 14px; margin-top: 12px; }
+
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 16px; min-height: 0; }
+  .phone { --h: min(78vh, calc(100vh - 64px - 72px - 32px)); }
+  .strip-row { display: flex; align-items: center; gap: 16px; height: 48px; }
+  .strip-label { font-family: var(--display); font-size: 16px; letter-spacing: .04em; min-width: 250px; }
+  .strip-label small { font-family: var(--body); font-size: 14px; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
+
+  aside { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+  .call { background: var(--surface); border: 1px solid var(--edge); border-radius: 14px; padding: 16px 18px; width: 240px; }
+  .call:nth-child(2) { margin-left: 36px; }
+  .call .val { font-family: var(--display); font-size: 34px; line-height: 1; }
+  .call .val em { font-style: normal; color: var(--you); }
+  .call p { margin: 6px 0 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  footer { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); position: relative; z-index: 2; }
+  footer a { color: var(--muted); margin-left: 16px; }
+
+  @media (max-width: 760px) {
+    body { overflow: auto; }
+    .page { padding: 0 20px; grid-template-rows: 56px auto 28px; height: auto; min-height: 100dvh; }
+    .lamp::before { width: 640px; top: 120px; height: 60%; }
+    .lamp::after { width: 360px; bottom: 120px; }
+    .lamp i { display: none; }
+    .link { font-size: 14px; }
+    main { grid-template-columns: 1fr; align-content: start; gap: 8px; padding: 10px 0 14px; text-align: center; }
+    h1 { font-size: 40px; }
+    .desc { font-size: 15px; margin: 8px auto 0; }
+    .phone { --h: 45dvh; }
+    .strip-row { height: 40px; gap: 8px; }
+    .strip-label { min-width: 0; font-size: 14px; }
+    .strip-label small, .pause { display: none; }
+    .strip .tick { width: 28px; }
+    aside { display: none; }
+    main > section:first-child { display: contents; }
+    .stage, .plate { order: 3; }
+    .hero-cta { order: 4; }
+    .dl.lg { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="lamp" aria-hidden="true"><i></i></div>
+  <header>
+    <div class="logo"><img src="../../../photos/havoc-logo.png" alt="HAVOC" width="40" height="40"></div>
+    <nav>
+      <button class="link" type="button">Contact</button>
+      <button class="dl sm" type="button" aria-disabled="true">Download</button>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <h1>LEVEL UP<br><span>FOR REAL.</span></h1>
+      <p class="desc">Every workout earns rank. Climb from Bronze to Universal. Beat your own average in a 1v1 week against a friend.</p>
+      <div class="hero-cta">
+        <button class="dl lg" type="button" aria-disabled="true">Download</button>
+        <p class="sub">Coming to the App Store and Google Play.</p>
+      </div>
+    </section>
+    <section class="stage">
+      <div class="phone"><span class="btn-side l1"></span><span class="btn-side l2"></span><span class="btn-side l3"></span><span class="btn-side r1"></span>
+        <div class="island"></div><div class="screen"><img src="../assets/screens/ranked.webp" alt="The Ranked screen: Gold, 1,258 RP"></div></div>
+      <div class="strip-row">
+        <div class="strip"><button class="tick" aria-current="true"><span></span></button><button class="tick"><span></span></button><button class="tick"><span></span></button><button class="tick"><span></span></button><button class="tick"><span></span></button></div>
+        <div class="strip-label">RANKED<small>nine ranks, one season a year</small></div>
+        <button class="pause" aria-label="Pause"></button>
+      </div>
+    </section>
+    <aside>
+      <div class="call"><div class="val">GOLD <em>1,258 RP</em></div><p>Your rank this season.</p></div>
+      <div class="call"><div class="val">#1,187</div><p>Of 4,210 on the global board.</p></div>
+    </aside>
+  </main>
+  <footer><span>© 2026 HAVOC</span><span><a href="#">Privacy</a><a href="#">Terms</a></span></footer>
+</div>
+</body>
+</html>

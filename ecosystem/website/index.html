@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-+S5cjrE2kA9WKYoBqOcm8PSjn1mZpTjpO5Uc7USBpj0='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<title>HAVOC: level up for real</title>
+<meta name="description" content="Every workout earns rank. Climb from Bronze to Universal. Beat your own average in a 1v1 week against a friend.">
+<meta property="og:title" content="HAVOC: level up for real">
+<meta property="og:description" content="Every workout earns rank. Climb from Bronze to Universal. Beat your own average in a 1v1 week against a friend.">
+<meta property="og:image" content="assets/havoc-share.png">
+<link rel="icon" href="assets/havoc.ico">
+<link rel="apple-touch-icon" href="assets/havoc-icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/site.css">
+<link rel="preload" as="image" href="assets/screens/ranked-tall.webp">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<div class="page" id="page" data-chapter="ranked">
+
+  <div class="backdrop" aria-hidden="true">
+    <div class="lamp">
+      <i class="cone cone-you-l"></i><i class="cone cone-you-r"></i><i class="cone cone-them-r"></i>
+      <i class="lamp-head"></i>
+    </div>
+  </div>
+
+  <header class="bar">
+    <a class="logo" href="./" aria-label="HAVOC, home"><img src="assets/havoc-logo.png" alt="HAVOC" width="40" height="40"></a>
+    <nav class="bar-nav" aria-label="Main">
+      <button class="link" type="button" id="contactOpen" aria-haspopup="dialog" aria-controls="contact">Contact</button>
+      <span id="dlTop" class="dl-slot"></span>
+    </nav>
+  </header>
+
+  <main class="hero" id="main">
+    <section class="copy" aria-labelledby="headline">
+      <h1 id="headline" class="headline">Level up <span>for real.</span></h1>
+      <p class="desc">Every workout earns rank. Climb from Bronze to Universal. Beat your own average in a 1v1 week against a friend.</p>
+      <div class="cta">
+        <div id="dlHero" class="dl-row"></div>
+        <p class="dl-sub" id="dlSub">Coming to the App Store and Google Play.</p>
+        <p class="dl-note" id="dlNote" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="stage" aria-label="The app, chapter by chapter">
+      <div class="stage-light" aria-hidden="true"><i class="pool"></i><i class="floor"></i></div>
+      <div class="phone-slot" id="slot">
+        <canvas class="phone-canvas" id="phone3d" aria-hidden="true"></canvas>
+
+        <div class="css-phone" id="cssPhone" aria-hidden="true">
+          <span class="cp-btn cp-action"></span><span class="cp-btn cp-up"></span><span class="cp-btn cp-down"></span><span class="cp-btn cp-power"></span>
+          <div class="cp-glass">
+            <div class="cp-screen" id="cssScreen">
+              <img class="cp-layer is-on" src="assets/screens/ranked-tall.webp" alt="" width="780" height="4600" decoding="async">
+              <img class="cp-layer" alt="" decoding="async">
+            </div>
+            <i class="cp-island"></i>
+            <i class="cp-sheen"></i>
+          </div>
+        </div>
+
+        <figure class="fragment" id="fragment" aria-hidden="true"><div class="fragment-pic"></div></figure>
+        <p class="sr-only" id="screenDesc"></p>
+      </div>
+
+      <div class="strip-row">
+        <div class="strip" id="strip" role="group" aria-label="Chapters"></div>
+        <p class="strip-label" id="stripLabel"><span class="sl-name"></span><span class="sl-line"></span><span class="sl-note"></span></p>
+        <button class="pause" id="pause" type="button" aria-pressed="false" aria-label="Pause the preview"><i aria-hidden="true"></i></button>
+      </div>
+      <p class="sr-only" id="announce" aria-live="polite"></p>
+    </section>
+
+    <aside class="notes" aria-label="Read off the screen">
+      <div class="note" id="note">
+        <span class="note-pointer" aria-hidden="true"></span>
+        <p class="note-label"></p>
+        <p class="note-value"><span class="nv-main"></span> <span class="nv-accent"></span></p>
+        <p class="note-line"></p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <span>© 2026 HAVOC</span>
+    <span class="foot-links" id="legal"></span>
+  </footer>
+</div>
+
+<dialog class="contact" id="contact" aria-labelledby="contactTitle">
+  <div class="contact-in">
+    <p class="placeholder-tag">Placeholder</p>
+    <h2 id="contactTitle">Contact</h2>
+    <p>Contact is not set up yet.</p>
+    <button type="button" class="contact-close" id="contactClose">Close</button>
+  </div>
+</dialog>
+</body>
+</html>

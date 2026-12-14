@@ -1,0 +1,123 @@
+/* Card faces: one base, three styles (js/cards.js). All sizes in em; 1em = a tenth of the
+   card width (--w), so a card reads the same at 72 px and at 300 px. */
+
+.cd {
+  --w: 160px;
+  position: relative; width: var(--w); aspect-ratio: 5 / 7; flex: none;
+  font-size: calc(var(--w) / 10); line-height: 1.2; color: var(--text);
+}
+.cd-face {
+  position: absolute; inset: 0; overflow: hidden; border-radius: .8em; background: #050506;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.cd-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cd-notches { display: inline-flex; gap: .22em; align-items: center; }
+.cd-notches i { width: .5em; height: .5em; border-radius: 50%; box-shadow: inset 0 0 0 .1em currentColor; opacity: .55; }
+.cd-notches i.is-on { background: currentColor; opacity: 1; }
+.cd-count {
+  position: absolute; top: -.45em; right: -.45em; z-index: 3; min-width: 2.2em; height: 1.7em; padding: 0 .45em; border-radius: 999px;
+  background: var(--text); color: var(--ink); font: 700 max(11px, .95em)/1.7em var(--body); text-align: center; box-shadow: 0 0 0 2px #000;
+}
+.cd-name { display: block; font: 400 1.55em/1 var(--display); text-transform: uppercase; letter-spacing: .01em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cd-print { font: 700 .78em/1.2 var(--body); text-transform: uppercase; letter-spacing: .1em; }
+.cd-serial { font: 600 .72em/1.2 var(--body); font-variant-numeric: tabular-nums; opacity: .8; }
+.cd-set { white-space: nowrap; font: 700 .62em/1.2 var(--body); text-transform: uppercase; letter-spacing: .12em; opacity: .8; }
+
+/* ---------- Floodlight ---------- */
+.cd.is-floodlight .cd-top, .cd.is-twoink .cd-top {
+  position: absolute; top: .65em; left: .7em; right: .7em; display: flex; justify-content: space-between; align-items: center; z-index: 2;
+}
+.cd.is-floodlight .cd-foot, .cd.is-twoink .cd-foot { position: absolute; left: .7em; right: .7em; bottom: .65em; z-index: 2; }
+.cd.is-floodlight .cd-meta, .cd.is-twoink .cd-meta { display: flex; justify-content: space-between; align-items: baseline; margin-top: .35em; gap: .4em; }
+.cd.is-floodlight .cd-foot { padding-top: 1.6em; }
+.cd.is-floodlight .cd-foot::before { content: ''; position: absolute; inset: 0 -.7em -.65em; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, .85) 45%); z-index: -1; }
+.cd.is-floodlight .cd-print { color: var(--text); }
+.cd.is-floodlight.p-rare .cd-print, .cd.is-floodlight.p-epic .cd-print, .cd.is-floodlight.p-legendary .cd-print, .cd.is-floodlight.p-mythic .cd-print { color: var(--you); }
+.cd.is-floodlight.p-legendary .cd-notches, .cd.is-floodlight.p-mythic .cd-notches { color: var(--you); }
+.cd-subject { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); z-index: 1; }
+.cd-subject.is-glyph { width: 4.6em; height: 4.6em; }
+.cd-subject.is-glyph .glyph { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cd-subject .rim { color: var(--you); transform: translate(-.06em, -.08em); position: absolute; inset: 0; opacity: .9; }
+.cd.p-common .cd-subject .rim { color: var(--text); opacity: .55; }
+.cd-subject .body { color: #070708; position: absolute; inset: 0; }
+.cd-subject.is-number { font: 400 4.6em/1 var(--display); color: #070708; -webkit-text-stroke: .02em var(--you); text-shadow: -.02em -.03em 0 rgba(var(--you-rgb), .7); }
+.cd.p-common .cd-subject.is-number { -webkit-text-stroke-color: var(--text); text-shadow: -.02em -.03em 0 rgba(243, 241, 236, .5); }
+.cd-subject.is-img { width: 5.6em; height: auto; top: 48%; }
+.cd-subject.is-logo { width: 5em; top: 46%; filter: grayscale(1) brightness(1.4); }
+.cd.is-floodlight.p-mythic .cd-face { box-shadow: inset 0 0 0 1px rgba(var(--you-rgb), .5); }
+
+/* ---------- Spec Sheet ---------- */
+.cd.is-spec .cd-face { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 .12em var(--ink); }
+.sp-band { display: flex; justify-content: space-between; padding: .55em .8em; background: var(--ink); color: var(--paper); font: 700 .62em/1.2 var(--body); letter-spacing: .14em; text-transform: uppercase; }
+.sp-pin { position: absolute; top: 2.1em; width: .55em; height: .55em; border-radius: 50%; background: #000; box-shadow: inset 0 0 0 .1em #555; }
+.sp-pin.is-l { left: .6em; } .sp-pin.is-r { right: .6em; }
+.sp-punch { position: absolute; right: 0; top: 3.6em; display: grid; gap: .35em; }
+.sp-punch i { width: .5em; height: .9em; border-radius: .5em 0 0 .5em; background: #000; }
+.sp-figure { position: absolute; left: .7em; right: .9em; top: 3.2em; height: 5.4em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2em; }
+.sp-figure b { font: 400 2.7em/1 var(--display); letter-spacing: -.01em; white-space: nowrap; }
+.sp-figure b.is-long { font-size: 1.9em; }
+.sp-figure b.is-longer { font-size: 1.35em; }
+.sp-figure b { text-transform: uppercase; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.sp-rank { width: 3.2em; height: 3.2em; object-fit: contain; }
+.sp-glyph { width: 2.6em; height: 2.6em; display: block; }
+.sp-glyph .glyph { width: 100%; height: 100%; }
+.sp-rival { position: absolute; left: .7em; right: .9em; top: 3.4em; display: grid; gap: .25em; text-align: center; }
+.sp-rival span { font: 700 .8em/1.6 var(--body); text-transform: uppercase; letter-spacing: .1em; border-radius: .3em; }
+.sp-rival .is-you { background: var(--you); color: var(--you-ink); }
+.sp-rival .is-them { background: var(--them); color: #fff; }
+.sp-rival b { font: 400 2.3em/1 var(--display); }
+.sp-name { position: absolute; left: .8em; right: .8em; top: 8.9em; border-top: .08em solid var(--ink); padding-top: .4em; }
+.sp-name .cd-name { font-size: 1.2em; }
+.sp-name span { display: block; font: 600 .62em/1.3 var(--body); opacity: .7; margin-top: .2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-foot { position: absolute; left: .8em; right: .8em; bottom: .65em; display: flex; align-items: center; gap: .4em; }
+.sp-foot .cd-serial { margin-left: auto; }
+.sp-stamp {
+  width: 1.7em; height: 1.7em; display: grid; place-items: center; border: .12em solid var(--ink); border-radius: .2em;
+  font: 400 1.1em/1 var(--display); transform: rotate(-8deg);
+}
+.cd.is-spec.p-legendary .sp-stamp, .cd.is-spec.p-mythic .sp-stamp { background: var(--ink); color: var(--you); }
+
+/* ---------- Two-Ink Print ---------- */
+.cd.is-twoink .cd-face { background: #EFE8DA; color: var(--them-deep); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25); }
+.cd.is-twoink.p-common .cd-face { color: var(--you-deep); }
+.cd.is-twoink .cd-subject.is-glyph { color: var(--them-deep); width: 4.2em; height: 4.2em; top: 44%; }
+.cd.is-twoink.p-common .cd-subject.is-glyph { color: var(--you-deep); }
+.cd.is-twoink .cd-subject.is-glyph .glyph { width: 100%; height: 100%; }
+.cd.is-twoink .cd-subject.is-number { font: 400 4.4em/1 var(--display); color: var(--them-deep); top: 44%; }
+.cd.is-twoink.p-common .cd-subject.is-number { color: var(--you-deep); }
+.cd.is-twoink .cd-subject.is-img { filter: grayscale(1) contrast(1.4); mix-blend-mode: multiply; }
+.cd.is-twoink .cd-name.is-foil { display: inline-block; max-width: 100%; padding: .12em .3em 0; background: var(--you); color: var(--ink); border-radius: .15em; }
+.cd.is-twoink.p-mythic .cd-name.is-foil { box-shadow: .18em .18em 0 var(--them); }
+
+/* ---------- small cards (72 to 100 px): only what still reads ---------- */
+.cd.is-mini .cd-set, .cd.is-mini .cd-serial, .cd.is-mini .sp-name span, .cd.is-mini .sp-pin, .cd.is-mini .sp-band span:last-child { display: none; }
+.cd.is-mini .cd-print { font-size: max(9px, .9em); letter-spacing: .06em; }
+.cd.is-mini .cd-name { font-size: max(11px, 1.5em); }
+.cd.is-mini .cd-notches i { width: max(5px, .6em); height: max(5px, .6em); }
+.cd.is-mini .sp-foot .cd-notches { display: none; }
+
+/* ---------- card back ---------- */
+.cb .cd-face { background: var(--surface); padding: .9em; display: flex; flex-direction: column; gap: .25em; }
+.cb-head { display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
+.cb-name { font: 400 1.35em/1 var(--display); text-transform: uppercase; margin-top: .4em; }
+.cb-print { font: 700 .58em/1.2 var(--body); color: var(--you); text-transform: uppercase; letter-spacing: .12em; }
+.cb-lore { margin: .4em 0 .3em; font: 400 .6em/1.4 var(--body); color: var(--muted); }
+.cb-row { display: flex; justify-content: space-between; gap: .6em; padding: .3em 0; border-top: 1px solid var(--line); font: 400 .55em/1.3 var(--body); }
+.cb-row span { color: var(--muted); flex: none; }
+.cb-row b { font-weight: 600; text-align: right; }
+.cb-logo { margin-top: auto; width: 2.4em; opacity: .5; align-self: flex-end; }
+
+/* ---------- sealed drop ---------- */
+.sealed {
+  --w: 120px; position: relative; width: var(--w); aspect-ratio: 5 / 7; flex: none; font-size: calc(var(--w) / 10);
+  border-radius: .8em; background: #0d0d0f; overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 .1em 0 rgba(var(--you-rgb), .35);
+}
+.sealed::before { content: ''; position: absolute; inset: .5em; border-radius: .5em; box-shadow: inset 0 0 0 1px var(--line); }
+.sl-band { position: absolute; left: 0; right: 0; top: 44%; height: 1.1em; background: var(--you); }
+.sealed.is-earned .sl-band { background: var(--text); }
+.sl-logo { position: absolute; left: 50%; top: 44%; width: 3.6em; transform: translate(-50%, -35%); filter: drop-shadow(0 0 0 #000); }
+.sl-kind { position: absolute; left: 0; right: 0; bottom: .8em; text-align: center; font: 700 .85em/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.sealed.is-mini .sl-kind { font-size: max(9px, .9em); }
+.sealed.is-outline { background: none; box-shadow: none; border: 2px dashed var(--line-strong); }
+.sealed.is-outline::before { display: none; }

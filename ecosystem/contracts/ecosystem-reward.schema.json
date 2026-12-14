@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://havoc.local/contracts/ecosystem-reward.schema.json",
+  "title": "HAVOC ecosystem reward",
+  "description": "One thing System 3 (Ecosystem) grants: a drop, a card, a title, a frame, a banner, a nameplate colour, a banner piece or a war honour. Produced only by Ecosystem (server-only drop_award() / ecosystem_award() in the app). Read only by Ecosystem screens. Cosmetic only: it carries no stats and no effects, it never pays RP, Level, growth, streak savers or duel points, and nothing buys it. Unique per (userId, source.type, source.ref), so a replay pays once.",
+  "type": "object",
+  "required": ["schema", "rulesVersion", "rewardId", "userId", "kind", "grantedAt", "source", "cosmetic", "effects", "transferable"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "havoc.ecosystem-reward/1" },
+    "rulesVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "description": "drop_rules() / ecosystem-rules version." },
+    "rewardId": { "type": "string", "minLength": 8, "maxLength": 160, "description": "Deterministic: '<kind>:<userId>:<source.type>:<source.ref>'." },
+    "userId": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "guildId": { "type": ["string", "null"], "description": "Set for guild rewards (banner pieces, trophy pieces)." },
+    "kind": { "enum": ["drop", "card", "title", "frame", "banner", "nameplate", "banner_piece", "trophy_piece", "honour"] },
+    "grantedAt": { "type": "string", "format": "date-time" },
+    "source": {
+      "type": "object",
+      "required": ["type", "ref"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "training_drop", "habit_drop", "weekly_drop", "fuse", "moment", "rank_card", "rival_card",
+            "mythic", "set_complete", "guild_week_kept", "war_win", "war_honour", "mock"
+          ]
+        },
+        "ref": { "type": "string", "minLength": 1, "maxLength": 128, "description": "The activity eventId, milestone id, war id or fuse id behind it." }
+      }
+    },
+    "drop": {
+      "type": "object",
+      "description": "Present when kind is 'drop'. The card is decided when earned (HMAC on the server), so opening later always shows the same card.",
+      "required": ["dropType", "opened", "cardRewardId"],
+      "additionalProperties": false,
+      "properties": {
+        "dropType": { "enum": ["training", "habit", "weekly"] },
+        "opened": { "type": "boolean" },
+        "withdrawn": { "type": "boolean", "description": "Sets or tasks behind an unopened drop were removed the same day." },
+        "cardRewardId": { "type": "string" }
+      }
+    },
+    "card": {
+      "type": "object",
+      "description": "Present when kind is 'card'.",
+      "required": ["set", "subject", "print", "serial", "style", "fusable"],
+      "additionalProperties": false,
+      "properties": {
+        "set": { "enum": ["lift", "habit", "season", "rank", "moment", "rival", "mythic"] },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "print": { "enum": ["common", "rare", "epic", "legendary", "mythic"] },
+        "serial": { "type": "integer", "minimum": 1, "description": "Shown as '#0042'. Counted per subject, print and season." },
+        "season": { "type": ["string", "null"] },
+        "style": { "enum": ["floodlight", "spec_sheet", "two_ink"] },
+        "fusable": { "type": "boolean", "description": "false for Moment, Rank, Rival and Mythic cards, and for Legendary." },
+        "fusedFrom": { "type": ["string", "null"], "description": "e.g. '3 rare'." },
+        "facts": {
+          "type": "object",
+          "description": "Display facts for earned cards, e.g. exercise, kg, reps, e1rm, date. Never answers, sleep or bodyweight.",
+          "additionalProperties": { "type": ["string", "number"] }
+        }
+      }
+    },
+    "cosmetic": { "const": true },
+    "effects": {
+      "type": "array",
+      "maxItems": 0,
+      "description": "Always empty. A reward never changes anything that is scored."
+    },
+    "transferable": { "const": false, "description": "No trading, gifting or moving between accounts in v1." }
+  },
+  "allOf": [
+    { "if": { "properties": { "kind": { "const": "drop" } } }, "then": { "required": ["drop"] } },
+    { "if": { "properties": { "kind": { "const": "card" } } }, "then": { "required": ["card"] } }
+  ]
+}

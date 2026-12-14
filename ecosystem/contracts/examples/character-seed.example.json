@@ -1,0 +1,51 @@
+{
+  "schema": "havoc.starting-profile/1",
+  "assessmentId": "sa_2026-12-14_7f3c9a21",
+  "createdAt": "2026-12-14T18:42:10+01:00",
+  "bankVersion": "1.0.0",
+  "scoringVersion": "1.0.0",
+  "calibrated": false,
+  "selfReported": true,
+  "stats": {
+    "STR": {
+      "score": 53,
+      "confidence": "solid"
+    },
+    "END": {
+      "score": 63,
+      "confidence": "solid"
+    },
+    "MOB": {
+      "score": 41,
+      "confidence": "solid"
+    },
+    "AGI": {
+      "score": 56,
+      "confidence": "okay"
+    },
+    "REC": {
+      "score": 58,
+      "confidence": "solid"
+    },
+    "DIS": {
+      "score": 70,
+      "confidence": "solid"
+    },
+    "GRT": {
+      "score": 59,
+      "confidence": "solid"
+    },
+    "LOG": {
+      "score": 52,
+      "confidence": "solid"
+    },
+    "CHA": {
+      "score": 55,
+      "confidence": "solid"
+    },
+    "CRE": {
+      "score": 52,
+      "confidence": "solid"
+    }
+  }
+}

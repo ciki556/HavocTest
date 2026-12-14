@@ -1,0 +1,75 @@
+[
+  {
+    "schema": "havoc.activity-event/1",
+    "eventId": "workout_done:u_sample_01:2026-12-14",
+    "type": "workout_done",
+    "userId": "u_sample_01",
+    "day": "2026-12-14",
+    "occurredAt": "2026-12-14T17:55:02Z",
+    "source": { "system": "mock", "table": "calendar_logs", "ref": "2026-12-14" },
+    "verification": "logged",
+    "data": {
+      "sets": 14,
+      "exercises": 4,
+      "families": { "squat": 5, "press": 5, "pull": 4 },
+      "bigLiftSets": 10,
+      "planned": true,
+      "qualifying": true
+    }
+  },
+  {
+    "schema": "havoc.activity-event/1",
+    "eventId": "habit_done:u_sample_01:2026-12-14:sleep",
+    "type": "habit_done",
+    "userId": "u_sample_01",
+    "day": "2026-12-14",
+    "occurredAt": "2026-12-14T07:10:40Z",
+    "source": { "system": "mock", "table": "daily_task_awards", "ref": "2026-12-14:sleep" },
+    "verification": "ticked",
+    "data": { "task": "sleep", "habitTrack": true }
+  },
+  {
+    "schema": "havoc.activity-event/1",
+    "eventId": "lift_best:u_sample_01:2026-12-14:back_squat",
+    "type": "lift_best",
+    "userId": "u_sample_01",
+    "day": "2026-12-14",
+    "occurredAt": "2026-12-14T17:31:18Z",
+    "source": { "system": "mock", "table": "set_logs", "ref": "set_88213" },
+    "verification": "logged",
+    "data": {
+      "family": "squat",
+      "exercise": "Back squat",
+      "kg": 100,
+      "reps": 5,
+      "e1rm": 116.7,
+      "previousE1rm": 112,
+      "accepted": true
+    }
+  },
+  {
+    "schema": "havoc.activity-event/1",
+    "eventId": "week_closed:u_sample_01:2026-12-07",
+    "type": "week_closed",
+    "userId": "u_sample_01",
+    "day": "2026-12-13",
+    "occurredAt": "2026-12-14T12:00:00Z",
+    "source": { "system": "mock", "table": "weekly_activity", "ref": "2026-12-07" },
+    "verification": "logged",
+    "data": {
+      "weekStart": "2026-12-07",
+      "qualifyingWorkouts": 3,
+      "sets": 41,
+      "bigLiftSets": 26,
+      "bigLiftE1rmBest": 112,
+      "bigLiftIndex": 1.03,
+      "planDays": 3,
+      "planDaysDone": 3,
+      "restDays": 4,
+      "habitTicks": { "sleep": 5, "water": 6, "mobility10": 4 },
+      "saverUsed": false,
+      "onHoliday": false,
+      "kept": true
+    }
+  }
+]

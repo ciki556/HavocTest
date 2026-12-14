@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://havoc.local/contracts/progression-snapshot.schema.json",
+  "title": "HAVOC character snapshot (Progression output)",
+  "description": "The only thing System 3 (Ecosystem) may read from System 2 (Progression). Produced by Progression, read-only for everyone else. Schema id 'havoc.character-snapshot/1' (RPG council decision 69). It is a picture at one moment: Ecosystem never writes it back and never changes Progression state. It holds no pace bar, no bodyweight, no age, no sex and no assessment answers. Equipped cosmetics are NOT here: the loadout belongs to Ecosystem.",
+  "type": "object",
+  "required": ["schema", "rulesVersion", "userId", "snapshotAt", "level", "levelProgress", "stats", "rank", "rp", "season", "titles", "milestones", "eligibility"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "havoc.character-snapshot/1" },
+    "rulesVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "description": "progression-rules version that produced it." },
+    "userId": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "snapshotAt": { "type": "string", "format": "date-time" },
+    "level": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Character Level, lifetime, never resets, never buys anything, never ranks anyone." },
+    "levelProgress": { "type": "number", "minimum": 0, "maximum": 1, "description": "Share of the way to the next Level." },
+    "stats": {
+      "type": "object",
+      "required": ["STR", "END", "MOB", "AGI", "REC", "DIS", "GRT", "LOG", "CHA", "CRE"],
+      "additionalProperties": false,
+      "properties": {
+        "STR": { "$ref": "#/$defs/stat" },
+        "END": { "$ref": "#/$defs/stat" },
+        "MOB": { "$ref": "#/$defs/stat" },
+        "AGI": { "$ref": "#/$defs/stat" },
+        "REC": { "$ref": "#/$defs/stat" },
+        "DIS": { "$ref": "#/$defs/stat" },
+        "GRT": { "$ref": "#/$defs/stat" },
+        "LOG": { "$ref": "#/$defs/stat" },
+        "CHA": { "$ref": "#/$defs/stat" },
+        "CRE": { "$ref": "#/$defs/stat" }
+      }
+    },
+    "rank": {
+      "type": "object",
+      "required": ["key", "placed"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "enum": ["unranked", "locked", "bronze", "silver", "gold", "platinum", "emerald", "diamond", "master", "grandmaster", "universal", "olympian"],
+          "description": "Same keys as js/ranks.js BroteinRanks.KEYS."
+        },
+        "placed": { "type": "boolean" }
+      }
+    },
+    "rp": { "type": "integer", "minimum": 0, "description": "Ranked RP this season. Unchanged Ranked rules. Nothing in the new engines pays RP." },
+    "season": {
+      "type": "object",
+      "required": ["id", "keptWeeks", "ranksReached"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^(pre|\\d{4})$" },
+        "keptWeeks": { "type": "integer", "minimum": 0, "maximum": 53 },
+        "ranksReached": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["bronze", "silver", "gold", "platinum", "emerald", "diamond", "master", "grandmaster", "universal", "olympian"] }
+        },
+        "finalRank": { "type": ["string", "null"], "description": "Set only after the season has ended." }
+      }
+    },
+    "titles": {
+      "type": "array",
+      "description": "Titles Progression earned (season path step 8, milestones). Ecosystem keeps its own titles and the equipped choice.",
+      "items": { "type": "string", "pattern": "^[a-z0-9_.-]+$" }
+    },
+    "milestones": {
+      "type": "array",
+      "description": "Progression facts since the last snapshot, for Ecosystem triggers (Rank cards, Summit Mythic). Ids are unique, so reading twice pays once.",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "at"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "'<type>:<userId>:<season>:<value>'." },
+          "type": { "enum": ["rank_reached", "season_ended", "level_up", "season_step"] },
+          "at": { "type": "string", "format": "date-time" },
+          "season": { "type": "string" },
+          "value": { "type": ["string", "integer"], "description": "Rank key, Level number or step number." }
+        }
+      }
+    },
+    "eligibility": {
+      "type": "object",
+      "description": "Anti-cheat tiers, worked out by Progression from logs only.",
+      "required": ["casual", "competitive", "valuable", "underReview"],
+      "additionalProperties": false,
+      "properties": {
+        "casual": { "type": "boolean", "description": "Tier 1: sheet, quests, habits, weekly objective." },
+        "competitive": { "type": "boolean", "description": "Tier 2: account 7+ days, placed, not under review. Boards and wars." },
+        "valuable": { "type": "boolean", "description": "Tier 3: account 30+ days and a manual admin review passed." },
+        "underReview": { "type": "boolean", "description": "Shown as 'Under review'. Never called a ban." }
+      }
+    }
+  },
+  "$defs": {
+    "stat": {
+      "type": "object",
+      "required": ["baseline", "value", "monthGain", "source", "rated"],
+      "additionalProperties": false,
+      "properties": {
+        "baseline": { "type": "number", "minimum": 0, "maximum": 100, "description": "From the character seed; 35 when the seed was null. Frozen." },
+        "value": { "type": "number", "minimum": 0, "maximum": 100, "description": "baseline + growth, capped at 100, never goes down." },
+        "monthGain": { "type": "number", "minimum": 0 },
+        "source": { "enum": ["logged", "self-ticked habit", "mixed"], "description": "LOG, CHA and CRE are always 'self-ticked habit'." },
+        "rated": { "type": "boolean", "description": "false shows '?' (unrated at start and under 4 weeks of evidence)." }
+      }
+    }
+  }
+}

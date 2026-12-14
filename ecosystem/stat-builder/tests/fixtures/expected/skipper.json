@@ -1,0 +1,795 @@
+{
+  "schema": "havoc.stat-assessment/1",
+  "assessmentId": "sa_fixture_skipper",
+  "bankVersion": "1.1.0",
+  "scoringVersion": "1.1.0",
+  "calibrated": false,
+  "completedAt": "2026-12-14T12:00:00+01:00",
+  "locale": "en",
+  "selfReported": true,
+  "context": {
+    "ageBand": "none",
+    "bodyScale": "none",
+    "ageFactor": 1,
+    "strengthFactor": 1
+  },
+  "stats": {
+    "STR": {
+      "key": "STR",
+      "name": "Strength",
+      "domain": "body",
+      "score": null,
+      "grade": "?",
+      "confidence": "thin",
+      "confidenceValue": 0.1,
+      "rated": false,
+      "answered": 1,
+      "skipped": 4,
+      "possible": 5,
+      "items": [
+        {
+          "id": "str.chair",
+          "kind": "trial",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "str.pushups",
+          "kind": "trial",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "str.pullups",
+          "kind": "fact",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "str.lift",
+          "kind": "fact",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "str.carry",
+          "kind": "self",
+          "answer": "fine",
+          "value": null,
+          "points": 55,
+          "weight": 0.5,
+          "pulled": false
+        }
+      ]
+    },
+    "END": {
+      "key": "END",
+      "name": "Endurance",
+      "domain": "body",
+      "score": null,
+      "grade": "?",
+      "confidence": "thin",
+      "confidenceValue": 0.11,
+      "rated": false,
+      "answered": 1,
+      "skipped": 4,
+      "possible": 5,
+      "items": [
+        {
+          "id": "end.plank",
+          "kind": "trial",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "end.days",
+          "kind": "fact",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "end.hard",
+          "kind": "fact",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "end.run",
+          "kind": "fact",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "end.stairs",
+          "kind": "self",
+          "answer": "harder_fine",
+          "value": null,
+          "points": 55,
+          "weight": 0.5,
+          "pulled": false
+        }
+      ]
+    },
+    "MOB": {
+      "key": "MOB",
+      "name": "Mobility",
+      "domain": "body",
+      "score": null,
+      "grade": "?",
+      "confidence": "thin",
+      "confidenceValue": 0.1,
+      "rated": false,
+      "answered": 1,
+      "skipped": 4,
+      "possible": 5,
+      "items": [
+        {
+          "id": "mob.toe",
+          "kind": "trial",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "mob.shoulder",
+          "kind": "trial",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "mob.squat",
+          "kind": "trial",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "mob.stretch",
+          "kind": "fact",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "mob.stiff",
+          "kind": "self",
+          "answer": "mostly_fine",
+          "value": null,
+          "points": 55,
+          "weight": 0.5,
+          "pulled": false
+        }
+      ]
+    },
+    "AGI": {
+      "key": "AGI",
+      "name": "Agility",
+      "domain": "body",
+      "score": null,
+      "grade": "?",
+      "confidence": "thin",
+      "confidenceValue": 0.13,
+      "rated": false,
+      "answered": 1,
+      "skipped": 3,
+      "possible": 4,
+      "items": [
+        {
+          "id": "agi.balance",
+          "kind": "trial",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "agi.floor",
+          "kind": "trial",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "agi.sport",
+          "kind": "fact",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "agi.trip",
+          "kind": "self",
+          "answer": "catch_quick",
+          "value": null,
+          "points": 55,
+          "weight": 0.5,
+          "pulled": false
+        }
+      ]
+    },
+    "REC": {
+      "key": "REC",
+      "name": "Recovery",
+      "domain": "body",
+      "score": 61,
+      "grade": "B",
+      "confidence": "solid",
+      "confidenceValue": 0.77,
+      "rated": true,
+      "answered": 4,
+      "skipped": 1,
+      "possible": 5,
+      "items": [
+        {
+          "id": "rec.sleep",
+          "kind": "fact",
+          "answer": "n4_5",
+          "value": null,
+          "points": 60,
+          "weight": 1,
+          "pulled": false
+        },
+        {
+          "id": "rec.sore",
+          "kind": "situation",
+          "answer": "skip_rest",
+          "value": null,
+          "points": 65,
+          "weight": 0.8,
+          "pulled": false
+        },
+        {
+          "id": "rec.rest",
+          "kind": "fact",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "rec.bedtime",
+          "kind": "fact",
+          "answer": "b5_6",
+          "value": null,
+          "points": 75,
+          "weight": 1,
+          "pulled": false
+        },
+        {
+          "id": "rec.wake",
+          "kind": "self",
+          "answer": "okay",
+          "value": null,
+          "points": 55,
+          "weight": 0.5,
+          "pulled": false
+        }
+      ]
+    },
+    "DIS": {
+      "key": "DIS",
+      "name": "Discipline",
+      "domain": "life",
+      "score": 58,
+      "grade": "B",
+      "confidence": "solid",
+      "confidenceValue": 1,
+      "rated": true,
+      "answered": 5,
+      "skipped": 0,
+      "possible": 5,
+      "items": [
+        {
+          "id": "dis.planned",
+          "kind": "fact",
+          "answer": "d6_8",
+          "value": null,
+          "points": 55,
+          "weight": 1,
+          "pulled": false
+        },
+        {
+          "id": "dis.boring",
+          "kind": "situation",
+          "answer": "big_push",
+          "value": null,
+          "points": 55,
+          "weight": 0.8,
+          "pulled": false
+        },
+        {
+          "id": "dis.sessions",
+          "kind": "fact",
+          "answer": "s8_11",
+          "value": null,
+          "points": 70,
+          "weight": 1,
+          "pulled": false
+        },
+        {
+          "id": "dis.habit",
+          "kind": "fact",
+          "answer": "m2_6",
+          "value": null,
+          "points": 60,
+          "weight": 1,
+          "pulled": false
+        },
+        {
+          "id": "dis.noon",
+          "kind": "situation",
+          "answer": "tonight",
+          "value": null,
+          "points": 60,
+          "weight": 0.8,
+          "pulled": false
+        }
+      ]
+    },
+    "GRT": {
+      "key": "GRT",
+      "name": "Grit",
+      "domain": "life",
+      "score": 64,
+      "grade": "B",
+      "confidence": "solid",
+      "confidenceValue": 1,
+      "rated": true,
+      "answered": 5,
+      "skipped": 0,
+      "possible": 5,
+      "items": [
+        {
+          "id": "grt.noreward",
+          "kind": "fact",
+          "answer": "m1_6",
+          "value": null,
+          "points": 60,
+          "weight": 1,
+          "pulled": false
+        },
+        {
+          "id": "grt.fail",
+          "kind": "situation",
+          "answer": "feel_bad_retry",
+          "value": null,
+          "points": 65,
+          "weight": 0.8,
+          "pulled": false
+        },
+        {
+          "id": "grt.finished",
+          "kind": "fact",
+          "answer": "t2_3",
+          "value": null,
+          "points": 75,
+          "weight": 1,
+          "pulled": false
+        },
+        {
+          "id": "grt.hard",
+          "kind": "fact",
+          "answer": "h3_5",
+          "value": null,
+          "points": 65,
+          "weight": 1,
+          "pulled": false
+        },
+        {
+          "id": "grt.critic",
+          "kind": "situation",
+          "answer": "take_useful",
+          "value": null,
+          "points": 70,
+          "weight": 0.8,
+          "pulled": false
+        }
+      ]
+    },
+    "LOG": {
+      "key": "LOG",
+      "name": "Logic",
+      "domain": "life",
+      "score": 2,
+      "grade": "D",
+      "confidence": "solid",
+      "confidenceValue": 1,
+      "rated": true,
+      "answered": 5,
+      "skipped": 0,
+      "possible": 5,
+      "items": [
+        {
+          "id": "log.seq",
+          "kind": "puzzle",
+          "answer": "dontknow",
+          "value": null,
+          "points": 0,
+          "weight": 1.5,
+          "pulled": false
+        },
+        {
+          "id": "log.syll",
+          "kind": "puzzle",
+          "answer": "dontknow",
+          "value": null,
+          "points": 0,
+          "weight": 1.5,
+          "pulled": false
+        },
+        {
+          "id": "log.rate",
+          "kind": "puzzle",
+          "answer": "dontknow",
+          "value": null,
+          "points": 0,
+          "weight": 1.5,
+          "pulled": false
+        },
+        {
+          "id": "log.pct",
+          "kind": "puzzle",
+          "answer": "dontknow",
+          "value": null,
+          "points": 0,
+          "weight": 1.5,
+          "pulled": false
+        },
+        {
+          "id": "log.cube",
+          "kind": "puzzle",
+          "answer": "dontknow",
+          "value": null,
+          "points": 0,
+          "weight": 1.5,
+          "pulled": false
+        }
+      ]
+    },
+    "CHA": {
+      "key": "CHA",
+      "name": "Charisma",
+      "domain": "life",
+      "score": 57,
+      "grade": "B",
+      "confidence": "solid",
+      "confidenceValue": 1,
+      "rated": true,
+      "answered": 5,
+      "skipped": 0,
+      "possible": 5,
+      "items": [
+        {
+          "id": "cha.new",
+          "kind": "fact",
+          "answer": "c2_3",
+          "value": null,
+          "points": 60,
+          "weight": 1,
+          "pulled": false
+        },
+        {
+          "id": "cha.plan",
+          "kind": "situation",
+          "answer": "alone",
+          "value": null,
+          "points": 40,
+          "weight": 0.8,
+          "pulled": false
+        },
+        {
+          "id": "cha.groups",
+          "kind": "fact",
+          "answer": "g2_3",
+          "value": null,
+          "points": 70,
+          "weight": 1,
+          "pulled": false
+        },
+        {
+          "id": "cha.explain",
+          "kind": "fact",
+          "answer": "e3_5",
+          "value": null,
+          "points": 75,
+          "weight": 1,
+          "pulled": false
+        },
+        {
+          "id": "cha.upset",
+          "kind": "situation",
+          "answer": "apologise_all",
+          "value": null,
+          "points": 45,
+          "weight": 0.8,
+          "pulled": false
+        }
+      ]
+    },
+    "CRE": {
+      "key": "CRE",
+      "name": "Creativity",
+      "domain": "life",
+      "score": 56,
+      "grade": "B",
+      "confidence": "okay",
+      "confidenceValue": 0.7,
+      "rated": true,
+      "answered": 3,
+      "skipped": 1,
+      "possible": 4,
+      "items": [
+        {
+          "id": "cre.made",
+          "kind": "fact",
+          "answer": "m3_5",
+          "value": null,
+          "points": 65,
+          "weight": 1,
+          "pulled": false
+        },
+        {
+          "id": "cre.burst",
+          "kind": "trial",
+          "answer": "na",
+          "value": null,
+          "points": null,
+          "weight": 0,
+          "pulled": false
+        },
+        {
+          "id": "cre.stuck",
+          "kind": "situation",
+          "answer": "ask_answer",
+          "value": null,
+          "points": 40,
+          "weight": 0.8,
+          "pulled": false
+        },
+        {
+          "id": "cre.eye",
+          "kind": "fact",
+          "answer": "few",
+          "value": null,
+          "points": 70,
+          "weight": 1,
+          "pulled": false
+        }
+      ]
+    }
+  },
+  "body": null,
+  "life": 47,
+  "overall": 47,
+  "class": {
+    "primary": "GRT",
+    "secondary": "REC",
+    "name": "Tank / Phoenix",
+    "line": "Takes the hit and keeps going."
+  },
+  "profile": {
+    "strengths": [
+      "GRT",
+      "REC"
+    ],
+    "weaknesses": [
+      "LOG",
+      "CRE",
+      "CHA"
+    ],
+    "suggestions": [
+      "LOG.q1",
+      "LOG.q2",
+      "CRE.q1",
+      "CRE.q2",
+      "CHA.q1",
+      "CHA.q2"
+    ]
+  },
+  "calibration": {
+    "flags": 0,
+    "level": "ok",
+    "reasons": []
+  },
+  "flags": {
+    "consistency": "ok",
+    "inflation": []
+  },
+  "observations": [
+    "obs.unrated:STR",
+    "obs.unrated:END",
+    "obs.unrated:MOB"
+  ],
+  "answers": {
+    "mob.toe": {
+      "exit": "na"
+    },
+    "mob.shoulder": {
+      "exit": "na"
+    },
+    "agi.balance": {
+      "exit": "na"
+    },
+    "mob.squat": {
+      "exit": "na"
+    },
+    "agi.floor": {
+      "exit": "na"
+    },
+    "str.chair": {
+      "exit": "na"
+    },
+    "str.pushups": {
+      "exit": "na"
+    },
+    "end.plank": {
+      "exit": "na"
+    },
+    "dis.planned": {
+      "option": "d6_8"
+    },
+    "end.days": {
+      "exit": "na"
+    },
+    "cha.new": {
+      "option": "c2_3"
+    },
+    "log.seq": {
+      "exit": "dontknow"
+    },
+    "rec.sleep": {
+      "option": "n4_5"
+    },
+    "cre.made": {
+      "option": "m3_5"
+    },
+    "str.pullups": {
+      "exit": "na"
+    },
+    "grt.noreward": {
+      "option": "m1_6"
+    },
+    "mob.stretch": {
+      "exit": "na"
+    },
+    "dis.boring": {
+      "option": "big_push"
+    },
+    "agi.sport": {
+      "exit": "na"
+    },
+    "log.syll": {
+      "exit": "dontknow"
+    },
+    "cha.plan": {
+      "option": "alone"
+    },
+    "rec.sore": {
+      "option": "skip_rest"
+    },
+    "check.skip": {
+      "option": "many"
+    },
+    "end.hard": {
+      "exit": "na"
+    },
+    "grt.fail": {
+      "option": "feel_bad_retry"
+    },
+    "cre.burst": {
+      "exit": "na"
+    },
+    "str.lift": {
+      "exit": "na"
+    },
+    "dis.sessions": {
+      "option": "s8_11"
+    },
+    "rec.rest": {
+      "exit": "na"
+    },
+    "log.rate": {
+      "exit": "dontknow"
+    },
+    "cha.groups": {
+      "option": "g2_3"
+    },
+    "end.run": {
+      "exit": "na"
+    },
+    "grt.finished": {
+      "option": "t2_3"
+    },
+    "mob.stiff": {
+      "option": "mostly_fine"
+    },
+    "cre.stuck": {
+      "option": "ask_answer"
+    },
+    "dis.habit": {
+      "option": "m2_6"
+    },
+    "rec.bedtime": {
+      "option": "b5_6"
+    },
+    "log.pct": {
+      "exit": "dontknow"
+    },
+    "str.carry": {
+      "option": "fine"
+    },
+    "cha.explain": {
+      "option": "e3_5"
+    },
+    "check.putoff": {
+      "option": "once_twice"
+    },
+    "grt.hard": {
+      "option": "h3_5"
+    },
+    "end.stairs": {
+      "option": "harder_fine"
+    },
+    "agi.trip": {
+      "option": "catch_quick"
+    },
+    "dis.noon": {
+      "option": "tonight"
+    },
+    "cre.eye": {
+      "option": "few"
+    },
+    "rec.wake": {
+      "option": "okay"
+    },
+    "log.cube": {
+      "exit": "dontknow"
+    },
+    "cha.upset": {
+      "option": "apologise_all"
+    },
+    "grt.critic": {
+      "option": "take_useful"
+    }
+  },
+  "disclaimer": "Self-reported starting stats. Not a fitness or medical test."
+}

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>HAVOC Drops: card style sheet (prototype)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/cards.css">
+  <style>
+    body { padding: 32px 20px 64px; }
+    .sheet-wrap { max-width: 1200px; margin: 0 auto; }
+    .sheet-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+    h1 { margin: 6px 0 0; font: 400 48px/48px var(--display); text-transform: uppercase; }
+    h2 { margin: 40px 0 6px; font: 400 26px/30px var(--display); text-transform: uppercase; }
+    .why { margin: 0; color: var(--muted); font-size: 14px; max-width: 70ch; }
+    .grid { display: grid; grid-template-columns: 110px repeat(3, minmax(0, 1fr)); gap: 16px 20px; align-items: center; margin-top: 16px; }
+    .grid .hd { font: 700 12px/16px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    .grid .rowlabel { font: 600 14px/18px var(--body); }
+    .grid .rowlabel span { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+    .cell { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+    .is-default { box-shadow: 0 0 0 2px var(--you); border-radius: 10px; }
+    .tag { display: inline-block; margin-top: 6px; font: 600 11px/14px var(--body); color: var(--you); }
+    .mono { filter: grayscale(1); }
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+      .grid .hd { display: none; }
+      .cell::before { content: attr(data-style); width: 100%; font: 700 11px/14px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet-wrap">
+    <div class="sheet-top">
+      <div><span class="badge">Prototype &middot; simulated data</span><h1>Card styles</h1>
+      <p class="why">One renderer, three styles. Every card shows the print word and 1 to 5 notches. Amber outline marks the default style for that kind. Andrija picks the final defaults. <a href="index.html" style="color:var(--text)">Back to the mockup</a></p></div>
+    </div>
+    <div id="out"></div>
+  </div>
+  <script type="module">
+    import { renderCard, STYLES, styleFor } from './js/cards.js';
+    import { PRINTS } from './js/rules.js';
+
+    const day = '2027-02-08';
+    const samples = [
+      { label: 'Lift', line: 'Training drop', card: { subject: 'squat', set: 'lift', season: '2027', serial: 412 } },
+      { label: 'Habit', line: 'Habit drop', card: { subject: 'sleep', set: 'habit', season: '2027', serial: 88 } },
+      { label: 'Season', line: 'Weekly drop', card: { subject: 's27-04', set: 'season', season: '2027', serial: 31 } },
+      { label: 'Moment', line: 'Earned', card: { subject: 'moment-back-squat', set: 'moment', season: '2027', print: 'epic', serial: 1, earned: true, extra: { exercise: 'Back squat', kg: 105, reps: 5, e1rm: 122.5, day } } },
+      { label: 'Rank', line: 'Earned', card: { subject: 'rank-diamond', set: 'rank', season: '2027', print: 'epic', serial: 640, earned: true } },
+      { label: 'Rival', line: 'Earned', card: { subject: 'rival-maya-theo', set: 'rival', season: '2027', print: 'rare', serial: 90, earned: true, extra: { you: 'Maya', them: 'Theo', scoreYou: 64, scoreThem: 58 } } },
+      { label: 'Mythic', line: 'Earned only', card: { subject: 'mythic-summit', set: 'mythic', season: '2027', print: 'mythic', serial: 3, earned: true } }
+    ];
+
+    function grid(rows, width) {
+      let html = '<div class="grid"><span></span>' + STYLES.map((s) => '<span class="hd">' + s.name + '</span>').join('');
+      for (const r of rows) {
+        html += '<div class="rowlabel">' + r.label + '<span>' + r.line + '</span></div>';
+        for (const s of STYLES) {
+          const isDefault = styleFor(r.card, 'auto') === s.id;
+          html += '<div class="cell" data-style="' + s.name + '"><div class="' + (isDefault ? 'is-default' : '') + '">' + renderCard(r.card, { style: s.id, width }) + '</div></div>';
+        }
+      }
+      return html + '</div>';
+    }
+
+    const prints = PRINTS.map((p) => ({ label: p[0].toUpperCase() + p.slice(1), line: p === 'mythic' ? 'earned only' : 'rolled', card: { subject: 'press', set: 'lift', season: '2027', print: p, serial: 77 } }));
+    prints[4].card = { subject: 'mythic-ever-present', set: 'mythic', season: '2027', print: 'mythic', serial: 2, earned: true };
+
+    document.getElementById('out').innerHTML =
+      '<h2>Every kind, at 150 px</h2><p class="why">Lift, Habit and Season cards below are Rare.</p>' +
+      grid(samples.map((s) => ({ ...s, card: { print: 'rare', ...s.card } })), 150) +
+      '<h2>Every print, at 150 px</h2><p class="why">Floodlight: lamp shape and floor pool. Spec Sheet: stamped code and punched notches. Two-Ink: one ink at Common, two from Rare, a flat foil stamp from Legendary.</p>' +
+      grid(prints, 150) +
+      '<h2>At 72 px, the smallest size</h2><p class="why">The print word and the notches must still read.</p>' + grid(prints, 72) +
+      '<h2>Without colour</h2><p class="why">Same row in greyscale: the print is still the word and the filled notches.</p><div class="mono">' + grid(prints, 100) + '</div>';
+  </script>
+</body>
+</html>

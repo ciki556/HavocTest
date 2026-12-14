@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" data-look="violet">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <meta name="color-scheme" content="dark">
+    <meta name="description" content="Build your HAVOC character: answer straight and get your starting stats.">
+    <title>Stat Builder · HAVOC</title>
+    <link rel="icon" href="assets/havoc-logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+    <!-- The app's kit, copied as-is (app/kit/SOURCE.md). In the app these point at /css and /js. -->
+    <link rel="stylesheet" href="app/kit/havoc.css">
+    <link rel="stylesheet" href="app/kit/havoc-motion.css">
+    <link rel="stylesheet" href="app/stat-builder.css">
+    <script src="app/kit/havoc-icons.js"></script>
+    <script src="app/kit/scenes.js"></script>
+    <script src="app/kit/havoc-motion.js"></script>
+    <script src="app/kit/crack-geometry.js"></script>
+    <script src="app/kit/crack.js"></script>
+    <script src="app/kit/havoc-ui.js"></script>
+</head>
+<body class="sb-body">
+    <a class="sb-skip" href="#main">Skip to content</a>
+    <main id="main" class="k-page sb-page" aria-live="off"></main>
+    <!-- In the app the dock sits here. Standalone it is not shown; .k-page keeps its space free. -->
+    <div class="sb-dock-slot" aria-hidden="true"></div>
+
+    <div class="k-overlay" id="sb-change" hidden>
+        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="sb-change-title">
+            <span class="k-grabber" aria-hidden="true"></span>
+            <div class="k-sheet-head">
+                <h2 id="sb-change-title">Change an answer</h2>
+                <button class="icon-btn" type="button" data-k-close aria-label="Close"></button>
+            </div>
+            <p class="k-small">Tap one to go back to it. Next brings you straight back here.</p>
+            <ul class="k-list sb-change-list" id="sb-change-list"></ul>
+        </div>
+    </div>
+
+    <div class="k-overlay" id="sb-how" hidden>
+        <div class="k-sheet sb-how" role="dialog" aria-modal="true" aria-labelledby="sb-how-title">
+            <span class="k-grabber" aria-hidden="true"></span>
+            <div class="k-sheet-head">
+                <h2 id="sb-how-title">How this was worked out</h2>
+                <button class="icon-btn" type="button" data-k-close aria-label="Close"></button>
+            </div>
+            <div id="sb-how-body"></div>
+        </div>
+    </div>
+
+    <!-- The Stat Builder core: data, scoring and the simulated app interface. No screens. -->
+    <script src="bank.js"></script>
+    <script src="scoring-config.js"></script>
+    <script src="engine.js"></script>
+    <script src="results-copy.js"></script>
+    <script src="results.js"></script>
+    <script src="run.js"></script>
+    <script src="adapter.js"></script>
+    <!-- The screens. They only call the core; they never score. -->
+    <script src="app/dom.js"></script>
+    <script src="app/radar.js"></script>
+    <script src="app/timer.js"></script>
+    <script src="app/question.js"></script>
+    <script src="app/screens.js"></script>
+    <script src="app/sheet.js"></script>
+    <script src="app/share.js"></script>
+    <script src="app/app.js"></script>
+</body>
+</html>

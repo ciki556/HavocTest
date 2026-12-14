@@ -1,0 +1,169 @@
+{
+  "name": "older",
+  "description": "Older adult, 60-69, women's scale. Fit for the age, scale factors applied.",
+  "context": {
+    "ageBand": "60-69",
+    "bodyScale": "women"
+  },
+  "meta": {
+    "assessmentId": "sa_fixture_older",
+    "completedAt": "2026-12-14T12:00:00+01:00",
+    "locale": "en"
+  },
+  "answers": {
+    "bankVersion": "1.1.0",
+    "items": {
+      "mob.toe": {
+        "option": "ankles"
+      },
+      "mob.shoulder": {
+        "option": "touch"
+      },
+      "agi.balance": {
+        "value": 7
+      },
+      "mob.squat": {
+        "option": "holding"
+      },
+      "agi.floor": {
+        "option": "helps_1"
+      },
+      "str.chair": {
+        "value": 13
+      },
+      "str.pushups": {
+        "value": 8,
+        "variant": "knees"
+      },
+      "end.plank": {
+        "value": 40
+      },
+      "dis.planned": {
+        "option": "d9_11"
+      },
+      "end.days": {
+        "option": "d3_4"
+      },
+      "cha.new": {
+        "option": "c4_6"
+      },
+      "log.seq": {
+        "option": "o65"
+      },
+      "rec.sleep": {
+        "option": "n4_5"
+      },
+      "cre.made": {
+        "option": "m6_9"
+      },
+      "str.pullups": {
+        "option": "p0"
+      },
+      "grt.noreward": {
+        "option": "m6_12"
+      },
+      "mob.stretch": {
+        "option": "d2_3"
+      },
+      "dis.boring": {
+        "option": "big_push"
+      },
+      "agi.sport": {
+        "option": "t3_5"
+      },
+      "log.syll": {
+        "option": "some_not_club"
+      },
+      "cha.plan": {
+        "option": "alone"
+      },
+      "rec.sore": {
+        "option": "skip_rest"
+      },
+      "end.hard": {
+        "option": "m20_39"
+      },
+      "grt.fail": {
+        "option": "feel_bad_retry"
+      },
+      "cre.burst": {
+        "value": 8
+      },
+      "str.lift": {
+        "option": "bw1_1_5"
+      },
+      "dis.sessions": {
+        "option": "s12_15"
+      },
+      "rec.rest": {
+        "option": "r4"
+      },
+      "log.rate": {
+        "option": "h2"
+      },
+      "cha.groups": {
+        "option": "g2_3"
+      },
+      "end.run": {
+        "exit": "na"
+      },
+      "grt.finished": {
+        "option": "t2_3"
+      },
+      "mob.stiff": {
+        "option": "mostly_fine"
+      },
+      "cre.stuck": {
+        "option": "ask_answer"
+      },
+      "dis.habit": {
+        "option": "m6_12"
+      },
+      "rec.bedtime": {
+        "option": "b5_6"
+      },
+      "log.pct": {
+        "exit": "dontknow"
+      },
+      "str.carry": {
+        "option": "fine"
+      },
+      "cha.explain": {
+        "option": "e3_5"
+      },
+      "grt.hard": {
+        "option": "h6_10"
+      },
+      "end.stairs": {
+        "option": "harder_fine"
+      },
+      "agi.trip": {
+        "option": "catch_quick"
+      },
+      "dis.noon": {
+        "option": "tonight"
+      },
+      "cre.eye": {
+        "option": "few"
+      },
+      "rec.wake": {
+        "option": "okay"
+      },
+      "log.cube": {
+        "option": "c6"
+      },
+      "cha.upset": {
+        "option": "apologise_all"
+      },
+      "grt.critic": {
+        "option": "take_useful"
+      },
+      "check.skip": {
+        "option": "many"
+      },
+      "check.putoff": {
+        "option": "once_twice"
+      }
+    }
+  }
+}

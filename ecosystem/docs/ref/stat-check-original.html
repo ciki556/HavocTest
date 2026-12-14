@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stat Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, playful: a game's character screen, but the advice is serious
+   IDEA an RPG character sheet that fills in as you answer
+   PICTURE a ten-axis stat web that grows live with every answer
+   COLOUR white ground, cobalt field, lime highlight, coral for weak stats
+   TYPE Chakra Petch (HUD numbers) + Figtree
+   LAYOUT cobalt title band; web left, question card right; phone stacks title, web, question */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1117);--card:light-dark(#f3f4fa,#181b25);--line:light-dark(#d9dcea,#2c3142);--ink:light-dark(#14151a,#eef0f6);--mute:light-dark(#555a6e,#a3a8bb);--cob:#2337ff;--cobt:light-dark(#2337ff,#7d8bff);--lime:#c6f432;--hot:light-dark(#e2432a,#ff7a5f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.hud{font-family:"Chakra Petch",Figtree,sans-serif;letter-spacing:-.01em}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--cob);color:#fff}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px}
+.top h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0}
+.top p{margin:0;max-width:52ch;color:#dfe3ff}
+.top b{color:var(--lime)}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,2.4vw,28px)}
+.fig{position:relative;min-height:380px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 13px "Chakra Petch",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.lvl{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
+.lvl .n{font-size:clamp(30px,4vw,44px);line-height:1;color:var(--cobt)}
+.lvl .c{font-size:20px;font-weight:700}
+.lvl .s{color:var(--mute);font-size:15px;flex-basis:100%}
+#panel{display:flex;flex-direction:column;gap:14px}
+#panel h2{font-size:clamp(24px,2.6vw,32px);line-height:1.12;margin:0;text-wrap:balance}
+.tag{align-self:start;font:700 13px "Chakra Petch",sans-serif;background:var(--cob);color:#fff;border-radius:6px;padding:3px 10px}
+.tag.p{background:var(--lime);color:#14151a}
+.xp{height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.xp i{display:block;height:100%;background:var(--cobt);border-radius:6px;transition:width .3s}
+.meta{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+.opts{display:grid;gap:10px}
+button{font:inherit;color:inherit;cursor:pointer}
+.opt{text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:12px 16px;min-height:52px;transition:border-color .15s,transform .1s}
+.opt:hover{border-color:var(--cobt)}
+.opt:active{transform:scale(.98)}
+.opt.on{border-color:var(--cobt);background:color-mix(in srgb,var(--cobt) 12%,var(--bg))}
+.btn{min-height:46px;border:0;border-radius:10px;padding:10px 20px;font-weight:700;background:var(--cob);color:#fff}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn:hover{filter:brightness(1.1)}
+button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.list{margin:0;padding-left:20px;color:var(--mute)}
+.list li{margin:4px 0}
+.note{color:var(--mute);font-size:14px;margin:0}
+#res{margin-top:28px;display:grid;gap:28px}
+#res[hidden]{display:none}
+#res h2{font-size:clamp(26px,3vw,36px);line-height:1.1;margin:0 0 6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.bars{display:grid;gap:9px;margin-top:12px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.4em 2em 2.6em;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.bar .t i{display:block;height:100%;width:0;background:var(--cobt);border-radius:7px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.bar.low .t i{background:var(--hot)}
+.bar .v{font:700 16px "Chakra Petch",sans-serif;text-align:right;white-space:nowrap}
+.g{font:700 14px "Chakra Petch",sans-serif;text-align:center;border-radius:5px;padding:1px 0;background:var(--line)}
+.g.S{background:var(--lime);color:#14151a}.g.A{background:var(--cob);color:#fff}
+.d{font-size:13px;color:var(--mute);white-space:nowrap}
+.paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px;margin-top:12px}
+.path{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.path .f{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.path h3{margin:0;font-size:18px;line-height:1.2}
+.path .pc{font:700 24px "Chakra Petch",sans-serif;color:var(--cobt);white-space:nowrap}
+.path p{margin:0;font-size:15px}
+.path .blk{color:var(--hot);font-size:14px}
+.quests{display:grid;gap:12px;margin-top:12px}
+.quest{border-left:4px solid var(--hot);padding:4px 0 4px 14px}
+.quest h3{margin:0 0 4px;font-size:18px}
+.quest ul{margin:0;padding-left:18px}
+pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px}
+@media(max-width:820px){.grid,.two{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(max-width:420px){.bar{grid-template-columns:6.2em minmax(0,1fr) 2.2em 1.8em;font-size:14px}.bar .d{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <h1>Stat Check</h1>
+  <p>32 questions, about 8 minutes. Answer with what you <b>actually did</b>, not what you'd like to do. That's what makes the numbers useful.</p>
+</div></header>
+<main class="band"><div class="wrap">
+  <div class="grid">
+    <section class="card">
+      <div class="fig" id="fig"><svg id="rad" role="img" aria-label="Stat web"></svg></div>
+      <div class="lvl" id="lvl"></div>
+    </section>
+    <section class="card" id="panel" aria-live="polite"></section>
+  </div>
+  <section id="res" hidden></section>
+</div></main>
+<script>
+{
+const S=[
+ {k:'cre',n:'Creativity',sh:'Create',cls:'Idea Smith',q:['Make one small thing every day for 14 days: a Short, a sketch, or a list of 10 ideas.','Take a format that works in your niche and change one element. Post it.']},
+ {k:'com',n:'Communication',sh:'Talk',cls:'Storyteller',q:['Record a 60-second explanation of something you know. Rewatch it and redo it 3 times.','Write one post or message a day where every sentence has to earn its place.']},
+ {k:'cha',n:'Charisma',sh:'Charm',cls:'Closer',q:['Start 3 conversations with strangers this week (gym, class, shop).','Sell one small thing to someone who isn’t a friend: an old item or a small service.']},
+ {k:'log',n:'Logic',sh:'Logic',cls:'Strategist',q:['15 minutes a day of chess, puzzles or math problems.','Before any decision, write the options and the numbers down first.']},
+ {k:'tec',n:'Tech',sh:'Tech',cls:'Builder',q:['Learn one tool deeply: CapCut or Premiere, spreadsheets, or basic Python.','Build one tiny thing that does a real job: a site, an automation, a tracker.']},
+ {k:'vis',n:'Visual eye',sh:'Eye',cls:'Designer',q:['Recreate 5 top thumbnails or designs in your niche as exactly as you can.','One short tutorial a day for a week on contrast, spacing and colour.']},
+ {k:'dis',n:'Discipline',sh:'Discipline',cls:'Machine',q:['Pick one daily action under 20 minutes. Rule: never miss two days in a row.','Plan tomorrow the night before. Three tasks, no more.']},
+ {k:'lrn',n:'Learning',sh:'Learn',cls:'Fast Learner',q:['After each lesson or video, explain it out loud as if teaching someone.','Block 3 hours a week of self-study in your calendar and protect it.']},
+ {k:'grt',n:'Grit',sh:'Grit',cls:'Tank',q:['Post something you expect to flop, then post the next one anyway.','Ask 3 people for honest criticism of your work and write down what repeats.']},
+ {k:'biz',n:'Business sense',sh:'Business',cls:'Merchant',q:['Make your first €50 on your own: sell, flip, or offer a small service.','Break down exactly how 3 creators or apps you like make their money.']}
+];
+const G={
+ cre:[['When you need an idea (a video, a gift, a fix), what usually happens?',['I copy what I’ve seen others do','I get one okay idea after a while','I come up with a few options fairly fast','Ideas come fast; my problem is picking one']],
+  ['Things you made from scratch in the last 3 months (videos, drawings, songs, projects, recipes)?',['None','1–2','3–9','10 or more']],
+  ['Has anyone said “how did you think of that?” about something you made or said?',['Never','Once or twice','Sometimes','Often']]],
+ com:[['You have 60 seconds to explain something you know well to a stranger.',['I’d freeze or ramble','They’d get the rough idea','It’d be clear','Clear, and they’d enjoy listening']],
+  ['How often do people misunderstand your messages?',['Often','Sometimes','Rarely','Almost never, people even ask me to write things for them']],
+  ['Talking on camera or in front of a group:',['I avoid it','I can, but it’s painful','Fine after a few tries','Comfortable, I barely need retakes']]],
+ cha:[['When you suggest a plan to a group of friends…',['It usually gets ignored','Sometimes they go with it','They often go with it','They usually end up doing what I said']],
+  ['Have you sold something (an item, a service, an idea) to someone outside your family?',['Never','Once','A few times','Regularly']],
+  ['Starting a conversation with a stranger:',['Very uncomfortable, I avoid it','Only if I have to','Easy enough','I enjoy it and do it often']]],
+ log:[['Next number: 2, 6, 12, 20, 30, ?',['36','40','42','44'],2],
+  ['A bat and a ball cost €1.10 together. The bat costs €1.00 more than the ball. What does the ball cost?',['10 cents','5 cents','1 cent','15 cents'],1],
+  ['All bloops are razzies. Some razzies are lazzies. What must be true?',['All bloops are lazzies','Some bloops are lazzies','No bloops are lazzies','None of these must be true'],3],
+  ['A €50 shirt is cut by 20%, then the new price is raised by 20%. Final price?',['€50','€48','€52','€45'],1],
+  ['5 machines make 5 parts in 5 minutes. How long do 100 machines take to make 100 parts?',['100 minutes','20 minutes','5 minutes','1 minute'],2]],
+ tec:[['An app or your computer does something weird. You…',['Ask someone else','Restart and hope','Search it and usually fix it','Usually know why it happened']],
+  ['The most technical thing you’ve actually done:',['Nothing beyond using apps','Edited video or photos in a proper editor','Built a website, automation or formula-heavy spreadsheet','Written code that worked']],
+  ['How fast do you get comfortable with new software?',['Weeks, and I need help','A few days','An afternoon','Under an hour, I just explore']]],
+ vis:[['Can you tell why one thumbnail, poster or outfit looks better than another?',['Not really','I feel it but can’t say why','Usually, I can name it (colour, spacing, contrast)','Yes, and I could fix the worse one']],
+  ['Do people ask you to pick photos, edit, design or judge how things look?',['Never','Rarely','Sometimes','Often']],
+  ['Your own visual work (edits, thumbnails, designs, photos):',['I don’t make any','Looks amateur','Looks decent','Looks professional']]],
+ dis:[['In the last 30 days, how often did you do what you planned for the day?',['Rarely','About half the days','Most days','Almost every day']],
+  ['Your longest-running habit (gym, posting, studying) has lasted:',['Under 2 weeks','A month or two','Several months','A year or more']],
+  ['A task is boring but important. You…',['Put it off until it’s urgent','Do it late and rushed','Do it, with a bit of procrastination','Just do it']]],
+ lrn:[['The last time you picked up a new skill or game, compared to friends you got decent…',['Slower','About the same','Faster','Much faster']],
+  ['How do you usually learn something new?',['I wait to be taught','I watch videos and hope it sticks','I watch, then practise','I start doing it right away and look things up as I go']],
+  ['Hours a week you spend learning something on your own (outside school)?',['0','1–2','3–6','7 or more']]],
+ grt:[['Something you made flopped (no views, bad grade, rejected). You…',['Quit that thing','Took a long break','Felt bad, then tried again','Worked out why and went again quickly']],
+  ['Criticism of your work:',['Ruins my day','Hurts, so I ignore it','I take what’s useful','I go looking for it']],
+  ['The longest you’ve kept working on something with no reward yet:',['Days','Weeks','Months','Over a year']]],
+ biz:[['Money you’ve made on your own (not from a job someone gave you):',['None','Under €100 total','€100–1,000','More than €1,000']],
+  ['When a product or channel is doing well, do you think about how it makes money?',['Never','Sometimes','Usually','Always, and I can usually break it down']],
+  ['If you offered a service tomorrow, would you know what to charge?',['No idea','I’d guess','I’d check what others charge','I’d price on the value I deliver and test it']]]
+};
+const P=[
+ {n:'Content creator',w:{cre:3,com:3,dis:3,grt:2,vis:1},d:'Ads, sponsors and your own products once an audience trusts you.',s:'Post 3 Shorts a week for 8 weeks, same niche.'},
+ {n:'Freelance video editor',w:{vis:3,tec:3,dis:2,cre:2},d:'Creators pay per video; steady work once you have regulars.',s:'Edit 3 sample videos and pitch 10 small creators.'},
+ {n:'Thumbnail & graphic designer',w:{vis:3,cre:3,tec:1,biz:1},d:'Fast jobs, easy to show off in a portfolio.',s:'Redesign 10 thumbnails from small channels as a portfolio.'},
+ {n:'Online coach',w:{com:3,cha:3,biz:2,dis:2},d:'Fitness, study or any skill you’re ahead in; high price per client.',s:'Coach 3 people free in exchange for results and reviews.'},
+ {n:'Sales or appointment setter',w:{cha:3,grt:3,com:2,dis:1},d:'Commission work for coaches and agencies; pays for nerve.',s:'Practise by selling 5 used items online this month.'},
+ {n:'Copywriter or ghostwriter',w:{com:3,cre:2,log:2,dis:1},d:'Writing posts, scripts and emails for busy people.',s:'Write 5 sample scripts or threads for a niche you know.'},
+ {n:'App or web developer',w:{tec:3,log:3,lrn:2,dis:2},d:'Slow start, high ceiling; can turn into your own products.',s:'Ship one small working app in 30 days.'},
+ {n:'Tutor',w:{com:3,log:2,lrn:2,cha:1},d:'Quick, reliable money from subjects or languages you’re strong in.',s:'Offer 2 trial lessons in a subject you aced.'},
+ {n:'Reselling & e-commerce',w:{biz:3,log:2,grt:2,dis:2},d:'Buy low, sell higher; teaches real business fast.',s:'Flip 5 items and track every euro.'},
+ {n:'Founder (app, brand, startup)',w:{biz:3,grt:3,cha:2,lrn:2,tec:1},d:'Highest risk and ceiling; needs selling and staying power.',s:'Get 10 people to say they’d pay before building anything.'},
+ {n:'Social media manager',w:{com:2,cre:2,biz:2,dis:2,vis:1},d:'Run accounts for small local businesses on a monthly fee.',s:'Run one local business’s page free for a month.'}
+];
+const SC=[10,40,70,100];
+const QQ=[];{const g=S.map(s=>G[s.k].map(x=>({s:s.k,q:x[0],o:x[1],c:x[2]})));let r=0,any=true;while(any){any=false;for(const a of g){if(a[r]){QQ.push(a[r]);any=true}}r++}}
+const shuf=()=>{const a=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let st={view:'start',i:0,ans:[],ord:null};
+let last=store.get('statcheck.res');
+const score=(q,a)=>q.c!==undefined?(a===q.c?100:10):SC[a];
+const vals=ans=>{const o={};for(const s of S){const xs=[];QQ.forEach((q,i)=>{if(q.s===s.k&&ans[i]!=null)xs.push(score(q,ans[i]))});o[s.k]=xs.length?Math.round(xs.reduce((a,b)=>a+b,0)/xs.length):null}return o};
+const grade=v=>v>=85?'S':v>=70?'A':v>=50?'B':v>=30?'C':'D';
+const ranked=v=>S.slice().sort((a,b)=>(v[b.k]??0)-(v[a.k]??0));
+const fit=(p,v)=>{let t=0,w=0;for(const k in p.w){t+=p.w[k]*(v[k]??0);w+=p.w[k]*100}return Math.round(t/w*100)};
+const shown=()=>st.view==='res'&&last?last.v:st.view==='q'?vals(st.ans):last?last.v:null;
+const fig=document.getElementById('fig'),svg=document.getElementById('rad');
+const draw=()=>{const W=fig.clientWidth,H=fig.clientHeight,wide=W>=440,m=wide?70:40,R=Math.max(40,Math.min(W,H)/2-m),cx=W/2,cy=H/2,n=S.length;
+ const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]};
+ const v=shown()||{};let h='';
+ for(const p of[25,50,75,100])h+=`<polygon points="${S.map((_,i)=>pt(i,R*p/100).join(',')).join(' ')}" fill="${p===100?'var(--bg)':'none'}" stroke="var(--line)" stroke-width="${p===100?2:1}"/>`;
+ S.forEach((_,i)=>{const[x,y]=pt(i,R);h+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)"/>`});
+ const has=S.some(s=>v[s.k]!=null);
+ if(has){const ps=S.map((s,i)=>pt(i,R*Math.max(4,v[s.k]??0)/100));h+=`<polygon points="${ps.map(p=>p.join(',')).join(' ')}" fill="var(--cobt)" fill-opacity=".28" stroke="var(--cobt)" stroke-width="3" stroke-linejoin="round"/>`;ps.forEach((p,i)=>{if(v[S[i].k]!=null)h+=`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${v[S[i].k]>=85?'var(--lime)':'var(--cobt)'}" stroke="var(--bg)" stroke-width="2"/>`})}
+ S.forEach((s,i)=>{const[x,y]=pt(i,R+(wide?18:12)),dx=x-cx,an=Math.abs(dx)<6?'middle':dx>0?'start':'end',dy=y<cy-R*.9?-4:y>cy+R*.9?14:5;const val=v[s.k]!=null?v[s.k]:'?';const lab=wide?s.sh:s.k.toUpperCase();h+=`<text x="${x}" y="${y+dy}" text-anchor="${an}">${lab} <tspan fill="var(--cobt)">${val}</tspan></text>`});
+ svg.innerHTML=h};
+const ro=new ResizeObserver(draw);ro.observe(fig);
+const lvl=document.getElementById('lvl'),panel=document.getElementById('panel'),res=document.getElementById('res');
+const avg=v=>Math.round(S.reduce((a,s)=>a+(v[s.k]??0),0)/S.length);
+const cls=v=>{const r=ranked(v);return r[0].cls+' / '+r[1].cls};
+const save=()=>store.set('statcheck.run',st);
+function renderLvl(){const v=shown();if(st.view==='q'){const done=S.filter(s=>vals(st.ans)[s.k]!=null).length;lvl.innerHTML=`<span class="hud n">${st.i}/${QQ.length}</span><span class="c">Building your character</span><span class="s">${done} of 10 stats unlocked. The web updates with every answer.</span>`}
+ else if(v){lvl.innerHTML=`<span class="hud n">Lv. ${avg(v)}</span><span class="c">${cls(v)}</span><span class="s">Last checked ${new Date(last.date).toLocaleDateString()}${last.prev?` · was Lv. ${avg(last.prev)} before`:''}</span>`}
+ else lvl.innerHTML=`<span class="hud n">Lv. ?</span><span class="c">No character yet</span><span class="s">Ten stats, each 0–100: what you’re good at now and what to train next.</span>`}
+function renderPanel(){
+ if(st.view==='q'){const q=QQ[st.i],s=S.find(x=>x.k===q.s),ord=st.ord[st.i],pz=q.c!==undefined;
+  panel.innerHTML=`<div class="xp" aria-hidden="true"><i style="width:${st.i/QQ.length*100}%"></i></div><div class="meta"><span>Question ${st.i+1} of ${QQ.length}</span><span>${Math.round(st.i/QQ.length*100)}%</span></div><span class="tag${pz?' p':''}">${pz?'Logic puzzle':s.n}</span><h2>${q.q}</h2><div class="opts">${ord.map(o=>`<button class="opt${st.ans[st.i]===o?' on':''}" data-o="${o}">${q.o[o]}</button>`).join('')}</div><div class="row">${st.i>0?'<button class="btn ghost" id="back">Back</button>':''}<button class="btn ghost" id="quit">Pause</button></div>${pz?'<p class="note">No calculator, no searching. First instinct counts.</p>':''}`;return}
+ const inprog=st.i>0&&st.view!=='res'&&st.ans.length;
+ panel.innerHTML=`<h2>${last?'Your character sheet':'Build your character sheet'}</h2><ul class="list"><li>Ten stats scored 0–100 with a grade from D to S</li><li>Your class, from your two strongest stats</li><li>The ways to earn money that fit you best, and what’s holding each back</li><li>Quests to train your three weakest stats</li></ul><div class="row">${inprog?`<button class="btn" id="cont">Continue (${st.i}/${QQ.length})</button><button class="btn ghost" id="go">Start over</button>`:`<button class="btn" id="go">${last?'Retake the test':'Start'}</button>`}${last&&st.view!=='res'?'<button class="btn ghost" id="see">See last result</button>':''}</div><p class="note">Retake every month or two to watch your stats move. For a reality check, ask a friend to answer the questions about you.</p>`}
+function renderRes(){if(st.view!=='res'||!last){res.hidden=true;return}res.hidden=false;const v=last.v,p=last.prev,r=ranked(v),weak=r.slice(-3).reverse();
+ const bars=S.map(s=>{const x=v[s.k],d=p?x-p[s.k]:null,lo=weak.includes(s);return `<div class="bar${lo?' low':''}"><span>${s.n}</span><span class="t"><i data-w="${Math.max(2,x)}"></i></span><span class="v">${x}</span><span class="g ${grade(x)}">${grade(x)}</span><span class="d">${d==null?'':d>0?'+'+d:d===0?'±0':d}</span></div>`}).join('');
+ const ps=P.map(x=>({...x,f:fit(x,v),b:Object.keys(x.w).filter(k=>x.w[k]>=2).sort((a,b)=>v[a]-v[b])[0]})).sort((a,b)=>b.f-a.f).slice(0,4);
+ res.innerHTML=`<div class="two"><div><h2>Strongest: ${r[0].n} and ${r[1].n}</h2><p class="note">Blue bars are your stats; coral marks the three to train.${p?' The last column is the change since your previous run.':''}</p><div class="bars">${bars}</div></div><div><h2>Quests for your weak spots</h2><p class="note">Pick one per stat and run it for 30 days, then retake.</p><div class="quests">${weak.map(s=>`<div class="quest"><h3>${s.n} · ${v[s.k]}</h3><ul>${s.q.map(t=>`<li>${t}</li>`).join('')}</ul></div>`).join('')}</div></div></div>
+ <div><h2>Money paths that fit your stats</h2><p class="note">Fit is a weighted match between your stats and what each path demands. It’s a starting point, not a verdict.</p><div class="paths">${ps.map(x=>`<div class="path"><div class="f"><h3>${x.n}</h3><span class="pc">${x.f}%</span></div><p>${x.d}</p><p><b>First step:</b> ${x.s}</p><p class="blk">Holding it back: ${S.find(s=>s.k===x.b).n} (${v[x.b]})</p></div>`).join('')}</div></div>
+ <div class="row"><button class="btn" id="copy">Copy my stats</button><button class="btn ghost" id="go2">Retake</button></div><pre id="out" hidden></pre>`;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>res.querySelectorAll('.t i').forEach(i=>i.style.width=i.dataset.w+'%')))}
+function render(){renderPanel();renderLvl();renderRes();draw()}
+function startNew(){st={view:'q',i:0,ans:[],ord:QQ.map(()=>shuf())};save();render();panel.scrollIntoView({block:'nearest'})}
+function finish(){const v=vals(st.ans);last={v,date:Date.now(),prev:last?last.v:null};store.set('statcheck.res',last);st={view:'res',i:0,ans:[],ord:null};save();render();res.scrollIntoView({behavior:'smooth',block:'start'})}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.o!=null){st.ans[st.i]=+b.dataset.o;st.i++;if(st.i>=QQ.length)finish();else{save();render()}return}
+ if(b.id==='go'||b.id==='go2')return startNew();
+ if(b.id==='cont'){st.view='q';render();return}
+ if(b.id==='back'){st.i--;render();return}
+ if(b.id==='quit'){st.view='start';save();render();return}
+ if(b.id==='see'){st.view='res';render();return}
+ if(b.id==='copy'){const v=last.v,t=`Stat Check — Lv. ${avg(v)} ${cls(v)}\n`+S.map(s=>`${s.n}: ${v[s.k]} (${grade(v[s.k])})`).join('\n')+'\nTop paths: '+P.map(x=>({n:x.n,f:fit(x,v)})).sort((a,b)=>b.f-a.f).slice(0,3).map(x=>`${x.n} ${x.f}%`).join(', ');
+  const out=document.getElementById('out');try{navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied'},()=>{out.textContent=t;out.hidden=false})}catch(err){out.textContent=t;out.hidden=false}}});
+const boot=d=>{if(d&&d.view)st=d;else{const r=store.get('statcheck.run');if(r&&r.view)st=r}if(st.view==='q'&&!st.ord)st.view='start';if(st.view==='res'&&!last)st.view='start';render()};
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

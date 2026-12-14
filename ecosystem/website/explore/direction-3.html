@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HAVOC direction 3: Spec Sheet (technical)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="still-phone.css">
+<style>
+  /* Direction 3. Technical spec sheet: the phone as a specimen on a measuring plate. A faint
+     24px grid, crop marks, mono labels with leader lines to the screen, a numbered index. */
+  :root { --mono: 'JetBrains Mono', ui-monospace, monospace; --grid: rgba(243, 241, 236, .045); }
+  body {
+    background-color: #050506;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .page { height: 100vh; display: grid; grid-template-rows: 64px 1fr 28px; padding: 0 40px; position: relative; }
+  .mono { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header .left { display: flex; align-items: center; gap: 16px; }
+  header nav { display: flex; align-items: center; gap: 24px; }
+  .link { background: none; border: 0; cursor: pointer; font-weight: 600; font-size: 15px; }
+  .dl.sm { height: 40px; padding: 0 18px; font-size: 15px; }
+
+  main { display: grid; grid-template-columns: 32% 1fr 26%; align-items: center; min-height: 0; }
+  h1 { font-family: var(--display); font-weight: 400; font-size: clamp(56px, 6vw, 104px); line-height: .92; margin: 14px 0 0; }
+  .desc { font-size: 18px; line-height: 1.5; max-width: 32ch; color: var(--muted); margin: 24px 0 32px; }
+  .dl.lg { height: 56px; padding: 0 30px; font-size: 17px; }
+  .sub { font-size: 14px; margin-top: 12px; }
+
+  .plate { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 0; }
+  .specimen { position: relative; padding: 18px 26px; }
+  .specimen .crop { position: absolute; width: 14px; height: 14px; border-color: rgba(243, 241, 236, .4); border-style: solid; }
+  .crop.tl { left: 0; top: 0; border-width: 1px 0 0 1px; } .crop.tr { right: 0; top: 0; border-width: 1px 1px 0 0; }
+  .crop.bl { left: 0; bottom: 0; border-width: 0 0 1px 1px; } .crop.br { right: 0; bottom: 0; border-width: 0 1px 1px 0; }
+  .dim { position: absolute; left: -2px; top: 18px; bottom: 18px; width: 1px; background: rgba(243, 241, 236, .25); }
+  .dim span { position: absolute; top: 50%; left: -12px; transform: translate(-100%, -50%) rotate(-90deg); white-space: nowrap; }
+  .phone { --h: min(72vh, calc(100vh - 64px - 28px - 130px)); }
+  .index { display: flex; gap: 18px; }
+  .index button { appearance: none; background: none; border: 0; cursor: pointer; padding: 6px 0; border-top: 2px solid rgba(243, 241, 236, .2); text-align: left; min-width: 64px; }
+  .index .pause { border: 1px solid rgba(243, 241, 236, .2); min-width: 32px; padding: 0; }
+  .index button[aria-current="true"] { border-color: var(--you); color: var(--text); }
+
+  aside { display: flex; flex-direction: column; gap: 56px; }
+  .spec { position: relative; padding-left: 0; }
+  .spec::before { /* leader line toward the phone */
+    content: ''; position: absolute; right: calc(100% + 10px); top: 10px; width: 90px; height: 1px; background: rgba(var(--you-rgb), .6);
+  }
+  .spec::after { content: ''; position: absolute; right: calc(100% + 98px); top: 7px; width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--you); }
+  .spec .val { font-family: var(--display); font-size: 40px; line-height: 1; margin-top: 6px; }
+  .spec .val em { font-style: normal; color: var(--you); }
+  .spec p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+
+  footer { display: flex; align-items: center; justify-content: space-between; }
+  footer a { color: var(--muted); margin-left: 16px; }
+
+  @media (max-width: 760px) {
+    body { overflow: auto; }
+    .page { padding: 0 20px; grid-template-rows: 56px auto 28px; height: auto; min-height: 100dvh; }
+    header .left .mono { display: none; }
+    main { grid-template-columns: 1fr; align-content: start; gap: 8px; padding: 8px 0 14px; }
+    h1 { font-size: 40px; margin-top: 2px; }
+    .desc { font-size: 15px; margin: 8px 0 0; }
+    .specimen { padding: 6px 14px; }
+    .dim { display: none; }
+    .phone { --h: 45dvh; }
+    .index { gap: 8px; align-items: center; } .index button:not(.pause) { min-width: 0; width: 40px; font-size: 0; }
+    .index button[aria-current="true"] { font-size: 10px; width: auto; }
+    aside { display: none; }
+    main > section:first-child { display: contents; }
+    .stage, .plate { order: 3; }
+    .hero-cta { order: 4; }
+    .dl.lg { width: 100%; }
+    .sub { text-align: center; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="left"><div class="logo"><img src="../../../photos/havoc-logo.png" alt="HAVOC" width="40" height="40"></div><span class="mono">Spec. 01 / Preseason</span></div>
+    <nav>
+      <button class="link" type="button">Contact</button>
+      <button class="dl sm" type="button" aria-disabled="true">Download</button>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <span class="mono">01 / Ranked</span>
+      <h1>LEVEL UP<br>FOR REAL.</h1>
+      <p class="desc">Every workout earns rank. Climb from Bronze to Universal. Beat your own average in a 1v1 week against a friend.</p>
+      <div class="hero-cta">
+        <button class="dl lg" type="button" aria-disabled="true">Download</button>
+        <p class="sub">Coming to the App Store and Google Play.</p>
+      </div>
+    </section>
+    <section class="plate">
+      <div class="specimen">
+        <span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+        <div class="dim"><span class="mono">147.6 mm</span></div>
+        <div class="phone"><span class="btn-side l1"></span><span class="btn-side l2"></span><span class="btn-side l3"></span><span class="btn-side r1"></span>
+          <div class="island"></div><div class="screen"><img src="../assets/screens/ranked.webp" alt="The Ranked screen: Gold, 1,258 RP"></div></div>
+      </div>
+      <div class="index">
+        <button class="mono" aria-current="true">01 Ranked</button><button class="mono">02 Workout</button><button class="mono">03 Duels</button><button class="mono">04 Profile</button><button class="mono">05 Home</button>
+        <button class="pause" aria-label="Pause"></button>
+      </div>
+    </section>
+    <aside>
+      <div class="spec"><span class="mono">A. Rank / season</span><div class="val">GOLD <em>1,258 RP</em></div><p>Shown on the Ranked screen.</p></div>
+      <div class="spec"><span class="mono">B. Distance</span><div class="val">542 RP</div><p>To Platinum, the next of nine ranks.</p></div>
+    </aside>
+  </main>
+  <footer class="mono"><span>© 2026 HAVOC</span><span><a href="#">Privacy</a><a href="#">Terms</a></span></footer>
+</div>
+</body>
+</html>

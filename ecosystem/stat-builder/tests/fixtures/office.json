@@ -1,0 +1,169 @@
+{
+  "name": "office",
+  "description": "Sedentary office worker. Sits most of the day, sleeps short, life side middling.",
+  "context": {
+    "ageBand": "30-39",
+    "bodyScale": "none"
+  },
+  "meta": {
+    "assessmentId": "sa_fixture_office",
+    "completedAt": "2026-12-14T12:00:00+01:00",
+    "locale": "en"
+  },
+  "answers": {
+    "bankVersion": "1.1.0",
+    "items": {
+      "mob.toe": {
+        "option": "shins"
+      },
+      "mob.shoulder": {
+        "option": "gap_big"
+      },
+      "agi.balance": {
+        "value": 6
+      },
+      "mob.squat": {
+        "option": "heels_lift"
+      },
+      "agi.floor": {
+        "option": "helps_4"
+      },
+      "str.chair": {
+        "value": 12
+      },
+      "str.pushups": {
+        "value": 6,
+        "variant": "full"
+      },
+      "end.plank": {
+        "value": 35
+      },
+      "dis.planned": {
+        "option": "d6_8"
+      },
+      "end.days": {
+        "option": "d1"
+      },
+      "cha.new": {
+        "option": "c2_3"
+      },
+      "log.seq": {
+        "option": "o65"
+      },
+      "rec.sleep": {
+        "option": "n2_3"
+      },
+      "cre.made": {
+        "option": "m3_5"
+      },
+      "str.pullups": {
+        "option": "p1"
+      },
+      "grt.noreward": {
+        "option": "m1_6"
+      },
+      "mob.stretch": {
+        "option": "d1"
+      },
+      "dis.boring": {
+        "option": "big_push"
+      },
+      "agi.sport": {
+        "option": "t1_2"
+      },
+      "log.syll": {
+        "option": "some_not_club"
+      },
+      "cha.plan": {
+        "option": "alone"
+      },
+      "rec.sore": {
+        "option": "full_anyway"
+      },
+      "end.hard": {
+        "option": "u10"
+      },
+      "grt.fail": {
+        "option": "feel_bad_retry"
+      },
+      "cre.burst": {
+        "value": 6
+      },
+      "str.lift": {
+        "exit": "na"
+      },
+      "dis.sessions": {
+        "option": "s8_11"
+      },
+      "rec.rest": {
+        "exit": "na"
+      },
+      "log.rate": {
+        "option": "h4_5"
+      },
+      "cha.groups": {
+        "option": "g2_3"
+      },
+      "end.run": {
+        "option": "none"
+      },
+      "grt.finished": {
+        "option": "t2_3"
+      },
+      "mob.stiff": {
+        "option": "very_stiff"
+      },
+      "cre.stuck": {
+        "option": "ask_answer"
+      },
+      "dis.habit": {
+        "option": "m2_6"
+      },
+      "rec.bedtime": {
+        "option": "b0_2"
+      },
+      "log.pct": {
+        "option": "p25"
+      },
+      "str.carry": {
+        "option": "very_hard"
+      },
+      "cha.explain": {
+        "option": "e3_5"
+      },
+      "grt.hard": {
+        "option": "h3_5"
+      },
+      "end.stairs": {
+        "option": "stop"
+      },
+      "agi.trip": {
+        "option": "fall"
+      },
+      "dis.noon": {
+        "option": "tonight"
+      },
+      "cre.eye": {
+        "option": "few"
+      },
+      "rec.wake": {
+        "option": "exhausted"
+      },
+      "log.cube": {
+        "exit": "dontknow"
+      },
+      "cha.upset": {
+        "option": "apologise_all"
+      },
+      "grt.critic": {
+        "option": "take_useful"
+      },
+      "check.skip": {
+        "option": "no_plans"
+      },
+      "check.putoff": {
+        "option": "often"
+      }
+    }
+  }
+}

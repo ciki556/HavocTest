@@ -1,0 +1,14 @@
+{
+ "about": "Real HAVOC app screens, captured 2026-12-14 from the fake-data harness pages (html/zz-violet-*.html) at 390x844, device scale 3 (tall ones at scale 2, 780 wide). Fake clock: Thursday 29/10/2026 17:30. The test member's name was swapped to the made-up 'Alex Mora' (@alex) and one leaderboard handle to '@kaia_tx' so no real names show. All other people are fake seed users. WebP only (every current browser reads it).",
+ "not_in_app": [
+  "Guilds and guild wars",
+  "Trading cards, collectibles, loot, drops, accessories",
+  "Stat Builder / Stat Check assessment and RPG stats",
+  "Quests and daily or weekly missions",
+  "Regional, country or guild leaderboards (Ranked has one global top 100)",
+  "Character levels from the brief (Ranked ranks and RP replaced levels)",
+  "Live Events content (Home has an Events section, but it says no events right now)",
+  "Light mode and accent colours (shown as coming soon)",
+  "Real billing (Premium and the saved week are not switched on yet)"
+ ]
+}

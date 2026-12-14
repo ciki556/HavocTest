@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://havoc.local/contracts/assessment-result.schema.json",
+  "title": "HAVOC Stat Assessment result",
+  "description": "Produced only by System 1 (Stat Assessment Engine), HavocStatEngine.score(). Read by System 2 (Progression) through HavocStatAdapter.startingProfile() and the character-seed contract. Never read by System 3 (Ecosystem). Field names never change within schema 'havoc.stat-assessment/1'; adding a field is allowed, removing or renaming one needs '/2'. Follows the Stats council decision 41, plus the architect additions marked 'Architect addition' (key, name, domain, confidenceValue, locale, profile, flags, disclaimer).",
+  "type": "object",
+  "required": [
+    "schema", "assessmentId", "bankVersion", "scoringVersion", "calibrated", "completedAt",
+    "locale", "selfReported", "context", "stats", "body", "life", "overall", "class",
+    "profile", "calibration", "flags", "observations", "disclaimer"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schema": { "const": "havoc.stat-assessment/1" },
+    "assessmentId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 64,
+      "description": "Opaque id made by the adapter (not the pure engine) and passed in through meta."
+    },
+    "bankVersion": { "$ref": "#/$defs/semver", "description": "HavocStatBank.version. Any wording, option or points change bumps it." },
+    "scoringVersion": { "$ref": "#/$defs/semver", "description": "HavocStatConfig.version. Any number change bumps it." },
+    "calibrated": { "type": "boolean", "description": "false until a pilot with real users sets the anchors." },
+    "completedAt": { "type": "string", "format": "date-time", "description": "ISO 8601 with offset, passed in through meta." },
+    "locale": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$", "description": "Architect addition. Language the questions were shown in, e.g. 'en'." },
+    "selfReported": { "const": true },
+    "context": {
+      "type": "object",
+      "required": ["ageBand", "bodyScale", "ageFactor", "strengthFactor"],
+      "additionalProperties": false,
+      "properties": {
+        "ageBand": { "enum": ["16-29", "30-39", "40-49", "50-59", "60-69", "70+", "none"] },
+        "bodyScale": { "enum": ["women", "men", "none"] },
+        "ageFactor": { "type": "number", "minimum": 0.5, "maximum": 1 },
+        "strengthFactor": { "type": "number", "minimum": 0.3, "maximum": 1 }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "description": "Exactly the ten stat keys, in radar order STR END MOB AGI REC DIS GRT LOG CHA CRE.",
+      "required": ["STR", "END", "MOB", "AGI", "REC", "DIS", "GRT", "LOG", "CHA", "CRE"],
+      "additionalProperties": false,
+      "properties": {
+        "STR": { "$ref": "#/$defs/stat" },
+        "END": { "$ref": "#/$defs/stat" },
+        "MOB": { "$ref": "#/$defs/stat" },
+        "AGI": { "$ref": "#/$defs/stat" },
+        "REC": { "$ref": "#/$defs/stat" },
+        "DIS": { "$ref": "#/$defs/stat" },
+        "GRT": { "$ref": "#/$defs/stat" },
+        "LOG": { "$ref": "#/$defs/stat" },
+        "CHA": { "$ref": "#/$defs/stat" },
+        "CRE": { "$ref": "#/$defs/stat" }
+      }
+    },
+    "body": { "$ref": "#/$defs/nullableScore", "description": "Mean of rated body stats, thin ones at half weight. null when fewer than 3 rated (shown '?')." },
+    "life": { "$ref": "#/$defs/nullableScore" },
+    "overall": { "$ref": "#/$defs/nullableScore", "description": "Mean of body and life. Never the headline and never called a Level." },
+    "class": {
+      "type": "object",
+      "required": ["primary", "secondary", "name", "line"],
+      "additionalProperties": false,
+      "properties": {
+        "primary": { "type": ["string", "null"], "description": "Stat key behind the first class, or null for Vanguard and Unwritten." },
+        "secondary": { "type": ["string", "null"] },
+        "name": { "type": "string", "description": "e.g. 'Juggernaut / Strategist', 'Vanguard', 'Unwritten'." },
+        "line": { "type": "string", "maxLength": 80 }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "description": "Architect addition. Stat keys only; the words come from results-copy.js so copy can change without a schema bump.",
+      "required": ["strengths", "weaknesses", "suggestions"],
+      "additionalProperties": false,
+      "properties": {
+        "strengths": { "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/statKey" } },
+        "weaknesses": { "type": "array", "maxItems": 3, "items": { "$ref": "#/$defs/statKey" } },
+        "suggestions": {
+          "type": "array",
+          "maxItems": 6,
+          "items": { "type": "string", "pattern": "^(STR|END|MOB|AGI|REC|DIS|GRT|LOG|CHA|CRE)\\.q[12]$", "description": "Quest id, e.g. 'MOB.q1'." }
+        }
+      }
+    },
+    "calibration": {
+      "type": "object",
+      "required": ["flags", "level", "reasons"],
+      "additionalProperties": false,
+      "properties": {
+        "flags": { "type": "integer", "minimum": 0, "maximum": 6 },
+        "level": { "enum": ["ok", "mixed", "low"] },
+        "reasons": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["check.skip", "check.putoff", "X1", "X2", "X3", "X4"] }
+        }
+      }
+    },
+    "flags": {
+      "type": "object",
+      "description": "Architect addition. A short summary of calibration and the claim gap. Never shown as a badge.",
+      "required": ["consistency", "inflation"],
+      "additionalProperties": false,
+      "properties": {
+        "consistency": { "enum": ["ok", "mixed", "low"], "description": "Same value as calibration.level." },
+        "inflation": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Stat keys where the claim gap pulled answers down (STR END MOB AGI CRE only).",
+          "items": { "enum": ["STR", "END", "MOB", "AGI", "CRE"] }
+        }
+      }
+    },
+    "observations": {
+      "type": "array",
+      "maxItems": 3,
+      "items": { "type": "string", "pattern": "^obs\\.[a-z0-9_]+(:[A-Z]{3})?$", "description": "Observation id with an optional stat key, e.g. 'obs.claim_gap:STR'." }
+    },
+    "answers": {
+      "type": "object",
+      "description": "Optional raw answers for audit and later server re-scoring. Never shared, never on the share card.",
+      "propertyNames": { "pattern": "^[a-z]+\\.[a-z]+$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "option": { "type": "string" },
+          "value": { "type": "number" },
+          "variant": { "enum": ["full", "knees"] },
+          "exit": { "enum": ["na", "cant", "dontknow"] }
+        }
+      }
+    },
+    "disclaimer": {
+      "type": "string",
+      "minLength": 10,
+      "description": "Architect addition. Fixed copy, e.g. 'Self-reported starting stats. Not a fitness or medical test.'"
+    }
+  },
+  "$defs": {
+    "semver": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "statKey": { "enum": ["STR", "END", "MOB", "AGI", "REC", "DIS", "GRT", "LOG", "CHA", "CRE"] },
+    "nullableScore": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "integer", "minimum": 0, "maximum": 100 }
+      ]
+    },
+    "stat": {
+      "type": "object",
+      "required": [
+        "key", "name", "domain", "score", "grade", "confidence", "confidenceValue",
+        "rated", "answered", "skipped", "possible", "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/$defs/statKey" },
+        "name": { "type": "string", "description": "Short English name, e.g. 'Strength'." },
+        "domain": { "enum": ["body", "life"] },
+        "score": { "$ref": "#/$defs/nullableScore", "description": "null when fewer than 2 items were answered (unrated)." },
+        "grade": { "enum": ["S", "A", "B", "C", "D", "?"] },
+        "confidence": { "enum": ["solid", "okay", "thin"], "description": "Word form: 0.75+ solid, 0.50-0.74 okay, under 0.50 thin." },
+        "confidenceValue": { "type": "number", "minimum": 0, "maximum": 1, "description": "Answered base weight / possible base weight." },
+        "rated": { "type": "boolean" },
+        "answered": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "integer", "minimum": 0, "description": "Items left out as 'Not possible for me' (N/A)." },
+        "possible": { "type": "integer", "minimum": 1 },
+        "items": {
+          "type": "array",
+          "description": "The contributions: every item that counted toward this stat.",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "answer", "points", "weight", "pulled"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z]+\\.[a-z]+$" },
+              "kind": { "enum": ["puzzle", "trial", "fact", "situation", "self"] },
+              "answer": { "type": ["string", "null"], "description": "Option id or exit; null for number entries." },
+              "value": { "type": ["number", "null"], "description": "Typed number for trials, after the knee 0.5 rule; null for choices." },
+              "points": { "type": ["number", "null"], "minimum": -33, "maximum": 100, "description": "null when the item was N/A." },
+              "weight": { "type": "number", "minimum": 0, "maximum": 1.5 },
+              "pulled": { "type": "boolean", "description": "true when the claim gap pulled this item down." }
+            }
+          }
+        }
+      }
+    }
+  }
+}

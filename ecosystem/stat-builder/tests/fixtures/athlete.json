@@ -1,0 +1,169 @@
+{
+  "name": "athlete",
+  "description": "Strong, well-trained athlete. High trials, honest checks.",
+  "context": {
+    "ageBand": "30-39",
+    "bodyScale": "none"
+  },
+  "meta": {
+    "assessmentId": "sa_fixture_athlete",
+    "completedAt": "2026-12-14T12:00:00+01:00",
+    "locale": "en"
+  },
+  "answers": {
+    "bankVersion": "1.1.0",
+    "items": {
+      "mob.toe": {
+        "option": "palms"
+      },
+      "mob.shoulder": {
+        "option": "overlap"
+      },
+      "agi.balance": {
+        "value": 30
+      },
+      "mob.squat": {
+        "option": "full_30"
+      },
+      "agi.floor": {
+        "option": "none_clean"
+      },
+      "str.chair": {
+        "value": 27
+      },
+      "str.pushups": {
+        "value": 55,
+        "variant": "full"
+      },
+      "end.plank": {
+        "value": 260
+      },
+      "dis.planned": {
+        "option": "d12_14"
+      },
+      "end.days": {
+        "option": "d7"
+      },
+      "cha.new": {
+        "option": "c4_6"
+      },
+      "log.seq": {
+        "option": "o65"
+      },
+      "rec.sleep": {
+        "option": "n7"
+      },
+      "cre.made": {
+        "option": "m6_9"
+      },
+      "str.pullups": {
+        "option": "p13"
+      },
+      "grt.noreward": {
+        "option": "m6_12"
+      },
+      "mob.stretch": {
+        "option": "d6_7"
+      },
+      "dis.boring": {
+        "option": "big_push"
+      },
+      "agi.sport": {
+        "option": "t12"
+      },
+      "log.syll": {
+        "option": "some_not_club"
+      },
+      "cha.plan": {
+        "option": "alone"
+      },
+      "rec.sore": {
+        "option": "easy_version"
+      },
+      "end.hard": {
+        "option": "m60"
+      },
+      "grt.fail": {
+        "option": "feel_bad_retry"
+      },
+      "cre.burst": {
+        "value": 9
+      },
+      "str.lift": {
+        "option": "bw2"
+      },
+      "dis.sessions": {
+        "option": "s16"
+      },
+      "rec.rest": {
+        "option": "r2_3"
+      },
+      "log.rate": {
+        "option": "h2"
+      },
+      "cha.groups": {
+        "option": "g2_3"
+      },
+      "end.run": {
+        "option": "k10"
+      },
+      "grt.finished": {
+        "option": "t2_3"
+      },
+      "mob.stiff": {
+        "option": "loose"
+      },
+      "cre.stuck": {
+        "option": "ask_answer"
+      },
+      "dis.habit": {
+        "option": "y1"
+      },
+      "rec.bedtime": {
+        "option": "b7"
+      },
+      "log.pct": {
+        "option": "p10"
+      },
+      "str.carry": {
+        "option": "easy"
+      },
+      "cha.explain": {
+        "option": "e3_5"
+      },
+      "grt.hard": {
+        "option": "h6_10"
+      },
+      "end.stairs": {
+        "option": "barely"
+      },
+      "agi.trip": {
+        "option": "barely"
+      },
+      "dis.noon": {
+        "option": "tonight"
+      },
+      "cre.eye": {
+        "option": "few"
+      },
+      "rec.wake": {
+        "option": "fresh"
+      },
+      "log.cube": {
+        "option": "c6"
+      },
+      "cha.upset": {
+        "option": "apologise_all"
+      },
+      "grt.critic": {
+        "option": "take_useful"
+      },
+      "check.skip": {
+        "option": "many"
+      },
+      "check.putoff": {
+        "option": "once_twice"
+      }
+    }
+  }
+}

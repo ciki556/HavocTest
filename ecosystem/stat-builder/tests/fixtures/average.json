@@ -1,0 +1,169 @@
+{
+  "name": "average",
+  "description": "Average adult. The same answers as the contract example.",
+  "context": {
+    "ageBand": "none",
+    "bodyScale": "none"
+  },
+  "meta": {
+    "assessmentId": "sa_fixture_average",
+    "completedAt": "2026-12-14T12:00:00+01:00",
+    "locale": "en"
+  },
+  "answers": {
+    "bankVersion": "1.1.0",
+    "items": {
+      "str.chair": {
+        "value": 15
+      },
+      "str.pushups": {
+        "value": 12,
+        "variant": "full"
+      },
+      "str.pullups": {
+        "option": "p2_4"
+      },
+      "str.lift": {
+        "option": "half_bw"
+      },
+      "str.carry": {
+        "option": "fine"
+      },
+      "end.plank": {
+        "value": 75
+      },
+      "end.days": {
+        "option": "d3_4"
+      },
+      "end.hard": {
+        "option": "m20_39"
+      },
+      "end.run": {
+        "option": "k3_5"
+      },
+      "end.stairs": {
+        "option": "harder_fine"
+      },
+      "mob.toe": {
+        "option": "ankles"
+      },
+      "mob.shoulder": {
+        "option": "gap_small"
+      },
+      "mob.squat": {
+        "option": "heels_lift"
+      },
+      "mob.stretch": {
+        "option": "d1"
+      },
+      "mob.stiff": {
+        "option": "bit_stiff"
+      },
+      "agi.balance": {
+        "value": 8
+      },
+      "agi.floor": {
+        "option": "helps_1"
+      },
+      "agi.sport": {
+        "exit": "na"
+      },
+      "agi.trip": {
+        "option": "catch_quick"
+      },
+      "rec.sleep": {
+        "option": "n4_5"
+      },
+      "rec.rest": {
+        "option": "r1"
+      },
+      "rec.bedtime": {
+        "option": "b3_4"
+      },
+      "rec.sore": {
+        "option": "easy_version"
+      },
+      "rec.wake": {
+        "option": "okay"
+      },
+      "dis.planned": {
+        "option": "d9_11"
+      },
+      "dis.sessions": {
+        "option": "s8_11"
+      },
+      "dis.habit": {
+        "option": "m2_6"
+      },
+      "dis.boring": {
+        "option": "split_up"
+      },
+      "dis.noon": {
+        "option": "short_version"
+      },
+      "grt.noreward": {
+        "option": "m1_6"
+      },
+      "grt.finished": {
+        "option": "once"
+      },
+      "grt.hard": {
+        "option": "h3_5"
+      },
+      "grt.fail": {
+        "option": "feel_bad_retry"
+      },
+      "grt.critic": {
+        "option": "take_useful"
+      },
+      "log.seq": {
+        "option": "o65"
+      },
+      "log.syll": {
+        "option": "some_not_club"
+      },
+      "log.rate": {
+        "option": "h4_5"
+      },
+      "log.pct": {
+        "exit": "dontknow"
+      },
+      "log.cube": {
+        "option": "c6"
+      },
+      "cha.new": {
+        "option": "c1"
+      },
+      "cha.groups": {
+        "option": "g1"
+      },
+      "cha.explain": {
+        "option": "e1_2"
+      },
+      "cha.plan": {
+        "option": "ask_each"
+      },
+      "cha.upset": {
+        "option": "ask_hurt"
+      },
+      "cre.burst": {
+        "value": 7
+      },
+      "cre.made": {
+        "option": "m1_2"
+      },
+      "cre.eye": {
+        "option": "once"
+      },
+      "cre.stuck": {
+        "option": "new_angle"
+      },
+      "check.skip": {
+        "option": "many"
+      },
+      "check.putoff": {
+        "option": "once_twice"
+      }
+    }
+  }
+}

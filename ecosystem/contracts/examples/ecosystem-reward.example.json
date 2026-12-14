@@ -1,0 +1,68 @@
+[
+  {
+    "schema": "havoc.ecosystem-reward/1",
+    "rulesVersion": "1.0.0",
+    "rewardId": "drop:u_sample_01:training_drop:workout_done:u_sample_01:2026-12-14",
+    "userId": "u_sample_01",
+    "guildId": null,
+    "kind": "drop",
+    "grantedAt": "2026-12-14T17:55:03Z",
+    "source": { "type": "training_drop", "ref": "workout_done:u_sample_01:2026-12-14" },
+    "drop": {
+      "dropType": "training",
+      "opened": false,
+      "withdrawn": false,
+      "cardRewardId": "card:u_sample_01:training_drop:workout_done:u_sample_01:2026-12-14"
+    },
+    "cosmetic": true,
+    "effects": [],
+    "transferable": false
+  },
+  {
+    "schema": "havoc.ecosystem-reward/1",
+    "rulesVersion": "1.0.0",
+    "rewardId": "card:u_sample_01:training_drop:workout_done:u_sample_01:2026-12-14",
+    "userId": "u_sample_01",
+    "guildId": null,
+    "kind": "card",
+    "grantedAt": "2026-12-14T17:55:03Z",
+    "source": { "type": "training_drop", "ref": "workout_done:u_sample_01:2026-12-14" },
+    "card": {
+      "set": "lift",
+      "subject": "Squat",
+      "print": "rare",
+      "serial": 42,
+      "season": "2026",
+      "style": "floodlight",
+      "fusable": true,
+      "fusedFrom": null
+    },
+    "cosmetic": true,
+    "effects": [],
+    "transferable": false
+  },
+  {
+    "schema": "havoc.ecosystem-reward/1",
+    "rulesVersion": "1.0.0",
+    "rewardId": "card:u_sample_01:rank_card:rank_reached:u_sample_01:2026:silver",
+    "userId": "u_sample_01",
+    "guildId": null,
+    "kind": "card",
+    "grantedAt": "2026-12-10T19:02:01Z",
+    "source": { "type": "rank_card", "ref": "rank_reached:u_sample_01:2026:silver" },
+    "card": {
+      "set": "rank",
+      "subject": "Silver",
+      "print": "rare",
+      "serial": 118,
+      "season": "2026",
+      "style": "spec_sheet",
+      "fusable": false,
+      "fusedFrom": null,
+      "facts": { "rank": "Silver", "date": "10/12/2026" }
+    },
+    "cosmetic": true,
+    "effects": [],
+    "transferable": false
+  }
+]

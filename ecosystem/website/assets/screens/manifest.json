@@ -1,0 +1,108 @@
+[
+ {
+  "file": "home.webp",
+  "title": "Home",
+  "feature": "home",
+  "caption": "Today's planned session, your week, and your streak with savers, on one screen."
+ },
+ {
+  "file": "home-tall.webp",
+  "title": "Home, whole page",
+  "feature": "home",
+  "tall": true,
+  "caption": "Scrolls on to your live duel score, a duel request, Events, friends' stories and the friends feed."
+ },
+ {
+  "file": "workout.webp",
+  "title": "Workout",
+  "feature": "workouts",
+  "caption": "A training day from your plan: the exercises, last time's numbers and the RP it adds."
+ },
+ {
+  "file": "workout-logging.webp",
+  "title": "Logging a workout",
+  "feature": "workouts",
+  "caption": "Log each set's weight and reps, pre-filled from last time; tick it off to move on."
+ },
+ {
+  "file": "ranked.webp",
+  "title": "Ranked",
+  "feature": "ranked",
+  "caption": "Your rank and rank points (RP) for the season, and how far it is to the next rank."
+ },
+ {
+  "file": "ranked-tall.webp",
+  "title": "Ranked, whole page",
+  "feature": "ranked",
+  "tall": true,
+  "caption": "What earned or cost RP this week, the 11 ranks, and the start of the global top 100."
+ },
+ {
+  "file": "duels.webp",
+  "title": "Duels",
+  "feature": "duels",
+  "caption": "A one-week duel with a friend: you score by beating your own 4-week average."
+ },
+ {
+  "file": "profile.webp",
+  "title": "Your profile",
+  "feature": "profile",
+  "caption": "Your profile with streak, the last 10 days and progress to the next rank."
+ },
+ {
+  "file": "profile-tall.webp",
+  "title": "Your profile, whole page",
+  "feature": "profile",
+  "tall": true,
+  "caption": "Scrolls on to personal records, a training calendar, trends and achievements."
+ },
+ {
+  "file": "profile-public.webp",
+  "title": "A friend's profile",
+  "feature": "social",
+  "caption": "What a friend's profile looks like to you: their rank, streak and this week."
+ },
+ {
+  "file": "calendar.webp",
+  "title": "Calendar",
+  "feature": "calendar",
+  "caption": "Your training week by day: done, missed, rest days and weigh-ins."
+ },
+ {
+  "file": "exercises.webp",
+  "title": "Exercise forms",
+  "feature": "exercises",
+  "caption": "Search the exercise library and see how to do each one."
+ },
+ {
+  "file": "food-plan.webp",
+  "title": "Food plan",
+  "feature": "food",
+  "caption": "Daily calorie and protein targets with a meal for each part of the day."
+ },
+ {
+  "file": "achievements.webp",
+  "title": "Achievements",
+  "feature": "achievements",
+  "caption": "The next achievement to earn, the ones you have, and the ones still to get."
+ },
+ {
+  "file": "social.webp",
+  "title": "Chats",
+  "feature": "social",
+  "caption": "Messages with friends, and a search to find them."
+ },
+ {
+  "file": "toolbox.webp",
+  "title": "Tools",
+  "feature": "tools",
+  "caption": "Every tool in one place: forms, your plan, the builder, calendar, food and calculators."
+ },
+ {
+  "file": "stat-builder-tall.webp",
+  "title": "Stat Builder character sheet",
+  "feature": "stat-builder",
+  "tall": true,
+  "caption": "Not an app screen: the separate Stat Builder test (ecosystem/stat-builder), test user 'athlete', top 3000 px of its sheet."
+ }
+]

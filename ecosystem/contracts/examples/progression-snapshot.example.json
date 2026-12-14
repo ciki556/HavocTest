@@ -1,0 +1,34 @@
+{
+  "schema": "havoc.character-snapshot/1",
+  "rulesVersion": "1.0.0",
+  "userId": "u_sample_01",
+  "snapshotAt": "2026-12-14T12:00:05Z",
+  "level": 7,
+  "levelProgress": 0.4,
+  "stats": {
+    "STR": { "baseline": 53, "value": 55.6, "monthGain": 1.2, "source": "logged", "rated": true },
+    "END": { "baseline": 63, "value": 64.1, "monthGain": 0.6, "source": "mixed", "rated": true },
+    "MOB": { "baseline": 41, "value": 44.3, "monthGain": 2.1, "source": "self-ticked habit", "rated": true },
+    "AGI": { "baseline": 56, "value": 56, "monthGain": 0, "source": "self-ticked habit", "rated": true },
+    "REC": { "baseline": 58, "value": 59.9, "monthGain": 0.8, "source": "mixed", "rated": true },
+    "DIS": { "baseline": 70, "value": 72.2, "monthGain": 1.4, "source": "logged", "rated": true },
+    "GRT": { "baseline": 59, "value": 60.1, "monthGain": 0, "source": "logged", "rated": true },
+    "LOG": { "baseline": 52, "value": 52.6, "monthGain": 0.6, "source": "self-ticked habit", "rated": true },
+    "CHA": { "baseline": 55, "value": 55, "monthGain": 0, "source": "self-ticked habit", "rated": true },
+    "CRE": { "baseline": 52, "value": 52, "monthGain": 0, "source": "self-ticked habit", "rated": true }
+  },
+  "rank": { "key": "silver", "placed": true },
+  "rp": 612,
+  "season": {
+    "id": "2026",
+    "keptWeeks": 9,
+    "ranksReached": ["bronze", "silver"],
+    "finalRank": null
+  },
+  "titles": ["season_path.step3"],
+  "milestones": [
+    { "id": "rank_reached:u_sample_01:2026:silver", "type": "rank_reached", "at": "2026-12-10T19:02:00Z", "season": "2026", "value": "silver" },
+    { "id": "level_up:u_sample_01:2026:7", "type": "level_up", "at": "2026-12-14T12:00:05Z", "season": "2026", "value": 7 }
+  ],
+  "eligibility": { "casual": true, "competitive": true, "valuable": false, "underReview": false }
+}

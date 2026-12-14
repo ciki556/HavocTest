@@ -11,7 +11,7 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const out = path.join(root, 'dist');
 const FOLDERS = ['html', 'css', 'js', 'photos', 'data'];
-const SKIP = new Set(['.git', '.claude', '.wrangler', 'node_modules', 'dist', 'models', 'supabase', 'tools', '.gitignore', '.gitattributes', '.DS_Store', '_redirects', 'skills-lock.json']);
+const SKIP = new Set(['.git', 'ecosystem', '.claude', '.wrangler', 'node_modules', 'dist', 'models', 'supabase', 'tools', '.gitignore', '.gitattributes', '.DS_Store', '_redirects', 'skills-lock.json']);
 const TEXT = /\.(html|js|css|json|xml|txt)$/i;
 
 // After a space too: the second file of a srcset ("x-sm.png 96w, /photos/...").

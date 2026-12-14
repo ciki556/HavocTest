@@ -1,0 +1,56 @@
+/* Shared still phone for the three direction studies. A flat stand-in for the 3D phone:
+   same proportions (71.5 x 147.6 mm), titanium band, black bezel, island, real app screen.
+   The real site replaces this with the Three.js phone (phone.js). */
+:root {
+  --ground: #000; --surface: #16171B; --surface-2: #202127;
+  --text: #F3F1EC; --muted: #B4B6BC; --you: #FFB547; --you-rgb: 255, 181, 71;
+  --them: #6E8BFF; --them-rgb: 110, 139, 255;
+  --display: 'Anton', Impact, 'Arial Narrow', sans-serif;
+  --body: 'Hanken Grotesk', system-ui, sans-serif;
+  --edge: rgba(243, 241, 236, .08);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--ground); color: var(--text); font-family: var(--body); -webkit-font-smoothing: antialiased; overflow: hidden; }
+img { display: block; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--you); outline-offset: 3px; }
+
+.logo { width: 40px; height: 40px; border-radius: 10px; overflow: hidden; flex: none; }
+.logo img { width: 100%; height: 100%; transform: scale(1.7); }
+
+.phone {
+  --h: 700px; --w: calc(var(--h) * 0.4844);
+  position: relative; height: var(--h); width: var(--w); flex: none;
+  border-radius: calc(var(--w) * 0.168);
+  background: linear-gradient(100deg, #3a3b3f 0%, #9a9ca1 6%, #4a4b50 14%, #2c2d31 50%, #55565b 86%, #a6a8ad 94%, #3a3b3f 100%);
+  padding: calc(var(--w) * 0.018);
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(255, 255, 255, .12);
+}
+.phone::before { /* black bezel */
+  content: ''; position: absolute; inset: calc(var(--w) * 0.018); border-radius: calc(var(--w) * 0.152); background: #050506;
+}
+.phone .screen {
+  position: absolute; inset: calc(var(--w) * 0.04); border-radius: calc(var(--w) * 0.132); overflow: hidden; background: #000;
+}
+.phone .screen img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.phone .island {
+  position: absolute; top: calc(var(--w) * 0.068); left: 50%; transform: translateX(-50%);
+  width: calc(var(--w) * 0.3); height: calc(var(--w) * 0.088); border-radius: 99px; background: #000; z-index: 2;
+}
+.phone .btn-side { position: absolute; width: 3px; background: #6d6e73; border-radius: 2px; }
+.phone .btn-side.l1 { left: -2px; top: 20%; height: 5%; }
+.phone .btn-side.l2 { left: -2px; top: 28%; height: 8%; }
+.phone .btn-side.l3 { left: -2px; top: 38%; height: 8%; }
+.phone .btn-side.r1 { right: -2px; top: 30%; height: 12%; }
+
+/* chapter strip, shared shape */
+.strip { display: flex; align-items: center; gap: 6px; }
+.strip .tick { appearance: none; border: 0; background: none; padding: 10px 0; cursor: pointer; width: 44px; }
+.strip .tick span { display: block; height: 2px; background: rgba(243, 241, 236, .22); border-radius: 2px; }
+.strip .tick[aria-current="true"] span { background: var(--you); }
+.pause { appearance: none; width: 32px; height: 32px; border-radius: 99px; border: 1px solid rgba(243, 241, 236, .2); background: none; cursor: pointer; display: grid; place-items: center; }
+.pause::before { content: ''; width: 8px; height: 10px; border-left: 3px solid var(--text); border-right: 3px solid var(--text); box-sizing: border-box; }
+
+.dl { appearance: none; border: 1.5px solid var(--you); background: none; color: var(--you); border-radius: 12px; cursor: not-allowed; font-weight: 700; }
+.sub { color: var(--muted); }

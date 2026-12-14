@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://havoc.local/contracts/activity-event.schema.json",
+  "title": "HAVOC activity event",
+  "description": "One verified fact about what a member did, derived on the server from the app's guarded logs (set_logs, calendar_logs, daily_task_awards, training_layouts, streak savers, holidays, duels). Produced by the activity layer (today's app tables and triggers), not by any of the three engines. Consumed by System 2 (Progression) and read by System 3 (Ecosystem). Never consumed by System 1. Nobody edits an event: a correction is a new event with 'supersedes'. Event ids are unique per (userId, type, ref), so a replay counts once.",
+  "type": "object",
+  "required": ["schema", "eventId", "type", "userId", "day", "occurredAt", "source", "verification", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "havoc.activity-event/1" },
+    "eventId": { "type": "string", "minLength": 8, "maxLength": 128, "description": "Deterministic: '<type>:<userId>:<ref>'." },
+    "type": {
+      "enum": [
+        "workout_done", "habit_done", "rest_day", "streak_day", "saver_used",
+        "holiday_day", "lift_best", "duel_finished", "week_closed", "withdrawn"
+      ]
+    },
+    "userId": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "The member's own local day (member_today()), YYYY-MM-DD." },
+    "occurredAt": { "type": "string", "format": "date-time", "description": "Server clock, UTC. Never the phone's clock." },
+    "supersedes": { "type": "string", "description": "Optional. The eventId this one replaces (only for type 'withdrawn')." },
+    "source": {
+      "type": "object",
+      "required": ["system", "table", "ref"],
+      "additionalProperties": false,
+      "properties": {
+        "system": { "enum": ["app", "mock"], "description": "'mock' only in the ecosystem/ prototypes." },
+        "table": {
+          "enum": ["set_logs", "calendar_logs", "daily_task_awards", "training_layouts", "streak", "holidays", "duels", "weekly_activity", "mock"]
+        },
+        "ref": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Row id or natural key in that table." }
+      }
+    },
+    "verification": {
+      "enum": ["logged", "ticked", "simulated"],
+      "description": "logged = worked out on the server from guarded logs (sets, workouts, duels, streak, plan days, savers, holidays). ticked = a daily task or habit ticked on the day, trusted within one day, self-ticked. simulated = prototype data only, never accepted by a real engine."
+    },
+    "data": { "type": "object", "description": "Shape depends on type, see allOf below." }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "workout_done" } } },
+      "then": { "properties": { "verification": { "const": "logged" }, "data": { "$ref": "#/$defs/workoutDone" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "habit_done" } } },
+      "then": { "properties": { "verification": { "enum": ["ticked", "simulated"] }, "data": { "$ref": "#/$defs/habitDone" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "rest_day" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/restDay" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "streak_day" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/streakDay" } } }
+    },
+    {
+      "if": { "properties": { "type": { "enum": ["saver_used", "holiday_day"] } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/excuse" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "lift_best" } } },
+      "then": { "properties": { "verification": { "enum": ["logged", "simulated"] }, "data": { "$ref": "#/$defs/liftBest" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "duel_finished" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/duelFinished" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "week_closed" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/weekClosed" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "withdrawn" } } },
+      "then": { "required": ["supersedes"], "properties": { "data": { "$ref": "#/$defs/withdrawn" } } }
+    }
+  ],
+  "$defs": {
+    "family": { "enum": ["squat", "hinge", "press", "pull", "carry", "core", "other"] },
+    "workoutDone": {
+      "type": "object",
+      "required": ["sets", "exercises", "families", "qualifying"],
+      "additionalProperties": false,
+      "properties": {
+        "sets": { "type": "integer", "minimum": 0, "maximum": 300, "description": "Sets logged that day (guard: 300 a day)." },
+        "exercises": { "type": "integer", "minimum": 0 },
+        "families": {
+          "type": "object",
+          "description": "Sets per lift family that day.",
+          "propertyNames": { "enum": ["squat", "hinge", "press", "pull", "carry", "core", "other"] },
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "bigLiftSets": { "type": "integer", "minimum": 0 },
+        "planned": { "type": "boolean", "description": "Was this a plan training day." },
+        "qualifying": { "type": "boolean", "description": "3 or more logged sets. Only one workout a day counts." }
+      }
+    },
+    "habitDone": {
+      "type": "object",
+      "required": ["task"],
+      "additionalProperties": false,
+      "properties": {
+        "task": { "type": "string", "pattern": "^[a-z_]+$", "description": "A key from daily_task_list or the fixed habit-track list, e.g. 'sleep', 'water', 'mobility10'." },
+        "habitTrack": { "type": "boolean", "description": "true when the member runs this as one of their (max 3) habit tracks." }
+      }
+    },
+    "restDay": {
+      "type": "object",
+      "required": ["planned"],
+      "additionalProperties": false,
+      "properties": { "planned": { "type": "boolean", "description": "The plan said rest today." } }
+    },
+    "streakDay": {
+      "type": "object",
+      "required": ["length", "stage"],
+      "additionalProperties": false,
+      "properties": {
+        "length": { "type": "integer", "minimum": 0, "description": "From streak_for(), never a stored counter." },
+        "stage": { "enum": ["none", "ember", "flame", "blaze", "inferno", "eternal"] }
+      }
+    },
+    "excuse": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": { "kind": { "enum": ["saver", "holiday"] }, "days": { "type": "integer", "minimum": 1, "maximum": 30 } }
+    },
+    "liftBest": {
+      "type": "object",
+      "required": ["family", "exercise", "kg", "reps", "e1rm", "previousE1rm", "accepted"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "$ref": "#/$defs/family" },
+        "exercise": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "kg": { "type": "number", "minimum": 0, "maximum": 1000 },
+        "reps": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "e1rm": { "type": "number", "minimum": 0, "description": "kg x (1 + reps / 30), the duel formula." },
+        "previousE1rm": { "type": ["number", "null"], "description": "null for the first sets of an exercise (baseline, no best)." },
+        "accepted": { "type": "boolean", "description": "false when the jump is over 10% (typo or fake guard). Consumers ignore rejected bests." }
+      }
+    },
+    "duelFinished": {
+      "type": "object",
+      "required": ["duelId", "season", "opponentId", "bothFinished", "result"],
+      "additionalProperties": false,
+      "properties": {
+        "duelId": { "type": "string" },
+        "season": { "type": "string", "pattern": "^(pre|\\d{4})$" },
+        "opponentId": { "type": "string" },
+        "bothFinished": { "type": "boolean", "description": "Both sides did 2+ workouts. Same rule as duel RP." },
+        "result": { "enum": ["won", "lost", "draw", "void"] },
+        "score": { "type": "number", "minimum": 0 },
+        "opponentScore": { "type": "number", "minimum": 0 }
+      }
+    },
+    "weekClosed": {
+      "type": "object",
+      "description": "The weekly_activity row: one per member per local Monday-to-Sunday week, built on the server when the week ends.",
+      "required": ["weekStart", "qualifyingWorkouts", "sets", "planDays", "planDaysDone", "restDays", "habitTicks", "saverUsed", "onHoliday", "kept"],
+      "additionalProperties": false,
+      "properties": {
+        "weekStart": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "The Monday." },
+        "qualifyingWorkouts": { "type": "integer", "minimum": 0, "maximum": 7 },
+        "sets": { "type": "integer", "minimum": 0 },
+        "bigLiftSets": { "type": "integer", "minimum": 0 },
+        "bigLiftE1rmBest": { "type": ["number", "null"] },
+        "bigLiftIndex": { "type": ["number", "null"], "description": "duel_week_score() inputs, for wars." },
+        "planDays": { "type": "integer", "minimum": 0, "maximum": 7 },
+        "planDaysDone": { "type": "integer", "minimum": 0, "maximum": 7 },
+        "restDays": { "type": "integer", "minimum": 0, "maximum": 7 },
+        "habitTicks": {
+          "type": "object",
+          "description": "Days ticked this week per task key.",
+          "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 7 }
+        },
+        "saverUsed": { "type": "boolean" },
+        "onHoliday": { "type": "boolean" },
+        "kept": { "type": "boolean", "description": "2 or more qualifying workouts." }
+      }
+    },
+    "withdrawn": {
+      "type": "object",
+      "required": ["reason"],
+      "additionalProperties": false,
+      "properties": { "reason": { "enum": ["sets_removed_same_day", "task_unticked_same_day", "admin_correction"] } }
+    }
+  }
+}

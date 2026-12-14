@@ -1,0 +1,168 @@
+{
+  "name": "skipper",
+  "description": "Skips a lot: every trial and many facts left out, puzzles all \"I don't know\".",
+  "context": {
+    "ageBand": "none",
+    "bodyScale": "none"
+  },
+  "meta": {
+    "assessmentId": "sa_fixture_skipper",
+    "completedAt": "2026-12-14T12:00:00+01:00",
+    "locale": "en"
+  },
+  "answers": {
+    "bankVersion": "1.1.0",
+    "items": {
+      "mob.toe": {
+        "exit": "na"
+      },
+      "mob.shoulder": {
+        "exit": "na"
+      },
+      "agi.balance": {
+        "exit": "na"
+      },
+      "mob.squat": {
+        "exit": "na"
+      },
+      "agi.floor": {
+        "exit": "na"
+      },
+      "str.chair": {
+        "exit": "na"
+      },
+      "str.pushups": {
+        "exit": "na"
+      },
+      "end.plank": {
+        "exit": "na"
+      },
+      "dis.planned": {
+        "option": "d6_8"
+      },
+      "end.days": {
+        "exit": "na"
+      },
+      "cha.new": {
+        "option": "c2_3"
+      },
+      "log.seq": {
+        "exit": "dontknow"
+      },
+      "rec.sleep": {
+        "option": "n4_5"
+      },
+      "cre.made": {
+        "option": "m3_5"
+      },
+      "str.pullups": {
+        "exit": "na"
+      },
+      "grt.noreward": {
+        "option": "m1_6"
+      },
+      "mob.stretch": {
+        "exit": "na"
+      },
+      "dis.boring": {
+        "option": "big_push"
+      },
+      "agi.sport": {
+        "exit": "na"
+      },
+      "log.syll": {
+        "exit": "dontknow"
+      },
+      "cha.plan": {
+        "option": "alone"
+      },
+      "rec.sore": {
+        "option": "skip_rest"
+      },
+      "end.hard": {
+        "exit": "na"
+      },
+      "grt.fail": {
+        "option": "feel_bad_retry"
+      },
+      "cre.burst": {
+        "exit": "na"
+      },
+      "str.lift": {
+        "exit": "na"
+      },
+      "dis.sessions": {
+        "option": "s8_11"
+      },
+      "rec.rest": {
+        "exit": "na"
+      },
+      "log.rate": {
+        "exit": "dontknow"
+      },
+      "cha.groups": {
+        "option": "g2_3"
+      },
+      "end.run": {
+        "exit": "na"
+      },
+      "grt.finished": {
+        "option": "t2_3"
+      },
+      "mob.stiff": {
+        "option": "mostly_fine"
+      },
+      "cre.stuck": {
+        "option": "ask_answer"
+      },
+      "dis.habit": {
+        "option": "m2_6"
+      },
+      "rec.bedtime": {
+        "option": "b5_6"
+      },
+      "log.pct": {
+        "exit": "dontknow"
+      },
+      "str.carry": {
+        "option": "fine"
+      },
+      "cha.explain": {
+        "option": "e3_5"
+      },
+      "grt.hard": {
+        "option": "h3_5"
+      },
+      "end.stairs": {
+        "option": "harder_fine"
+      },
+      "agi.trip": {
+        "option": "catch_quick"
+      },
+      "dis.noon": {
+        "option": "tonight"
+      },
+      "cre.eye": {
+        "option": "few"
+      },
+      "rec.wake": {
+        "option": "okay"
+      },
+      "log.cube": {
+        "exit": "dontknow"
+      },
+      "cha.upset": {
+        "option": "apologise_all"
+      },
+      "grt.critic": {
+        "option": "take_useful"
+      },
+      "check.skip": {
+        "option": "many"
+      },
+      "check.putoff": {
+        "option": "once_twice"
+      }
+    }
+  }
+}

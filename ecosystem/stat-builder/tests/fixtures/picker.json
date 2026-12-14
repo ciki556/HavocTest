@@ -1,0 +1,168 @@
+{
+  "name": "picker",
+  "description": "Best-answer picker who skips the trials and says they never skip or put off anything.",
+  "context": {
+    "ageBand": "none",
+    "bodyScale": "none"
+  },
+  "meta": {
+    "assessmentId": "sa_fixture_picker",
+    "completedAt": "2026-12-14T12:00:00+01:00",
+    "locale": "en"
+  },
+  "answers": {
+    "bankVersion": "1.1.0",
+    "items": {
+      "mob.toe": {
+        "exit": "na"
+      },
+      "mob.shoulder": {
+        "exit": "na"
+      },
+      "agi.balance": {
+        "exit": "na"
+      },
+      "mob.squat": {
+        "exit": "na"
+      },
+      "agi.floor": {
+        "exit": "na"
+      },
+      "str.chair": {
+        "exit": "na"
+      },
+      "str.pushups": {
+        "exit": "na"
+      },
+      "end.plank": {
+        "exit": "na"
+      },
+      "dis.planned": {
+        "option": "d12_14"
+      },
+      "end.days": {
+        "option": "d7"
+      },
+      "cha.new": {
+        "option": "c7"
+      },
+      "log.seq": {
+        "option": "o65"
+      },
+      "rec.sleep": {
+        "option": "n7"
+      },
+      "cre.made": {
+        "option": "m10"
+      },
+      "str.pullups": {
+        "option": "p13"
+      },
+      "grt.noreward": {
+        "option": "y1"
+      },
+      "mob.stretch": {
+        "option": "d6_7"
+      },
+      "dis.boring": {
+        "option": "split_up"
+      },
+      "agi.sport": {
+        "option": "t12"
+      },
+      "log.syll": {
+        "option": "some_not_club"
+      },
+      "cha.plan": {
+        "option": "ask_each"
+      },
+      "rec.sore": {
+        "option": "easy_version"
+      },
+      "end.hard": {
+        "option": "m60"
+      },
+      "grt.fail": {
+        "option": "work_out_why"
+      },
+      "cre.burst": {
+        "exit": "na"
+      },
+      "str.lift": {
+        "option": "bw2"
+      },
+      "dis.sessions": {
+        "option": "s16"
+      },
+      "rec.rest": {
+        "option": "r2_3"
+      },
+      "log.rate": {
+        "option": "h2"
+      },
+      "cha.groups": {
+        "option": "g4"
+      },
+      "end.run": {
+        "option": "k10"
+      },
+      "grt.finished": {
+        "option": "t4"
+      },
+      "mob.stiff": {
+        "option": "loose"
+      },
+      "cre.stuck": {
+        "option": "new_angle"
+      },
+      "dis.habit": {
+        "option": "y1"
+      },
+      "rec.bedtime": {
+        "option": "b7"
+      },
+      "log.pct": {
+        "option": "p25"
+      },
+      "str.carry": {
+        "option": "easy"
+      },
+      "cha.explain": {
+        "option": "e6"
+      },
+      "grt.hard": {
+        "option": "h11"
+      },
+      "end.stairs": {
+        "option": "barely"
+      },
+      "agi.trip": {
+        "option": "barely"
+      },
+      "dis.noon": {
+        "option": "short_version"
+      },
+      "cre.eye": {
+        "option": "often"
+      },
+      "rec.wake": {
+        "option": "fresh"
+      },
+      "log.cube": {
+        "option": "c6"
+      },
+      "cha.upset": {
+        "option": "ask_hurt"
+      },
+      "grt.critic": {
+        "option": "ask_more"
+      },
+      "check.skip": {
+        "option": "never"
+      },
+      "check.putoff": {
+        "option": "never"
+      }
+    }
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "name": "beginner",
+  "description": "Honest beginner. Little training, modest trials, two puzzles right.",
+  "context": {
+    "ageBand": "16-29",
+    "bodyScale": "none"
+  },
+  "meta": {
+    "assessmentId": "sa_fixture_beginner",
+    "completedAt": "2026-12-14T12:00:00+01:00",
+    "locale": "en"
+  },
+  "answers": {
+    "bankVersion": "1.1.0",
+    "items": {
+      "mob.toe": {
+        "option": "shins"
+      },
+      "mob.shoulder": {
+        "option": "gap_small"
+      },
+      "agi.balance": {
+        "value": 4
+      },
+      "mob.squat": {
+        "option": "heels_lift"
+      },
+      "agi.floor": {
+        "option": "helps_4"
+      },
+      "str.chair": {
+        "value": 11
+      },
+      "str.pushups": {
+        "value": 4,
+        "variant": "knees"
+      },
+      "end.plank": {
+        "value": 25
+      },
+      "dis.planned": {
+        "option": "d6_8"
+      },
+      "end.days": {
+        "option": "d1"
+      },
+      "cha.new": {
+        "option": "c2_3"
+      },
+      "log.seq": {
+        "option": "o65"
+      },
+      "rec.sleep": {
+        "option": "n2_3"
+      },
+      "cre.made": {
+        "option": "m3_5"
+      },
+      "str.pullups": {
+        "option": "p1"
+      },
+      "grt.noreward": {
+        "option": "m1_6"
+      },
+      "mob.stretch": {
+        "option": "d1"
+      },
+      "dis.boring": {
+        "option": "slide"
+      },
+      "agi.sport": {
+        "option": "t1_2"
+      },
+      "log.syll": {
+        "exit": "dontknow"
+      },
+      "cha.plan": {
+        "option": "drop_it"
+      },
+      "rec.sore": {
+        "option": "skip_bad"
+      },
+      "end.hard": {
+        "option": "u10"
+      },
+      "grt.fail": {
+        "option": "long_break"
+      },
+      "cre.burst": {
+        "value": 5
+      },
+      "str.lift": {
+        "exit": "na"
+      },
+      "dis.sessions": {
+        "option": "s4_7"
+      },
+      "rec.rest": {
+        "exit": "na"
+      },
+      "log.rate": {
+        "option": "h4_5"
+      },
+      "cha.groups": {
+        "option": "g1"
+      },
+      "end.run": {
+        "option": "u1"
+      },
+      "grt.finished": {
+        "option": "once"
+      },
+      "mob.stiff": {
+        "option": "bit_stiff"
+      },
+      "cre.stuck": {
+        "option": "same_way"
+      },
+      "dis.habit": {
+        "option": "m2_6"
+      },
+      "rec.bedtime": {
+        "option": "b3_4"
+      },
+      "log.pct": {
+        "option": "p25"
+      },
+      "str.carry": {
+        "option": "hard"
+      },
+      "cha.explain": {
+        "option": "e1_2"
+      },
+      "grt.hard": {
+        "option": "h3_5"
+      },
+      "end.stairs": {
+        "option": "out_of_breath"
+      },
+      "agi.trip": {
+        "option": "stumble"
+      },
+      "dis.noon": {
+        "option": "double_tomorrow"
+      },
+      "cre.eye": {
+        "option": "once"
+      },
+      "rec.wake": {
+        "option": "groggy"
+      },
+      "log.cube": {
+        "exit": "dontknow"
+      },
+      "cha.upset": {
+        "option": "wait"
+      },
+      "grt.critic": {
+        "option": "ignore"
+      },
+      "check.skip": {
+        "option": "many"
+      },
+      "check.putoff": {
+        "option": "often"
+      }
+    }
+  }
+}

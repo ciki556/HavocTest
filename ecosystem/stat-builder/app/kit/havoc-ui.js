@@ -1,0 +1,363 @@
+/* HAVOC page kit helpers: window.HavocUI (and window.HK, the mockup's name, for the motion modules).
+   Ported from zz-havoc/concept-11/pages/kit.js without the mockup's fake data and ?state=.
+   Loaded blocking in <head> after js/havoc-icons.js and js/scenes.js; it touches the page only
+   on DOMContentLoaded. Styles: css/havoc.css (the k-* classes).
+
+     HavocUI.esc(text)              HTML-escapes text for innerHTML
+     HavocUI.fmt(n)                 1,234 (en-GB grouping)
+     HavocUI.date(iso, withYear)    DD/MM or DD/MM/YYYY
+     HavocUI.icon(name, cls)        an inline SVG (FL_ICON), class "ic"
+     HavocUI.avatar(initial, tone, size, imgUrl)   a lit disc: tone 'you' | 'them' | ''
+     HavocUI.rank(key, name, rp)    the rank line markup
+     HavocUI.scene(opts)            a scene SVG reading the colour variables
+     HavocUI.paintScenes(root)      fills every [data-scene] element in root
+     HavocUI.weekRow(days, opts)    the 7-day row: days = [{ label, state: trained|today|rest|'' }]
+     HavocUI.filmstrip(chain)       the streak strip: chain = [{ label, state: trained|now|missed|'' }]
+     HavocUI.openSheet(id) / closeSheet(id)   a <div class="k-overlay" id hidden><div class="k-sheet">
+     HavocUI.confirm({ title, body, confirm, cancel, danger }) -> Promise<boolean>
+     HavocUI.toast(text, opts)      BroteinToast.show when the page has it, else the kit's bar
+     HavocUI.once(key)              true the first time a key is seen on this device
+     HavocUI.t(text)                the text through BroteinI18n.t when it is there
+
+   Wired by itself on every page: [data-k-seg] buttons, .k-chip[aria-pressed] (in [data-k-single]
+   only one), .k-toggle and .k-switch[role=switch] (k:change events), [data-k-open="id"],
+   [data-k-close], [data-k-clear] in .k-search, and the quiet top title (.k-top-title.is-quiet). */
+(function () {
+  'use strict';
+
+  var TOAST_MS = 2600;
+  var SHEET_MS = 520;
+  var ONCE_KEY = 'brotein_crack_seen';
+  var ONCE_MAX = 200;
+  var GROUPING = new Intl.NumberFormat('en-GB');
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  function reduced() {
+    if (document.documentElement.getAttribute('data-motion') === 'off') return true;
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function t(text) {
+    var i18n = window.BroteinI18n;
+    if (i18n && typeof i18n.t === 'function') {
+      try { return i18n.t(text); } catch (e) { return text; }
+    }
+    return text;
+  }
+  function esc(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmt(n) {
+    var num = Number(n);
+    return Number.isFinite(num) ? GROUPING.format(num) : '';
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function date(iso, withYear) {
+    var d = iso instanceof Date ? iso : new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    var s = pad(d.getDate()) + '/' + pad(d.getMonth() + 1);
+    return withYear ? s + '/' + d.getFullYear() : s;
+  }
+  function icon(name, extraClass) {
+    return window.FL_ICON ? window.FL_ICON(name, extraClass) : '';
+  }
+  function avatar(initial, tone, size, imgUrl) {
+    var cls = 'k-av' + (tone === 'you' ? ' is-you' : tone === 'them' ? ' is-them' : '');
+    var style = size ? ' style="--av:' + Number(size) + 'px"' : '';
+    var inner = imgUrl ? '<img src="' + esc(imgUrl) + '" alt="">' : esc(String(initial || '?').charAt(0));
+    return '<span class="' + cls + '"' + style + ' aria-hidden="true">' + inner + '</span>';
+  }
+  function rank(key, name, rp) {
+    return '<span class="k-rank" data-rank="' + esc(key) + '">' + esc(name) +
+      (rp == null ? '' : ' <span class="k-num">' + fmt(rp) + ' RP</span>') + '</span>';
+  }
+
+  /* ---------- scenes ---------- */
+  var DEFAULT_LIGHT = { amber: '#ffb547', cold: '#6e8bff' };
+  function tokenColour(tone) {
+    var name = tone === 'cold' ? '--them' : '--scene-light';
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim().toLowerCase();
+  }
+  /* A fill, stroke or stop colour that is the tone's colour gets a style reading the variable,
+     so a colorway only changes the variables; the literal colour stays as the fallback. */
+  function themeScene(svg, tone) {
+    var key = tone === 'cold' ? 'cold' : 'amber';
+    var colours = [DEFAULT_LIGHT[key], tokenColour(key)].filter(Boolean);
+    var cssVar = key === 'cold' ? 'var(--them)' : 'var(--scene-light)';
+    return String(svg).replace(/(stop-color|fill|stroke)="([^"]+)"/g, function (all, attr, value) {
+      if (colours.indexOf(value.toLowerCase()) === -1) return all;
+      return all + ' style="' + attr + ':' + cssVar + '"';
+    });
+  }
+  function scene(opts) {
+    var o = opts || {};
+    if (!window.FL_SCENE) return '';
+    return themeScene(window.FL_SCENE(o), o.tone === 'cold' ? 'cold' : 'amber');
+  }
+  function paintScenes(root) {
+    $$('[data-scene]', root).forEach(function (el) {
+      try {
+        el.innerHTML = scene({
+          prop: el.getAttribute('data-scene'),
+          tone: el.getAttribute('data-tone') || 'amber',
+          seed: Number(el.getAttribute('data-seed')) || 7,
+          lx: el.hasAttribute('data-lx') ? Number(el.getAttribute('data-lx')) : undefined,
+          raised: el.hasAttribute('data-raised'),
+          dim: el.getAttribute('data-dim') || 0
+        });
+      } catch (e) {
+        if (window.console) console.warn('HAVOC: scene not drawn', e);
+      }
+    });
+  }
+
+  /* ---------- rows the pages share ---------- */
+  var DAY_ICON = { trained: 'check', today: 'barbell', rest: '' };
+  function weekRow(days, opts) {
+    var o = opts || {};
+    var list = (days || []).map(function (d) {
+      var state = d && d.state ? String(d.state) : '';
+      var ic = DAY_ICON[state] ? icon(DAY_ICON[state]) : '';
+      return '<li class="k-week-day' + (state ? ' is-' + esc(state) : '') + '"' +
+        (state === 'today' ? ' aria-current="date"' : '') + '>' +
+        '<span>' + esc(d && d.label) + '</span>' + ic +
+        (d && d.title ? '<span class="sr-only">' + esc(d.title) + '</span>' : '') + '</li>';
+    }).join('');
+    return (o.label ? '<p class="k-week-label">' + esc(o.label) + '</p>' : '') +
+      '<ol class="k-week"' + (o.ariaLabel ? ' aria-label="' + esc(o.ariaLabel) + '"' : '') + '>' + list + '</ol>';
+  }
+  function filmstrip(chain) {
+    var frames = (chain || []).map(function (f) {
+      var state = f && f.state ? String(f.state) : '';
+      var ic = state === 'trained' || state === 'now' ? icon('flame') : '';
+      return '<li class="k-film-frame' + (state ? ' is-' + esc(state) : '') + '">' + ic +
+        '<i>' + esc(f && f.label) + '</i></li>';
+    }).join('');
+    return '<ol class="k-film">' + frames + '</ol>';
+  }
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function ownToast() {
+    var el = document.getElementById('k-toast');
+    if (el) return el;
+    el = document.createElement('div');
+    el.className = 'k-toast';
+    el.id = 'k-toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.appendChild(el);
+    return el;
+  }
+  function toast(text, opts) {
+    var words = t(String(text || ''));
+    if (window.BroteinToast && typeof window.BroteinToast.show === 'function') {
+      window.BroteinToast.show(words, opts);
+      return;
+    }
+    if (!document.body) return;
+    var el = ownToast();
+    el.textContent = words;
+    el.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('is-on'); }, TOAST_MS);
+  }
+
+  /* ---------- overlays: sheets and the confirm dialog ---------- */
+  var openStack = [];
+  var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+  function trapKeys(e) {
+    var top = openStack[openStack.length - 1];
+    if (!top) return;
+    if (e.key === 'Escape') {
+      /* exercise-library's own sheets (How to do it, Swap) sit above kit sheets and close themselves first */
+      if (document.querySelector('.ex-sheet.is-open')) return;
+      e.preventDefault(); top.close(false); return;
+    }
+    if (e.key !== 'Tab') return;
+    var items = $$(FOCUSABLE, top.el).filter(function (n) { return n.offsetParent !== null; });
+    if (!items.length) return;
+    var first = items[0];
+    var last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+  function setPageInert(on) {
+    var main = $('main');
+    if (main) main.inert = on;
+    document.body.classList.toggle('is-locked-scroll', on);
+  }
+  function showOverlay(el, onClose) {
+    var back = document.activeElement;
+    el.hidden = false;
+    setPageInert(true);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-on'); }); });
+    var entry = {
+      el: el,
+      close: function (value) {
+        if (openStack.indexOf(entry) === -1) return;
+        openStack = openStack.filter(function (x) { return x !== entry; });
+        el.classList.remove('is-on');
+        if (!openStack.length) setPageInert(false);
+        setTimeout(function () { el.hidden = true; if (onClose) onClose(value); }, reduced() ? 0 : SHEET_MS);
+        if (back && back.focus) back.focus({ preventScroll: true });
+      }
+    };
+    openStack.push(entry);
+    var focusEl = $('[autofocus], .k-sheet h2, .k-dialog h2', el);
+    if (focusEl) {
+      if (/^H\d$/.test(focusEl.tagName)) {
+        if (!focusEl.hasAttribute('tabindex')) focusEl.setAttribute('tabindex', '-1');
+        focusEl.classList.add('k-focus-target');
+      }
+      setTimeout(function () { focusEl.focus({ preventScroll: true }); }, 30);
+    }
+    el.addEventListener('click', function onBackdrop(e) {
+      if (e.target === el) { el.removeEventListener('click', onBackdrop); entry.close(false); }
+    });
+    return entry;
+  }
+  function openSheet(id) {
+    var el = document.getElementById(id);
+    if (!el || !el.hidden) return null;
+    return showOverlay(el);
+  }
+  function closeSheet(id) {
+    var el = id ? document.getElementById(id) : null;
+    var entry = openStack.filter(function (x) { return !el || x.el === el; }).pop();
+    if (entry) entry.close(false);
+  }
+  var confirmCount = 0;
+  function confirmDialog(opts) {
+    var o = opts || {};
+    return new Promise(function (resolve) {
+      confirmCount += 1;
+      var id = 'k-confirm-' + confirmCount;
+      var el = document.createElement('div');
+      el.className = 'k-overlay is-center';
+      el.hidden = true;
+      el.innerHTML = '<div class="k-dialog" role="alertdialog" aria-modal="true" aria-labelledby="' + id + '-t"' +
+          (o.body ? ' aria-describedby="' + id + '-b"' : '') + '>' +
+        '<h2 id="' + id + '-t">' + esc(t(o.title || 'Are you sure?')) + '</h2>' +
+        (o.body ? '<p id="' + id + '-b">' + esc(t(o.body)) + '</p>' : '') +
+        '<div class="k-btn-row"><button class="k-btn" type="button" data-k-answer="no">' + esc(t(o.cancel || 'Cancel')) + '</button>' +
+        '<button class="k-btn ' + (o.danger ? 'is-danger' : 'is-primary') + '" type="button" data-k-answer="yes">' + esc(t(o.confirm || 'OK')) + '</button></div></div>';
+      document.body.appendChild(el);
+      var entry = showOverlay(el, function (value) { el.remove(); resolve(value === true); });
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-k-answer]');
+        if (b) entry.close(b.getAttribute('data-k-answer') === 'yes');
+      });
+      setTimeout(function () { var b = $('[data-k-answer="no"]', el); if (b) b.focus(); }, 40);
+    });
+  }
+
+  /* ---------- once per device (the crack, a first unlock) ---------- */
+  function once(key) {
+    var name = String(key || '');
+    if (!name) return false;
+    var seen = [];
+    try { seen = JSON.parse(localStorage.getItem(ONCE_KEY) || '[]'); } catch (e) { seen = []; }
+    if (!Array.isArray(seen)) seen = [];
+    if (seen.indexOf(name) !== -1) return false;
+    var next = seen.concat([name]).slice(-ONCE_MAX);
+    try { localStorage.setItem(ONCE_KEY, JSON.stringify(next)); } catch (e) { /* no storage: it may show again */ }
+    return true;
+  }
+
+  /* ---------- the top bar: the small title shows once the big one scrolls away ---------- */
+  var titleWatch = null;
+  function wireTopTitle() {
+    var small = $('.k-top-title.is-quiet');
+    if (!small || !('IntersectionObserver' in window)) return;
+    if (titleWatch) titleWatch.disconnect();
+    var bigs = $$('.k-title h1, .k-hero-title');
+    var big = bigs.filter(function (h) { return h.getClientRects().length > 0; })[0] || bigs[0];
+    if (!big) return;
+    var bar = small.closest('.k-top');
+    titleWatch = new IntersectionObserver(function (entries) {
+      /* a heading that is still hidden (drawn after the data loads) does not count as scrolled away */
+      var gone = !entries[0].isIntersecting && big.getClientRects().length > 0;
+      small.classList.toggle('is-on', gone);
+      if (bar && bar.classList.contains('is-over')) bar.classList.toggle('is-stuck', gone);
+    }, { rootMargin: '-64px 0px 0px 0px' });
+    titleWatch.observe(big);
+  }
+
+  /* ---------- shared taps ---------- */
+  function emit(el, detail) {
+    el.dispatchEvent(new CustomEvent('k:change', { bubbles: true, detail: detail }));
+  }
+  function onClick(e) {
+    var hit = e.target.closest('[data-k-open], [data-k-close], [data-k-seg] button, .k-chip[aria-pressed], .k-toggle, .k-switch[role="switch"], [data-k-clear]');
+    if (!hit) return;
+    if (hit.hasAttribute('data-k-open')) { e.preventDefault(); openSheet(hit.getAttribute('data-k-open')); return; }
+    if (hit.hasAttribute('data-k-close')) { e.preventDefault(); closeSheet(hit.getAttribute('data-k-close')); return; }
+    if (hit.hasAttribute('data-k-clear')) {
+      var input = $('input', hit.closest('.k-search'));
+      if (!input) return;
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+      return;
+    }
+    if (hit.matches('[data-k-seg] button')) {
+      var seg = hit.closest('[data-k-seg]');
+      $$('button', seg).forEach(function (b) { b.setAttribute('aria-pressed', String(b === hit)); });
+      emit(seg, { value: hit.getAttribute('data-value') || hit.textContent.trim() });
+      return;
+    }
+    if (hit.matches('.k-chip[aria-pressed]')) {
+      var group = hit.closest('[data-k-single]');
+      var on = group ? true : hit.getAttribute('aria-pressed') !== 'true';
+      if (group) $$('.k-chip', group).forEach(function (c) { c.setAttribute('aria-pressed', 'false'); });
+      hit.setAttribute('aria-pressed', String(on));
+      emit(hit, { value: hit.getAttribute('data-value') || hit.textContent.trim(), on: on });
+      return;
+    }
+    if (hit.matches('.k-toggle, .k-switch[role="switch"]')) {
+      if (hit.disabled || hit.getAttribute('aria-disabled') === 'true') return;
+      var sw = hit.matches('.k-switch') ? hit : $('.k-switch', hit);
+      var next = hit.getAttribute('aria-checked') !== 'true';
+      hit.setAttribute('aria-checked', String(next));
+      if (sw && sw !== hit) sw.setAttribute('aria-checked', String(next));
+      emit(hit, { on: next });
+    }
+  }
+  function onInput(e) {
+    var box = e.target.closest && e.target.closest('.k-search');
+    if (!box) return;
+    var clear = $('[data-k-clear]', box);
+    if (clear) clear.hidden = !e.target.value;
+  }
+
+  function boot() {
+    paintScenes(document);
+    wireTopTitle();
+    document.addEventListener('click', onClick);
+    document.addEventListener('input', onInput);
+    document.addEventListener('keydown', trapKeys);
+    document.dispatchEvent(new CustomEvent('k:ready'));
+  }
+
+  window.HavocUI = {
+    $: $, $$: $$, t: t, esc: esc, fmt: fmt, date: date, icon: icon, avatar: avatar, rank: rank,
+    scene: scene, themeScene: themeScene, paintScenes: paintScenes,
+    weekRow: weekRow, filmstrip: filmstrip,
+    toast: toast, openSheet: openSheet, closeSheet: closeSheet, confirm: confirmDialog,
+    once: once, reduced: reduced,
+    /* call after drawing a hero later, so the small top title follows the visible big title */
+    rewireTitle: wireTopTitle
+  };
+  /* The motion modules were written against the mockup's HK. */
+  window.HK = window.HK || {
+    icon: icon, esc: esc, fmt: fmt, toast: toast,
+    openSheet: openSheet, closeSheet: closeSheet, confirm: confirmDialog, $: $, $$: $$
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

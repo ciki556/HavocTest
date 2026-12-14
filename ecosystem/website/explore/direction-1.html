@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HAVOC direction 1: Night Edition (editorial)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="still-phone.css">
+<style>
+  /* Direction 1. Editorial: a printed night edition. Warm near-black paper, column rules,
+     an issue line, Instrument Serif italic as the quiet second voice beside Anton. */
+  :root { --paper: #0B0A08; --rule: rgba(243, 241, 236, .1); --serif: 'Instrument Serif', Georgia, serif; }
+  body { background: var(--paper); }
+  .page { height: 100vh; display: grid; grid-template-rows: 64px 1fr 40px; padding: 0 48px; position: relative; }
+  .page::before { /* column rules */
+    content: ''; position: absolute; inset: 64px 48px 40px; pointer-events: none;
+    background: linear-gradient(90deg, var(--rule) 1px, transparent 1px) 0 0 / calc(100% / 6) 100%;
+    border-right: 1px solid var(--rule);
+  }
+  header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--rule); position: relative; z-index: 1; }
+  header nav { display: flex; align-items: center; gap: 28px; }
+  .issue { font-family: var(--serif); font-style: italic; color: var(--muted); font-size: 17px; }
+  .link { background: none; border: 0; cursor: pointer; font-weight: 600; font-size: 15px; }
+  .dl.sm { height: 40px; padding: 0 18px; font-size: 15px; }
+
+  main { display: grid; grid-template-columns: 38% 1fr 24%; align-items: center; position: relative; z-index: 1; min-height: 0; }
+  .kicker { font-family: var(--serif); font-style: italic; font-size: 22px; color: var(--you); margin: 0 0 18px; }
+  h1 { font-family: var(--display); font-weight: 400; font-size: clamp(56px, 6.4vw, 108px); line-height: .9; margin: 0; letter-spacing: .005em; }
+  .desc { font-size: 18px; line-height: 1.5; max-width: 32ch; color: var(--muted); margin: 24px 0 32px; }
+  .dl.lg { height: 56px; padding: 0 30px; font-size: 17px; }
+  .sub { font-size: 14px; margin-top: 12px; }
+
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 14px; min-height: 0; }
+  .phone { --h: min(74vh, calc(100vh - 64px - 40px - 96px)); }
+  .chapter { display: flex; align-items: baseline; gap: 14px; }
+  .chapter .num { font-family: var(--display); font-size: 22px; color: var(--you); }
+  .chapter .name { font-family: var(--serif); font-style: italic; font-size: 20px; }
+
+  aside { align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 0; border-left: 1px solid var(--rule); padding-left: 28px; }
+  .fig { padding: 22px 0; border-bottom: 1px solid var(--rule); }
+  .fig:first-child { border-top: 1px solid var(--rule); }
+  .fig .cap { font-family: var(--serif); font-style: italic; color: var(--muted); font-size: 16px; }
+  .fig .val { font-family: var(--display); font-size: 48px; line-height: 1; margin: 6px 0; }
+  .fig .val em { font-style: normal; color: var(--you); }
+  .fig p { margin: 0; font-size: 14px; color: var(--muted); }
+
+  footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); position: relative; z-index: 1; }
+  footer a { color: var(--muted); margin-left: 18px; }
+
+  @media (max-width: 760px) {
+    body { overflow: auto; }
+    .page { padding: 0 20px; grid-template-rows: 56px auto 36px; height: auto; min-height: 100dvh; }
+    .page::before { inset: 56px 20px 36px; background-size: 50% 100%; }
+    .issue, .link { display: none; }
+    main { grid-template-columns: 1fr; align-content: start; gap: 8px; padding: 14px 0 16px; }
+    .kicker { font-size: 17px; margin-bottom: 8px; }
+    h1 { font-size: 40px; }
+    .desc { font-size: 15px; margin: 10px 0 0; }
+    .phone { --h: 45dvh; }
+    aside { display: none; }
+    main > section:first-child { display: contents; }
+    .stage, .plate { order: 3; }
+    .stage { gap: 4px; } .chapter .num { font-size: 18px; } .chapter .name { font-size: 16px; }
+    .hero-cta { order: 4; }
+    .dl.lg { width: 100%; }
+    .sub { text-align: center; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="logo"><img src="../../../photos/havoc-logo.png" alt="HAVOC" width="40" height="40"></div>
+    <nav>
+      <span class="issue">Season one, Preseason</span>
+      <button class="link" type="button">Contact</button>
+      <button class="dl sm" type="button" aria-disabled="true">Download</button>
+    </nav>
+  </header>
+  <main>
+    <section class="hero-copy">
+      <h1>LEVEL UP<br>FOR REAL.</h1>
+      <p class="desc">Every workout earns rank. Climb from Bronze to Universal. Beat your own average in a 1v1 week against a friend.</p>
+      <div class="hero-cta">
+        <button class="dl lg" type="button" aria-disabled="true">Download</button>
+        <p class="sub">Coming to the App Store and Google Play.</p>
+      </div>
+    </section>
+    <section class="stage">
+      <div class="phone"><span class="btn-side l1"></span><span class="btn-side l2"></span><span class="btn-side l3"></span><span class="btn-side r1"></span>
+        <div class="island"></div><div class="screen"><img src="../assets/screens/ranked.webp" alt="The Ranked screen: Gold, 1,258 RP"></div></div>
+      <div class="chapter"><span class="num">01</span><span class="name">Ranked, nine ranks, one season a year</span></div>
+      <div class="strip"><button class="tick" aria-current="true"><span></span></button><button class="tick"><span></span></button><button class="tick"><span></span></button><button class="tick"><span></span></button><button class="tick"><span></span></button><button class="pause" aria-label="Pause"></button></div>
+    </section>
+    <aside>
+      <div class="fig"><div class="cap">Fig. 1, your rank</div><div class="val">GOLD <em>1,258</em></div><p>Rank points this season.</p></div>
+      <div class="fig"><div class="cap">Fig. 2, next step</div><div class="val">542 RP</div><p>To Platinum.</p></div>
+    </aside>
+  </main>
+  <footer><span>© 2026 HAVOC</span><span><a href="#">Privacy</a><a href="#">Terms</a></span></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,169 @@
+{
+  "name": "contradictory",
+  "description": "Answers that do not line up: every contradiction rule fires.",
+  "context": {
+    "ageBand": "none",
+    "bodyScale": "none"
+  },
+  "meta": {
+    "assessmentId": "sa_fixture_contradictory",
+    "completedAt": "2026-12-14T12:00:00+01:00",
+    "locale": "en"
+  },
+  "answers": {
+    "bankVersion": "1.1.0",
+    "items": {
+      "mob.toe": {
+        "option": "ankles"
+      },
+      "mob.shoulder": {
+        "option": "touch"
+      },
+      "agi.balance": {
+        "value": 10
+      },
+      "mob.squat": {
+        "option": "holding"
+      },
+      "agi.floor": {
+        "option": "none_clean"
+      },
+      "str.chair": {
+        "exit": "cant"
+      },
+      "str.pushups": {
+        "value": 15,
+        "variant": "full"
+      },
+      "end.plank": {
+        "value": 60
+      },
+      "dis.planned": {
+        "option": "d6_8"
+      },
+      "end.days": {
+        "option": "d3_4"
+      },
+      "cha.new": {
+        "option": "c2_3"
+      },
+      "log.seq": {
+        "option": "o65"
+      },
+      "rec.sleep": {
+        "option": "n4_5"
+      },
+      "cre.made": {
+        "option": "m3_5"
+      },
+      "str.pullups": {
+        "option": "p5_8"
+      },
+      "grt.noreward": {
+        "option": "m1_6"
+      },
+      "mob.stretch": {
+        "option": "d2_3"
+      },
+      "dis.boring": {
+        "option": "big_push"
+      },
+      "agi.sport": {
+        "option": "t3_5"
+      },
+      "log.syll": {
+        "option": "no_swimmers"
+      },
+      "cha.plan": {
+        "option": "alone"
+      },
+      "rec.sore": {
+        "option": "skip_rest"
+      },
+      "end.hard": {
+        "option": "u10"
+      },
+      "grt.fail": {
+        "option": "feel_bad_retry"
+      },
+      "cre.burst": {
+        "value": 6
+      },
+      "str.lift": {
+        "option": "bw1_1_5"
+      },
+      "dis.sessions": {
+        "option": "s16"
+      },
+      "rec.rest": {
+        "option": "r4"
+      },
+      "log.rate": {
+        "option": "h2"
+      },
+      "cha.groups": {
+        "option": "g2_3"
+      },
+      "end.run": {
+        "option": "k10"
+      },
+      "grt.finished": {
+        "option": "t2_3"
+      },
+      "mob.stiff": {
+        "option": "mostly_fine"
+      },
+      "cre.stuck": {
+        "option": "ask_answer"
+      },
+      "dis.habit": {
+        "option": "u2w"
+      },
+      "rec.bedtime": {
+        "option": "b5_6"
+      },
+      "log.pct": {
+        "option": "p10"
+      },
+      "str.carry": {
+        "option": "fine"
+      },
+      "cha.explain": {
+        "option": "e3_5"
+      },
+      "grt.hard": {
+        "option": "h3_5"
+      },
+      "end.stairs": {
+        "option": "stop"
+      },
+      "agi.trip": {
+        "option": "catch_quick"
+      },
+      "dis.noon": {
+        "option": "tonight"
+      },
+      "cre.eye": {
+        "option": "few"
+      },
+      "rec.wake": {
+        "option": "okay"
+      },
+      "log.cube": {
+        "exit": "dontknow"
+      },
+      "cha.upset": {
+        "option": "apologise_all"
+      },
+      "grt.critic": {
+        "option": "take_useful"
+      },
+      "check.skip": {
+        "option": "never"
+      },
+      "check.putoff": {
+        "option": "never"
+      }
+    }
+  }
+}

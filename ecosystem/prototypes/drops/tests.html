@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>HAVOC Drops: rule checks (prototype)</title>
+  <link rel="stylesheet" href="css/base.css">
+  <style>
+    body { padding: 32px 20px; max-width: 760px; margin: 0 auto; overflow-wrap: anywhere; }
+    h1 { font: 700 28px/32px var(--body); margin: 8px 0 4px; }
+    ol { padding-left: 22px; }
+    li { margin: 6px 0; font-size: 15px; line-height: 21px; }
+    li.ok::marker { color: var(--success); }
+    li.fail { color: var(--danger-text); }
+    pre { white-space: pre-wrap; color: var(--muted); font-size: 12px; }
+    .sum { font-weight: 700; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <span class="badge">Prototype &middot; simulated data</span>
+  <h1>Rule checks</h1>
+  <p class="lede">The same checks as <code>node --test ecosystem/prototypes/drops/tests/</code>, run in this browser. <a href="index.html" style="color:var(--text)">Back to the mockup</a></p>
+  <p class="sum" id="sum">Running...</p>
+  <ol id="list"></ol>
+  <script type="module">
+    import { CASES } from './tests/cases.js';
+
+    /* A tiny assert with the node:assert/strict calls the cases use. */
+    function fail(msg) { throw new Error(msg); }
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const assert = {
+      equal: (a, b, m) => { if (a !== b) fail((m ? m + ': ' : '') + JSON.stringify(a) + ' !== ' + JSON.stringify(b)); },
+      notEqual: (a, b, m) => { if (a === b) fail((m ? m + ': ' : '') + 'both ' + JSON.stringify(a)); },
+      deepEqual: (a, b, m) => { if (!same(a, b)) fail((m ? m + ': ' : '') + JSON.stringify(a) + ' differs from ' + JSON.stringify(b)); },
+      ok: (v, m) => { if (!v) fail(m || 'expected true'); }
+    };
+
+    const list = document.getElementById('list');
+    let passed = 0;
+    for (const c of CASES) {
+      const li = document.createElement('li');
+      try {
+        c.run(assert);
+        passed += 1;
+        li.className = 'ok';
+        li.textContent = c.name;
+      } catch (err) {
+        li.className = 'fail';
+        li.textContent = c.name;
+        const pre = document.createElement('pre');
+        pre.textContent = err.message;
+        li.append(pre);
+      }
+      list.append(li);
+    }
+    document.getElementById('sum').textContent = passed + ' of ' + CASES.length + ' passed';
+    document.title = passed + '/' + CASES.length + ' HAVOC Drops checks';
+  </script>
+</body>
+</html>

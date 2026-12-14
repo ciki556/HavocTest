@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://havoc.local/contracts/character-seed.schema.json",
+  "title": "HAVOC character seed",
+  "description": "What System 2 (Progression) may take from one assessment result: frozen starting attributes. Built by HavocStatAdapter.startingProfile() (schema 'havoc.starting-profile/1') and stored once by Progression as the baseline. It carries no XP, no Level, no RP, no rank, no growth, no rewards: the schema forbids extra fields so none can sneak in. Never read by System 3.",
+  "type": "object",
+  "required": ["schema", "assessmentId", "createdAt", "bankVersion", "scoringVersion", "calibrated", "selfReported", "stats"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "havoc.starting-profile/1" },
+    "assessmentId": { "type": "string", "minLength": 8, "maxLength": 64, "description": "The assessment this seed came from. The starting run: the first saved run whose calibration level is not 'low'." },
+    "createdAt": { "type": "string", "format": "date-time", "description": "The assessment's completedAt." },
+    "bankVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "scoringVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "calibrated": { "type": "boolean" },
+    "selfReported": { "const": true },
+    "stats": {
+      "type": "object",
+      "required": ["STR", "END", "MOB", "AGI", "REC", "DIS", "GRT", "LOG", "CHA", "CRE"],
+      "additionalProperties": false,
+      "properties": {
+        "STR": { "$ref": "#/$defs/seedStat" },
+        "END": { "$ref": "#/$defs/seedStat" },
+        "MOB": { "$ref": "#/$defs/seedStat" },
+        "AGI": { "$ref": "#/$defs/seedStat" },
+        "REC": { "$ref": "#/$defs/seedStat" },
+        "DIS": { "$ref": "#/$defs/seedStat" },
+        "GRT": { "$ref": "#/$defs/seedStat" },
+        "LOG": { "$ref": "#/$defs/seedStat" },
+        "CHA": { "$ref": "#/$defs/seedStat" },
+        "CRE": { "$ref": "#/$defs/seedStat" }
+      }
+    }
+  },
+  "$defs": {
+    "seedStat": {
+      "type": "object",
+      "required": ["score", "confidence"],
+      "additionalProperties": false,
+      "properties": {
+        "score": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "integer", "minimum": 0, "maximum": 100 }
+          ],
+          "description": "The assessment score, or null when unrated. Progression starts a null stat at 35 and shows '?' until 4 weeks of evidence."
+        },
+        "confidence": { "enum": ["solid", "okay", "thin"] }
+      }
+    }
+  }
+}
