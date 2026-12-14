@@ -1,9 +1,15 @@
 # HAVOC ecosystem
 
-This folder holds four new things for HAVOC. None of them is part of the app yet.
+This folder holds the HAVOC ecosystem work: four projects from the first brief and three
+prototypes from the second brief. None of them is part of the app yet.
 The app build skips this folder, so nothing here reaches brotein.net.
 
-A picture of all four: `docs/sheets/overview.png`.
+Pictures: `docs/sheets/overview.png` (first brief) and `docs/sheets/overview-v2.png` (running,
+bosses, cosmetics).
+
+**Start here:** `docs/PROPOSAL.md` is the full proposal for the second brief (vision, the seven
+features, the 10 running ideas, the Council, the 14 mockups, architecture, economy, anti-cheat,
+roadmap and the open decisions).
 
 ## What was built
 
@@ -13,6 +19,9 @@ A picture of all four: `docs/sheets/overview.png`.
 | Stat Builder (`stat-builder/`) | 50 questions that build your starting character: ten stats, a class, a character sheet. | Working app on its own. Ready to move into HAVOC. |
 | Drops (`prototypes/drops/`) | Cards, drops, the Vault, Fuse, sets and cosmetics. | Click-through mockup with made-up data. |
 | RPG (`prototypes/rpg/`) | Character, quests, guilds, guild wars, boards, rewards. | Click-through mockup with made-up data. |
+| Running (`prototypes/running/`) | Ghost Run, First Run and Expedition on a real phone step counter, with optional GPS. | Working mock. Counts real steps on an iPhone; Simulate on a computer. |
+| Bosses (`prototypes/bosses/`) | THE TITAN world boss, with a camera rep counter (squat, push-up, plank) that runs on the phone. | Working mock. The camera counter is real; the crowd is made up. |
+| Cosmetics (`prototypes/cosmetics/`) | Profile looks: customise, inventory, preview, shop, a fake purchase, an earned unlock. | Click-through mockup. No payment code. |
 
 ## How to open them
 
@@ -24,9 +33,31 @@ A picture of all four: `docs/sheets/overview.png`.
    - Stat Builder: http://127.0.0.1:8123/ecosystem/stat-builder/
    - Drops: http://127.0.0.1:8123/ecosystem/prototypes/drops/
    - RPG: http://127.0.0.1:8123/ecosystem/prototypes/rpg/
+   - Running: http://127.0.0.1:8123/ecosystem/prototypes/running/ (on a computer, pick **Simulate** before Start)
+   - Bosses: http://127.0.0.1:8123/ecosystem/prototypes/bosses/ (on the camera screen, **Simulate (no camera)** works without a camera)
+   - Cosmetics: http://127.0.0.1:8123/ecosystem/prototypes/cosmetics/
 
 Opening the files straight from the folder will not work. They need the server.
 Each project folder has its own README with more detail.
+
+## Testing on your phone
+
+- The camera, the motion sensor and GPS only work on a secure page (HTTPS). `127.0.0.1` counts
+  as secure, but only on the computer itself.
+- So the server above works for the phone only for pages with no sensors (website, Stat Builder,
+  drops, RPG, cosmetics), and only if it is started with `--bind 0.0.0.0` on the same Wi-Fi.
+  That shares the repo folder with your Wi-Fi while it runs. Stop it with Ctrl+C when done.
+- Realistic options for running and bosses:
+  1. **Simulate mode on the computer.** Running and bosses both have it. It feeds the same
+     counters with made-up movement. Nothing to set up.
+  2. **HTTPS on your own Wi-Fi.** Each prototype has `tools/serve-https.py`, with a self-made
+     certificate (see `prototypes/running/README.md` and `prototypes/bosses/README.md`). The phone
+     shows a certificate warning that you accept or trust once.
+  3. **A temporary HTTPS address.** For example the HavocTest Cloudflare Pages test site, if
+     `ecosystem/` is ever deployed there. This needs Andrija's go-ahead. Nothing was deployed.
+- Do not use a public tunnel to your computer: it would put the whole repo folder online.
+- On the iPhone, open the page in Safari itself (not inside another app). Keep the screen on
+  during a run: Safari stops counting steps when the screen locks.
 
 ## Where the code is
 
@@ -36,8 +67,11 @@ Each project folder has its own README with more detail.
 | `stat-builder/` | The engine files at the top, the screens in `app/`, the tests in `tests/` |
 | `prototypes/drops/` | `js/engine/` (the rules), `js/screens/`, `data/` (made-up people) |
 | `prototypes/rpg/` | `js/progression/`, `js/ecosystem/`, `js/ui/`, `data/` (fake backend) |
+| `prototypes/running/` | `js/engine/` (step counter, GPS, the three ideas, the economy), `js/ui/`, `js/sensors.js`, `kit/`, `tools/` |
+| `prototypes/bosses/` | `js/engine/` (reps, hits, rules), `js/camera/` (MediaPipe, Simulate), `js/screens/`, `kit/`, `tools/` |
+| `prototypes/cosmetics/` | `js/engine/` (rules, entitlements, shop, unlocks), `js/screens/`, `data/` |
 | `contracts/` | The fixed shapes of data the engines hand to each other, with examples |
-| `docs/` | The brief, findings, council verdicts, the architecture, contact sheets |
+| `docs/` | The briefs, findings, council verdicts, the architecture, `PROPOSAL.md`, `v2/` designs and research, contact sheets |
 
 ## How the Stat Builder works
 
@@ -84,6 +118,7 @@ decisions, and what was postponed or rejected.
 | Stat Builder | `docs/council/stats.md`, review `docs/council/stats-review.md` | Ten stats half body half life, 48 + 2 screens, honesty checks, way-out answers, character sheet | Keeping Learning, a 28-day "official run", Overall shown as a Level, shuffled order, a "nearly done" hint |
 | Drops | `docs/council/drops.md` | Effort picks the card and chance picks the print, one drop a day plus a weekly one, Fuse, earned cards never random | Paid drops, Shards, Uncommon tier, trading going live, daily login rewards, cards with effects |
 | RPG | `docs/council/rpg.md` | Level from real growth, RP unchanged, guilds of 3 to 30, weekly wars with a Shadow opponent, three anti-cheat tiers | RP from wars, a second XP number, guild level, fingerprinting, silent flags |
+| v2 ecosystem (running, bosses, cosmetics, the joined economy) | `docs/council/v2-ecosystem.md` | One rules file, one cap for all evidence, the camera as a fun mode, Crews first, running top 3 (Ghost Run, First Run, Expedition), 5 cosmetic slots, the saved week protects the streak only | Claim, Run Hour, hidden trust scores, a season pass, gifting, new currencies |
 
 The councils sometimes disagreed with each other. The rulings are in `docs/ARCHITECTURE.md`
 section 5. Some council files name old folders (`ecosystem/rpg/`, `ecosystem/drops/`).
@@ -110,6 +145,10 @@ The mockups now live in `prototypes/`.
   Epic print and Rival cards the Rare print; change this in `js/rules.js` if you want.
   Folder layout differs from the council file list.
 - **RPG and Drops:** all data is made up. No server, no accounts, nothing is sent anywhere.
+- **Running, Bosses, Cosmetics:** not tested on a real iPhone yet (only synthetic data, headless
+  Chrome and a fake camera). Numbers live in each prototype's own rules files; the Council's
+  one shared rules file is not written yet. The boss mock loads MediaPipe 0.10.35 from jsDelivr
+  and Google Storage (about 17 MB once, only when the camera is used).
 - **Not done yet:** your last request, "ask the questions again", needs the main session.
 
 ## Size
@@ -128,5 +167,8 @@ node --test ecosystem/stat-builder/tests/
 node --test ecosystem/website/tests/
 node --test ecosystem/prototypes/drops/tests/
 node --test ecosystem/prototypes/rpg/tests/
+node --test ecosystem/prototypes/running/tests/
+node --test ecosystem/prototypes/bosses/tests/
+node --test ecosystem/prototypes/cosmetics/tests/
 node ecosystem/contracts/tools/validate.mjs
 ```

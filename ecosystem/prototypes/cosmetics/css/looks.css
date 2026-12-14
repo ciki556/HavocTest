@@ -1,0 +1,122 @@
+/* HAVOC cosmetics prototype: the profile card at three sizes and every look's art.
+   Colours only through the kit's variables (kit/havoc.css). No glass blur, no excess glow.
+   Effects move with transform and opacity only, one layer, still under reduced motion and
+   paused when off screen (.is-off, set by js/app.js).
+   Frame styles for iron, linen, season-2027 and summit follow the drops mock
+   (prototypes/drops/css/screens.css .pv-av.frame-*), adapted to these names. */
+
+:root { --paper: #F3F1EC; --ink-dark: #0B0B0C; --studio-a: #FFB547; --studio-b: #6E8BFF; }
+
+/* ---------- the card ---------- */
+.pf { position: relative; border-radius: var(--radius); overflow: hidden; background: var(--hv-surface); isolation: isolate; }
+.pf-bg { position: relative; aspect-ratio: 390 / 190; overflow: hidden; background: #070708; }
+.pf-bg .scene-svg { width: 100%; height: 100%; }
+.pf-id { position: relative; display: flex; align-items: flex-end; gap: 14px; padding: 0 16px; margin-top: -44px; z-index: 2; }
+.pf-plate {
+  flex: 1; min-width: 0; display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px;
+  background: #0E0E10; box-shadow: inset 0 0 0 1px var(--k-line);
+}
+.pf-name { font: 400 30px/32px var(--display); text-transform: uppercase; letter-spacing: .02em; color: var(--text); overflow-wrap: anywhere; }
+.pf-title { display: flex; align-items: center; gap: 8px; font: 600 14px/20px var(--body); color: var(--you); }
+.pf-title.is-none { color: var(--muted); font-weight: 400; }
+.pf-rank { display: flex; align-items: center; gap: 6px; font: 600 13px/18px var(--body); color: var(--muted); }
+.pf-rank img { width: 20px; height: 20px; }
+.pf-badges { list-style: none; margin: 12px 0 0; padding: 0 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+.pf-badge { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 999px; background: rgba(243, 241, 236, .07); font: 600 13px/18px var(--body); }
+.pf-badge .ic { width: 16px; height: 16px; color: var(--you); }
+.pf-parts { list-style: none; margin: 12px 0 0; padding: 12px 16px 16px; border-top: 1px solid var(--k-line); display: grid; gap: 6px; }
+.pf-parts li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 400 13px/18px var(--body); color: var(--muted); }
+.pf-parts li b { color: var(--text); font-weight: 600; }
+.pf-parts .pf-part-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* row (feed, roster) and tiny (boards): fewer parts, never bigger names */
+.pf.is-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; min-height: 56px; }
+.pf.is-row .pf-name { font-size: 20px; line-height: 22px; }
+.pf.is-row .pf-who { display: grid; min-width: 0; flex: 1; }
+.pf.is-row .pf-rank { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf.is-tiny { display: flex; align-items: center; gap: 10px; padding: 4px 10px; min-height: 40px; background: transparent; box-shadow: inset 0 -1px 0 var(--k-line); border-radius: 0; }
+.pf.is-tiny .pf-name { font: 600 15px/20px var(--body); text-transform: none; letter-spacing: 0; }
+.pf.is-tiny .pf-pos { font: 600 14px/20px var(--body); color: var(--muted); width: 22px; }
+.pf.is-tiny .pf-rank { margin-left: auto; }
+
+/* ---------- avatar and frames ---------- */
+.pf-av { --av: 72px; position: relative; flex: none; width: var(--av); height: var(--av); border-radius: 50%; display: grid; place-items: center; background: #000; box-shadow: 0 0 0 3px #0a0a0c; }
+.pf.is-row .pf-av { --av: 44px; }
+.pf.is-tiny .pf-av { --av: 30px; }
+.frame-plain { box-shadow: 0 0 0 3px #0a0a0c, 0 0 0 4px var(--k-line-strong); }
+.frame-iron { box-shadow: 0 0 0 3px #0a0a0c, 0 0 0 7px #3a3b41, 0 0 0 8px #6b6d75; }
+.frame-linen { box-shadow: 0 0 0 3px #0a0a0c, 0 0 0 5px var(--paper), 0 0 0 7px #0a0a0c, 0 0 0 8px var(--paper); }
+.frame-season-2027 { box-shadow: 0 0 0 3px #0a0a0c, 0 0 0 7px var(--you); }
+.frame-summit { background: conic-gradient(var(--you) 0 50%, var(--them) 50%); }
+.frame-titan { box-shadow: 0 0 0 3px #0a0a0c, 0 0 0 6px var(--them), 0 0 0 8px #0a0a0c, 0 0 0 10px var(--them-deep); }
+.frame-night-shift { box-shadow: 4px 3px 0 0 var(--studio-b), -3px -2px 0 0 var(--studio-a); }
+.frame-paper { box-shadow: 0 0 0 4px var(--paper), 0 0 0 6px var(--ink-dark), 5px 5px 0 6px var(--studio-a); }
+.frame-concrete { box-shadow: 0 0 0 3px #0a0a0c, 0 0 0 9px #55565c; border-radius: 30%; }
+.frame-brass { box-shadow: 0 0 0 3px #0a0a0c, 0 0 0 6px var(--you-deep), 0 0 0 8px var(--you-soft); }
+.frame-two-line { box-shadow: 0 0 0 3px var(--studio-a), 0 0 0 6px #0a0a0c, 0 0 0 8px var(--studio-b); }
+
+/* ---------- backgrounds ---------- */
+.bg-plain-night { background: linear-gradient(180deg, #0d0e12, #000 80%); }
+.bg-studio { position: absolute; inset: 0; }
+.bg-studio.is-halftone { background: radial-gradient(circle, var(--studio-a) 22%, transparent 24%) 0 0 / 14px 14px, radial-gradient(circle, var(--studio-b) 30%, transparent 32%) 7px 7px / 14px 14px, #0a0c1c; opacity: .9; }
+.bg-studio.is-stripes { background: repeating-linear-gradient(-30deg, var(--paper) 0 18px, var(--studio-a) 18px 30px, var(--ink-dark) 30px 46px); }
+.bg-studio.is-grid { background: linear-gradient(#55565c 2px, transparent 2px) 0 0 / 32px 32px, linear-gradient(90deg, #55565c 2px, transparent 2px) 0 0 / 32px 32px, #2a2b30; }
+.bg-studio.is-split { background: linear-gradient(160deg, var(--studio-b) 0 46%, #0a0a0c 46% 50%, var(--studio-a) 50%); }
+.bg-banner { position: absolute; inset: 0; }
+.bg-banner.is-banner-ever-present { background: repeating-linear-gradient(90deg, var(--you) 0 14px, #0a0a0c 14px 18px); }
+.bg-banner.is-banner-summit { background: linear-gradient(160deg, var(--paper) 0 50%, var(--you) 50%); }
+.bg-banner.is-banner-full-season { background: repeating-linear-gradient(90deg, var(--you) 0 8.33%, var(--them) 8.33% 16.66%); }
+.bg-banner.is-banner-olympian { background: linear-gradient(90deg, var(--you) 50%, var(--them) 50%); }
+.bg-banner span { position: absolute; left: 16px; top: 14px; padding: 3px 6px 1px; border-radius: 3px; background: var(--paper); color: var(--ink-dark); font: 400 14px/1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+
+/* ---------- name styles (colour comes only from the earned nameplate) ---------- */
+.ns-underline { text-decoration: underline; text-decoration-color: var(--you); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.ns-stencil { letter-spacing: .08em; -webkit-mask-image: linear-gradient(#000 46%, transparent 46% 54%, #000 54%); mask-image: linear-gradient(#000 46%, transparent 46% 54%, #000 54%); }
+.ns-chalk { opacity: .92; text-shadow: 1px 0 0 rgba(243, 241, 236, .25), -1px 1px 0 rgba(243, 241, 236, .18); -webkit-mask-image: repeating-linear-gradient(115deg, #000 0 3px, rgba(0, 0, 0, .7) 3px 4px); mask-image: repeating-linear-gradient(115deg, #000 0 3px, rgba(0, 0, 0, .7) 3px 4px); }
+.ns-lens { display: inline-flex; align-items: center; gap: 8px; }
+.ns-lens::before { content: ''; width: .5em; height: .5em; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 3px currentColor; }
+.ns-offset { text-shadow: 3px 3px 0 var(--studio-b), -2px -1px 0 var(--studio-a); }
+.ns-cutout { justify-self: start; padding: 2px 8px 0; background: var(--paper); color: var(--ink-dark) !important; transform: rotate(-1.5deg); border-radius: 2px; }
+.ns-block { -webkit-text-stroke: 1.5px currentColor; -webkit-text-fill-color: transparent; letter-spacing: .04em; }
+.pf.is-tiny .pf-name[class*="ns-"] { text-shadow: none; -webkit-mask-image: none; mask-image: none; -webkit-text-stroke: 0; transform: none; padding: 0; background: none; text-decoration: none; }
+.pf.is-tiny .pf-name.ns-lens::before { display: none; }
+.pf.is-tiny .pf-name.ns-block { -webkit-text-fill-color: currentColor; }
+.pf.is-tiny .pf-name.ns-cutout { color: var(--text) !important; }
+
+/* ---------- effects: one layer over the background ---------- */
+.fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.fx i { position: absolute; display: block; }
+.fx-ember i { bottom: -6px; width: 4px; height: 4px; border-radius: 50%; background: var(--you-hot); opacity: 0; animation: fx-rise 5.5s linear infinite; }
+.fx-ember i:nth-child(1) { left: 12%; animation-delay: 0s; } .fx-ember i:nth-child(2) { left: 28%; animation-delay: 1.4s; }
+.fx-ember i:nth-child(3) { left: 46%; animation-delay: 2.6s; } .fx-ember i:nth-child(4) { left: 61%; animation-delay: .7s; }
+.fx-ember i:nth-child(5) { left: 77%; animation-delay: 3.3s; } .fx-ember i:nth-child(6) { left: 89%; animation-delay: 2s; }
+@keyframes fx-rise { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translate(14px, -170px); opacity: 0; } }
+.fx-sweep i { top: -20%; bottom: -20%; left: -40%; width: 40%; background: linear-gradient(90deg, rgba(var(--you-rgb), 0), rgba(var(--you-rgb), .28), rgba(var(--you-rgb), 0)); transform: translateX(0) skewX(-18deg); animation: fx-sweep 6s var(--ease) infinite; }
+@keyframes fx-sweep { 0%, 30% { transform: translateX(0) skewX(-18deg); } 70%, 100% { transform: translateX(360%) skewX(-18deg); } }
+.fx-shift i { inset: 0; background: repeating-linear-gradient(90deg, rgba(110, 139, 255, .22) 0 2px, transparent 2px 10px); animation: fx-shift 3.2s steps(4) infinite; }
+@keyframes fx-shift { 0% { transform: translateX(0); } 50% { transform: translateX(5px); } 100% { transform: translateX(0); } }
+.fx-pulse i { left: 50%; top: 50%; width: 60%; aspect-ratio: 1; margin: -30% 0 0 -30%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--you-rgb), .3), rgba(var(--you-rgb), 0)); animation: fx-pulse 4s ease-in-out infinite; }
+@keyframes fx-pulse { 0%, 100% { transform: scale(.8); opacity: .5; } 50% { transform: scale(1.15); opacity: 1; } }
+/* still: reduced motion, the preview's motion switch, or off screen */
+.is-still .fx i, .is-off .fx i { animation-play-state: paused; }
+.is-still .fx-ember i { opacity: .6; transform: translate(6px, -60px); animation: none; }
+.is-still .fx-sweep i { animation: none; transform: translateX(140%) skewX(-18deg); }
+.is-still .fx-shift i, .is-still .fx-pulse i { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .fx i { animation: none !important; }
+  .fx-ember i { opacity: .6; transform: translate(6px, -60px); }
+  .fx-sweep i { transform: translateX(140%) skewX(-18deg); }
+}
+
+/* ---------- source marks: a word plus a shape, never colour alone ---------- */
+.mark { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 22px; padding: 0 7px; font: 700 12px/22px var(--body); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+/* EARNED: a stamped notch, like the print notches on cards */
+.mark-earned { color: var(--you-ink); background: var(--you); clip-path: polygon(0 0, 100% 0, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
+.mark-earned::before { content: ''; width: 5px; height: 5px; background: var(--you-ink); transform: rotate(45deg); }
+.mark-shop { color: var(--them-soft); box-shadow: inset 0 0 0 1px currentColor; border-radius: 4px; }
+.mark-premium { color: var(--text); box-shadow: inset 0 0 0 1px var(--k-line-strong); border-radius: 999px; }
+.mark-starter { color: var(--muted); padding: 0; }
+.mark-held { color: var(--muted); box-shadow: inset 0 0 0 1px currentColor; border-radius: 4px; }
+.mark-lock { color: var(--muted); padding: 0; }
+.mark-lock .ic { width: 14px; height: 14px; }
+.mark-camera { color: var(--them-soft); padding: 0; }

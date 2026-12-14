@@ -1,0 +1,130 @@
+/* HAVOC running mock: only what the app kit (kit/havoc.css) does not have.
+   Colours through the kit's variables only. Amber is you, blue is them (ghosts, travellers).
+   No glass blur, no coloured left borders, no emoji. Phone first; on a computer the same
+   column sits in the middle. */
+
+body.rn-body { margin: 0; background: #000; color: var(--text); font-family: var(--body); -webkit-text-size-adjust: 100%; }
+.rn-body * { box-sizing: border-box; }
+.rn-gap { margin-top: 16px; }
+.rn-note { margin-top: 10px; }
+.rn-foot { margin: 32px 0 0; }
+.k-title h1 { overflow-wrap: anywhere; }
+.k-cta { border: 0; cursor: pointer; }
+.k-btn { border: 0; cursor: pointer; font-family: var(--body); }
+.k-row-end b.is-you, .k-row-end .is-you { color: var(--you); }
+
+/* one-line sensor notes */
+.rn-line { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0; font: 500 14px/20px var(--body); color: var(--muted); }
+.rn-line .ic { margin-top: 2px; color: var(--you); }
+.rn-line.is-warn { color: var(--text); }
+.rn-line.is-warn .ic { color: var(--danger-text); }
+
+/* setup */
+.rn-pick { display: flex; gap: 12px; align-items: flex-start; }
+.rn-pick > .ic { color: var(--them-soft); margin-top: 2px; }
+.rn-pick b { display: block; font: 600 16px/22px var(--body); }
+.rn-pick span { display: block; font: 400 14px/20px var(--body); color: var(--muted); }
+.rn-blocks { list-style: none; display: flex; gap: 2px; margin: 12px 0; padding: 0; height: 14px; border-radius: 7px; overflow: hidden; }
+.rn-blocks li { flex-basis: 0; min-width: 2px; background: rgba(243, 241, 236, .18); }
+.rn-blocks li.is-run { background: var(--you); }
+.k-seg button { font-family: var(--body); min-height: 44px; }   /* the kit has 40px; 44px is the tap target */
+.k-chips.is-wrap .k-chip { cursor: pointer; border: 0; font-family: var(--body); }
+
+/* live */
+.rn-live { padding-top: 8px; }
+.rn-clock { margin: 0; font: 400 28px/32px var(--display); color: var(--muted); letter-spacing: .02em; }
+.rn-big { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; }
+.rn-big b { font: 400 clamp(72px, 24vw, 104px)/.9 var(--display); color: var(--you); text-shadow: 0 0 32px rgba(var(--you-rgb), .25); }
+.rn-big span { font: 600 16px/20px var(--body); color: var(--muted); }
+.rn-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.rn-grid.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rn-grid > div { background: var(--surface); border-radius: var(--radius); padding: 12px; min-width: 0; }
+.rn-grid b { display: block; font: 400 30px/34px var(--display); letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rn-grid span { display: block; font: 600 13px/18px var(--body); color: var(--muted); }
+.rn-status { margin: 16px 0 0; }
+.rn-status b { display: block; font: 600 17px/22px var(--body); }
+.rn-status span { display: block; font: 400 14px/20px var(--body); color: var(--muted); }
+#lv-plan:not(:empty), #lv-race:not(:empty) { margin-top: 12px; }
+.rn-plan b { display: block; font: 400 34px/38px var(--display); text-transform: uppercase; }
+.rn-plan span { display: block; font: 600 14px/20px var(--body); color: var(--muted); }
+.rn-plan.is-run { box-shadow: inset 0 0 0 2px var(--you); }
+.rn-plan.is-run b { color: var(--you); }
+.rn-race-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.rn-race-head b { font: 600 16px/22px var(--body); }
+.rn-track { position: relative; height: 12px; margin: 14px 6px 10px; border-radius: 6px; background: rgba(243, 241, 236, .1); }
+.rn-dot { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; transition: left 240ms linear; }
+.rn-dot.is-you { background: var(--you); box-shadow: 0 0 16px rgba(var(--you-rgb), .5); }
+.rn-dot.is-them { background: var(--them); box-shadow: 0 0 0 3px rgba(var(--them-rgb), .25); }
+.rn-counts { margin-top: 12px; }
+.rn-counts .k-row { min-height: 48px; padding: 6px 16px; }
+.rn-counts .k-row-text b { font-size: 15px; }
+#lv-flags:not(:empty) { margin-top: 10px; color: var(--text); }
+.rn-debug { margin-top: 20px; border-top: 1px solid var(--k-line); padding-top: 8px; }
+.rn-debug summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font: 600 15px/20px var(--body); color: var(--muted); }
+.rn-debug dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 8px 0 0; font: 400 13px/18px var(--body); }
+.rn-debug dt { color: var(--muted); }
+.rn-debug dd { margin: 0; overflow-wrap: anywhere; }
+.rn-debug dd.k-num { font-variant-numeric: tabular-nums; }
+
+/* pocket lock */
+.rn-lock {
+  position: fixed; inset: 0; z-index: 160; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  padding: calc(var(--safe-top) + 24px) var(--pad) calc(var(--safe-bottom) + 24px); background: #000; text-align: center;
+  touch-action: none; -webkit-user-select: none; user-select: none;
+}
+.rn-lock[hidden] { display: none; }
+.rn-lock-title { margin: 0; font: 400 32px/36px var(--display); text-transform: uppercase; }
+.rn-lock-steps { margin: 12px 0 24px; font: 400 88px/1 var(--display); color: var(--you); }
+.rn-hold {
+  position: relative; overflow: hidden; width: 100%; max-width: 320px; min-height: 64px; border: 0; border-radius: var(--radius-btn);
+  background: var(--surface); color: var(--text); font: 600 17px/22px var(--body); cursor: pointer; -webkit-touch-callout: none;
+}
+.rn-hold::before { content: ''; position: absolute; inset: 0; transform: scaleX(0); transform-origin: left; background: rgba(var(--you-rgb), .3); }
+.rn-hold.is-holding::before { transform: scaleX(1); transition: transform 1200ms linear; }
+
+/* done */
+.rn-bars { list-style: none; display: flex; align-items: flex-end; gap: 2px; height: 96px; margin: 0 0 10px; padding: 0; }
+.rn-bars li { flex: 1 1 0; min-width: 2px; border-radius: 2px 2px 0 0; background: rgba(243, 241, 236, .16); }
+.rn-bars li.is-active { background: rgba(var(--you-rgb), .6); }
+.rn-bars li.is-run { background: var(--you); }
+.rn-bars li.is-vehicle { background: rgba(255, 77, 94, .5); }
+.k-banner.is-info span { font-weight: 500; }
+
+/* first run */
+.rn-stage-num {
+  width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%;
+  background: var(--surface); font: 400 18px/1 var(--display); color: var(--muted);
+}
+.rn-stage-num.is-done { background: rgba(var(--you-rgb), .16); color: var(--you); }
+.k-row.is-current .rn-stage-num { box-shadow: inset 0 0 0 2px var(--you); color: var(--text); }
+.rn-dots { display: inline-flex; gap: 4px; }
+.rn-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(243, 241, 236, .2); }
+.rn-dots i.is-on { background: var(--you); }
+
+/* expedition map (stylised, not a real map) */
+.rn-map-wrap { padding: 8px 8px 12px; }
+.rn-map { display: block; width: 100%; height: auto; }
+.rn-road { fill: none; stroke: rgba(243, 241, 236, .16); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 10; }
+.rn-road.is-done { stroke: var(--you); stroke-dasharray: none; stroke-width: 4; }
+.rn-mark circle { fill: var(--surface-2); stroke: rgba(243, 241, 236, .3); stroke-width: 2; }
+.rn-mark.is-got circle { fill: var(--you); stroke: var(--you-soft); }
+.rn-mark text { fill: var(--muted); font: 600 16px var(--body); }   /* the map scales down on a 320 phone: about 12px there */
+.rn-mark.is-got text { fill: var(--text); }
+.rn-mark text { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.rn-them circle { fill: var(--them); }
+.rn-them circle { stroke: #000; stroke-width: 2; }
+.rn-them text { fill: var(--them-ink); font: 700 14px var(--body); }
+.rn-you circle { fill: var(--you); stroke: #000; stroke-width: 3; }
+.rn-you text { fill: var(--you-ink); font: 400 14px var(--display); }
+.rn-map-wrap .k-small { padding: 4px 8px 0; }
+.rn-map-wrap + .k-cta { margin-top: 16px; }
+
+/* history */
+.rn-list-wrap { padding: 0 var(--pad); }
+.rn-hist { display: flex; align-items: center; gap: 4px; }
+.rn-hist .k-row { flex: 1; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rn-dot { transition: none; }
+  .rn-hold.is-holding::before { transition: none; }
+}

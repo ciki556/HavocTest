@@ -1,0 +1,6 @@
+{
+  "name": "havoc-boss-prototype",
+  "private": true,
+  "type": "module",
+  "description": "Marks the .js files as ES modules for node --test. No dependencies, nothing to install."
+}

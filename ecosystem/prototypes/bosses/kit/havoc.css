@@ -1,0 +1,904 @@
+/* HAVOC design system (Floodlight II), loaded on every page right after css/brotein.css and
+   css/violet.css. Dark only.
+
+    1. tokens        the Floodlight II colours, type and sizes, as in
+                     zz-havoc/concept-11/style.css + floodlight2.css and themes/README.md
+    2. re-pointing   the violet look's tokens (violet.css) and brotein.css's fonts, pointed at
+                     HAVOC, so every page turns black, amber and Anton at once
+    3. base          the page, type, focus, the old shared parts (buttons, cards, sheets,
+                     toasts, the notice dialog) in the HAVOC look
+    4. kit           the page kit: every class starts with k- (see PLAN.md "Foundation API")
+    5. dock          the floating pill and its fan (js/havoc-dock.js); the old phone bar and
+                     Tools menu are hidden; the computer's rail restyled
+    6. reduced motion
+
+   Colours: never type the amber or blue. Use var(--you), rgba(var(--you-rgb), .3), var(--them)
+   and the rest (themes/README.md), so colorways can be added later with one small file. */
+
+/* ==========================================================================
+   1. tokens
+   ========================================================================== */
+:root {
+  --text: #F3F1EC;
+  --muted: #B4B6BC;                 /* captions: about 10:1 on black; never darker for text */
+  --muted-2: #A0A2A8;               /* icons and rules only */
+  --hv-bg: #000000;
+  --hv-surface: #16171B;
+  --hv-surface-2: #202127;
+  /* ---- colorway: the two lights (themes/README.md, default amber.css) ---- */
+  --you: #FFB547;
+  --you-rgb: 255, 181, 71;
+  --you-ink: #1A1206;
+  --you-soft: #FFE1AE;
+  --you-hot: #FFE6B8;
+  --you-beam: #FFD696;
+  --you-label: #FFD08A;
+  --you-bubble: #FFE2B5;
+  --you-surface: #241C10;
+  --you-glint: #FFF1D6;
+  --you-deep: #8A5A17;
+  --you-dark: #1D1306;
+  --you-av-ink: #FFF3DC;
+  --you-av-mid: #6B4512;
+  --you-av-dark: #140D04;
+  --them: #6E8BFF;
+  --them-rgb: 110, 139, 255;
+  --them-ink: #0A0F24;
+  --them-soft: #AFC0FF;
+  --them-pale: #DCE3FF;
+  --them-light: #C9D3FF;
+  --them-note: #D9DFF7;
+  --them-beam: #DCE6FF;
+  --them-glint: #EEF1FF;
+  --them-deep: #2F3D80;
+  --them-dark: #090C1C;
+  --them-av-ink: #E5EAFF;
+  --them-av-mid: #26326A;
+  --them-av-dark: #070A17;
+  --scene-light: var(--you);
+  --scene-hot: #FFE6B8;
+  /* older names: they follow the colorway */
+  --amber: var(--you);
+  --amber-ink: var(--you-ink);
+  --cold: var(--them);
+  --rival: var(--them);
+  --danger: #FF4D5E;
+  --danger-text: #FF8A95;
+  --success: #3DDC97;
+
+  --display: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  --body: 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
+
+  --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 40px; --s6: 64px;
+  --pad: 20px;
+  --frame: 430px;                  /* the phone column of a kit page */
+  --gap-block: 24px;
+  --gap-title: 32px;
+  --radius: 16px;
+  --radius-btn: 12px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --slow: 520ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --glow-you: radial-gradient(closest-side, rgba(var(--you-rgb), .25), rgba(var(--you-rgb), 0));
+  --glow-them: radial-gradient(closest-side, rgba(var(--them-rgb), .25), rgba(var(--them-rgb), 0));
+  --k-line: rgba(243, 241, 236, .1);
+  --k-line-strong: rgba(243, 241, 236, .2);
+  --k-input: #1C1D22;
+  --k-sheet: rgb(14, 14, 16);
+  /* The dock pill: 60px tall, 12px above the home indicator. Pages keep this much free. */
+  --vd-pill-h: 60px;
+  --vd-gap: 12px;
+  --k-dock-clear: calc(var(--vd-pill-h) + var(--vd-gap) + var(--safe-bottom) + 40px);
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   2. re-pointing the old tokens
+   ========================================================================== */
+:root, :root[data-look="violet"], :root[data-look="violet"][data-bg] {
+  --font-display: var(--display);
+  --font-ui: var(--body);
+  --font: var(--body);
+  /* brotein.css: keeps every page's bottom padding clear of the pill */
+  --tabbar-h: calc(var(--vd-pill-h) + var(--vd-gap));
+}
+:root[data-look="violet"], :root[data-look="violet"][data-bg] {
+  --page-end: #000; --fade: none; --strip: #000;
+  --bg: #000; --bg-2: #0b0b0d;
+  --surface: var(--hv-surface); --surface-2: var(--hv-surface-2);
+  --ink: var(--text); --ink-2: var(--muted); --ink-3: #9A9CA2;
+  --line: rgba(243, 241, 236, .12); --line-2: rgba(243, 241, 236, .2);
+  --edge: rgba(243, 241, 236, .08); --edge-strong: rgba(243, 241, 236, .14);
+  --divider: rgba(243, 241, 236, .1);
+  --hover: rgba(243, 241, 236, .05); --press: rgba(243, 241, 236, .09);
+  --scrim-rgb: 0, 0, 0;
+  --photo-base: #0b0b0d; --ring-cut: #000;
+  --violet-2: var(--you-soft);
+  --violet-rgb: var(--you-rgb);
+  --focus: var(--you);
+  --violet-fill: var(--you);
+  --violet-fill-hover: var(--you);
+  --violet-mark: var(--you);
+  --violet-fade: linear-gradient(90deg, rgba(var(--you-rgb), .75), var(--you));
+  --violet-orb: var(--you);
+  --violet-ring: conic-gradient(from 210deg, var(--you), var(--you-hot), var(--you));
+  --violet-glow: 0 0 32px rgba(var(--you-rgb), .28);
+  --on-violet: var(--you-ink);
+  --on-violet-2: var(--you-ink);
+  --card-fill: var(--hv-surface);
+  --tint-fill: linear-gradient(180deg, rgba(var(--you-rgb), .12), rgba(var(--you-rgb), .04)), var(--hv-surface);
+  --tint-edge: rgba(var(--you-rgb), .35);
+  --sheet-fill: var(--k-sheet);
+  --glass: rgba(0, 0, 0, .55);
+  --glass-edge: rgba(243, 241, 236, .14);
+  --dock-glass: var(--k-sheet);
+  --scrim: rgba(0, 0, 0, .72);
+  --scrim-text: linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, .72) 65%, rgba(0, 0, 0, .95));
+  --scrim-top: linear-gradient(rgba(0, 0, 0, .5), rgba(0, 0, 0, 0) 26%);
+  --shadow: 0 10px 40px rgba(0, 0, 0, .8);
+  --shadow-lg: 0 40px 90px rgba(0, 0, 0, .8);
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, .75);
+  --ok: var(--success); --ok-soft: rgba(61, 220, 151, .14);
+  --bad: var(--danger-text); --bad-soft: rgba(255, 77, 94, .14);
+  --warn: #FFCF85;
+  --r-feature: 20px; --r-card: var(--radius); --r-row: var(--radius); --r-block: var(--radius-btn);
+  --r-field: var(--radius-btn); --r-input: var(--radius-btn);
+  --v-plain: radial-gradient(120% 95% at 20% 0%, rgba(var(--you-rgb), .3), rgba(var(--you-rgb), .08) 48%, rgba(var(--you-rgb), 0) 80%), #0b0b0d;
+  --title-m: 2.6rem;
+  --title-sec: 1.6rem;
+  --title-card: 1.4rem;
+}
+
+
+/* ==========================================================================
+   3. base
+   ========================================================================== */
+:root[data-look="violet"] { background: #000; }
+:root[data-look="violet"] body {
+  background: #000; color: var(--text);
+  font-family: var(--body);
+  /* Anton has one weight: never draw a fake bold or slant of it. */
+  font-synthesis: none;
+  -webkit-tap-highlight-color: transparent;
+}
+:root[data-look="violet"] body::before { background: #000; }
+@media (display-mode: standalone) {
+  :root[data-look="violet"]::after { background: #000; }
+}
+:root[data-look="violet"] ::selection { background: rgba(var(--you-rgb), .4); color: #fff; }
+:root[data-look="violet"] :focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
+/* Headings and regions that take focus from a script (tabindex="-1") show no ring. */
+:root[data-look="violet"] [tabindex="-1"]:focus { outline: none; }
+
+/* Titles: Anton, upper case, a hair of tracking (Anton is narrow; negative tracking crushes it). */
+:root[data-look="violet"] :is(h1, h2, .display, .h1, .v-title, .page-head h1, .topbar h1) {
+  font-family: var(--display); font-weight: 400; font-stretch: normal;
+  letter-spacing: .01em; text-transform: uppercase;
+}
+:root[data-look="violet"] :is(h3, .h2) { font-weight: 400; font-stretch: normal; letter-spacing: .01em; }
+:root[data-look="violet"] :is(.page-head, .topbar) h1 { line-height: .96; }
+:root[data-look="violet"] :is(.bignum, .kpi b, .stat b, .macro b, .tier .price) { font-weight: 400; font-stretch: normal; letter-spacing: .01em; }
+/* The intro's and the hub's text in Hanken: headings keep Anton; body copy stays sentence case. */
+:root[data-look="violet"] :is(p, li, label, input, select, textarea, button) { font-synthesis: none; }
+
+/* ---- buttons the old pages use: one amber main button, quiet surfaces for the rest ---- */
+:root[data-look="violet"] :is(.btn, .pill, .quiz-btn, .generate-button, .mini-btn) {
+  border-radius: var(--radius-btn); font-family: var(--body); font-weight: 600;
+}
+:root[data-look="violet"] :is(.btn.accent, .pill.solid, .quiz-btn.primary, .wbar-tick) {
+  background: var(--you); color: var(--you-ink); border-color: transparent;
+  box-shadow: 0 0 40px rgba(var(--you-rgb), .28);
+}
+:root[data-look="violet"] :is(.btn.accent, .pill.solid, .quiz-btn.primary, .wbar-tick):hover { background: var(--you); filter: brightness(1.06); }
+:root[data-look="violet"] :where(.btn.quiet, .btn.edge, .pill.edge, .quiz-btn.ghost, .mini-btn) { border-color: transparent; background: var(--surface); color: var(--text); }
+:root[data-look="violet"] :where(.btn.quiet, .btn.edge, .pill.edge, .quiz-btn.ghost, .mini-btn):hover { background: var(--surface-2); border-color: transparent; }
+:root[data-look="violet"] :where(.btn.danger, .quiz-btn.danger, .mini-btn.danger) { border-color: transparent; background: rgba(255, 77, 94, .14); color: var(--danger-text); }
+:root[data-look="violet"] :where(.btn.danger, .quiz-btn.danger, .mini-btn.danger):hover { background: rgba(255, 77, 94, .22); color: var(--danger-text); }
+:root[data-look="violet"] .link { color: var(--you); }
+
+/* ---- cards and fields ---- */
+:root[data-look="violet"] :where(.card, .panel) { border-color: transparent; background: var(--surface); box-shadow: none; }
+:root[data-look="violet"] :where(.inp, .field input, .field select, .field textarea) {
+  border-color: transparent; background: var(--k-input); color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--k-line); border-radius: var(--radius-btn);
+}
+:root[data-look="violet"] :where(.inp, .field input, .field select, .field textarea):focus { box-shadow: inset 0 0 0 2px var(--you); }
+
+/* ---- sheets and the notice dialog (rail.js confirm sheets, ui.js app-notice, page popups) ---- */
+:root[data-look="violet"] :is(.sheet-card, .plan-modal-card, dialog.app-notice, dialog.gif-picker, dialog.emoji-picker, dialog.chat-report-dialog, dialog.progress-story-compose) {
+  background: var(--k-sheet); border-color: transparent;
+  box-shadow: 0 -1px 0 rgba(243, 241, 236, .1), 0 -24px 48px rgba(0, 0, 0, .6);
+}
+:root[data-look="violet"] :is(.sheet-card h3, .sheet-card > h2, .plan-modal-card h2, .app-notice h2) {
+  font: 400 28px/32px var(--display); text-transform: uppercase; letter-spacing: .01em;
+}
+:root[data-look="violet"] :is(dialog.app-notice, dialog.gif-picker, dialog.emoji-picker, dialog.chat-report-dialog, dialog.progress-story-compose)::backdrop { background: rgba(0, 0, 0, .72); }
+:root[data-look="violet"] .sheet { background: rgba(0, 0, 0, .72); }
+:root[data-look="violet"] .app-notice__actions .btn.is-danger { background: rgba(255, 77, 94, .16); color: var(--danger-text); }
+
+/* ---- the toast (toast.js): a dark bar with an amber tick, above the dock ---- */
+:root[data-look="violet"] .app-toast {
+  --toast-tick: var(--you);
+  bottom: calc(var(--vd-pill-h) + var(--vd-gap) + var(--safe-bottom) + 16px);
+  border-radius: var(--radius); background: var(--surface-2); color: var(--text);
+  font-family: var(--body); box-shadow: 0 10px 40px rgba(0, 0, 0, .8);
+}
+:root[data-look="violet"] .app-toast.is-error { --toast-tick: var(--danger); }
+:root[data-look="violet"] .app-toast button { background: transparent; color: var(--you); box-shadow: none; }
+:root[data-look="violet"] .app-toast button:active { background: rgba(var(--you-rgb), .12); }
+body.k-no-dock .app-toast, body[data-no-dock] .app-toast { bottom: calc(var(--safe-bottom) + 16px); }
+@media (min-width: 1081px) { :root[data-look="violet"] .app-toast { bottom: 24px; } }
+
+/* ---- Settings: light mode and the accent colours are "coming soon" (dark only for now) ---- */
+:root[data-look="violet"] [data-theme-pick]:not([data-theme-pick="dark"]),
+:root[data-look="violet"] [data-accent-pick],
+:root[data-look="violet"] [data-k-soon] { opacity: .4; pointer-events: none; cursor: not-allowed; }
+
+/* ---- the public header and footer ---- */
+:root[data-look="violet"] :is(header.wrap .logo img, footer.foot .logo img) { height: 40px; width: 40px; border-radius: 8px; }
+:root[data-look="violet"] footer.foot .theme-seg { display: none; }
+
+/* The © line rail.js puts at the end of every member page. */
+:root[data-look="violet"] .page-copyright { color: var(--muted); font-size: 12px; border-top-color: var(--k-line) !important; }
+/* rail.js / ui.js put the (c) line at the end of <main>; kit pages have no side padding, so give it the page margin */
+.k-page > .page-copyright { margin-inline: var(--pad); }
+
+/* ---- small shared helpers (names checked free in brotein.css / violet.css) ---- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+svg.ic { width: 20px; height: 20px; fill: currentColor; flex: none; display: block; }
+svg.ic.ic-lg { width: 24px; height: 24px; }
+svg.ic.ic-sm { width: 16px; height: 16px; }
+.k-muted { color: var(--muted); }
+.k-you { color: var(--you); }
+.k-them { color: var(--them-soft); }
+.k-num { font-variant-numeric: tabular-nums; }
+.scene-svg { display: block; width: 100%; height: 100%; }
+/* Film grain over everything (the mockup's), still with reduced motion. */
+.grain {
+  position: fixed; inset: -50%; z-index: 200; pointer-events: none; opacity: .06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: k-grain 1s steps(8) infinite;
+}
+@keyframes k-grain {
+  0% { transform: translate(0, 0); } 25% { transform: translate(-3%, 2%); }
+  50% { transform: translate(2%, -3%); } 75% { transform: translate(-2%, -1%); } 100% { transform: translate(1%, 3%); }
+}
+body.is-locked-scroll { overflow: hidden; }
+
+/* ---- the page behind an open full-screen layer stays still (no scroll, no rubber-band) ----
+   The viewport is held on html; body goes back to visible so it never turns into its own
+   scroller (which would move sticky headers behind the layer). Old browsers without :has()
+   keep the body lock above. The :has(> body) on the class rules only lifts them over
+   havoc-motion.css's html.m-pull-refresh-on (overscroll-behavior-y: contain), which loads later. */
+html:has(body.is-locked-scroll), html:has(.vdock.is-open), html:has(body > .hs-overlay:not(.hs-in-frame)),
+html:has(body > .m-crack), html:has(body > .m-rank-up), html:has(.k-overlay:not([hidden])),
+html:has(.sheet.is-open), html:has(.plan-modal:not([hidden])), html:has(.bq-backdrop),
+html:has(.fq-layer:not([hidden])), html:has(.pic-crop:not([hidden])), html:has(.fp-cook:not([hidden])),
+html:is(.in-cook, .pic-open, .in-food-questions):has(> body) { overflow: hidden; overscroll-behavior: none; }
+html:has(body.is-locked-scroll) body, html:has(.vdock.is-open) body, html:has(body > .hs-overlay:not(.hs-in-frame)) body,
+html:has(body > .m-crack) body, html:has(body > .m-rank-up) body, html:has(.k-overlay:not([hidden])) body,
+html:has(.sheet.is-open) body, html:has(.plan-modal:not([hidden])) body, html:has(.bq-backdrop) body,
+html:has(.fq-layer:not([hidden])) body, html:has(.pic-crop:not([hidden])) body, html:has(.fp-cook:not([hidden])) body { overflow: visible; }
+/* its own rule: a browser that does not know :modal drops only this one */
+html:has(dialog[open]:modal) { overflow: hidden; overscroll-behavior: none; }
+html:has(dialog[open]:modal) body { overflow: visible; }
+
+/* ---- one-screen pages (<html data-screen="one">: the intro, 404, offline; js/screen-lock.js) ----
+   No double-tap zoom; while the content fits, no scroll and no rubber-band. screen-lock.js
+   drops .is-screen-locked by itself when the content does not fit or a field is being typed in.
+   Side-scrolling rows inside (the welcome cards) keep their own overflow-x. */
+html[data-screen="one"] { touch-action: manipulation; }
+html.is-screen-locked:has(> body), html.is-screen-locked body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.is-screen-locked body { height: 100dvh; }
+
+/* ---- the HAVOC logo: always exactly as supplied (no filter, no recolour), square ---- */
+:root, :root[data-look="violet"], :root[data-look="violet"][data-bg] { --logo-filter: none; }
+:root[data-look="violet"] img[src*="havoc-logo"] { filter: none; }
+:root[data-look="violet"] .intro-logo { width: 40px; height: 40px; border-radius: 8px; }
+:root[data-look="violet"] main.intro .iv-wordmark { width: 40px; height: 40px; border-radius: 8px; }
+:root[data-look="violet"] .zd-story .zd-logo { width: 72px; height: 72px; border-radius: 14px; }
+
+
+/* ==========================================================================
+   4. kit: the shared parts (from style.css; names that clashed with the old CSS are k-*)
+   ========================================================================== */
+.icon-btn {
+  width: 44px; height: 44px; display: grid; place-items: center; flex: none; color: var(--text);
+  border: 0; border-radius: 999px; position: relative; background: none; padding: 0; cursor: pointer;
+  transition: background 150ms linear, filter 120ms linear;
+}
+.icon-btn:active { background: rgba(243, 241, 236, .12); }
+/* Round buttons over photos and lit scenes (Back, Settings, More...): a dark disc with a
+   1px hairline and a faint top highlight so it reads as a real button on bright and dark
+   areas alike. No blur (the bans list says no glass). Hover and press only lift the line. */
+.icon-btn.on-scene {
+  background: rgba(0, 0, 0, .5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .1);
+}
+@media (hover: hover) {
+  .icon-btn.on-scene:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26), inset 0 1px 0 rgba(255, 255, 255, .14); }
+}
+.icon-btn.on-scene:active {
+  background: rgba(0, 0, 0, .62);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .32), inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+/* The builder's Back (#wbBack) is also caught by violet.css's id-weighted back-link rule
+   (light disc + border); repeat the on-scene look with enough weight to win. */
+:root[data-look="violet"] #wbBack.icon-btn.on-scene {
+  border: 0; background: rgba(0, 0, 0, .5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .1);
+}
+@media (hover: hover) {
+  :root[data-look="violet"] #wbBack.icon-btn.on-scene:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26), inset 0 1px 0 rgba(255, 255, 255, .14); }
+}
+:root[data-look="violet"] #wbBack.icon-btn.on-scene:active {
+  background: rgba(0, 0, 0, .62);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .32), inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+.dot-badge { position: absolute; top: 10px; right: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px #000; }
+.count-badge {
+  position: absolute; top: 8px; right: 8px; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 999px; background: var(--danger); color: #fff; font: 600 12px/20px var(--body); text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+/* The one round amber play button (the dock's, a page's Start). */
+.k-play {
+  width: 52px; height: 52px; border-radius: 999px; display: grid; place-items: center; flex: none;
+  border: 0; padding: 0; cursor: pointer; text-decoration: none;
+  background: var(--you); color: var(--you-ink);
+  box-shadow: 0 0 0 6px rgba(var(--you-rgb), .14), 0 0 36px rgba(var(--you-rgb), .45);
+  transition: transform 150ms var(--ease), filter 120ms linear;
+}
+.k-play:active { transform: scale(.94); filter: brightness(.85); }
+.k-play.is-lg { width: 64px; height: 64px; }
+/* Small pills: k-badge (static), is-you / is-them / is-success / is-danger. */
+.k-badge {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border-radius: 999px;
+  background: rgba(243, 241, 236, .1); color: var(--text); font: 600 13px/18px var(--body); white-space: nowrap;
+}
+.k-badge svg.ic { width: 16px; height: 16px; }
+.k-badge.is-you { background: rgba(var(--you-rgb), .14); color: var(--you); }
+.k-badge.is-them { background: rgba(var(--them-rgb), .16); color: var(--them-soft); }
+.k-badge.is-success { background: rgba(61, 220, 151, .14); color: var(--success); }
+.k-badge.is-danger { background: rgba(255, 77, 94, .14); color: var(--danger-text); }
+.k-badge.on-scene { background: rgba(0, 0, 0, .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+/* Lit avatar discs: k-av, k-av is-you (amber), k-av is-them (cold), is-online. --av sets the size. */
+.k-av {
+  --av: 40px;
+  width: var(--av); height: var(--av); border-radius: 50%; flex: none;
+  display: grid; place-items: center; position: relative; overflow: hidden;
+  font: 400 calc(var(--av) * .45)/1 var(--display); color: var(--text); text-transform: uppercase;
+  background: radial-gradient(circle at 30% 25%, #4a4b52, #16171B 70%);
+}
+.k-av.is-you { background: radial-gradient(circle at 25% 25%, var(--you), var(--you-av-mid) 45%, var(--you-av-dark) 80%); color: var(--you-av-ink); }
+.k-av.is-them { background: radial-gradient(circle at 75% 25%, var(--them), var(--them-av-mid) 45%, var(--them-av-dark) 80%); color: var(--them-av-ink); }
+.k-av.is-online { overflow: visible; }
+.k-av.is-online::after { content: ''; position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 2px #000; }
+.k-av img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+/* Segmented control: <div class="k-seg" data-k-seg role="group"><button aria-pressed="true">. */
+.k-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface); padding: 4px; border-radius: 999px; }
+.k-seg button {
+  min-height: 40px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  font: 600 15px/20px var(--body); color: var(--muted);
+  transition: background 250ms var(--ease), color 250ms var(--ease);
+}
+.k-seg button[aria-selected="true"], .k-seg button[aria-pressed="true"] { background: #2b2c33; color: var(--text); box-shadow: inset 0 1px 0 rgba(var(--you-rgb), .35); }
+/* Switch: <button class="k-switch" role="switch" aria-checked="false">, or inside a .k-toggle row. */
+.k-switch { width: 52px; height: 32px; border-radius: 999px; background: #2b2c33; position: relative; flex: none; border: 0; padding: 0; transition: background 250ms var(--ease); }
+.k-switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--text); transition: transform 250ms var(--ease); }
+.k-switch[aria-checked="true"] { background: var(--you); }
+.k-switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--you-ink); }
+.k-switch:disabled, .k-switch[aria-disabled="true"] { opacity: .4; }
+.k-grabber {
+  position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px;
+  border-radius: 3px; background: rgba(243, 241, 236, .35);
+}
+/* HavocUI.toast's own bar, on pages without toast.js. */
+.k-toast {
+  position: fixed; left: 16px; right: 16px; bottom: calc(var(--vd-pill-h) + var(--vd-gap) + var(--safe-bottom) + 16px); z-index: 1400;
+  max-width: calc(var(--frame) - 32px); margin: 0 auto; padding: 14px 16px; border-radius: var(--radius);
+  background: var(--surface-2); color: var(--text); font: 600 15px/20px var(--body);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .8);
+  opacity: 0; transform: translateY(8px); transition: opacity 300ms var(--ease), transform 300ms var(--ease); pointer-events: none;
+}
+.k-toast.is-on { opacity: 1; transform: none; }
+body.k-no-dock .k-toast { bottom: calc(var(--safe-bottom) + 16px); }
+/* The dark backdrop under the open dock fan. */
+.dock-scrim { position: fixed; inset: 0; z-index: 48; background: rgba(0, 0, 0, .6); opacity: 0; pointer-events: none; transition: opacity var(--slow) var(--ease); }
+.dock-scrim.is-on { opacity: 1; pointer-events: auto; }
+/* A small lit rank line (HavocUI.rank). */
+.k-rank .k-num { color: var(--muted); }
+/* The week row (HavocUI.weekRow). */
+.k-week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.k-week-day {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 44px; border-radius: 12px; background: rgba(243, 241, 236, .06); color: var(--muted);
+  font: 600 12px/16px var(--body);
+}
+.k-week-day svg.ic { width: 16px; height: 16px; }
+.k-week-day.is-trained { background: rgba(var(--you-rgb), .16); color: var(--you); }
+.k-week-day.is-today { box-shadow: inset 0 0 0 2px var(--you); color: var(--text); }
+.k-week-day.is-rest { background: transparent; box-shadow: inset 0 0 0 1px var(--k-line); }
+.k-week-label { margin: 0 0 8px; font: 600 13px/18px var(--body); color: var(--muted); }
+/* The streak film strip (HavocUI.filmstrip). */
+.k-film { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.k-film::-webkit-scrollbar { display: none; }
+.k-film-frame {
+  flex: 1 0 30px; min-width: 30px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0;
+  border-radius: 8px; background: rgba(243, 241, 236, .05); color: var(--muted); font: 600 12px/16px var(--body);
+}
+.k-film-frame svg.ic { width: 18px; height: 18px; }
+.k-film-frame.is-trained { background: rgba(var(--you-rgb), .14); color: var(--you); }
+.k-film-frame.is-now { box-shadow: inset 0 0 0 2px var(--you); color: var(--text); }
+.k-film-frame.is-missed { color: var(--danger-text); }
+.k-film-frame i { font-style: normal; font-variant-numeric: tabular-nums; }
+
+
+/* ---- the page kit (zz-havoc/concept-11/pages/kit.css) ---- */
+/* The real pages do not reset buttons (brotein.css): the kit's buttons do it here. */
+button:is(.k-btn, .k-cta, .k-chip, .k-row, .k-toggle, .k-ghost, .k-search-clear, .vd-row, .k-top-logo) {
+  border: 0; font-family: var(--body); cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+button:is(.k-row, .k-toggle, .k-ghost, .vd-row, .k-top-logo, .k-search-clear) { background: none; }
+a:is(.k-btn, .k-cta, .k-chip, .k-row) { text-decoration: none; }
+/* ---------- page shell ---------- */
+.k-page {
+  position: relative; width: 100%; max-width: var(--frame); margin: 0 auto; min-height: 100dvh;
+  padding-bottom: var(--k-dock-clear);
+  padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
+  overflow-x: clip;
+}
+body.k-no-dock .k-page { padding-bottom: calc(var(--safe-bottom) + 32px); }
+/* A kit page inside the app shell (<main class="main k-page">): the kit's own column, edge to
+   edge on a phone; beside the rail on a computer, with the rail's logo instead of the bar's. */
+:root .shell > .main.k-page { padding: 0 0 var(--k-dock-clear); max-width: var(--frame); }
+@media (min-width: 1081px) {
+  :root .shell > .main.k-page { max-width: 640px; padding: 24px 0 64px; }
+  .main.k-page .k-top-logo { display: none; }
+  .main.k-page .k-top.is-over { position: relative; }
+}
+.k-pad { padding-left: var(--pad); padding-right: var(--pad); }
+.k-stack > * + * { margin-top: 12px; }
+.k-gap-top { margin-top: var(--gap-title); }
+.k-body { font: 400 16px/24px var(--body); margin: 0; }
+.k-small { font: 400 14px/20px var(--body); margin: 0; color: var(--muted); }
+.k-link {
+  color: var(--text); font-weight: 600; text-decoration: underline;
+  text-decoration-color: rgba(243, 241, 236, .35); text-underline-offset: 4px;
+}
+.k-link:hover { text-decoration-color: var(--you); }
+
+/* ---------- top bar ---------- */
+.k-top {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; align-items: center; gap: 4px;
+  min-height: calc(var(--safe-top) + 60px);
+  padding: calc(var(--safe-top) + 8px) 8px 8px 8px;
+  /* A hard edge: solid black, a 1px hairline drawn inside the box (no layout shift), nothing
+     see-through below it, so rows scrolling under the bar never show half-dimmed. */
+  background: #000; box-shadow: inset 0 -1px 0 var(--k-line);
+  transition: background-color 180ms linear, box-shadow 180ms linear;
+}
+/* At scroll 0 over a lit scene: see-through, the fade stays inside the bar's own box. */
+.k-top.is-over { position: absolute; left: 0; right: 0; background: linear-gradient(rgba(0, 0, 0, .72), rgba(0, 0, 0, 0)); box-shadow: none; }
+.k-top.is-over.is-stuck { position: fixed; max-width: var(--frame); margin: 0 auto; background: #000; box-shadow: inset 0 -1px 0 var(--k-line); }
+/* Every other bar that pins to the top: the same solid black, hairline, no frosted glass.
+   (0,3,x) so it beats violet.css's glass on Home's compact bar. Exercises' chip bar has its
+   own copy in havoc-exercises.css (it also covers the notch above it). */
+:root[data-look="violet"]:root :is(.wo-log-head, main.intro .intro-top, body.pub-page > header.wrap) {
+  background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 -1px 0 var(--k-line);
+}
+:root[data-look="violet"]:root .hello-bar {
+  background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: var(--k-line);
+}
+@media (prefers-reduced-motion: reduce) { .k-top { transition: none; } }
+/* Headings the kit focuses when a sheet or dialog opens are not controls: no focus ring. */
+.k-focus-target:focus, .k-focus-target:focus-visible { outline: none; box-shadow: none; }
+.k-top-logo { display: grid; place-items: center; width: 44px; height: 44px; margin-left: 8px; flex: none; }
+.k-top-logo img { width: 44px; height: 44px; display: block; }
+.k-top-title {
+  flex: 1; min-width: 0; margin: 0 0 0 4px;
+  font: 400 22px/28px var(--display); text-transform: uppercase; letter-spacing: .01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* With a big page title below, the small one waits until the big one scrolls away. */
+.k-top-title.is-quiet { opacity: 0; transform: translateY(6px); transition: opacity 200ms linear, transform 240ms var(--ease); }
+.k-top-title.is-quiet.is-on { opacity: 1; transform: none; }
+.k-top-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.k-top .icon-btn { flex: none; }
+.k-top a.icon-btn { text-decoration: none; }
+
+/* ---------- page title (no hero) ---------- */
+.k-title { padding: 4px var(--pad) 0; }
+.k-title h1 {
+  margin: 0; font: 400 clamp(48px, calc(48px + (100vw - 375px) * .4), 56px)/.94 var(--display);
+  text-transform: uppercase; letter-spacing: .01em; overflow-wrap: anywhere;
+}
+.k-title p { margin: 10px 0 0; font: 400 16px/24px var(--body); color: var(--muted); max-width: 34ch; }
+
+/* ---------- hero: lit scene, Anton title, one amber button ---------- */
+.k-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.k-hero-media { position: absolute; left: 0; right: 0; top: calc(var(--safe-top) + 24px); aspect-ratio: 390 / 260; z-index: -2; }
+.k-hero-media .scene-svg { width: 100%; height: 100%; display: block; }
+.k-hero::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 28%, rgba(0, 0, 0, .9) 62%, #000 82%);
+}
+.k-hero-body { padding: calc(var(--safe-top) + 200px) var(--pad) 8px; }
+.k-kicker { margin: 0; font: 600 15px/20px var(--body); color: var(--amber); }
+.k-hero-title {
+  margin: 4px 0 0; color: var(--text);
+  font: 400 clamp(72px, calc(72px + (100vw - 375px) * .8), 88px)/.9 var(--display);
+  text-transform: uppercase; letter-spacing: .01em; overflow-wrap: anywhere;
+  text-shadow: 0 0 40px rgba(var(--you-rgb), .3);
+}
+.k-hero-title.is-long { font-size: clamp(52px, calc(52px + (100vw - 375px) * .5), 64px); }
+/* Short hero: a strip of about 120-140px (top bar plus a small title) for working pages, so the
+   first content row sits in the top third. Wrapped in :where() so any page rule on the body
+   padding or title size wins. Full heroes are only for moment screens (see README). */
+:where(.k-hero.is-short) .k-hero-media { top: calc(var(--safe-top) - 90px); opacity: .55; }
+:where(.k-hero.is-short) .k-hero-body { padding-top: calc(var(--safe-top) + 60px); padding-bottom: 8px; }
+:where(.k-hero.is-short) .k-hero-title,
+:where(.k-hero.is-short) .k-hero-title.is-long { font-size: 44px; line-height: .95; text-shadow: 0 0 24px rgba(var(--you-rgb), .25); }
+:where(.k-hero.is-short) .k-hero-line { margin-top: 6px; }
+.k-hero-line { margin: 10px 0 0; font: 600 15px/22px var(--body); color: var(--text); max-width: 36ch; }
+.k-hero-line .muted { font-weight: 400; }
+.k-cta {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+  min-height: 56px; margin-top: 16px; padding: 0 20px; border-radius: var(--radius-btn);
+  background: var(--amber); color: var(--amber-ink); font: 600 17px/22px var(--body); text-decoration: none;
+  box-shadow: 0 0 40px rgba(var(--you-rgb), .28);
+  transition: filter 120ms linear, transform 120ms linear;
+}
+.k-cta:active { filter: brightness(.85); transform: scale(.98); }
+.k-cta .ic { width: 22px; height: 22px; }
+.k-cta[disabled], .k-cta[aria-disabled="true"] { opacity: .4; pointer-events: none; box-shadow: none; }
+.k-ghost {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 4px;
+  font: 600 15px/20px var(--body); color: var(--text); text-align: center;
+  text-decoration: underline; text-decoration-color: rgba(243, 241, 236, .35); text-underline-offset: 4px;
+}
+/* Secondary buttons beside the CTA: quiet surfaces, same height. */
+.k-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px;
+  border-radius: var(--radius-btn); background: var(--surface); color: var(--text);
+  font: 600 16px/20px var(--body); text-decoration: none; white-space: nowrap;
+  transition: filter 120ms linear, transform 120ms linear;
+}
+.k-btn:active { filter: brightness(.8); transform: scale(.98); }
+.k-btn.is-primary { background: var(--amber); color: var(--amber-ink); }
+.k-btn.is-danger { background: rgba(255, 77, 94, .14); color: #FF8A95; }
+.k-btn.is-block { width: 100%; }
+.k-btn[disabled] { opacity: .4; pointer-events: none; }
+.k-btn-row { display: flex; gap: 8px; }
+.k-btn-row > * { flex: 1; }
+
+/* ---------- sections ---------- */
+.k-section { padding: var(--gap-title) var(--pad) 0; }
+.k-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+.k-section-head h2 { margin: 0; font: 400 24px/28px var(--display); text-transform: uppercase; letter-spacing: .01em; }
+.k-section-head .k-aside { font: 600 14px/20px var(--body); color: var(--muted); white-space: nowrap; }
+.k-section-head a.k-aside { color: var(--text); text-decoration: underline; text-decoration-color: rgba(243, 241, 236, .35); text-underline-offset: 4px; min-height: 44px; display: inline-flex; align-items: center; }
+
+/* ---------- ruled list rows ---------- */
+.k-list { list-style: none; margin: 0; padding: 0; }
+.k-list > li { border-top: 1px solid var(--k-line); }
+.k-list > li:last-child { border-bottom: 1px solid var(--k-line); }
+.k-row {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 0;
+  color: var(--text); text-align: left; text-decoration: none; background: none;
+}
+a.k-row, button.k-row { transition: background 150ms linear; }
+a.k-row:active, button.k-row:active { background: rgba(243, 241, 236, .04); }
+.k-row-icon { width: 24px; height: 24px; color: var(--muted); flex: none; display: grid; place-items: center; }
+.k-row-icon .ic { width: 24px; height: 24px; }
+.k-row-text { flex: 1; min-width: 0; }
+.k-row-text b { display: block; font: 600 16px/22px var(--body); }
+.k-row-text span { display: block; font: 400 14px/20px var(--body); color: var(--muted); }
+.k-row-end { flex: none; display: flex; align-items: center; gap: 8px; font: 600 15px/20px var(--body); color: var(--muted); text-align: right; }
+.k-row-end b { color: var(--text); font-weight: 600; }
+.k-row-end .is-you { color: var(--amber); }
+.k-row-end .is-them { color: var(--them-soft); }
+.k-row > .ic, .k-row-end > .ic { color: var(--muted); }
+.k-row .k-av { --av: 40px; }
+/* Rows on a surface: one rounded block, rows 2px apart (the Home B list). */
+.k-list.is-surface { border-radius: var(--radius); overflow: hidden; }
+.k-list.is-surface > li { border: 0; }
+.k-list.is-surface > li + li { margin-top: 2px; }
+.k-list.is-surface .k-row { background: var(--surface); padding: 10px 16px; }
+.k-list.is-surface a.k-row:active, .k-list.is-surface button.k-row:active { background: var(--surface-2); }
+
+/* ---------- surfaces ---------- */
+.k-surface { background: var(--surface); border-radius: var(--radius); padding: 16px; }
+.k-surface.is-lit { box-shadow: inset 0 1px 0 rgba(var(--you-rgb), .35); }
+.k-stat { display: flex; align-items: baseline; gap: 8px; }
+.k-stat b { font: 400 44px/1 var(--display); letter-spacing: .01em; }
+.k-stat span { font: 600 15px/20px var(--body); color: var(--muted); }
+
+/* ---------- form fields ---------- */
+.k-form > * + * { margin-top: 16px; }
+.k-field { display: block; }
+.k-label { display: block; margin: 0 0 6px; font: 600 14px/20px var(--body); color: var(--text); }
+.k-hint { display: block; margin: 6px 0 0; font: 400 14px/20px var(--body); color: var(--muted); }
+.k-input {
+  display: block; width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-radius: var(--radius-btn);
+  background: var(--k-input); color: var(--text); font: 600 17px/24px var(--body);
+  box-shadow: inset 0 0 0 1px var(--k-line);
+  -webkit-appearance: none; appearance: none;
+  transition: box-shadow 150ms linear;
+}
+textarea.k-input { min-height: 112px; padding: 14px 16px; resize: vertical; line-height: 24px; }
+.k-input::placeholder { color: #9A9CA2; font-weight: 400; }
+.k-input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--amber); }
+.k-input:disabled { opacity: .5; }
+.k-field.is-error .k-input, .k-input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--danger); }
+/* Number with a unit: the unit sits inside the box on the right. */
+.k-unit { position: relative; display: block; }
+.k-unit .k-input { padding-right: 64px; font-variant-numeric: tabular-nums; }
+.k-unit-label { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font: 600 15px/20px var(--body); color: var(--muted); pointer-events: none; }
+.k-input[type="number"]::-webkit-inner-spin-button, .k-input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.k-input[type="number"] { -moz-appearance: textfield; }
+/* Select: native list on the phone, a caret drawn in. */
+.k-select { position: relative; display: block; }
+.k-select .k-input { padding-right: 48px; cursor: pointer; }
+.k-select > .ic { position: absolute; right: 14px; top: 50%; margin-top: -10px; color: var(--muted); pointer-events: none; }
+/* Search: icon left, clear button right. */
+.k-search { position: relative; display: block; }
+.k-search .k-input { padding-left: 48px; padding-right: 48px; border-radius: 999px; }
+.k-search .k-input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.k-search > .ic { position: absolute; left: 16px; top: 50%; margin-top: -10px; color: var(--muted); pointer-events: none; }
+.k-search-clear { position: absolute; right: 4px; top: 50%; margin-top: -22px; }
+.k-search-clear[hidden] { display: none; }
+.k-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Inline error: one line that says what to fix. */
+.k-error { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; font: 600 14px/20px var(--body); color: #FF8A95; }
+.k-error .ic { width: 18px; height: 18px; margin-top: 1px; color: var(--danger); }
+.k-error[hidden] { display: none; }
+.k-banner { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: var(--radius); background: rgba(255, 77, 94, .1); color: var(--text); font: 600 15px/22px var(--body); }
+.k-banner .ic { color: var(--danger); margin-top: 1px; }
+.k-banner.is-info { background: var(--surface); }
+.k-banner.is-info .ic { color: var(--amber); }
+
+/* ---------- toggles ---------- */
+.k-toggle {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 0;
+  text-align: left; color: var(--text);
+}
+.k-toggle .k-switch { pointer-events: none; }
+.k-list.is-surface .k-toggle { background: var(--surface); padding: 10px 16px; }
+
+/* ---------- chips ---------- */
+.k-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; margin: 0 calc(var(--pad) * -1); padding-left: var(--pad); padding-right: var(--pad); scroll-padding: var(--pad); }
+.k-chips::-webkit-scrollbar { display: none; }
+.k-chips.is-wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
+.k-chip {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; padding: 0 16px;
+  border-radius: 999px; background: var(--surface); color: var(--text);
+  font: 600 15px/20px var(--body); white-space: nowrap;
+  box-shadow: inset 0 0 0 1px var(--k-line);
+  transition: background 150ms linear, color 150ms linear;
+}
+.k-chip .ic { width: 16px; height: 16px; }
+.k-chip[aria-pressed="true"] { background: rgba(var(--you-rgb), .16); color: var(--amber); box-shadow: inset 0 0 0 1.5px var(--amber); }
+
+/* ---------- rank pill (static) and people ---------- */
+.k-rank { display: inline-flex; align-items: center; gap: 6px; font: 600 14px/20px var(--body); color: var(--muted); white-space: nowrap; }
+.k-rank img { width: 24px; height: 24px; }
+.k-rank b { color: var(--text); font-weight: 600; }
+.k-person { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+/* ---------- empty state ---------- */
+.k-empty { padding: 40px var(--pad) 8px; text-align: left; }
+/* Under a transparent top bar with no hero, clear the bar. */
+.k-top.is-over ~ .k-empty { padding-top: calc(var(--safe-top) + 88px); }
+.k-empty-light {
+  width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 20px;
+  color: var(--amber); background: radial-gradient(circle at 50% 35%, rgba(var(--you-rgb), .28), rgba(var(--you-rgb), .04) 70%);
+  box-shadow: inset 0 0 0 1px rgba(var(--you-rgb), .3);
+}
+.k-empty-light .ic { width: 28px; height: 28px; }
+.k-empty h2 { margin: 0; font: 400 36px/38px var(--display); text-transform: uppercase; letter-spacing: .01em; }
+.k-empty p { margin: 10px 0 0; color: var(--muted); max-width: 32ch; }
+.k-empty .k-cta { margin-top: 20px; }
+
+/* ---------- skeleton loading ---------- */
+.k-skel { display: block; border-radius: 8px; background: rgba(243, 241, 236, .07); position: relative; overflow: hidden; }
+.k-skel::after {
+  content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, rgba(243, 241, 236, 0), rgba(243, 241, 236, .07), rgba(243, 241, 236, 0));
+  animation: k-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes k-shimmer { to { transform: translateX(100%); } }
+.k-skel-line { height: 14px; margin-top: 8px; }
+.k-skel-title { height: 40px; width: 60%; }
+.k-skel-row { display: flex; align-items: center; gap: 14px; min-height: 64px; border-top: 1px solid var(--k-line); }
+.k-skel-row .k-skel-disc { width: 24px; height: 24px; border-radius: 50%; flex: none; }
+.k-skel-row .k-skel-text { flex: 1; }
+.k-skel-block { height: 160px; border-radius: var(--radius); }
+
+/* ---------- bottom sheet ---------- */
+.k-overlay {
+  position: fixed; inset: 0; z-index: 140; display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(0, 0, 0, .72); opacity: 0; transition: opacity 260ms linear;
+}
+.k-overlay.is-on { opacity: 1; }
+.k-overlay[hidden] { display: none; }
+.k-sheet {
+  position: relative; width: 100%; max-width: var(--frame); max-height: calc(100dvh - var(--safe-top) - 24px);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 28px var(--pad) calc(var(--safe-bottom) + 20px);
+  background: rgb(14, 14, 16); border-radius: 20px 20px 0 0;
+  box-shadow: 0 -1px 0 rgba(243, 241, 236, .1), 0 -24px 48px rgba(0, 0, 0, .6);
+  transform: translateY(100%); transition: transform var(--slow) var(--ease);
+}
+.k-overlay.is-on .k-sheet { transform: none; }
+.k-sheet .k-grabber { top: 8px; }
+.k-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.k-sheet-head h2 { margin: 0; font: 400 28px/32px var(--display); text-transform: uppercase; letter-spacing: .01em; }
+.k-sheet-head .icon-btn { margin-right: -10px; }
+
+/* ---------- confirm dialog ---------- */
+.k-overlay.is-center { align-items: center; padding: var(--pad); }
+.k-dialog {
+  width: 100%; max-width: 360px; padding: 24px 20px 16px; border-radius: 20px; background: rgb(14, 14, 16);
+  box-shadow: inset 0 0 0 1px rgba(243, 241, 236, .12), 0 24px 60px rgba(0, 0, 0, .8);
+  transform: scale(.96); transition: transform 260ms var(--ease);
+}
+.k-overlay.is-on .k-dialog { transform: none; }
+.k-dialog h2 { margin: 0; font: 400 30px/34px var(--display); text-transform: uppercase; letter-spacing: .01em; }
+.k-dialog p { margin: 10px 0 0; color: var(--muted); }
+.k-dialog .k-btn-row { margin-top: 20px; }
+
+/* ---------- wider than a phone: the page stays a phone column, centred ---------- */
+@media (min-width: 760px) {
+  .k-page { border-left: 1px solid var(--k-line); border-right: 1px solid var(--k-line); }
+}
+
+
+/* ==========================================================================
+   5. navigation: the dock (phone), the rail (computer)
+   ========================================================================== */
+/* The old phone bar and its Tools menu stay in the markup (rail.js reads them) but never show:
+   the dock pill (js/havoc-dock.js) takes their place. */
+:root[data-look="violet"] .tabbar,
+:root[data-look="violet"] .tools-pop { display: none !important; }
+
+/* ---- the dock: dock idea 2, the floating pill that fans the places up ---- */
+.vdock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  max-width: var(--frame); margin: 0 auto; height: 0;
+  --vd-edge: 16px;
+}
+.vdock.vd-instant *, .vdock.vd-instant *::before, .vdock.vd-instant *::after { transition: none !important; }
+body[data-dockv="2"] .dock-scrim { background: rgba(0, 0, 0, .97); transition: opacity 160ms linear; }
+.vdock.is-hidden .vd-pill { transform: translateY(calc(100% + 32px)); }
+.vdock:not(.is-hidden) .vd-pill { transition-duration: 240ms; transition-timing-function: cubic-bezier(.22, 1, .36, 1); }
+.vd-name {
+  display: block; min-width: 0; font: 400 24px/28px var(--display); text-transform: uppercase; letter-spacing: .01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.vd-swap { animation: vd-swap 320ms var(--ease) both; }
+@keyframes vd-swap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.vd-pill {
+  position: absolute; z-index: 2;
+  left: var(--vd-edge); right: var(--vd-edge); bottom: calc(var(--vd-gap) + var(--safe-bottom));
+  height: var(--vd-pill-h); padding-right: 6px; border-radius: 999px; overflow: hidden;
+  display: flex; align-items: center;
+  /* F08: the pill reads as a button: a lit edge and a lifted fill */
+  background: linear-gradient(180deg, rgb(30, 31, 36), rgb(18, 18, 21));
+  box-shadow: inset 0 0 0 1.5px rgba(243, 241, 236, .26), inset 0 1px 0 rgba(255, 255, 255, .08), 0 16px 40px rgba(0, 0, 0, .75);
+  touch-action: none;
+  transition: transform var(--slow) var(--ease);
+}
+.vd-name-btn {
+  flex: 1; min-width: 0; height: var(--vd-pill-h); padding: 0 16px 0 24px; border: 0; border-radius: 999px 0 0 999px;
+  display: flex; align-items: center; gap: 10px; color: var(--text); text-align: left; background: none; cursor: pointer;
+  touch-action: none; -webkit-user-select: none; user-select: none; font-family: var(--body);
+}
+.vd-name-btn:active { background: rgba(243, 241, 236, .06); }
+.vd-name-btn .vd-name { font-size: 26px; line-height: 30px; transition: opacity 200ms linear; }
+.vd-name-btn .vd-caret {
+  width: 30px; height: 30px; padding: 6px; border-radius: 50%; flex: none; color: var(--text);
+  background: rgba(243, 241, 236, .14); box-shadow: inset 0 0 0 1px rgba(243, 241, 236, .2);
+  transition: transform 320ms var(--ease);
+}
+.vdock.is-open .vd-caret { transform: rotate(180deg); }
+.vdock.is-open .vd-name-btn .vd-name { opacity: .4; }
+.vd-name-btn:active .vd-name { opacity: .8; }
+.vd-name-btn .count-badge { position: static; flex: none; }
+.vd-divider { width: 1px; height: 28px; margin-right: 6px; flex: none; background: rgba(243, 241, 236, .16); }
+.vd-fan {
+  position: absolute; z-index: 1;
+  left: var(--vd-edge); right: var(--vd-edge); bottom: calc(var(--vd-pill-h) + var(--vd-gap) + 8px + var(--safe-bottom));
+  visibility: hidden; transition: visibility 0s linear 420ms;
+  touch-action: none;
+}
+.vdock.is-open .vd-fan { visibility: visible; transition: none; }
+.vd-fan ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; }
+/* A low amber light from the pill, like a floodlight on the titles. */
+.vd-fan::before {
+  content: ''; position: absolute; left: -24px; right: -24px; bottom: -96px; height: 520px; pointer-events: none;
+  background: radial-gradient(60% 55% at 22% 100%, rgba(var(--you-rgb), .16), rgba(var(--you-rgb), 0) 70%);
+  opacity: 0; transition: opacity 420ms linear;
+}
+.vdock.is-open .vd-fan::before { opacity: 1; }
+.vd-row {
+  position: relative; width: 100%; min-height: 48px; padding: 0 12px;
+  display: flex; align-items: center; gap: 12px; text-align: left; text-decoration: none;
+  font: 400 34px/40px var(--display); text-transform: uppercase; letter-spacing: .01em;
+  color: rgba(243, 241, 236, .78);
+  opacity: 0; transform: translateY(18px);
+  transition: opacity 200ms linear, transform 380ms var(--ease), color 120ms linear;
+}
+.vdock.is-open .vd-row {
+  opacity: 1; transform: none;
+  transition-delay: calc(120ms + var(--i) * 26ms), calc(120ms + var(--i) * 26ms), 0ms;
+}
+.vd-row[aria-current="page"] { color: var(--you); text-shadow: 0 0 28px rgba(var(--you-rgb), .55); }
+.vdock.is-open .vd-row.is-hot { color: #fff; transform: translateX(10px); transition-delay: 0ms; }
+.vd-row.is-hot[aria-current="page"] { color: var(--you); }
+.vd-row .count-badge { position: static; align-self: center; }
+/* The page fades to black under the floating pill, so text never sits beside it. */
+.vdock::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(84px + 40px + var(--safe-bottom));
+  background: linear-gradient(0deg, #000 0, #000 calc(100% - 40px), rgba(0, 0, 0, 0) 100%);
+  pointer-events: none; transition: opacity var(--slow) var(--ease);
+}
+.vdock.is-hidden::before { opacity: 0; }
+/* F05: one play action per screen. A page with its own Start (body[data-has-start]) and a
+   page that says so with body.no-dock-play show no play button; the name takes the room. */
+.vdock.k-no-play .dock-play, .vdock.k-no-play .vd-divider,
+body.no-dock-play .vdock .dock-play, body.no-dock-play .vdock .vd-divider { display: none; }
+.vdock.k-no-play .vd-pill, body.no-dock-play .vd-pill { padding-right: 0; }
+.vdock.k-no-play .vd-name-btn, body.no-dock-play .vd-name-btn { border-radius: 999px; padding-right: 20px; }
+
+/* Pages with the dock keep their last line clear of it (phones). */
+@media (max-width: 1080px) {
+  body.has-vdock .main { padding-bottom: calc(var(--k-dock-clear) + 24px); }
+}
+/* Computers: the rail is the navigation, the pill is not shown. */
+@media (min-width: 1081px) {
+  .vdock, .dock-scrim { display: none !important; }
+}
+
+/* ---- the rail (computers): black, Anton captions, amber for where you are ---- */
+:root[data-look="violet"] .rail {
+  background: #000; border-right: 1px solid var(--k-line); box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:root[data-look="violet"] .rail .logo { padding: 10px 14px 24px; justify-content: flex-start; }
+:root[data-look="violet"] .rail .logo img { width: 44px; height: 44px; }
+:root[data-look="violet"] .rail .rail-cap {
+  margin: 18px 12px 6px; font: 400 15px/18px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+}
+:root[data-look="violet"] :is(.rail a, .rail button.item) { color: var(--text); font: 600 15px/20px var(--body); border-radius: var(--radius-btn); }
+:root[data-look="violet"] :is(.rail a, .rail button.item):hover { background: rgba(243, 241, 236, .06); color: var(--text); }
+:root[data-look="violet"] .rail a.on { background: rgba(var(--you-rgb), .14); color: var(--you); }
+:root[data-look="violet"] .rail a.on .ico { --ico-accent: var(--you); }
+:root[data-look="violet"] .rail .badge { background: var(--danger); color: #fff; }
+:root[data-look="violet"] .rail #upgradeLink { color: var(--you); }
+:root[data-look="violet"] .rail #saveAccountLink .save-dot { background: var(--you); }
+@media (min-width: 1081px) {
+  /* The page's column sits in the middle of the space beside the rail. */
+  :root[data-look="violet"] .shell > .main { width: 100%; margin-inline: auto; }
+}
+
+
+/* ==========================================================================
+   6. reduced motion: everything lands at once (css/havoc-motion.css cuts every animation)
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .k-skel::after { animation: none; }
+  .k-sheet, .k-overlay .k-sheet, .k-overlay.is-on .k-sheet { transform: none; transition: none; }
+  .k-dialog { transform: none; transition: none; }
+  .k-top-title.is-quiet { transform: none; }
+  .k-cta:active, .k-btn:active, .k-play:active { transform: none; }
+  .grain { animation: none; }
+  .vd-pill { transition: opacity 300ms linear; }
+  .vdock.is-hidden .vd-pill { transform: none; opacity: 0; pointer-events: none; }
+  .vd-row, .vdock.is-open .vd-row { transform: none; transition: opacity 200ms linear, color 120ms linear; transition-delay: 0ms; }
+  .vdock.is-open .vd-row.is-hot { transform: none; }
+  .vd-caret, .vd-swap { transition: none; animation: none; }
+}

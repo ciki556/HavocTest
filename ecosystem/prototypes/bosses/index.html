@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" data-look="violet">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <meta name="color-scheme" content="dark">
+    <!-- Only these hosts can be reached: this server, the pinned MediaPipe files on jsDelivr, the
+         pose model on Google Storage, and Google Fonts. Nothing else, so nothing can be sent. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+    <meta name="description" content="HAVOC world boss prototype: fight THE TITAN together with camera-counted reps. Made-up data.">
+    <title>World boss · HAVOC prototype</title>
+    <link rel="icon" href="assets/havoc-logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+    <!-- The app's kit, copied as-is (kit/SOURCE.md). In the app these point at /css and /js. -->
+    <link rel="stylesheet" href="kit/havoc.css">
+    <link rel="stylesheet" href="css/bosses.css">
+    <link rel="stylesheet" href="css/camera.css">
+    <script src="kit/havoc-icons.js"></script>
+    <script src="kit/havoc-ui.js"></script>
+</head>
+<body class="bs-body">
+    <header class="k-top" id="top"></header>
+    <main id="main" class="k-page bs-page"></main>
+    <nav class="bs-tabs" id="tabs" aria-label="Boss event"></nav>
+
+    <div class="k-overlay" id="bs-demo" hidden>
+        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="bs-demo-title">
+            <span class="k-grabber" aria-hidden="true"></span>
+            <div class="k-sheet-head">
+                <h2 id="bs-demo-title">Demo controls</h2>
+                <button class="icon-btn" type="button" data-k-close aria-label="Close"></button>
+            </div>
+            <div id="bs-demo-body"></div>
+        </div>
+    </div>
+    <noscript><p class="k-pad">This prototype needs JavaScript.</p></noscript>
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
