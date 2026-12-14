@@ -1,0 +1,183 @@
+/* Streak and the five flames, design 1: Evolution row. Every selector under .v-streak-flames-1.
+   Uses the site tokens from css/site.css (:root). Animates transform and opacity only; the
+   day counter changes its text. No glow: the flames are the only light here. */
+
+.v-streak-flames-1 {
+  --art: clamp(50px, 13.5vw, 128px);   /* one flame picture */
+  --node-h: 34px;                      /* the band the track runs through */
+  --track-y: calc(var(--art) + var(--node-h) / 2);
+  position: relative;
+  max-width: 1240px; margin: 0 auto;
+  padding: 72px var(--pad-x, 20px) 88px;
+  color: var(--text); font-family: var(--body);
+}
+.v-streak-flames-1 *, .v-streak-flames-1 *::before, .v-streak-flames-1 *::after { box-sizing: border-box; }
+.v-streak-flames-1 p, .v-streak-flames-1 h2, .v-streak-flames-1 ol,
+.v-streak-flames-1 dl, .v-streak-flames-1 dd, .v-streak-flames-1 figure { margin: 0; padding: 0; }
+.v-streak-flames-1 ol { list-style: none; }
+.v-streak-flames-1 .sf1-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* head: copy on the left, the day counter on the right ------------------------------------- */
+.v-streak-flames-1 .sf1-head { display: grid; gap: 28px; margin-bottom: 44px; }
+.v-streak-flames-1 .sf1-eyebrow {
+  font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--you);
+  margin-bottom: 10px;
+}
+.v-streak-flames-1 .sf1-title {
+  font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(44px, 12vw, 96px); line-height: .92; letter-spacing: .005em;
+}
+.v-streak-flames-1 .sf1-lede { margin-top: 14px; max-width: 44ch; color: var(--muted); font-size: 17px; line-height: 1.5; }
+
+.v-streak-flames-1 .sf1-count-visual { display: flex; align-items: flex-end; gap: 14px; }
+.v-streak-flames-1 .sf1-num {
+  display: inline-block; min-width: 1.02em; text-align: right;
+  font-family: var(--display); font-size: clamp(104px, 30vw, 196px); line-height: .8;
+  color: var(--you); font-variant-numeric: tabular-nums;
+}
+.v-streak-flames-1 .sf1-count-side { display: flex; flex-direction: column; gap: 6px; padding-bottom: 4px; }
+.v-streak-flames-1 .sf1-count-word {
+  font-family: var(--display); text-transform: uppercase; font-size: clamp(26px, 7vw, 40px); line-height: .9;
+}
+.v-streak-flames-1 .sf1-count-next {
+  color: var(--muted); font-size: 16px; opacity: 0; transition: opacity 400ms var(--ease-out);
+}
+.v-streak-flames-1.is-done .sf1-count-next { opacity: 1; }
+.v-streak-flames-1 .sf1-who { margin-top: 12px; font-size: 13px; color: var(--muted); opacity: .8; }
+
+/* the row of flames on one track ------------------------------------------------------------- */
+.v-streak-flames-1 .sf1-stage { position: relative; padding: 8px 0 4px; }
+.v-streak-flames-1 .sf1-track { position: absolute; inset: 8px 0 auto; height: 0; pointer-events: none; }
+.v-streak-flames-1 .sf1-rail,
+.v-streak-flames-1 .sf1-fill {
+  position: absolute; top: calc(var(--track-y) - 1px); height: 2px; border-radius: 2px;
+}
+.v-streak-flames-1 .sf1-rail { background: var(--edge-2); }
+.v-streak-flames-1 .sf1-fill {
+  background: var(--you); transform-origin: left center; transform: scaleX(0);
+  will-change: transform;
+}
+.v-streak-flames-1 .sf1-tick {
+  position: absolute; top: calc(var(--track-y) - 7px); width: 2px; height: 14px; margin-left: -1px;
+  background: var(--muted); opacity: .55; border-radius: 1px;
+}
+.v-streak-flames-1 .sf1-tick-label {
+  position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+  font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--muted);
+  display: none;
+}
+
+.v-streak-flames-1 .sf1-row {
+  position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.v-streak-flames-1 .sf1-item { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.v-streak-flames-1 .sf1-art { position: relative; width: var(--art); height: var(--art); }
+.v-streak-flames-1 .sf1-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom;
+}
+.v-streak-flames-1 .sf1-dark { filter: grayscale(1) brightness(.2); opacity: .9; }
+.v-streak-flames-1 .sf1-lit {
+  position: absolute; inset: 0; opacity: 0;
+  transform: translateY(8%) scale(.72); transform-origin: 50% 100%;
+  transition: opacity 420ms var(--ease-out), transform 620ms var(--ease-out);
+}
+.v-streak-flames-1 .sf1-lit .sf1-img { transform-origin: 50% 100%; }
+.v-streak-flames-1 .is-lit .sf1-lit { opacity: 1; transform: none; }
+
+.v-streak-flames-1 .sf1-node {
+  position: relative; display: block; width: 100%; height: var(--node-h);
+}
+.v-streak-flames-1 .sf1-node::before,
+.v-streak-flames-1 .sf1-node::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px;
+  border-radius: 50%;
+}
+.v-streak-flames-1 .sf1-node::before { background: var(--ground); border: 2px solid var(--edge-2); }
+.v-streak-flames-1 .sf1-node::after {
+  background: var(--you); transform: scale(0); transition: transform 360ms var(--ease-out);
+}
+.v-streak-flames-1 .is-lit .sf1-node::after { transform: scale(1); }
+
+.v-streak-flames-1 .sf1-text { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
+.v-streak-flames-1 .sf1-name {
+  font-family: var(--display); text-transform: uppercase; font-size: clamp(15px, 4vw, 26px); line-height: 1;
+  color: var(--muted); opacity: .6; transition: opacity 400ms var(--ease-out);
+}
+.v-streak-flames-1 .sf1-day { font-size: clamp(12px, 2.9vw, 15px); color: var(--muted); white-space: nowrap; }
+.v-streak-flames-1 .is-lit .sf1-name { color: var(--text); opacity: 1; }
+.v-streak-flames-1 .sf1-here {
+  margin-top: 6px; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+  background: var(--you); color: var(--you-ink); font-size: clamp(12px, 2.7vw, 13px); font-weight: 700;
+  opacity: 0; transform: translateY(6px); transition: opacity 360ms var(--ease-out), transform 360ms var(--ease-out);
+}
+.v-streak-flames-1.is-done .sf1-here { opacity: 1; transform: none; }
+
+/* Blaze, the current flame: a small pop when it lights, then a slow flicker while on screen */
+.v-streak-flames-1 .is-current .sf1-art { transform: scale(1.22); transform-origin: 50% 100%; }
+.v-streak-flames-1.is-done .is-onscreen .is-current .sf1-lit .sf1-img,
+.v-streak-flames-1.is-done .sf1-stage.is-onscreen .is-current .sf1-lit .sf1-img {
+  animation: sf1-flicker 2.6s var(--ease-io) infinite;
+}
+@keyframes sf1-flicker {
+  0%   { transform: scale(1, 1) rotate(0deg); }
+  22%  { transform: scale(.985, 1.035) rotate(-1.2deg); }
+  48%  { transform: scale(1.01, .985) rotate(.6deg); }
+  71%  { transform: scale(.99, 1.03) rotate(1deg); }
+  100% { transform: scale(1, 1) rotate(0deg); }
+}
+
+.v-streak-flames-1 .sf1-replay {
+  display: block; min-height: 44px; margin: 18px 0 0 auto; padding: 8px 2px; border: 0; background: none; cursor: pointer;
+  color: var(--muted); font-size: 14px; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--edge-2);
+  transition: color var(--t-fast) var(--ease-out);
+}
+.v-streak-flames-1 .sf1-replay:hover { color: var(--text); }
+.v-streak-flames-1.is-still .sf1-replay { display: none; }
+
+/* foot: three rule facts and the real profile screen ----------------------------------------- */
+.v-streak-flames-1 .sf1-foot { display: grid; gap: 36px; margin-top: 40px; }
+.v-streak-flames-1 .sf1-facts { display: grid; }
+.v-streak-flames-1 .sf1-fact {
+  display: grid; grid-template-columns: minmax(118px, 34%) 1fr; gap: 14px; align-items: baseline;
+  padding: 18px 0; border-top: 1px solid var(--edge-2);
+}
+.v-streak-flames-1 .sf1-fact:last-child { border-bottom: 1px solid var(--edge-2); }
+.v-streak-flames-1 .sf1-fact-k {
+  font-family: var(--display); text-transform: uppercase; font-size: clamp(22px, 6vw, 34px); line-height: 1; white-space: nowrap;
+  color: var(--you);
+}
+.v-streak-flames-1 .sf1-fact-v { color: var(--muted); font-size: 16px; line-height: 1.5; }
+
+.v-streak-flames-1 .sf1-crop {
+  position: relative; overflow: hidden; aspect-ratio: 1170 / 600;
+  border-radius: 18px; border: 1px solid var(--edge-2); background: var(--ground);
+}
+.v-streak-flames-1 .sf1-shot { width: 100%; height: auto; transform: translateY(-57.7%); }
+.v-streak-flames-1 .sf1-cap { margin-top: 10px; font-size: 13px; color: var(--muted); }
+
+/* wider screens ------------------------------------------------------------------------------ */
+@media (min-width: 700px) {
+  .v-streak-flames-1 { --node-h: 44px; }
+  .v-streak-flames-1 .sf1-tick-label { display: block; }
+}
+@media (min-width: 960px) {
+  .v-streak-flames-1 { padding-top: 112px; padding-bottom: 120px; }
+  .v-streak-flames-1 .sf1-head { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 48px; }
+  .v-streak-flames-1 .sf1-foot { grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 64px; align-items: start; }
+  .v-streak-flames-1 .sf1-fact { grid-template-columns: 180px 1fr; }
+}
+
+/* reduced motion: everything in its final place, no flicker ----------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .v-streak-flames-1 .sf1-lit,
+  .v-streak-flames-1 .sf1-node::after,
+  .v-streak-flames-1 .sf1-name,
+  .v-streak-flames-1 .sf1-here,
+  .v-streak-flames-1 .sf1-count-next { transition: none; }
+  .v-streak-flames-1 .sf1-lit .sf1-img { animation: none !important; }
+}
+.v-streak-flames-1.is-still .sf1-lit .sf1-img { animation: none !important; }

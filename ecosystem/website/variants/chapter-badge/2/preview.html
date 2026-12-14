@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Chapter badge 2: Edge stamp (preview)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../../css/site.css">
+<link rel="stylesheet" href="preview.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="preview.js"></script>
+</head>
+<body class="cb2-pv">
+<div class="cb2-pv__hero" id="page" data-chapter="ranked">
+  <header class="cb2-pv__top">
+    <p class="cb2-pv__tag">Chapter badge 2 of 3</p>
+    <h1 class="cb2-pv__title">Edge stamp</h1>
+    <p class="cb2-pv__note">Stands in for the hero. Low on the right, half cut by the window edge, the real object stamps down with the callout: Gold on Ranked, Blaze on Profile, nothing on the rest. Hover it to peek it out. Desktop only (1181 px and wider).</p>
+    <div class="cb2-pv__chapters" id="chapters" role="group" aria-label="Chapters"></div>
+    <button class="cb2-pv__btn" type="button" id="pausePv" aria-pressed="false">Pause</button>
+  </header>
+  <aside class="cb2-pv__callout" id="callout">
+    <p class="note-label" id="cLabel"></p>
+    <p class="note-value"><span id="cValue"></span> <span class="nv-accent" id="cAccent"></span></p>
+    <p class="note-line" id="cLine"></p>
+  </aside>
+  <section id="badgeSlot"></section>
+</div>
+<main class="cb2-pv__below">
+  <p class="cb2-pv__tag">Below the hero</p>
+  <p class="cb2-pv__note">The page scrolls on here. The stamp's sway stops while it is off screen.</p>
+</main>
+</body>
+</html>

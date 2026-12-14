@@ -1,0 +1,6 @@
+/* Preview page only (not part of the design). */
+html, body { height: auto; }
+.fc2p-ctx { min-height: 110vh; padding: 56px var(--pad-x); max-width: 760px; }
+.fc2p-tag { color: var(--you); font-weight: 700; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
+.fc2p-title { font-family: var(--display); font-size: clamp(40px, 8vw, 88px); font-weight: 400; line-height: 1; margin: 10px 0 14px; }
+.fc2p-note { color: var(--muted); line-height: 1.5; }

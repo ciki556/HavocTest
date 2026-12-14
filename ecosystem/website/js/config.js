@@ -20,4 +20,7 @@ export const CONFIG = Object.freeze({
     privacy: '/html/privacy',
     terms: '/html/tos',
   }),
+  // DESIGN PICKER, for review only. The small "Designs" button bottom-left that switches
+  // between the designs of each new part. Set to false before launch.
+  showDesignPicker: true,
 });

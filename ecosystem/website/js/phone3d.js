@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildPhone, SIZE } from './phone-model.js';
 import { TIMING } from './chapters.js';
-import { scrollTop, windowHeight, screenWindow, easeInOut, easeOut, clamp01 } from './motion.js';
+import { scrollTop, windowHeight, screenWindow, easeInOut, clamp01, entryPose } from './motion.js';
 
 const DEG = Math.PI / 180;
 const MAX_DPR = 2;
@@ -20,7 +20,6 @@ const SWAY_MS = 6000;
 const FLOAT_MM = 1.2;
 const KICK_YAW = 12 * DEG;
 const TILT_MAX = 3 * DEG;
-const ENTRY_MS = 1900;
 const SLOW_FRAME_MS = 50;       // slower than about 20 fps on average: hand over to the CSS phone
 const SLOW_SAMPLE = 90;
 const RIM_WARM = new THREE.Color(0xfff0dc);
@@ -106,7 +105,7 @@ export function webglWorks() {
   }
 }
 
-export function createPhone3d({ canvas, slot, clock, still = false, startYaw = null, allChapters = [], onSlow, onReady }) {
+export function createPhone3d({ canvas, slot, clock, still = false, startYaw = null, allChapters = [], entryProgress = null, onSlow, onReady }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -234,7 +233,6 @@ export function createPhone3d({ canvas, slot, clock, still = false, startYaw = n
   let lastNow = 0;
   let rim = 0;
   let rimTarget = 0;
-  let entryAt = still || startYaw !== null ? -1 : 0;
   const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
   const fine = window.matchMedia('(pointer: fine) and (min-width: 861px)');
   const frameTimes = [];
@@ -251,7 +249,6 @@ export function createPhone3d({ canvas, slot, clock, still = false, startYaw = n
     requestAnimationFrame(() => {
       renderFrame(performance.now());
       if (onReady) onReady();
-      if (entryAt === 0) entryAt = performance.now() + 250;
     });
   }
 
@@ -280,12 +277,9 @@ export function createPhone3d({ canvas, slot, clock, still = false, startYaw = n
     tilt.x += (tilt.tx - tilt.x) * 0.06;
     tilt.y += (tilt.ty - tilt.y) * 0.06;
     const kick = change >= 0 ? Math.sin(Math.PI * easeInOut(change)) * KICK_YAW : 0;
-    let entry = 0;
-    if (entryAt > 0) {
-      const p = clamp01((now - entryAt) / ENTRY_MS);
-      entry = (1 - easeOut(p)) * -Math.PI * 2;
-      if (p >= 1) entryAt = -1;
-    }
+    // the slide itself is a transform on the slot (js/intro.js); here only its small turn
+    const entryP = entryProgress && !still ? entryProgress(now) : null;
+    const entry = entryP === null ? 0 : entryPose(entryP).yaw * DEG;
     const yaw = startYaw !== null
       ? startYaw * DEG
       : BASE_YAW + (still ? 0 : Math.sin(phase) * SWAY_YAW) + kick + entry + tilt.x * TILT_MAX;

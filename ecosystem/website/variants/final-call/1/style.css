@@ -1,0 +1,258 @@
+/* Final call 1: Lamp poster. Every selector sits under .v-final-call-1.
+   Uses the site tokens from css/site.css (--you, --display, --body, --edge, --pad-x ...).
+   Only transform and opacity animate. Loops pause unless the block is on screen (.is-seen). */
+
+.v-final-call-1 {
+  --fc1-lamp-top: 92px;              /* bottom edge of the shade, where the light starts */
+  --fc1-cone-w: min(1180px, 190vw);
+  position: relative; isolation: isolate; overflow: hidden; overflow: clip;
+  color: var(--text); font-family: var(--body);
+}
+
+/* stage ------------------------------------------------------------------------------- */
+.v-final-call-1 .fc1-stage {
+  position: relative;
+  min-height: clamp(640px, 100svh, 940px);
+  display: grid; place-items: center;
+  padding: calc(var(--fc1-lamp-top) + clamp(40px, 7vh, 80px)) var(--pad-x) clamp(56px, 9vh, 96px);
+}
+
+/* the whole lamp hangs from one point, top centre */
+.v-final-call-1 .fc1-hang {
+  position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  transform-origin: 50% 0;
+}
+
+/* lamp: wire, shade, bulb */
+.v-final-call-1 .fc1-rig { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--fc1-lamp-top) + 8px); }
+.v-final-call-1 .fc1-wire {
+  position: absolute; left: 50%; top: 0; width: 1px; height: 52px; margin-left: -.5px;
+  background: linear-gradient(180deg, rgba(243, 241, 236, 0), rgba(243, 241, 236, .28));
+}
+.v-final-call-1 .fc1-shade {
+  position: absolute; left: 50%; top: 50px; width: 136px; height: 42px; margin-left: -68px;
+  clip-path: polygon(33% 0, 67% 0, 100% 100%, 0 100%);
+  background: linear-gradient(100deg, #1b1c20 0%, #5d5e63 18%, #2a2b30 40%, #18191c 70%, #444549 92%, #1b1c20 100%);
+}
+.v-final-call-1 .fc1-glow {
+  position: absolute; left: 0; right: 0; top: 0; height: 100%;
+  opacity: .22;                      /* the cold bulb before it switches on */
+}
+.v-final-call-1 .fc1-bulb {
+  position: absolute; left: 50%; top: calc(var(--fc1-lamp-top) - 3px); width: 122px; height: 4px; margin-left: -61px;
+  border-radius: 0 0 4px 4px; background: var(--you);
+  transition: opacity 260ms var(--ease-io);
+}
+.v-final-call-1 .fc1-flare { /* the hot spot right under the shade */
+  position: absolute; left: 50%; top: calc(var(--fc1-lamp-top) - 50px); width: 340px; height: 120px; margin-left: -170px;
+  background: radial-gradient(closest-side, rgba(255, 230, 184, .42), rgba(var(--you-rgb), .12) 55%, rgba(var(--you-rgb), 0));
+  transition: opacity 260ms var(--ease-io);
+}
+
+/* cone of light */
+.v-final-call-1 .fc1-cone {
+  position: absolute; top: var(--fc1-lamp-top); bottom: 0; left: 50%;
+  width: var(--fc1-cone-w); margin-left: calc(var(--fc1-cone-w) / -2);
+  transform-origin: 50% 0; transform: scaleX(.12); opacity: 0;
+}
+.v-final-call-1 .fc1-beam { position: absolute; inset: 0; transition: opacity 320ms var(--ease-io); }
+.v-final-call-1 .fc1-cone-l,
+.v-final-call-1 .fc1-cone-r {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(var(--you-rgb), .24), rgba(var(--you-rgb), .075) 62%, rgba(var(--you-rgb), 0) 100%);
+}
+.v-final-call-1 .fc1-cone-l { clip-path: polygon(44.8% 0, 50% 0, 50% 100%, 12% 100%); }
+.v-final-call-1 .fc1-cone-r { clip-path: polygon(50% 0, 55.2% 0, 88% 100%, 50% 100%); opacity: .86; }
+.v-final-call-1 .fc1-pool { /* where the light lands, round the button */
+  position: absolute; left: 50%; bottom: 4%; width: 56%; height: 190px; margin-left: -28%;
+  background: radial-gradient(closest-side, rgba(var(--you-rgb), .2), rgba(var(--you-rgb), 0));
+  transition: opacity 400ms var(--ease-io);
+}
+
+/* pull cord, hanging off the right of the shade */
+.v-final-call-1 .fc1-pull {
+  position: absolute; left: calc(50% + 58px); top: 86px; width: 44px; height: 84px; margin-left: -22px;
+  appearance: none; background: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto;
+  -webkit-tap-highlight-color: transparent; border-radius: 12px;
+}
+.v-final-call-1 .fc1-cord { position: absolute; left: 50%; top: 0; bottom: 0; width: 12px; margin-left: -6px; }
+.v-final-call-1 .fc1-cord-line {
+  position: absolute; left: 50%; top: 0; height: 50px; width: 1px; margin-left: -.5px;
+  background: rgba(243, 241, 236, .3);
+}
+.v-final-call-1 .fc1-knob {
+  position: absolute; left: 0; top: 48px; width: 12px; height: 18px; border-radius: 6px 6px 7px 7px;
+  background: linear-gradient(100deg, #6d5530, #d9a24f 45%, #8a6a39);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 184, .5);
+}
+.v-final-call-1 .fc1-pull:hover .fc1-knob { background: linear-gradient(100deg, #8a6a39, var(--you) 45%, #a07a40); }
+
+/* content in the cone ------------------------------------------------------------------ */
+.v-final-call-1 .fc1-content {
+  position: relative; z-index: 1;
+  display: grid; justify-items: center; text-align: center; gap: 0;
+  width: min(640px, 100%);
+  transition: opacity 320ms var(--ease-io);
+}
+.v-final-call-1 .fc1-content > :not(.fc1-contact) { opacity: 0; transform: translateY(14px); }
+.v-final-call-1 .fc1-logo { /* the app icon, as in the top bar: the logo unchanged, cropped to its H */
+  width: clamp(88px, 8vw, 112px); aspect-ratio: 1; margin-bottom: clamp(20px, 3.4vh, 32px);
+  border-radius: 24%; overflow: hidden; background: #000;
+  box-shadow: 0 0 0 1px rgba(255, 230, 184, .22), 0 26px 40px -18px rgba(0, 0, 0, .95);
+}
+.v-final-call-1 .fc1-logo img { width: 100%; height: 100%; transform: scale(1.7); transition: opacity 320ms var(--ease-io); }
+.v-final-call-1 .fc1-head {
+  font-family: var(--display); font-weight: 400; text-transform: uppercase; margin: 0;
+  font-size: clamp(52px, 9vw, 128px); line-height: .9; letter-spacing: .005em;
+}
+.v-final-call-1 .fc1-head span { display: block; }
+.v-final-call-1 .fc1-head-b { color: var(--you); }
+.v-final-call-1 .fc1-line {
+  margin: clamp(14px, 2.2vh, 22px) 0 clamp(22px, 3.4vh, 34px);
+  max-width: 34ch; font-size: clamp(16px, .6vw + 12px, 20px); line-height: 1.5; color: var(--muted);
+}
+.v-final-call-1 .fc1-cta { display: grid; justify-items: center; position: relative; }
+.v-final-call-1 .fc1-dl-row { justify-content: center; }
+.v-final-call-1 .fc1-dl-row .dl { min-width: 220px; }
+.v-final-call-1 .fc1-sub { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+.v-final-call-1 .fc1-note {
+  font-size: 14px; color: var(--you); min-height: 1.4em; margin: 4px 0 0;
+  opacity: 0; transition: opacity var(--t-fast);
+}
+.v-final-call-1 .fc1-note.is-on { opacity: 1; }
+.v-final-call-1 .fc1-contact-btn { margin-top: 6px; min-height: 44px; }
+.v-final-call-1 .fc1-contact {
+  display: grid; justify-items: center; gap: 8px; margin-top: 4px;
+  animation: fc1-pop 220ms var(--ease-out);
+}
+.v-final-call-1 .fc1-contact[hidden] { display: none; }
+.v-final-call-1 .fc1-contact-text { color: var(--muted); font-size: 15px; margin: 0; }
+
+/* footer: one thin line ---------------------------------------------------------------- */
+.v-final-call-1 .fc1-foot {
+  position: relative; z-index: 1; border-top: 1px solid var(--edge);
+  padding: 0 var(--pad-x) env(safe-area-inset-bottom);
+  font-size: 13px; color: var(--muted);
+}
+.v-final-call-1 .fc1-foot-line {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px;
+}
+.v-final-call-1 .fc1-foot-links { display: flex; align-items: center; gap: 4px 20px; flex-wrap: wrap; }
+.v-final-call-1 .fc1-foot-links a,
+.v-final-call-1 .fc1-foot-btn {
+  appearance: none; background: none; border: 0; padding: 12px 0; font: inherit; color: var(--muted); cursor: pointer;
+  text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px;
+  transition: color var(--t-fast), text-decoration-color var(--t-fast);
+}
+.v-final-call-1 .fc1-foot-links a:hover,
+.v-final-call-1 .fc1-foot-btn:hover { color: var(--text); text-decoration-color: var(--you); }
+.v-final-call-1 .fc1-foot-btn::after {
+  content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 7px; vertical-align: 2px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg);
+  transition: transform var(--t-fast) var(--ease-out);
+}
+.v-final-call-1 .fc1-foot-btn[aria-expanded="true"] { color: var(--text); }
+.v-final-call-1 .fc1-foot-btn[aria-expanded="true"]::after { transform: translateY(3px) rotate(-135deg); }
+
+.v-final-call-1 .fc1-credits { padding: 22px 0 8px; animation: fc1-pop 220ms var(--ease-out); }
+.v-final-call-1 .fc1-credits[hidden] { display: none; }
+.v-final-call-1 .fc1-credit-list {
+  margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 40px;
+}
+.v-final-call-1 .fc1-credit {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 12px 0;
+  border-top: 1px solid var(--edge);
+}
+.v-final-call-1 .fc1-credit dt {
+  grid-column: 1 / -1; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+}
+.v-final-call-1 .fc1-credit dd { margin: 0; font-size: 14px; line-height: 1.4; }
+.v-final-call-1 .fc1-credit-who { color: var(--text); }
+.v-final-call-1 .fc1-credit-lic { color: var(--you); text-align: right; }
+.v-final-call-1 .fc1-credit a { color: inherit; text-underline-offset: 3px; text-decoration-color: rgba(243, 241, 236, .3); }
+.v-final-call-1 .fc1-credit a:hover { text-decoration-color: currentColor; }
+.v-final-call-1 .fc1-credit-more { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.v-final-call-1 .fc1-credit-more a { color: var(--text); text-underline-offset: 3px; }
+
+/* switch on (once, when the block comes into view) ------------------------------------ */
+.v-final-call-1.is-lit .fc1-glow { animation: fc1-flicker 620ms steps(1, end) forwards; }
+.v-final-call-1.is-lit .fc1-cone { animation: fc1-open 900ms var(--ease-out) 560ms forwards; }
+.v-final-call-1.is-lit .fc1-content > :not(.fc1-contact) { animation: fc1-rise 700ms var(--ease-out) forwards; }
+.v-final-call-1.is-lit .fc1-logo { animation-delay: 700ms; }
+.v-final-call-1.is-lit .fc1-head { animation-delay: 800ms; }
+.v-final-call-1.is-lit .fc1-line { animation-delay: 900ms; }
+.v-final-call-1.is-lit .fc1-cta { animation-delay: 980ms; }
+.v-final-call-1.is-lit .fc1-contact-btn { animation-delay: 1060ms; }
+
+/* the light breathes, only while the block is on screen */
+.v-final-call-1.is-lit .fc1-cone-l,
+.v-final-call-1.is-lit .fc1-cone-r { animation: fc1-breathe 8s var(--ease-io) 1.6s infinite alternate paused; }
+.v-final-call-1.is-lit.is-seen .fc1-cone-l,
+.v-final-call-1.is-lit.is-seen .fc1-cone-r { animation-play-state: running; }
+
+/* pull the cord: lamp off, then on again */
+.v-final-call-1.is-off .fc1-bulb { opacity: .12; }
+.v-final-call-1.is-off .fc1-flare,
+.v-final-call-1.is-off .fc1-beam { opacity: 0; }
+.v-final-call-1.is-off .fc1-content { opacity: .66; }
+.v-final-call-1.is-off .fc1-logo img { opacity: .5; }
+.v-final-call-1.is-tug .fc1-cord { animation: fc1-tug 380ms var(--ease-out); }
+.v-final-call-1.is-tug .fc1-hang { animation: fc1-swing 1800ms var(--ease-io); }
+
+@keyframes fc1-flicker {
+  0% { opacity: .22; } 12% { opacity: 1; } 20% { opacity: .3; } 34% { opacity: 1; }
+  42% { opacity: .55; } 54%, 100% { opacity: 1; }
+}
+@keyframes fc1-open { from { transform: scaleX(.12); opacity: 0; } 30% { opacity: 1; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes fc1-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fc1-breathe { from { opacity: 1; } to { opacity: .8; } }
+@keyframes fc1-tug { 0% { transform: none; } 35% { transform: translateY(16px); } 100% { transform: none; } }
+@keyframes fc1-swing {
+  0% { transform: none; } 18% { transform: rotate(.9deg); } 42% { transform: rotate(-.55deg); }
+  66% { transform: rotate(.25deg); } 86% { transform: rotate(-.08deg); } 100% { transform: none; }
+}
+@keyframes fc1-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* phones -------------------------------------------------------------------------------- */
+@media (max-width: 860px) {
+  .v-final-call-1 { --fc1-lamp-top: 84px; }
+  .v-final-call-1 .fc1-stage { min-height: clamp(600px, 100svh, 860px); }
+  .v-final-call-1 .fc1-shade { width: 116px; margin-left: -58px; }
+  .v-final-call-1 .fc1-bulb { width: 102px; margin-left: -51px; }
+  .v-final-call-1 .fc1-pull { left: calc(50% + 50px); top: 80px; }
+  .v-final-call-1 .fc1-head { font-size: clamp(46px, 15vw, 76px); }
+  .v-final-call-1 .fc1-pool { width: 110%; margin-left: -55%; }
+  .v-final-call-1 .fc1-dl-row { width: 100%; }
+  .v-final-call-1 .fc1-dl-row .dl { flex: 1 1 0; max-width: 360px; height: 54px; min-width: 0; }
+  .v-final-call-1 .fc1-foot-line { flex-direction: column-reverse; justify-content: center; gap: 0; padding: 6px 0 14px; }
+  .v-final-call-1 .fc1-foot-links { justify-content: center; }
+  .v-final-call-1 .fc1-credit-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 360px) {
+  .v-final-call-1 .fc1-head { font-size: 44px; }
+  .v-final-call-1 .fc1-line { font-size: 15px; }
+}
+
+/* less motion: no flicker, no opening, no swing; things simply fade in -------------------- */
+.v-final-call-1.is-calm .fc1-glow,
+.v-final-call-1.is-calm .fc1-cone,
+.v-final-call-1.is-calm .fc1-content > :not(.fc1-contact) { animation: none !important; transform: none; transition: opacity 400ms linear; }
+.v-final-call-1.is-calm.is-lit .fc1-glow,
+.v-final-call-1.is-calm.is-lit .fc1-cone,
+.v-final-call-1.is-calm.is-lit .fc1-content > :not(.fc1-contact) { opacity: 1; }
+.v-final-call-1.is-calm .fc1-cone-l,
+.v-final-call-1.is-calm .fc1-cone-r,
+.v-final-call-1.is-calm .fc1-cord,
+.v-final-call-1.is-calm .fc1-hang,
+.v-final-call-1.is-calm .fc1-contact,
+.v-final-call-1.is-calm .fc1-credits { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .v-final-call-1 .fc1-cord,
+  .v-final-call-1 .fc1-hang,
+  .v-final-call-1 .fc1-cone-l,
+  .v-final-call-1 .fc1-cone-r { animation: none !important; }
+}
+
+/* tap targets: every footer link at least 44 x 44 */
+.v-final-call-1 .fc1-foot-links a,
+.v-final-call-1 .fc1-foot-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }

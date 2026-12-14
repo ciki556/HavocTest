@@ -1,0 +1,38 @@
+/* The design gallery (variants/index.html). Review only. */
+:root {
+  --ground: #000; --surface: #16171B; --text: #F3F1EC; --muted: #B4B6BC; --you: #FFB547;
+  --edge: rgba(243, 241, 236, .08); --edge-2: rgba(243, 241, 236, .16);
+  --display: 'Anton', Impact, sans-serif; --body: 'Hanken Grotesk', system-ui, sans-serif;
+  /* the two preview sizes and how much they are shrunk */
+  --phone-w: 390px; --phone-h: 844px; --phone-scale: .5;
+  --desk-w: 1440px; --desk-h: 900px; --desk-scale: .36;
+}
+* { box-sizing: border-box; }
+html { background: var(--ground); color: var(--text); font-family: var(--body); }
+body { margin: 0; padding: 0 clamp(16px, 3vw, 48px) 80px; }
+a { color: var(--you); text-underline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+.g-top { padding: 32px 0 20px; border-bottom: 1px solid var(--edge); position: sticky; top: 0; background: rgba(0, 0, 0, .94); z-index: 2; }
+.g-kicker { font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--you); }
+.g-top h1 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(32px, 4vw, 52px); margin-top: 6px; }
+.g-lede { color: var(--muted); max-width: 70ch; margin-top: 6px; line-height: 1.5; }
+.g-nav { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 14px; font-weight: 600; }
+.g-thing { padding-top: 40px; scroll-margin-top: 180px; }
+.g-thing h2 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 34px; letter-spacing: .02em; }
+.g-thing h2 span { font-family: var(--body); font-size: 14px; color: var(--muted); text-transform: none; letter-spacing: 0; margin-left: 10px; }
+.g-design { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 24px; padding: 24px 0; border-top: 1px solid var(--edge); margin-top: 16px; scroll-margin-top: 180px; }
+.g-n { font-family: var(--display); font-size: 40px; color: var(--you); line-height: 1; }
+.g-meta h3 { font-size: 20px; margin-top: 6px; }
+.g-idea { color: var(--muted); font-size: 14px; line-height: 1.5; margin-top: 8px; }
+.g-links { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; font-size: 14px; font-weight: 600; }
+.g-frames { display: flex; gap: 20px; align-items: flex-start; overflow-x: auto; padding-bottom: 6px; }
+.g-frame { position: relative; flex: none; overflow: hidden; border: 1px solid var(--edge-2); border-radius: 12px; background: #000; }
+.g-frame iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #000; }
+.g-phone { width: calc(var(--phone-w) * var(--phone-scale)); height: calc(var(--phone-h) * var(--phone-scale)); }
+.g-phone iframe { width: var(--phone-w); height: var(--phone-h); transform: scale(var(--phone-scale)); }
+.g-desk { width: calc(var(--desk-w) * var(--desk-scale)); height: calc(var(--desk-h) * var(--desk-scale)); }
+.g-desk iframe { width: var(--desk-w); height: var(--desk-h); transform: scale(var(--desk-scale)); }
+@media (max-width: 900px) {
+  .g-design { grid-template-columns: 1fr; }
+  .g-top { position: static; }
+}

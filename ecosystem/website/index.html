@@ -24,7 +24,7 @@
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
-<div class="page" id="page" data-chapter="ranked">
+<div class="page intro-copy-wait intro-phone-wait" id="page" data-chapter="ranked">
 
   <div class="backdrop" aria-hidden="true">
     <div class="lamp">
@@ -91,11 +91,24 @@
     </aside>
   </main>
 
-  <footer class="foot">
-    <span>© 2026 HAVOC</span>
-    <span class="foot-links" id="legal"></span>
-  </footer>
 </div>
+
+<!-- Below the hero. Each slot is filled by js/variants.js with the picked design of that part. -->
+<section class="v-band" id="conveyor" aria-label="HAVOC"></section>
+<div class="lower" id="lower">
+  <section class="v-block" id="log-and-break" aria-label="Log a workout, break a record"></section>
+  <section class="v-block" id="ranked-climb" aria-label="Ranked: the ladder and how RP works"></section>
+  <section class="v-block" id="duel-week" aria-label="Duels: one week, one friend"></section>
+  <section class="v-block" id="streak-flames" aria-label="Streak and the five flames"></section>
+  <section class="v-block" id="more-in-app" aria-label="More in the app"></section>
+  <section class="v-block" id="final-call" aria-label="Download HAVOC"></section>
+</div>
+
+<!-- Shown when the final-call design has no footer of its own (or did not load). -->
+<footer class="foot site-foot">
+  <span>© 2026 HAVOC</span>
+  <span class="foot-links" id="legal"></span>
+</footer>
 
 <dialog class="contact" id="contact" aria-labelledby="contactTitle">
   <div class="contact-in">

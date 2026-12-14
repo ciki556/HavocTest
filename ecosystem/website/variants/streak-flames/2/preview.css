@@ -1,0 +1,9 @@
+/* Preview page only, not part of the variant. */
+html, body { height: auto; }
+.pv-top, .pv-bottom { padding: 56px var(--pad-x); max-width: 900px; }
+.pv-top { min-height: 60vh; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; border-bottom: 1px solid var(--edge); }
+.pv-bottom { min-height: 60vh; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--edge); }
+.pv-kicker { color: var(--you); font-weight: 600; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+.pv-sub { font-family: var(--display); font-weight: 400; font-size: clamp(28px, 4vw, 48px); }
+.pv-line { color: var(--muted); max-width: 52ch; line-height: 1.5; }
+.pv-slot { display: block; }

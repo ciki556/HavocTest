@@ -30,3 +30,30 @@ export function screenWindow(screen, top, uploadedHeight, displayAspect) {
   if (!screen.tall) return [1, screen.height / height, 1 - STATUS_BAR];
   return [1 - top / height, windowHeight(screen, displayAspect) / height, 1];
 }
+
+// ---- the phone's entry: it glides in from the right and settles, no spin ----
+export const ENTRY = Object.freeze({
+  ms: 1300,          // the slide
+  fadeMs: 420,       // reduced motion: a short fade only
+  yawDeg: -16,       // at the start the screen is turned a little toward the viewer's left
+  settle: 0.5,       // how far it runs past its place before it settles (back-ease strength)
+  fadeShare: 0.3,    // share of the slide spent fading in
+});
+
+/** easeOutBack with a gentle overshoot: 0 -> 1, runs a little past 1, comes back to 1. */
+export function easeOutSettle(t, strength = ENTRY.settle) {
+  const u = clamp01(t) - 1;
+  return 1 + (strength + 1) * u * u * u + strength * u * u;
+}
+
+/** Where the phone is `p` (0..1) into its entry.
+ *  x: share of the start offset still to go (1 at the start, 0 at rest, a hair below 0 in the settle).
+ *  yaw: extra turn in degrees. opacity: 0..1. */
+export function entryPose(p) {
+  const t = clamp01(p);
+  return {
+    x: 1 - easeOutSettle(t),
+    yaw: (1 - easeOut(t)) * ENTRY.yawDeg,
+    opacity: easeOut(clamp01(t / ENTRY.fadeShare)),
+  };
+}

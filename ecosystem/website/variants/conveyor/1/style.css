@@ -1,0 +1,189 @@
+/* Conveyor 1: Industrial belt. Every selector is scoped under .v-conveyor-1.
+   Band height --h. Layers from back to front: machine back, return belt, rollers,
+   belt panels, crates, front rail, edge shade. Only transform moves. */
+
+.v-conveyor-1 {
+  --h: clamp(84px, 11vw, 168px);
+  --cv1-r: calc(var(--h) * .09);           /* roller radius, matches ROLLER_RADIUS in index.js */
+  --cv1-belt-top: calc(var(--h) * .60);
+  --cv1-belt-h: calc(var(--h) * .11);
+  --cv1-crate-h: calc(var(--h) * .58);
+  --cv1-crate-w: calc(var(--h) * 1.5);
+  --cv1-amber: var(--you, #FFB547);
+  --cv1-ink: var(--you-ink, #1A1206);
+  --cv1-steel-1: #2A2B31;
+  --cv1-steel-2: #15161A;
+  position: relative;
+  width: 100%;
+  height: var(--h);
+  overflow: hidden;
+  background: #000;
+  contain: layout paint;
+}
+
+.v-conveyor-1 .cv1-machine { position: absolute; inset: 0; }
+.v-conveyor-1 .cv1-machine > * { position: absolute; left: 0; right: 0; }
+
+/* back of the machine, in shadow */
+.v-conveyor-1 .cv1-back {
+  top: calc(var(--h) * .68); bottom: calc(var(--h) * .05);
+  background: linear-gradient(#08080A, #0E0F12 60%, #060607);
+}
+
+/* return belt underneath, running the other way */
+.v-conveyor-1 .cv1-return {
+  top: calc(var(--h) * .94); height: calc(var(--h) * .05);
+  overflow: hidden; background: #050506;
+}
+.v-conveyor-1 .cv1-return-band {
+  position: absolute; top: 0; bottom: 0; left: calc(var(--cv1-tile, 40px) * -1);
+  width: calc(100% + var(--cv1-tile, 40px) * 2);
+  background:
+    linear-gradient(rgba(255, 255, 255, .05), transparent 40%, rgba(0, 0, 0, .5)),
+    repeating-linear-gradient(90deg, #121317 0 calc(var(--cv1-tile, 40px) - 3px), #07070A 0 var(--cv1-tile, 40px));
+  animation: cv1-return var(--cv1-return-time, 1s) linear infinite;
+  will-change: transform;
+}
+@keyframes cv1-return {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--cv1-tile, 40px), 0, 0); }
+}
+
+/* rollers: static body light, spinning hub with bolts */
+.v-conveyor-1 .cv1-rollers { top: calc(var(--cv1-belt-top) + var(--cv1-belt-h)); height: calc(var(--cv1-r) * 2); }
+.v-conveyor-1 .cv1-roller {
+  position: absolute; top: 0; left: 0;
+  width: calc(var(--cv1-r) * 2); height: calc(var(--cv1-r) * 2); border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #6B6E78 0, #34363D 38%, #141519 72%, #0A0A0C 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .7);
+}
+.v-conveyor-1 .cv1-hub {
+  position: absolute; inset: 22%; border-radius: 50%;
+  background:
+    radial-gradient(circle, #1A1B1F 0 22%, transparent 23%),
+    conic-gradient(from 0deg, #4A4D56 0 8%, #1C1D22 8% 25%, #4A4D56 25% 33%, #1C1D22 33% 50%,
+      #4A4D56 50% 58%, #1C1D22 58% 75%, #4A4D56 75% 83%, #1C1D22 83% 100%);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6);
+  animation: cv1-spin var(--cv1-spin, 2s) linear infinite;
+  will-change: transform;
+}
+@keyframes cv1-spin { to { transform: rotate(-360deg); } }
+
+/* belt: short panels laid end to end; each one has a top face and a front edge */
+.v-conveyor-1 .cv1-belt { top: var(--cv1-belt-top); height: var(--cv1-belt-h); }
+.v-conveyor-1 .cv1-panel {
+  position: absolute; top: 0; left: 0;
+  width: var(--cv1-panel, 80px); height: 100%;
+  transform-origin: 50% 100%;
+  background:
+    linear-gradient(rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 46%),
+    repeating-linear-gradient(90deg, #26272C 0 calc(var(--cv1-rib, 7px) - 2px), #17181C 0 var(--cv1-rib, 7px)) top / 100% 46% no-repeat,
+    linear-gradient(#1B1C20 46%, #101114 47%, #0B0B0D 100%);
+  will-change: transform;
+}
+/* splice seam: a dark joint with steel clips */
+.v-conveyor-1 .cv1-panel.is-seam::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 30%; width: calc(var(--h) * .03);
+  background:
+    repeating-linear-gradient(#8A8D96 0 2px, #3A3C43 2px 4px, transparent 4px 7px) center / 70% 100% no-repeat,
+    #050506;
+}
+
+/* crates */
+.v-conveyor-1 .cv1-crates {
+  top: calc(var(--cv1-belt-top) - var(--cv1-crate-h) + var(--h) * .03);
+  height: var(--cv1-crate-h);
+}
+.v-conveyor-1 .cv1-crate {
+  position: absolute; top: 0; left: 0;
+  width: var(--cv1-crate-w); height: 100%;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+/* contact shadow on the belt */
+.v-conveyor-1 .cv1-crate::after {
+  content: ''; position: absolute; left: -4%; right: -4%; bottom: calc(var(--h) * -.03); height: calc(var(--h) * .06);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .85), rgba(0, 0, 0, 0));
+  z-index: -1;
+}
+.v-conveyor-1 .cv1-lid {
+  position: absolute; left: 3%; right: 3%; top: 0; height: 11%;
+  border-radius: 2px 2px 0 0;
+}
+.v-conveyor-1 .cv1-face {
+  position: absolute; left: 0; right: 0; top: 10%; bottom: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 2px;
+  overflow: hidden;
+}
+/* corner brackets, top and bottom straps */
+.v-conveyor-1 .cv1-face::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(var(--cv1-strap), var(--cv1-strap)) left top / 100% 9% no-repeat,
+    linear-gradient(var(--cv1-strap), var(--cv1-strap)) left bottom / 100% 9% no-repeat,
+    linear-gradient(var(--cv1-strap), var(--cv1-strap)) left top / 5% 100% no-repeat,
+    linear-gradient(var(--cv1-strap), var(--cv1-strap)) right top / 5% 100% no-repeat,
+    radial-gradient(circle, var(--cv1-bolt) 0 38%, transparent 42%) left 1.2% top 1.5% / 3% 6% no-repeat,
+    radial-gradient(circle, var(--cv1-bolt) 0 38%, transparent 42%) right 1.2% top 1.5% / 3% 6% no-repeat,
+    radial-gradient(circle, var(--cv1-bolt) 0 38%, transparent 42%) left 1.2% bottom 1.5% / 3% 6% no-repeat,
+    radial-gradient(circle, var(--cv1-bolt) 0 38%, transparent 42%) right 1.2% bottom 1.5% / 3% 6% no-repeat;
+}
+.v-conveyor-1 .cv1-word {
+  position: relative;
+  font-family: var(--display, 'Anton', Impact, sans-serif);
+  font-weight: 400; font-size: calc(var(--h) * .36); line-height: 1;
+  letter-spacing: .06em; padding-left: .06em;
+  /* worn stamp: a fixed grain mask, drawn once per crate layer */
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.35' numOctaves='2' seed='4'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='1 1 1 1 1 1 .6 1 1 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='120' height='60' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.35' numOctaves='2' seed='4'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='1 1 1 1 1 1 .6 1 1 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='120' height='60' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 120px 60px; mask-size: 120px 60px;
+}
+
+/* steel crate, amber stamp */
+.v-conveyor-1 .cv1-crate.is-steel { --cv1-strap: #3B3D45; --cv1-bolt: #7C7F89; }
+.v-conveyor-1 .cv1-crate.is-steel .cv1-lid { background: linear-gradient(#4A4C55, #2B2C32); }
+.v-conveyor-1 .cv1-crate.is-steel .cv1-face {
+  background:
+    linear-gradient(rgba(255, 255, 255, .06), rgba(0, 0, 0, .25)),
+    repeating-linear-gradient(90deg, var(--cv1-steel-1) 0 calc(var(--h) * .14), #222328 0 calc(var(--h) * .15));
+}
+.v-conveyor-1 .cv1-crate.is-steel .cv1-word { color: var(--cv1-amber); }
+
+/* amber painted crate, dark stamp */
+.v-conveyor-1 .cv1-crate.is-paint { --cv1-strap: #B9812F; --cv1-bolt: #5A3E14; }
+.v-conveyor-1 .cv1-crate.is-paint .cv1-lid { background: linear-gradient(#FFD38A, #D8963A); }
+.v-conveyor-1 .cv1-crate.is-paint .cv1-face {
+  background:
+    linear-gradient(rgba(255, 255, 255, .10), rgba(0, 0, 0, .22)),
+    repeating-linear-gradient(90deg, var(--cv1-amber) 0 calc(var(--h) * .14), #E9A23F 0 calc(var(--h) * .15));
+}
+.v-conveyor-1 .cv1-crate.is-paint .cv1-word { color: var(--cv1-ink); }
+
+/* front rail: steel channel over the lower half of the rollers */
+.v-conveyor-1 .cv1-rail {
+  top: calc(var(--cv1-belt-top) + var(--cv1-belt-h) + var(--cv1-r) * 1.4); height: calc(var(--h) * .10);
+  background:
+    radial-gradient(circle, #6A6D77 0 calc(var(--h) * .016), #1A1B1F calc(var(--h) * .02), transparent calc(var(--h) * .024)) left top / calc(var(--h) * 1.5) 100% repeat-x,
+    linear-gradient(#3C3E46 0, #24252B 12%, #18191D 70%, #0C0C0E 100%);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, .08);
+}
+
+/* darker ends give the band depth without a hard fade */
+.v-conveyor-1 .cv1-shade {
+  inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0) 14%, rgba(0, 0, 0, 0) 86%, rgba(0, 0, 0, .45)),
+    linear-gradient(rgba(0, 0, 0, .35), rgba(0, 0, 0, 0) 22%);
+}
+
+/* paused off screen, and still for reduced motion */
+.v-conveyor-1.is-paused .cv1-hub,
+.v-conveyor-1.is-paused .cv1-return-band { animation-play-state: paused; }
+.v-conveyor-1.is-still .cv1-hub,
+.v-conveyor-1.is-still .cv1-return-band { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .v-conveyor-1 .cv1-hub,
+  .v-conveyor-1 .cv1-return-band { animation: none; }
+}

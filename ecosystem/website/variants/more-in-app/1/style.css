@@ -1,0 +1,210 @@
+/* More in the app, design 1: Bento. Every selector sits under .v-more-in-app-1
+   (the preview page's own frame uses .v-more-in-app-1-preview). Uses the site tokens
+   from css/site.css. Only transform and opacity animate. */
+
+.v-more-in-app-1 {
+  --mia-gap: 10px;
+  --mia-radius: 18px;
+  --mia-peek: 0;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: clamp(48px, 8vw, 104px) var(--pad-x, 20px);
+  color: var(--text);
+  font-family: var(--body);
+}
+
+/* head ------------------------------------------------------------------------------- */
+.v-more-in-app-1 .mia1-head { margin-bottom: clamp(20px, 3vw, 36px); max-width: 40rem; }
+.v-more-in-app-1 .mia1-kicker {
+  margin: 0 0 10px; color: var(--you); font-weight: 600; font-size: 13px;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+.v-more-in-app-1 .mia1-title {
+  margin: 0; font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(40px, 7vw, 88px); line-height: .92; letter-spacing: .005em;
+}
+.v-more-in-app-1 .mia1-sub { margin: 14px 0 0; color: var(--muted); font-size: 16px; line-height: 1.45; }
+
+/* grid: phone first --------------------------------------------------------------------- */
+.v-more-in-app-1 .mia1-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: var(--mia-gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.v-more-in-app-1 .mia1-forms,
+.v-more-in-app-1 .mia1-food,
+.v-more-in-app-1 .mia1-plans,
+.v-more-in-app-1 .mia1-credits { grid-column: span 2; }
+.v-more-in-app-1 .mia1-forms .mia1-shots { height: 230px; }
+.v-more-in-app-1 .mia1-food .mia1-shots { height: 300px; }
+.v-more-in-app-1 .mia1-achievements .mia1-shots,
+.v-more-in-app-1 .mia1-calendar .mia1-shots { height: 96px; }
+.v-more-in-app-1 .mia1-plans .mia1-shots { height: 200px; }
+.v-more-in-app-1 .mia1-plans .mia1-shot + .mia1-shot { display: none; }
+
+/* tile ----------------------------------------------------------------------------------- */
+.v-more-in-app-1 .mia1-tile {
+  position: relative; min-width: 0;
+  opacity: 0; transform: translate3d(0, 28px, 0) scale(.985);
+  transition: opacity 700ms var(--ease-out), transform 900ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * var(--stagger, 90ms));
+}
+.v-more-in-app-1.is-in .mia1-tile { opacity: 1; transform: none; }
+
+.v-more-in-app-1 .mia1-inner {
+  --rx: 0deg; --ry: 0deg;
+  position: relative; height: 100%; overflow: hidden;
+  display: flex; flex-direction: column;
+  border-radius: var(--mia-radius);
+  background: #0B0B0D;
+  box-shadow: inset 0 0 0 1px var(--edge);
+  transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 450ms var(--ease-out);
+  isolation: isolate;
+}
+/* the one floodlight per tile: a faint amber wash from the top, brighter on hover */
+.v-more-in-app-1 .mia1-inner::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(120% 70% at 30% -10%, rgba(var(--you-rgb), .16), transparent 60%);
+  opacity: .6; transition: opacity 450ms var(--ease-out);
+}
+
+.v-more-in-app-1 .mia1-text { padding: 16px 16px 12px; }
+.v-more-in-app-1 .mia1-label {
+  margin: 0; color: var(--muted); font-size: 12px; font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase;
+}
+.v-more-in-app-1 .mia1-fig { margin: 6px 0 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.v-more-in-app-1 .mia1-num {
+  font-family: var(--display); color: var(--you); line-height: .95;
+  font-size: clamp(34px, 9vw, 44px); letter-spacing: .01em; text-transform: uppercase;
+}
+.v-more-in-app-1 .mia1-unit { color: var(--text); font-weight: 600; font-size: 14px; }
+.v-more-in-app-1 .mia1-line { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; max-width: 34ch; }
+.v-more-in-app-1 .mia1-achievements .mia1-line,
+.v-more-in-app-1 .mia1-calendar .mia1-line { font-size: 13px; }
+
+/* the screen crop -------------------------------------------------------------------------- */
+.v-more-in-app-1 .mia1-shots { position: relative; display: flex; gap: var(--mia-gap); margin-top: auto; flex: 0 0 auto; }
+.v-more-in-app-1 .mia1-shot {
+  position: relative; flex: 1 1 0; min-width: 0; height: 100%; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 28px), transparent);
+}
+.v-more-in-app-1 .mia1-pan {
+  position: absolute; left: 0; top: 0;
+  width: calc(100% / var(--w));
+  transform: translate3d(calc(var(--x) * -100%), calc((var(--y) + var(--mia-peek)) * -100%), 0);
+  transition: transform 900ms var(--ease-out);
+}
+.v-more-in-app-1 .mia1-img { width: 100%; height: auto; display: block; }
+
+.v-more-in-app-1 .mia1-ring {
+  position: absolute; display: block; pointer-events: none;
+  border-radius: 999px; box-shadow: 0 0 0 3px var(--you), 0 0 24px 2px rgba(var(--you-rgb), .35);
+  opacity: 0; transform: scale(1.25);
+  transition: opacity 500ms var(--ease-out), transform 700ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * var(--stagger, 90ms) + var(--ring-delay, 520ms));
+}
+.v-more-in-app-1.is-in .mia1-ring { opacity: 1; transform: none; }
+
+/* credits ------------------------------------------------------------------------------------ */
+.v-more-in-app-1 .mia1-credits .mia1-inner { padding: 16px; justify-content: space-between; gap: 14px; }
+.v-more-in-app-1 .mia1-dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; line-height: 1.4; }
+.v-more-in-app-1 .mia1-dl dt { color: var(--text); font-weight: 600; }
+.v-more-in-app-1 .mia1-dl dd { margin: 0; color: var(--muted); }
+.v-more-in-app-1 .mia1-note { margin: 0; color: var(--muted); font-size: 13px; opacity: .8; }
+
+/* tiny phones */
+@media (max-width: 359px) {
+  .v-more-in-app-1 { --mia-gap: 8px; }
+  .v-more-in-app-1 .mia1-text { padding: 14px 12px 10px; }
+  .v-more-in-app-1 .mia1-achievements,
+  .v-more-in-app-1 .mia1-calendar { grid-column: span 2; }
+  .v-more-in-app-1 .mia1-achievements .mia1-shots,
+  .v-more-in-app-1 .mia1-calendar .mia1-shots { height: 150px; }
+  .v-more-in-app-1 .mia1-dl { grid-template-columns: 1fr; gap: 2px; }
+  .v-more-in-app-1 .mia1-dl dd { margin-bottom: 6px; }
+}
+
+/* tablet: 6 columns -------------------------------------------------------------------------- */
+@media (min-width: 700px) {
+  .v-more-in-app-1 { --mia-gap: 12px; --mia-radius: 22px; }
+  .v-more-in-app-1 .mia1-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .v-more-in-app-1 .mia1-forms,
+  .v-more-in-app-1 .mia1-food { grid-column: span 3; }
+  .v-more-in-app-1 .mia1-achievements,
+  .v-more-in-app-1 .mia1-calendar { grid-column: span 3; }
+  .v-more-in-app-1 .mia1-plans,
+  .v-more-in-app-1 .mia1-credits { grid-column: span 6; }
+  .v-more-in-app-1 .mia1-forms .mia1-shots,
+  .v-more-in-app-1 .mia1-food .mia1-shots { height: 320px; }
+  .v-more-in-app-1 .mia1-achievements .mia1-shots,
+  .v-more-in-app-1 .mia1-calendar .mia1-shots { height: 160px; }
+  .v-more-in-app-1 .mia1-plans .mia1-shot + .mia1-shot { display: block; }
+  .v-more-in-app-1 .mia1-text { padding: 20px 20px 14px; }
+  .v-more-in-app-1 .mia1-num { font-size: 52px; }
+  .v-more-in-app-1 .mia1-credits .mia1-inner { padding: 20px; }
+}
+
+/* desktop: 12-column bento -------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .v-more-in-app-1 .mia1-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(272px, auto)) minmax(420px, auto);
+  }
+  .v-more-in-app-1 .mia1-forms { grid-column: 1 / span 5; grid-row: 1 / span 2; }
+  .v-more-in-app-1 .mia1-food { grid-column: 6 / span 4; grid-row: 1 / span 2; }
+  .v-more-in-app-1 .mia1-achievements { grid-column: 10 / span 3; grid-row: 1; }
+  .v-more-in-app-1 .mia1-calendar { grid-column: 10 / span 3; grid-row: 2; }
+  .v-more-in-app-1 .mia1-plans { grid-column: 1 / span 8; grid-row: 3; }
+  .v-more-in-app-1 .mia1-credits { grid-column: 9 / span 4; grid-row: 3; }
+
+  /* shots fill whatever the tile has left under its text */
+  .v-more-in-app-1 .mia1-shots,
+  .v-more-in-app-1 .mia1-forms .mia1-shots,
+  .v-more-in-app-1 .mia1-food .mia1-shots,
+  .v-more-in-app-1 .mia1-achievements .mia1-shots,
+  .v-more-in-app-1 .mia1-calendar .mia1-shots,
+  .v-more-in-app-1 .mia1-plans .mia1-shots { height: auto; flex: 1 1 0; min-height: 110px; }
+  .v-more-in-app-1 .mia1-plans .mia1-shots { padding: 0 20px; }
+  .v-more-in-app-1 .mia1-pan {
+    width: calc(100% / var(--ww));
+    transform: translate3d(calc(var(--xw) * -100%), calc((var(--yw) + var(--mia-peek)) * -100%), 0);
+  }
+  .v-more-in-app-1 .mia1-forms .mia1-num,
+  .v-more-in-app-1 .mia1-food .mia1-num { font-size: 72px; }
+  .v-more-in-app-1 .mia1-credits .mia1-inner { justify-content: space-between; }
+}
+
+/* hover and focus: lamp brightens, the crop peeks further (fine pointers only) */
+@media (hover: hover) and (pointer: fine) {
+  .v-more-in-app-1 .mia1-tile:hover .mia1-inner::before { opacity: 1; }
+  .v-more-in-app-1 .mia1-tile:hover .mia1-pan { --mia-peek: .035; }
+  .v-more-in-app-1 .mia1-tile:hover .mia1-inner { box-shadow: inset 0 0 0 1px var(--edge-2); }
+}
+
+/* reduced motion: everything in place, no rise, no tilt, no peek */
+.v-more-in-app-1.is-still .mia1-tile,
+.v-more-in-app-1.is-still .mia1-ring,
+.v-more-in-app-1.is-still .mia1-pan,
+.v-more-in-app-1.is-still .mia1-inner { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .v-more-in-app-1 .mia1-tile,
+  .v-more-in-app-1 .mia1-ring,
+  .v-more-in-app-1 .mia1-pan,
+  .v-more-in-app-1 .mia1-inner { transition: none; }
+  .v-more-in-app-1 .mia1-tile { opacity: 1; transform: none; }
+  .v-more-in-app-1 .mia1-ring { opacity: 1; transform: none; }
+  .v-more-in-app-1 .mia1-tile:hover .mia1-pan { --mia-peek: 0; }
+}
+
+/* preview page frame only (preview.html) ------------------------------------------------------ */
+.v-more-in-app-1-preview { min-height: 100vh; background: var(--ground); }
+.v-more-in-app-1-preview .pv-ctx { padding: 40px var(--pad-x, 20px); max-width: 1240px; margin: 0 auto; color: var(--muted); }
+.v-more-in-app-1-preview .pv-ctx h1 { font-family: var(--display); font-weight: 400; color: var(--text); font-size: clamp(32px, 6vw, 64px); text-transform: uppercase; line-height: .95; }
+.v-more-in-app-1-preview .pv-ctx p { margin-top: 10px; line-height: 1.45; }
+.v-more-in-app-1-preview .pv-belt {
+  overflow: hidden; white-space: nowrap; padding: 14px 0; border-block: 1px solid var(--edge-2);
+  font-family: var(--display); font-size: 40px; letter-spacing: .04em; color: var(--you);
+}

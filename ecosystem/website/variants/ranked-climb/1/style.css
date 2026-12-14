@@ -1,0 +1,250 @@
+/* Ranked climb, design 1: The tower. Every selector under .v-ranked-climb-1.
+   Uses the site tokens from css/site.css (:root). Animates transform and opacity only. */
+
+.v-ranked-climb-1 {
+  --fh: 56px;                 /* one floor */
+  --rail-w: 28px;             /* room for the rail on the left */
+  --brk-w: 22px;              /* one bracket column on the right */
+  --minus: #FF6A5C;
+  --badge: 44px;
+  position: relative;
+  max-width: 1240px; margin: 0 auto;
+  padding: 72px var(--pad-x, 20px) 88px;
+  color: var(--text); font-family: var(--body);
+}
+.v-ranked-climb-1 *, .v-ranked-climb-1 *::before, .v-ranked-climb-1 *::after { box-sizing: border-box; }
+.v-ranked-climb-1 p, .v-ranked-climb-1 h2, .v-ranked-climb-1 h3,
+.v-ranked-climb-1 ol, .v-ranked-climb-1 ul, .v-ranked-climb-1 dl,
+.v-ranked-climb-1 dd, .v-ranked-climb-1 figure { margin: 0; padding: 0; }
+.v-ranked-climb-1 ol, .v-ranked-climb-1 ul { list-style: none; }
+
+/* head ------------------------------------------------------------------------------- */
+.v-ranked-climb-1 .rc1-head { margin-bottom: 40px; }
+.v-ranked-climb-1 .rc1-eyebrow {
+  font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--you);
+  margin-bottom: 10px;
+}
+.v-ranked-climb-1 .rc1-title {
+  font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(44px, 12vw, 96px); line-height: .92; letter-spacing: .005em;
+}
+.v-ranked-climb-1 .rc1-lede { margin-top: 14px; max-width: 46ch; color: var(--muted); font-size: 17px; line-height: 1.5; }
+
+.v-ranked-climb-1 .rc1-grid { display: grid; gap: 40px; }
+
+/* olympian, the place above the tower ------------------------------------------------- */
+.v-ranked-climb-1 .rc1-olympian {
+  display: grid; grid-template-columns: var(--badge) 1fr; column-gap: 12px; align-items: center;
+  margin: 0 calc(var(--brk-w) * 2) 10px var(--rail-w);
+  padding: 8px 10px; border: 1px dashed var(--edge-2); border-radius: 14px;
+}
+.v-ranked-climb-1 .rc1-olympian .rc1-badge { grid-row: span 2; width: var(--badge); height: var(--badge); opacity: .85; }
+.v-ranked-climb-1 .rc1-olymp-name { font-family: var(--display); font-size: 20px; text-transform: uppercase; line-height: 1; }
+.v-ranked-climb-1 .rc1-olymp-sub { font-size: 13px; color: var(--muted); line-height: 1.35; }
+
+/* the tower ---------------------------------------------------------------------------- */
+.v-ranked-climb-1 .rc1-tower {
+  position: relative; height: calc(var(--fh) * 9);
+  padding: 0 calc(var(--brk-w) * 2) 0 var(--rail-w);
+}
+.v-ranked-climb-1 .rc1-rail {
+  position: absolute; left: 8px; top: 0; bottom: 0; width: 4px; border-radius: 4px;
+  background: var(--edge-2);
+}
+.v-ranked-climb-1 .rc1-fill {
+  position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--fh) * var(--level));
+  border-radius: 4px; overflow: hidden; transform-origin: 50% 100%;
+  background: linear-gradient(0deg, rgba(var(--you-rgb), .35), var(--you) 70%, var(--you-hot));
+}
+.v-ranked-climb-1 .rc1-shimmer {
+  position: absolute; left: 0; right: 0; top: 0; height: 40%;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .75), transparent);
+  transform: translate3d(0, 260%, 0); opacity: 0;
+}
+.v-ranked-climb-1.is-live .rc1-shimmer { animation: rc1-shimmer 3.2s var(--ease-io) 2.2s infinite; }
+@keyframes rc1-shimmer {
+  0% { transform: translate3d(0, 260%, 0); opacity: 0; }
+  15% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate3d(0, -110%, 0); opacity: 0; }
+}
+.v-ranked-climb-1 .rc1-dot {
+  position: absolute; left: 50%; bottom: calc(var(--fh) * var(--level));
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--you-hot); border: 3px solid var(--ground);
+  transform: translate3d(-50%, 50%, 0);
+}
+
+.v-ranked-climb-1 .rc1-floors {
+  display: flex; flex-direction: column-reverse; height: 100%;
+}
+.v-ranked-climb-1 .rc1-floor { height: var(--fh); }
+.v-ranked-climb-1 .rc1-btn {
+  position: relative; width: 100%; height: 100%;
+  display: grid; grid-template-columns: var(--badge) minmax(0, 1fr) auto;
+  grid-template-areas: "art name rp"; column-gap: 12px; align-items: center;
+  padding: 0 10px; border: 0; border-top: 1px solid var(--edge); border-radius: 0;
+  background: transparent; text-align: left; cursor: pointer;
+  transition: background-color var(--t-fast) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.v-ranked-climb-1 .rc1-floor:first-child .rc1-btn { border-bottom: 1px solid var(--edge); }
+.v-ranked-climb-1 .rc1-btn:focus-visible { outline: 2px solid var(--you); outline-offset: -2px; border-radius: 10px; }
+@media (hover: hover) {
+  .v-ranked-climb-1 .rc1-btn:hover { background: rgba(243, 241, 236, .035); }
+}
+.v-ranked-climb-1 .rc1-art { grid-area: art; position: relative; width: var(--badge); height: var(--badge); }
+.v-ranked-climb-1 .rc1-badge { position: relative; width: var(--badge); height: var(--badge); object-fit: contain; }
+.v-ranked-climb-1 .rc1-halo {
+  position: absolute; inset: -40%; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, rgba(var(--you-rgb), .38), rgba(var(--you-rgb), 0));
+}
+.v-ranked-climb-1 .rc1-name {
+  grid-area: name; font-family: var(--display); font-size: 20px; line-height: 1; text-transform: uppercase;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.v-ranked-climb-1 .rc1-rp { grid-area: rp; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); }
+.v-ranked-climb-1 .rc1-rp b { font-family: var(--display); font-weight: 400; font-size: 18px; color: var(--text); }
+.v-ranked-climb-1 .rc1-rp small { font-size: 12px; font-weight: 700; letter-spacing: .06em; }
+
+.v-ranked-climb-1 .is-above .rc1-badge { opacity: .32; filter: grayscale(.7); }
+.v-ranked-climb-1 .is-above .rc1-name { color: var(--muted); }
+.v-ranked-climb-1 .is-picked .rc1-btn { background: rgba(243, 241, 236, .05); }
+.v-ranked-climb-1 .is-picked .rc1-name { color: var(--text); }
+
+.v-ranked-climb-1 .is-here .rc1-btn {
+  grid-template-areas: "art name rp" "art member member"; grid-template-rows: auto auto; align-content: center; row-gap: 4px;
+  background: rgba(var(--you-rgb), .08);
+}
+.v-ranked-climb-1 .is-here.is-picked .rc1-btn { background: rgba(var(--you-rgb), .13); }
+.v-ranked-climb-1 .is-here .rc1-name { color: var(--you); }
+.v-ranked-climb-1 .is-here .rc1-halo { opacity: 1; }
+.v-ranked-climb-1 .rc1-member {
+  grid-area: member; display: flex; gap: 8px; align-items: baseline; min-width: 0;
+  font-size: 12px; line-height: 1.1; white-space: nowrap;
+}
+.v-ranked-climb-1 .rc1-member-who { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.v-ranked-climb-1 .rc1-member-rp { color: var(--you); font-weight: 700; }
+
+/* brackets ---------------------------------------------------------------------------- */
+.v-ranked-climb-1 .rc1-brackets { position: absolute; top: 0; right: 0; bottom: 0; width: calc(var(--brk-w) * 2); pointer-events: none; }
+.v-ranked-climb-1 .rc1-bracket {
+  position: absolute; right: calc((2 - var(--col)) * var(--brk-w) + 4px); width: 10px;
+  bottom: calc(var(--from) * var(--fh) + 6px); height: calc(var(--span) * var(--fh) - 12px);
+  border: 1px solid currentColor; border-left: 0; border-radius: 0 5px 5px 0; opacity: .7;
+}
+.v-ranked-climb-1 .rc1-bracket.is-minus { color: var(--minus); }
+.v-ranked-climb-1 .rc1-bracket.is-place { color: var(--them); }
+.v-ranked-climb-1 .rc1-bracket em {
+  position: absolute; top: 50%; left: 100%; padding: 4px 0;
+  font-style: normal; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
+  writing-mode: vertical-rl; transform: translate3d(-35%, -50%, 0) rotate(180deg); background: var(--ground);
+}
+
+/* readout ---------------------------------------------------------------------------- */
+.v-ranked-climb-1 .rc1-readout {
+  margin: 16px calc(var(--brk-w) * 2) 0 var(--rail-w); padding: 14px 10px 0; border-top: 1px solid var(--edge-2);
+  min-height: 96px;
+}
+.v-ranked-climb-1 .rc1-readout-title { font-family: var(--display); font-size: 24px; text-transform: uppercase; color: var(--you); line-height: 1; }
+.v-ranked-climb-1 .rc1-readout-text { margin-top: 6px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.v-ranked-climb-1 .rc1-hint { margin: 8px 0 0 calc(var(--rail-w) + 10px); font-size: 12px; color: var(--muted); opacity: .7; }
+
+/* RP card ---------------------------------------------------------------------------- */
+.v-ranked-climb-1 .rc1-card {
+  background: var(--surface); border: 1px solid var(--edge); border-radius: 22px; padding: 22px 20px 20px;
+}
+.v-ranked-climb-1 .rc1-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.v-ranked-climb-1 .rc1-card-title { font-family: var(--display); font-weight: 400; font-size: 28px; text-transform: uppercase; line-height: 1; }
+.v-ranked-climb-1 .rc1-card-tag { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+.v-ranked-climb-1 .rc1-row {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: 14px; align-items: center;
+  padding: 12px 0; border-top: 1px solid var(--edge);
+}
+.v-ranked-climb-1 .rc1-row:first-child { border-top: 0; }
+.v-ranked-climb-1 .rc1-num { display: block; overflow: hidden; line-height: 1; padding: 2px 0; }
+.v-ranked-climb-1 .rc1-num-clip { display: inline-block; white-space: nowrap; }
+.v-ranked-climb-1 .rc1-num b { font-family: var(--display); font-weight: 400; font-size: 32px; font-variant-numeric: tabular-nums; }
+.v-ranked-climb-1 .rc1-num small { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--muted); }
+.v-ranked-climb-1 .rc1-row.is-plus b { color: var(--you); }
+.v-ranked-climb-1 .rc1-row.is-minus b { color: var(--minus); }
+.v-ranked-climb-1 .rc1-row.is-equal b { color: var(--text); }
+.v-ranked-climb-1 .rc1-words { display: grid; gap: 2px; }
+.v-ranked-climb-1 .rc1-row-title { font-weight: 600; font-size: 16px; }
+.v-ranked-climb-1 .rc1-row-sub { font-size: 14px; color: var(--muted); line-height: 1.35; }
+
+.v-ranked-climb-1 .rc1-facts {
+  display: grid; gap: 0; margin-top: 8px; border-top: 1px solid var(--edge-2);
+}
+.v-ranked-climb-1 .rc1-fact {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: 14px; padding: 12px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.v-ranked-climb-1 .rc1-fact dt {
+  grid-row: span 2; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+  padding-top: 4px;
+}
+.v-ranked-climb-1 .rc1-fact-v { font-family: var(--display); font-size: 20px; text-transform: uppercase; line-height: 1.05; }
+.v-ranked-climb-1 .rc1-fact-sub { font-size: 13px; color: var(--muted); line-height: 1.35; }
+
+.v-ranked-climb-1 .rc1-proof {
+  display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 14px; align-items: center; margin-top: 16px;
+}
+.v-ranked-climb-1 .rc1-shot {
+  width: 84px; height: auto; aspect-ratio: 1170 / 1480; object-fit: cover; object-position: 50% 0;
+  border-radius: 12px; border: 1px solid var(--edge-2); background: var(--ground);
+}
+.v-ranked-climb-1 .rc1-fair { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.v-ranked-climb-1 .rc1-fair b { color: var(--text); font-weight: 700; }
+
+/* before the entry: hidden, so nothing flashes before the climb ----------------------- */
+.v-ranked-climb-1.is-waiting .rc1-floor,
+.v-ranked-climb-1.is-waiting .rc1-olympian,
+.v-ranked-climb-1.is-waiting .rc1-row,
+.v-ranked-climb-1.is-waiting .rc1-fact,
+.v-ranked-climb-1.is-waiting .rc1-proof,
+.v-ranked-climb-1.is-waiting .rc1-dot,
+.v-ranked-climb-1.is-waiting .rc1-member { opacity: 0; }
+.v-ranked-climb-1.is-waiting .rc1-fill { transform: scaleY(0); }
+
+/* small phones ------------------------------------------------------------------------ */
+@media (max-width: 359px) {
+  .v-ranked-climb-1 { --badge: 36px; --brk-w: 20px; --rail-w: 22px; }
+  .v-ranked-climb-1 .rc1-btn { column-gap: 8px; padding: 0 6px; }
+  .v-ranked-climb-1 .rc1-name { font-size: 17px; }
+  .v-ranked-climb-1 .rc1-rp b { font-size: 16px; }
+  .v-ranked-climb-1 .rc1-row, .v-ranked-climb-1 .rc1-fact { grid-template-columns: 76px minmax(0, 1fr); }
+  .v-ranked-climb-1 .rc1-num b { font-size: 27px; }
+}
+
+/* tablet and desktop ------------------------------------------------------------------- */
+@media (min-width: 720px) {
+  .v-ranked-climb-1 .rc1-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; }
+  .v-ranked-climb-1 .rc1-fact { grid-template-columns: 1fr; border-bottom: 0; }
+  .v-ranked-climb-1 .rc1-fact dt { grid-row: auto; padding: 0 0 6px; }
+}
+@media (min-width: 1024px) {
+  .v-ranked-climb-1 { --fh: 62px; --badge: 52px; --rail-w: 36px; --brk-w: 26px; padding-top: 112px; padding-bottom: 120px; }
+  .v-ranked-climb-1 .rc1-grid {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); column-gap: clamp(40px, 5vw, 80px); align-items: start;
+  }
+  .v-ranked-climb-1 .rc1-head { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); column-gap: clamp(40px, 5vw, 80px); align-items: end; margin-bottom: 56px; }
+  .v-ranked-climb-1 .rc1-head .rc1-eyebrow { grid-column: 1 / -1; }
+  .v-ranked-climb-1 .rc1-lede { margin-top: 0; }
+  .v-ranked-climb-1 .rc1-rail { left: 12px; width: 5px; }
+  .v-ranked-climb-1 .rc1-name { font-size: 24px; }
+  .v-ranked-climb-1 .rc1-rp b { font-size: 22px; }
+  .v-ranked-climb-1 .rc1-member { font-size: 13px; }
+  .v-ranked-climb-1 .rc1-card { padding: 28px 28px 24px; position: sticky; top: 88px; }
+  .v-ranked-climb-1 .rc1-fact-v { font-size: 18px; }
+  .v-ranked-climb-1 .rc1-shot { width: 96px; }
+  .v-ranked-climb-1 .rc1-proof { grid-template-columns: 96px minmax(0, 1fr); }
+}
+
+/* reduced motion: the final state, no shimmer ------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .v-ranked-climb-1 .rc1-shimmer { animation: none !important; opacity: 0; }
+  .v-ranked-climb-1 .rc1-btn { transition: none; }
+}
+.v-ranked-climb-1.is-reduced .rc1-shimmer { animation: none; }

@@ -6,7 +6,8 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { CHAPTERS, TIMING } from '../js/chapters.js';
-import { scrollTop, screenWindow, windowHeight, STATUS_BAR } from '../js/motion.js';
+import { scrollTop, screenWindow, windowHeight, STATUS_BAR, entryPose, easeOutSettle, ENTRY } from '../js/motion.js';
+import { startOffset, slideKeyframes } from '../js/intro.js';
 import { createClock, wrapIndex } from '../js/reel.js';
 import { liveLinks, pickLink } from '../js/ui.js';
 import { CONFIG } from '../js/config.js';
@@ -113,4 +114,37 @@ test('the website imports nothing from the other engines', () => {
       assert.ok(m[1] === 'three' || m[1].startsWith('three/') || m[1].startsWith('./'), f + ' imports ' + m[1]);
     }
   }
+});
+
+test('the phone slides in from the right and settles, with no spin', () => {
+  const start = entryPose(0);
+  const end = entryPose(1);
+  assert.equal(start.x, 1);
+  assert.equal(start.opacity, 0);
+  assert.equal(start.yaw, ENTRY.yawDeg);
+  assert.equal(end.x, 0);
+  assert.equal(Math.abs(end.yaw), 0);
+  assert.equal(end.opacity, 1);
+  let lowest = 1;
+  for (let i = 0; i <= 200; i++) {
+    const pose = entryPose(i / 200);
+    lowest = Math.min(lowest, pose.x);
+    assert.ok(Math.abs(pose.yaw) <= Math.abs(ENTRY.yawDeg), 'the turn stays small, never a spin');
+  }
+  assert.ok(lowest < 0 && lowest > -0.03, 'a tiny settle past its place, under 3 percent');
+  assert.equal(easeOutSettle(0), 0);
+  assert.equal(easeOutSettle(1), 1);
+});
+
+test('the slide starts just off the right edge and ends at rest', () => {
+  assert.equal(startOffset(650, 1440), 814);
+  assert.equal(startOffset(2000, 1440), 0);
+  const { slot, turn } = slideKeyframes(800, 10);
+  assert.equal(slot.length, 11);
+  assert.equal(slot[0].transform, 'translate3d(800.00px,0,0)');
+  assert.equal(slot[0].opacity, 0);
+  assert.match(slot[10].transform, /^translate3d\(-?0\.00px,0,0\)$/);
+  assert.equal(slot[10].opacity, 1);
+  assert.match(turn[0].transform, /rotateY\(-16\.000deg\)/);
+  assert.match(turn[10].transform, /rotateY\(-?0\.000deg\)/);
 });

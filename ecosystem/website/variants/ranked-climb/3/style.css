@@ -1,0 +1,308 @@
+/* Ranked climb 3: Orbit. Every selector sits under .v-ranked-climb-3.
+   1. frame and intro   2. orbit and dial   3. seats (badges)   4. middle
+   5. rules sheet       6. entry and loops  7. wide screens      8. reduced motion
+   Only transform and opacity animate. Loops run only while .is-live (on screen). */
+
+/* 1. frame and intro ------------------------------------------------------------------ */
+.v-ranked-climb-3 {
+  --rc3-r: 36%;                 /* ring radius, matches RING_RADIUS in index.js */
+  --rc3-inset: calc(50% - var(--rc3-r));
+  --rc3-minus: var(--them);
+  display: block; position: relative; color: var(--text);
+  padding: clamp(56px, 9vw, 120px) var(--pad-x) clamp(48px, 7vw, 96px);
+  overflow: hidden;
+}
+.v-ranked-climb-3 .rc3-wrap { max-width: 1240px; margin: 0 auto; }
+.v-ranked-climb-3 .rc3-intro { max-width: 640px; margin: 0 auto clamp(20px, 4vw, 40px); text-align: center; }
+.v-ranked-climb-3 .rc3-kick,
+.v-ranked-climb-3 .rc3-sheet-kick {
+  margin: 0 0 10px; color: var(--you); font-weight: 600; font-size: 12px;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+.v-ranked-climb-3 .rc3-title {
+  margin: 0; font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(38px, 7.4vw, 76px); line-height: .95; letter-spacing: .005em;
+}
+.v-ranked-climb-3 .rc3-lede { margin: 14px auto 0; color: var(--muted); line-height: 1.5; max-width: 46ch; font-size: 16px; }
+.v-ranked-climb-3 .rc3-grid { display: grid; gap: 28px; }
+.v-ranked-climb-3 .rc3-note { margin: 28px auto 0; color: var(--muted); font-size: 13px; text-align: center; max-width: 60ch; line-height: 1.5; }
+
+/* 2. orbit and dial ---------------------------------------------------------------------- */
+.v-ranked-climb-3 .rc3-orbit {
+  position: relative; width: min(100%, 600px); aspect-ratio: 1; margin: 0 auto 72px;
+  container-type: inline-size;
+  --fill: 0deg; --mark: -150deg; --needle: -82.5deg;
+}
+.v-ranked-climb-3 .rc3-lamp {
+  position: absolute; inset: 8%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(var(--you-rgb), .2), rgba(var(--you-rgb), .06) 55%, rgba(var(--you-rgb), 0));
+  opacity: .8; transition: opacity var(--t-change) var(--ease-io);
+}
+.v-ranked-climb-3 .rc3-orbit:not(.is-member) .rc3-lamp { opacity: .45; }
+.v-ranked-climb-3 .rc3-dial { position: absolute; inset: 0; pointer-events: none; }
+.v-ranked-climb-3 .rc3-track,
+.v-ranked-climb-3 .rc3-sweep,
+.v-ranked-climb-3 .rc3-spark,
+.v-ranked-climb-3 .rc3-needle,
+.v-ranked-climb-3 .rc3-mark { position: absolute; inset: var(--rc3-inset); border-radius: 50%; }
+
+/* The scale: 300 degrees, open at the bottom. */
+.v-ranked-climb-3 .rc3-track {
+  border: 2px solid var(--edge-2);
+  -webkit-mask: conic-gradient(from 210deg, #000 0 300deg, transparent 300deg);
+          mask: conic-gradient(from 210deg, #000 0 300deg, transparent 300deg);
+}
+.v-ranked-climb-3 .rc3-tick {
+  position: absolute; left: 50%; top: 50%; width: 1px; height: 7px; margin-left: -.5px;
+  background: var(--edge-2);
+  transform: rotate(var(--a, 0deg)) translateY(calc(-36cqw - 10px));
+  transform-origin: 50% 0;
+}
+
+/* The amber arc to the test member's RP: a half ring turned inside a half-plane clip
+   (works for arcs under 180 degrees; 1,258 RP is 94 degrees). */
+.v-ranked-climb-3 .rc3-sweep { transform: rotate(-150deg); clip-path: inset(0 0 0 50%); }
+.v-ranked-climb-3 .rc3-sweep-arm {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 3px solid var(--you); clip-path: inset(0 50% 0 0);
+  transform: rotate(0deg);
+  transition: transform 1400ms var(--ease-out) 500ms;
+}
+.v-ranked-climb-3 .rc3-orbit.is-in .rc3-sweep-arm { transform: rotate(var(--fill)); }
+
+/* The test member's spot on the dial. */
+.v-ranked-climb-3 .rc3-mark { transform: rotate(-150deg); transition: transform 1400ms var(--ease-out) 500ms; }
+.v-ranked-climb-3 .rc3-orbit.is-in .rc3-mark { transform: rotate(var(--mark)); }
+.v-ranked-climb-3 .rc3-mark i {
+  position: absolute; left: 50%; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+  background: var(--you-hot); box-shadow: 0 0 0 4px rgba(var(--you-rgb), .25), 0 0 14px rgba(var(--you-rgb), .7);
+}
+.v-ranked-climb-3 .rc3-mark-tag {
+  position: absolute; z-index: 3; transform: translate(-50%, -50%);
+  padding: 4px 8px; border-radius: 999px; white-space: nowrap;
+  background: var(--you); color: var(--you-ink); font-weight: 700; font-size: 12px; letter-spacing: .01em;
+  opacity: 0; transition: opacity 400ms var(--ease-out) 1700ms;
+  pointer-events: none;
+}
+.v-ranked-climb-3 .rc3-orbit.is-in .rc3-mark-tag { opacity: 1; }
+
+/* A thin light that runs the scale while the part is on screen. */
+.v-ranked-climb-3 .rc3-spark { transform: rotate(-150deg); opacity: 0; }
+.v-ranked-climb-3 .rc3-spark i {
+  position: absolute; left: 50%; top: 0; width: 26px; height: 3px; margin: -1.5px 0 0 -13px; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(var(--you-rgb), 0), var(--you-hot));
+}
+
+/* The needle from the middle to the picked badge. */
+.v-ranked-climb-3 .rc3-needle { transform: rotate(var(--needle)); transition: transform 700ms var(--ease-out); }
+.v-ranked-climb-3 .rc3-needle i {
+  position: absolute; left: 50%; top: 8%; width: 1px; height: 17%; margin-left: -.5px;
+  background: linear-gradient(180deg, rgba(var(--you-rgb), .9), rgba(var(--you-rgb), 0));
+  opacity: 0; transition: opacity 400ms var(--ease-out) 1200ms;
+}
+.v-ranked-climb-3 .rc3-orbit.is-in .rc3-needle i { opacity: 1; }
+
+/* 3. seats (badges) ---------------------------------------------------------------------- */
+.v-ranked-climb-3 .rc3-seats { position: absolute; inset: 0; }
+.v-ranked-climb-3 .rc3-seat {
+  position: absolute; z-index: 2; width: 12cqw; height: 12cqw; min-width: 44px; min-height: 44px;
+  padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%;
+  transform: translate(-50%, -50%); -webkit-tap-highlight-color: transparent;
+}
+.v-ranked-climb-3 .rc3-seat::before { /* a bigger hit area on phones */
+  content: ''; position: absolute; inset: -6px; border-radius: 50%;
+}
+.v-ranked-climb-3 .rc3-seat-in {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%;
+  background: var(--ground); box-shadow: 0 0 0 1px var(--edge);
+  transition: transform 300ms var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
+}
+.v-ranked-climb-3 .rc3-seat-in img { width: 92%; height: auto; transition: opacity var(--t-fast) var(--ease-out); opacity: .62; }
+.v-ranked-climb-3 .rc3-seat:hover .rc3-seat-in img,
+.v-ranked-climb-3 .rc3-seat.is-member .rc3-seat-in img { opacity: .9; }
+.v-ranked-climb-3 .rc3-seat.is-picked .rc3-seat-in { transform: scale(1.2); box-shadow: 0 0 0 1.5px var(--you); }
+.v-ranked-climb-3 .rc3-seat.is-picked .rc3-seat-in img { opacity: 1; }
+.v-ranked-climb-3 .rc3-seat:focus-visible { outline: none; }
+.v-ranked-climb-3 .rc3-seat:focus-visible .rc3-seat-in { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--you); }
+
+/* The number beside each badge, pushed outward along the dial (--ux/--uy from index.js). */
+.v-ranked-climb-3 .rc3-seat-tag {
+  position: absolute; left: 50%; top: 50%; display: grid; justify-items: center; line-height: 1.05;
+  transform: translate(-50%, -50%) translate(calc(var(--ux, 0) * (6cqw + 22px)), calc(var(--uy, 0) * (6cqw + 16px)));
+  white-space: nowrap; pointer-events: none;
+}
+.v-ranked-climb-3 .rc3-seat-tag b {
+  display: none; font-weight: 600; font-size: 12px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase;
+}
+.v-ranked-climb-3 .rc3-seat-tag i {
+  font-style: normal; font-family: var(--display); font-size: clamp(13px, 3.2cqw, 19px); color: var(--muted);
+  transition: color var(--t-fast) var(--ease-out);
+}
+.v-ranked-climb-3 .rc3-seat.is-picked .rc3-seat-tag i { color: var(--you); }
+.v-ranked-climb-3 .rc3-seat.is-picked .rc3-seat-tag b { color: var(--text); }
+
+/* Olympian: below the open end of the dial, outside the scale. */
+.v-ranked-climb-3 .rc3-oly {
+  position: absolute; left: 50%; top: 84%; transform: translateX(-50%);
+  display: grid; justify-items: center; gap: 4px; width: min(190px, 44cqw); text-align: center;
+}
+.v-ranked-climb-3 .rc3-oly img {
+  width: 10cqw; min-width: 36px; height: auto;
+  filter: drop-shadow(0 0 10px rgba(var(--you-rgb), .25));
+}
+.v-ranked-climb-3 .rc3-oly p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.35; }
+.v-ranked-climb-3 .rc3-oly b { display: block; color: var(--text); font-family: var(--display); font-weight: 400; font-size: 15px; letter-spacing: .03em; text-transform: uppercase; }
+
+/* 4. middle ------------------------------------------------------------------------------ */
+.v-ranked-climb-3 .rc3-core {
+  position: absolute; left: 50%; top: 47%; width: 50cqw; transform: translate(-50%, -50%);
+  display: grid; justify-items: center; text-align: center; pointer-events: none;
+}
+.v-ranked-climb-3 .rc3-core-badge {
+  width: 30cqw; transition: opacity 160ms var(--ease-out), transform 300ms var(--ease-out);
+}
+.v-ranked-climb-3 .rc3-core-badge.is-out { opacity: 0; transform: scale(.9); }
+.v-ranked-climb-3 .rc3-core-badge img { width: 100%; height: auto; filter: drop-shadow(0 8px 24px rgba(0, 0, 0, .6)); }
+.v-ranked-climb-3 .rc3-core-name {
+  margin: -1cqw 0 0; font-family: var(--display); text-transform: uppercase; letter-spacing: .01em;
+  font-size: clamp(30px, 11cqw, 66px); line-height: 1;
+}
+.v-ranked-climb-3 .rc3-core-rp {
+  margin: .5cqw 0 0; font-family: var(--display); color: var(--you); font-size: clamp(20px, 6.4cqw, 38px); line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.v-ranked-climb-3 .rc3-core-rp.is-start { color: var(--text); }
+.v-ranked-climb-3 .rc3-core-sub { margin: 1.4cqw 0 0; color: var(--muted); font-size: clamp(12px, 3cqw, 15px); line-height: 1.3; max-width: 46cqw; }
+
+/* 5. rules sheet ------------------------------------------------------------------------- */
+.v-ranked-climb-3 .rc3-sheet {
+  position: relative; background: var(--surface); border-radius: 22px;
+  padding: clamp(22px, 3vw, 36px); box-shadow: inset 0 1px 0 var(--edge-2), 0 24px 60px rgba(0, 0, 0, .5);
+}
+.v-ranked-climb-3 .rc3-sheet::after { /* a punched corner, like a printed sheet */
+  content: ''; position: absolute; right: 22px; top: 22px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--ground); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .8);
+}
+.v-ranked-climb-3 .rc3-sheet-head {
+  margin: 0 0 14px; font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(30px, 4vw, 44px); line-height: 1;
+}
+.v-ranked-climb-3 .rc3-rules { list-style: none; margin: 0; padding: 0; }
+.v-ranked-climb-3 .rc3-rule {
+  position: relative; display: grid; grid-template-columns: 28px 1fr auto; align-items: baseline; gap: 12px;
+  padding: 13px 0; border-top: 1px solid var(--edge);
+}
+.v-ranked-climb-3 .rc3-rule-no { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.v-ranked-climb-3 .rc3-rule-text { color: var(--muted); font-size: 14px; line-height: 1.45; }
+.v-ranked-climb-3 .rc3-rule-text b { display: block; color: var(--text); font-weight: 600; font-size: 15px; }
+.v-ranked-climb-3 .rc3-rule-val {
+  font-family: var(--display); font-size: clamp(22px, 2.6vw, 30px); line-height: 1; text-align: right;
+  min-width: 3.2ch; color: var(--text); font-variant-numeric: tabular-nums;
+}
+.v-ranked-climb-3 .rc3-rule-val.is-plus { color: var(--you); }
+.v-ranked-climb-3 .rc3-rule-val.is-minus { color: var(--rc3-minus); }
+.v-ranked-climb-3 .rc3-rule-val > span { display: inline-block; }
+.v-ranked-climb-3 .rc3-rule.is-skip::before { /* lights when the picked rank changes the price */
+  content: ''; position: absolute; inset: 1px -12px 0; border-radius: 12px; z-index: -1;
+  background: rgba(var(--them-rgb), .12); opacity: 0;
+}
+.v-ranked-climb-3 .rc3-rules { position: relative; z-index: 0; }
+.v-ranked-climb-3 .rc3-rule.is-skip.is-ping::before { animation: rc3-flash 900ms var(--ease-out); }
+.v-ranked-climb-3 .rc3-rule.is-skip.is-ping .rc3-rule-val > span { animation: rc3-pop 500ms var(--ease-out); }
+.v-ranked-climb-3 .rc3-fair {
+  display: flex; gap: 10px; align-items: baseline; margin: 6px 0 0; padding-top: 16px; border-top: 1px solid var(--edge);
+  color: var(--text); font-size: 14px; line-height: 1.5;
+}
+.v-ranked-climb-3 .rc3-fair-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--you); transform: translateY(-1px); }
+.v-ranked-climb-3 .rc3-src { margin: 10px 0 0 18px; color: var(--muted); font-size: 12px; }
+
+/* 6. entry and loops ---------------------------------------------------------------------- */
+.v-ranked-climb-3 .rc3-track,
+.v-ranked-climb-3 .rc3-tick { opacity: 0; transition: opacity 700ms var(--ease-out); }
+.v-ranked-climb-3 .rc3-orbit.is-in .rc3-track,
+.v-ranked-climb-3 .rc3-orbit.is-in .rc3-tick { opacity: 1; }
+.v-ranked-climb-3 .rc3-seat-in,
+.v-ranked-climb-3 .rc3-seat-tag i { opacity: 0; }
+.v-ranked-climb-3 .rc3-orbit.is-in .rc3-seat-in {
+  opacity: 1;
+  animation: rc3-seat-in 700ms var(--ease-out) both; animation-delay: calc(var(--d, 0) * 70ms + 100ms);
+}
+.v-ranked-climb-3 .rc3-orbit.is-in .rc3-seat-tag i { opacity: 1; transition: opacity 500ms var(--ease-out) calc(var(--d, 0) * 70ms + 400ms), color var(--t-fast) var(--ease-out); }
+.v-ranked-climb-3 .rc3-orbit.is-in .rc3-seat.is-picked .rc3-seat-in { animation-name: rc3-seat-in-big; }
+.v-ranked-climb-3 .rc3-core,
+.v-ranked-climb-3 .rc3-oly { opacity: 0; transition: opacity 700ms var(--ease-out) 200ms, transform 900ms var(--ease-out) 200ms; }
+.v-ranked-climb-3 .rc3-core { transform: translate(-50%, -46%) scale(.94); }
+.v-ranked-climb-3 .rc3-oly { transition-delay: 900ms; }
+.v-ranked-climb-3 .rc3-orbit.is-in .rc3-core { opacity: 1; transform: translate(-50%, -50%); }
+.v-ranked-climb-3 .rc3-orbit.is-in .rc3-oly { opacity: 1; }
+.v-ranked-climb-3 .rc3-rule { opacity: 0; transform: translateY(10px); transition: opacity 500ms var(--ease-out), transform 600ms var(--ease-out); }
+.v-ranked-climb-3.is-in .rc3-rule { opacity: 1; transform: none; }
+.v-ranked-climb-3.is-in .rc3-rule:nth-child(2) { transition-delay: 60ms; }
+.v-ranked-climb-3.is-in .rc3-rule:nth-child(3) { transition-delay: 120ms; }
+.v-ranked-climb-3.is-in .rc3-rule:nth-child(4) { transition-delay: 180ms; }
+.v-ranked-climb-3.is-in .rc3-rule:nth-child(5) { transition-delay: 240ms; }
+.v-ranked-climb-3.is-in .rc3-rule:nth-child(6) { transition-delay: 300ms; }
+.v-ranked-climb-3.is-in .rc3-rule:nth-child(7) { transition-delay: 360ms; }
+
+.v-ranked-climb-3 .rc3-spark { animation: rc3-run 9s linear 2.4s infinite; animation-play-state: paused; }
+.v-ranked-climb-3 .rc3-lamp { animation: rc3-breathe 6s var(--ease-io) infinite alternate; animation-play-state: paused; }
+.v-ranked-climb-3.is-live .rc3-spark,
+.v-ranked-climb-3.is-live .rc3-lamp { animation-play-state: running; }
+.v-ranked-climb-3.is-hidden .rc3-spark,
+.v-ranked-climb-3.is-hidden .rc3-lamp { animation-play-state: paused; }
+
+@keyframes rc3-seat-in { from { opacity: 0; transform: scale(.3); } 60% { opacity: 1; } to { opacity: 1; transform: scale(1); } }
+@keyframes rc3-seat-in-big { from { opacity: 0; transform: scale(.3); } 60% { opacity: 1; } to { opacity: 1; transform: scale(1.2); } }
+@keyframes rc3-run {
+  0% { transform: rotate(-150deg); opacity: 0; }
+  6% { opacity: .9; }
+  90% { opacity: .9; }
+  100% { transform: rotate(150deg); opacity: 0; }
+}
+@keyframes rc3-breathe { from { transform: scale(.96); } to { transform: scale(1.04); } }
+@keyframes rc3-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rc3-pop { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+/* 7. wide screens ------------------------------------------------------------------------- */
+@media (min-width: 720px) {
+  .v-ranked-climb-3 .rc3-seat-tag b { display: block; }
+  .v-ranked-climb-3 .rc3-seat-tag { transform: translate(-50%, -50%) translate(calc(var(--ux, 0) * (6cqw + 44px)), calc(var(--uy, 0) * (6cqw + 22px))); }
+  .v-ranked-climb-3 .rc3-mark-tag { font-size: 12px; }
+}
+@media (min-width: 1024px) {
+  .v-ranked-climb-3 .rc3-grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(380px, .9fr);
+    grid-template-areas: "orbit intro" "orbit sheet" "orbit note";
+    grid-template-rows: auto auto 1fr;
+    column-gap: clamp(40px, 5vw, 88px); row-gap: 0; align-items: start;
+  }
+  .v-ranked-climb-3 .rc3-intro { grid-area: intro; text-align: left; margin: 0 0 22px; }
+  .v-ranked-climb-3 .rc3-title { font-size: clamp(40px, 4.2vw, 60px); }
+  .v-ranked-climb-3 .rc3-lede { margin-left: 0; font-size: 15px; }
+  .v-ranked-climb-3 .rc3-orbit { grid-area: orbit; align-self: center; width: min(100%, 600px, 78vh); margin: 0 auto 56px; }
+  .v-ranked-climb-3 .rc3-sheet { grid-area: sheet; padding: 24px 28px; }
+  .v-ranked-climb-3 .rc3-sheet-head { font-size: 32px; margin-bottom: 8px; }
+  .v-ranked-climb-3 .rc3-rule { padding: 9px 0; }
+  .v-ranked-climb-3 .rc3-rule-text { font-size: 13px; line-height: 1.4; }
+  .v-ranked-climb-3 .rc3-rule-text b { font-size: 14px; }
+  .v-ranked-climb-3 .rc3-rule-val { font-size: 24px; }
+  .v-ranked-climb-3 .rc3-fair { font-size: 13px; padding-top: 12px; }
+  .v-ranked-climb-3 .rc3-note { grid-area: note; text-align: left; margin: 14px 0 0; }
+}
+
+/* 8. reduced motion ------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .v-ranked-climb-3 *,
+  .v-ranked-climb-3 *::before { animation: none !important; transition: none !important; }
+  .v-ranked-climb-3 .rc3-spark { opacity: 0; }
+  .v-ranked-climb-3 .rc3-seat-in,
+  .v-ranked-climb-3 .rc3-seat-tag i,
+  .v-ranked-climb-3 .rc3-rule,
+  .v-ranked-climb-3 .rc3-oly,
+  .v-ranked-climb-3 .rc3-mark-tag,
+  .v-ranked-climb-3 .rc3-track,
+  .v-ranked-climb-3 .rc3-tick,
+  .v-ranked-climb-3 .rc3-needle i { opacity: 1; }
+  .v-ranked-climb-3 .rc3-rule { transform: none; }
+  .v-ranked-climb-3 .rc3-core { opacity: 1; transform: translate(-50%, -50%); }
+}

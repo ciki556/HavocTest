@@ -1,0 +1,102 @@
+/* Conveyor 2: Hazard tape. Every selector sits under .v-conveyor-2. */
+.v-conveyor-2 {
+  --v2-h: 104px;
+  --v2-tape: 34px;
+  --v2-angle: 7deg;
+  --v2-stripe: 8px;
+  --v2-ink-them: #0A0F24;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--v2-h);
+  overflow: hidden;
+  background: var(--ground, #000);
+  contain: layout paint;
+}
+@media (min-width: 768px) {
+  .v-conveyor-2 { --v2-h: 150px; --v2-tape: 56px; --v2-angle: 4deg; --v2-stripe: 10px; }
+}
+@media (min-width: 1280px) {
+  .v-conveyor-2 { --v2-h: 168px; --v2-tape: 62px; --v2-angle: 2.2deg; }
+}
+
+.v-conveyor-2 .v-conveyor-2__stage { position: absolute; inset: 0; }
+
+/* A band: 130% wide so its rotated ends never show, centred on the section. */
+.v-conveyor-2 .v-conveyor-2__band {
+  position: absolute;
+  left: -15%;
+  top: 50%;
+  width: 130%;
+  height: var(--v2-tape);
+  margin-top: calc(var(--v2-tape) / -2);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  /* hazard stripes on the top and bottom edges, solid centre for the words */
+  background:
+    repeating-linear-gradient(-45deg, var(--v2-ink) 0 var(--v2-stripe), transparent var(--v2-stripe) calc(var(--v2-stripe) * 2)) top / 100% 6px no-repeat,
+    repeating-linear-gradient(-45deg, var(--v2-ink) 0 var(--v2-stripe), transparent var(--v2-stripe) calc(var(--v2-stripe) * 2)) bottom / 100% 6px no-repeat,
+    var(--v2-fill);
+  color: var(--v2-ink);
+}
+.v-conveyor-2 .v-conveyor-2__band--you {
+  --v2-fill: var(--you, #FFB547);
+  --v2-ink: var(--you-ink, #1A1206);
+  transform: rotate(calc(var(--v2-angle) * -1));
+  z-index: 2;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .55);
+}
+.v-conveyor-2 .v-conveyor-2__band--them {
+  --v2-fill: var(--them, #6E8BFF);
+  --v2-ink: var(--v2-ink-them);
+  transform: rotate(var(--v2-angle));
+  z-index: 1;
+}
+
+.v-conveyor-2 .v-conveyor-2__track {
+  display: flex;
+  flex: none;
+  width: max-content;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+.v-conveyor-2 .v-conveyor-2__band--you .v-conveyor-2__track { animation: v-conveyor-2-left var(--dur, 40s) linear infinite paused; }
+.v-conveyor-2 .v-conveyor-2__band--them .v-conveyor-2__track { animation: v-conveyor-2-right var(--dur, 40s) linear infinite paused; }
+.v-conveyor-2.v-conveyor-2--running .v-conveyor-2__track { animation-play-state: running; }
+
+@keyframes v-conveyor-2-left { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+@keyframes v-conveyor-2-right { from { transform: translate3d(-50%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+
+.v-conveyor-2 .v-conveyor-2__half,
+.v-conveyor-2 .v-conveyor-2__unit { display: flex; flex: none; align-items: center; }
+
+.v-conveyor-2 .v-conveyor-2__word {
+  flex: none;
+  padding: 0 .55em;
+  font-family: var(--display, 'Anton', Impact, sans-serif);
+  font-size: calc(var(--v2-tape) * .56);
+  line-height: 1;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.v-conveyor-2 .v-conveyor-2__word--rank {
+  font-family: var(--body, 'Hanken Grotesk', system-ui, sans-serif);
+  font-weight: 700;
+  font-size: max(12px, calc(var(--v2-tape) * .32));
+  letter-spacing: .14em;
+}
+.v-conveyor-2 .v-conveyor-2__glyph {
+  flex: none;
+  width: calc(var(--v2-tape) * .4);
+  height: calc(var(--v2-tape) * .4);
+  fill: currentColor;
+}
+.v-conveyor-2 .v-conveyor-2__band--them .v-conveyor-2__glyph { width: calc(var(--v2-tape) * .3); height: calc(var(--v2-tape) * .3); opacity: .7; }
+
+/* Still version: no motion, the tape just hangs crossed. */
+.v-conveyor-2.v-conveyor-2--still .v-conveyor-2__track { animation: none; transform: translate3d(-8%, 0, 0); will-change: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .v-conveyor-2 .v-conveyor-2__track { animation: none !important; will-change: auto; }
+}

@@ -1,0 +1,97 @@
+/* Chapter badge, design 3: "Spec tag". Lives inside #note (position: relative).
+   A thin amber line drops from under the callout text and holds a small dark tag with the
+   real Gold badge or Blaze flame. The note gives the fade and the 8px rise; index.js swings
+   the tag in once with the Web Animations API (transform and opacity only), then it is still. */
+
+.v-chapter-badge-3 {
+  --cb3-w: clamp(132px, 10.4vw, 150px);
+  --cb3-cord: clamp(18px, 3.2vh, 30px);
+  --cb3-pic: clamp(64px, 10vh, 92px);
+  --cb3-line: rgba(var(--you-rgb, 255, 181, 71), .45);
+  position: absolute; left: 22px; top: calc(100% + 10px);
+  width: var(--cb3-w); margin: 0; padding: 0;
+  display: none; pointer-events: none;
+}
+.v-chapter-badge-3.is-on { display: block; }
+
+/* the hook on the note: a short rail the cord hangs from */
+.v-chapter-badge-3::before {
+  content: ''; position: absolute; left: calc(var(--cb3-w) / 2 - 7px); top: -1px;
+  width: 14px; height: 1px; background: var(--cb3-line);
+}
+
+.v-chapter-badge-3 .cb3-hang {
+  position: relative; display: grid; justify-items: center;
+  transform-origin: 50% 0; will-change: transform;
+}
+.v-chapter-badge-3 .cb3-cord {
+  display: block; width: 1px; height: var(--cb3-cord); background: var(--cb3-line);
+}
+
+.v-chapter-badge-3 .cb3-tag {
+  position: relative; width: 100%; margin-top: -4px; padding: 20px 14px 12px;
+  display: grid; justify-items: center; text-align: center;
+  pointer-events: auto; cursor: default; isolation: isolate;
+}
+.v-chapter-badge-3 .cb3-shape {
+  position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; overflow: visible;
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .7));
+}
+.v-chapter-badge-3 .cb3-shape path {
+  fill: var(--surface, #16171B); stroke: var(--edge-2, rgba(243, 241, 236, .16)); stroke-width: 1;
+}
+/* the punched hole the cord runs through */
+.v-chapter-badge-3 .cb3-eyelet {
+  position: absolute; top: 0; left: 50%; width: 9px; height: 9px; margin-left: -4.5px;
+  border-radius: 50%; border: 1px solid var(--you, #FFB547); background: var(--ground, #000);
+}
+
+.v-chapter-badge-3 .cb3-pic { position: relative; width: var(--cb3-pic); aspect-ratio: 1; margin-top: -2px; }
+.v-chapter-badge-3[data-kind="metal"] .cb3-img { transform: scale(1.18); } /* the badge art has more empty room than the flame */
+.v-chapter-badge-3 .cb3-pic::before { /* a little floor light under the object */
+  content: ''; position: absolute; left: 8%; right: 8%; bottom: -6%; height: 30%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--you-rgb, 255, 181, 71), .22), rgba(var(--you-rgb, 255, 181, 71), 0));
+}
+.v-chapter-badge-3 .cb3-img {
+  position: relative; width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .8));
+}
+
+.v-chapter-badge-3 .cb3-eyebrow {
+  margin-top: 8px; font-family: var(--body, system-ui, sans-serif);
+  font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--muted, #B4B6BC);
+}
+.v-chapter-badge-3 .cb3-name {
+  font-family: var(--display, Impact, sans-serif); font-size: clamp(22px, 3.2vh, 28px); line-height: 1.05;
+  text-transform: uppercase; color: var(--you, #FFB547); margin-top: 2px;
+}
+
+/* spec rows under a dashed tear line */
+.v-chapter-badge-3 .cb3-rows {
+  width: 100%; margin: 9px 0 0; padding-top: 8px;
+  border-top: 1px dashed var(--edge-2, rgba(243, 241, 236, .16));
+  display: grid; grid-template-columns: auto 1fr; gap: 3px 8px;
+  font-family: var(--body, system-ui, sans-serif); font-size: 12px; line-height: 1.3;
+  font-variant-numeric: tabular-nums; text-align: left;
+}
+.v-chapter-badge-3 .cb3-rows dt { color: var(--muted, #B4B6BC); }
+.v-chapter-badge-3 .cb3-rows dd { margin: 0; color: var(--text, #F3F1EC); font-weight: 600; text-align: right; }
+
+.v-chapter-badge-3 .cb3-who {
+  margin-top: 8px; font-family: var(--body, system-ui, sans-serif);
+  font-size: 12px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: rgba(180, 182, 188, .62);
+}
+
+/* short screens: drop the footer line and shrink, so it stays inside the hero */
+@media (max-height: 780px) {
+  .v-chapter-badge-3 .cb3-who { display: none; }
+  .v-chapter-badge-3 .cb3-tag { padding-top: 18px; padding-bottom: 10px; }
+}
+@media (max-height: 660px) { .v-chapter-badge-3 { display: none !important; } }
+
+/* same rule as the note: no room beside the phone under 1181px */
+@media (max-width: 1180px) { .v-chapter-badge-3 { display: none !important; } }
+
+/* reduced motion: index.js never swings it; it just rides the note's fade */
+.v-chapter-badge-3.is-reduced .cb3-hang { will-change: auto; }

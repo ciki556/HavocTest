@@ -1,0 +1,97 @@
+/* Rule facts, design 2: the stacked ledger. Every selector sits under .v-rule-facts-2.
+   Receipt lines: number, label, dotted leader, value. A hairline under each line draws once.
+   Desktop and tablet only; hidden on phones and short screens. Only transform and opacity move. */
+
+.v-rule-facts-2 {
+  --rf2-gap: clamp(14px, 2.6vh, 26px);
+  --rf2-row-h: clamp(30px, 4.4vh, 38px);
+  margin-top: var(--rf2-gap);
+  max-width: 400px;
+  text-align: left;
+  font-family: var(--body);
+  color: var(--text);
+}
+.v-rule-facts-2.is-waiting .v-rule-facts-2-head,
+.v-rule-facts-2.is-waiting .v-rule-facts-2-line,
+.v-rule-facts-2.is-waiting .v-rule-facts-2-foot { opacity: 0; }
+.v-rule-facts-2.is-waiting .v-rule-facts-2-rule { transform: scaleX(0); }
+
+/* the receipt's top edge: a small caps label and a dashed tear line */
+.v-rule-facts-2 .v-rule-facts-2-head {
+  display: flex; align-items: center; gap: 12px; margin: 0 0 4px;
+  font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+}
+.v-rule-facts-2 .v-rule-facts-2-head-rule {
+  flex: 1; height: 0; border-top: 1px dashed var(--edge-2);
+}
+
+.v-rule-facts-2 .v-rule-facts-2-list { list-style: none; margin: 0; padding: 0; }
+.v-rule-facts-2 .v-rule-facts-2-line {
+  position: relative; display: block; cursor: default; border-radius: 4px;
+  -webkit-tap-highlight-color: transparent;
+}
+.v-rule-facts-2 .v-rule-facts-2-line:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
+.v-rule-facts-2 .v-rule-facts-2-row {
+  display: flex; align-items: baseline; gap: 10px; height: var(--rf2-row-h); padding-top: 6px;
+}
+.v-rule-facts-2 .v-rule-facts-2-num {
+  flex: none; width: 2ch; font-size: 12px; font-weight: 600; letter-spacing: .06em;
+  color: var(--muted); opacity: .6; font-variant-numeric: tabular-nums;
+}
+.v-rule-facts-2 .v-rule-facts-2-label {
+  flex: none; font-size: 15px; font-weight: 500; color: var(--muted);
+  transition: color var(--t-fast);
+}
+.v-rule-facts-2 .v-rule-facts-2-leader {
+  flex: 1 1 auto; min-width: 16px; height: 0; align-self: baseline;
+  border-bottom: 1px dotted rgba(243, 241, 236, .24);
+}
+.v-rule-facts-2 .v-rule-facts-2-value { flex: none; display: inline-flex; align-items: baseline; gap: 8px; }
+.v-rule-facts-2 .v-rule-facts-2-big {
+  font-family: var(--display); font-weight: 400; font-size: clamp(19px, 2.6vh, 24px); line-height: 1;
+  letter-spacing: .02em; text-transform: uppercase; color: var(--text);
+}
+.v-rule-facts-2 .v-rule-facts-2-line:first-child .v-rule-facts-2-big { color: var(--you); }
+.v-rule-facts-2 .v-rule-facts-2-line[data-fact="duel"] .v-rule-facts-2-big { text-transform: none; }
+.v-rule-facts-2 .v-rule-facts-2-unit { font-size: 13px; font-weight: 600; color: var(--muted); }
+
+/* the underline: a resting hairline, plus an amber one that only fades in on the active line */
+.v-rule-facts-2 .v-rule-facts-2-rule {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: var(--edge-2); transform-origin: 0 50%;
+}
+.v-rule-facts-2 .v-rule-facts-2-rule::after {
+  content: ''; position: absolute; inset: 0; background: var(--you);
+  opacity: 0; transition: opacity var(--t-fast);
+}
+.v-rule-facts-2 .v-rule-facts-2-line.is-active .v-rule-facts-2-rule::after { opacity: .9; }
+.v-rule-facts-2 .v-rule-facts-2-line.is-active .v-rule-facts-2-label { color: var(--text); }
+
+/* the fine print under the receipt */
+.v-rule-facts-2 .v-rule-facts-2-foot {
+  margin: 8px 0 0; min-height: 2.8em; font-size: 12.5px; line-height: 1.4; color: var(--muted);
+}
+.v-rule-facts-2 .v-rule-facts-2-foot-text { display: block; }
+
+/* short desktop windows (1280x720 and similar): drop the label row and the fine print so the hero
+   stays one screen; the three lines stay */
+@media (max-height: 760px) {
+  .v-rule-facts-2 { --rf2-row-h: 28px; --rf2-gap: 12px; }
+  .v-rule-facts-2 .v-rule-facts-2-head,
+  .v-rule-facts-2 .v-rule-facts-2-foot { display: none; }
+}
+
+/* phones, short screens and phones held sideways: not shown */
+@media (max-width: 860px), (max-height: 560px) {
+  .v-rule-facts-2 { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-rule-facts-2 .v-rule-facts-2-label,
+  .v-rule-facts-2 .v-rule-facts-2-rule::after { transition: none; }
+}
+
+/* a 44 px tall hit area on each line without changing the layout (QA: tap targets) */
+.v-rule-facts-2 .v-rule-facts-2-line::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%);
+}

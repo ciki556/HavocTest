@@ -1,0 +1,13 @@
+/* Preview page only. Not loaded by the site. */
+.cb2-pv { background: var(--ground); color: var(--text); font-family: var(--body); margin: 0; }
+.cb2-pv__hero { position: relative; overflow: hidden; height: 100vh; height: 100dvh; min-height: 600px; padding: 32px var(--pad-x); box-sizing: border-box; border-bottom: 1px solid var(--edge); }
+.cb2-pv__top { max-width: 520px; display: grid; gap: 10px; justify-items: start; }
+.cb2-pv__tag { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.cb2-pv__title { font-family: var(--display); font-weight: 400; font-size: 48px; text-transform: uppercase; line-height: 1; }
+.cb2-pv__note { font-size: 14px; line-height: 1.5; color: var(--muted); }
+.cb2-pv__chapters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cb2-pv__btn { font: 600 13px var(--body); color: var(--text); background: var(--surface); border: 1px solid var(--edge-2, rgba(243,241,236,.16)); border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+.cb2-pv__btn[aria-pressed="true"] { border-color: var(--you); color: var(--you); }
+.cb2-pv__callout { position: absolute; right: calc(var(--pad-x) + 40px); top: 38%; width: 240px; padding-top: 14px; border-top: 1px solid rgba(var(--you-rgb), .45); }
+.cb2-pv__below { padding: 48px var(--pad-x) 80px; min-height: 60vh; display: grid; gap: 10px; align-content: start; }
+@media (max-width: 1180px) { .cb2-pv__callout { display: none; } }

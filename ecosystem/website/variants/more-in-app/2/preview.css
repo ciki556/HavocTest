@@ -1,0 +1,5 @@
+/* Preview page only: a little page context around the section. Not used on the site. */
+body { height: auto; }
+body > .bar { height: 64px; padding: 0 var(--pad-x); border-bottom: 1px solid var(--edge); }
+body > main > .desc { max-width: none; margin: 0; padding: 40vh var(--pad-x) 24px; border-bottom: 1px solid var(--edge); }
+body > main > .desc:last-child { padding: 24px var(--pad-x) 30vh; border-top: 1px solid var(--edge); border-bottom: 0; }

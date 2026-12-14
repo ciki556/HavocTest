@@ -1,0 +1,14 @@
+/* Preview page only: a stand-in bar and conveyor above the section, a stub below. */
+html, body.rc2-preview { height: auto; }
+.rc2-preview .pv-bar {
+  display: flex; align-items: center; gap: 16px; height: var(--bar-h); padding: 0 var(--pad-x);
+  border-bottom: 1px solid var(--edge);
+}
+.rc2-preview .pv-note { font-size: 14px; color: var(--muted); }
+.rc2-preview .pv-belt {
+  overflow: hidden; white-space: nowrap; padding: 14px 0; margin-top: 40vh;
+  border-block: 1px solid var(--edge-2); font-family: var(--display); font-size: 40px; color: var(--you);
+}
+.rc2-preview .pv-next {
+  padding: 80px var(--pad-x) 120px; border-top: 1px solid var(--edge); color: var(--muted); font-size: 14px;
+}

@@ -1,0 +1,237 @@
+/* Log and break, design 1: Set row zoom. Every selector is under .v-log-and-break-1.
+   One huge set row in the app's logging style, three steps beside it, real crops under it.
+   Only transform and opacity animate (Web Animations in index.js). Phone first. */
+
+.v-log-and-break-1 {
+  --lb1-row-h: clamp(116px, 14vw, 208px);
+  --lb1-num: clamp(54px, 8.6vw, 148px);
+  --lb1-tick: clamp(52px, 6.4vw, 104px);
+  --lb1-hair: rgba(243, 241, 236, .12);
+  position: relative; max-width: 1280px; margin: 0 auto; overflow-x: clip;
+  padding: clamp(56px, 9vw, 120px) var(--pad-x, 20px) clamp(56px, 8vw, 112px);
+  color: var(--text, #F3F1EC); font-family: var(--body, 'Hanken Grotesk', system-ui, sans-serif);
+}
+.v-log-and-break-1 p { margin: 0; }
+.v-log-and-break-1 .lb1-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* head ------------------------------------------------------------------------------ */
+.v-log-and-break-1 .lb1-head { max-width: 760px; margin-bottom: clamp(28px, 4.4vw, 56px); }
+.v-log-and-break-1 .lb1-kicker {
+  color: var(--you, #FFB547); font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+}
+.v-log-and-break-1 .lb1-title {
+  margin: 10px 0 0; font-family: var(--display, 'Anton', Impact, sans-serif); font-weight: 400;
+  font-size: clamp(46px, 7.4vw, 112px); line-height: .92; text-transform: uppercase; letter-spacing: .005em;
+}
+.v-log-and-break-1 .lb1-title span { color: var(--you, #FFB547); }
+.v-log-and-break-1 .lb1-lede {
+  margin-top: 16px; max-width: 46ch; color: var(--muted, #B4B6BC);
+  font-size: clamp(16px, .6vw + 12px, 20px); line-height: 1.5;
+}
+
+/* layout ---------------------------------------------------------------------------- */
+.v-log-and-break-1 .lb1-grid { display: grid; gap: clamp(28px, 4vw, 56px); }
+@media (min-width: 960px) {
+  .v-log-and-break-1 .lb1-grid { grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr); align-items: center; }
+}
+
+/* exercise head --------------------------------------------------------------------- */
+.v-log-and-break-1 .lb1-exhead {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.v-log-and-break-1 .lb1-ex-kicker { color: var(--you, #FFB547); font-size: 14px; font-weight: 600; }
+.v-log-and-break-1 .lb1-ex-name {
+  margin-top: 4px; font-family: var(--display, 'Anton', Impact, sans-serif);
+  font-size: clamp(26px, 2.6vw, 40px); line-height: 1; text-transform: uppercase;
+}
+.v-log-and-break-1 .lb1-ex-last { margin-top: 8px; color: var(--muted, #B4B6BC); font-size: 15px; font-weight: 500; }
+.v-log-and-break-1 .lb1-tools { display: flex; align-items: center; gap: 8px; }
+.v-log-and-break-1 .lb1-pill, .v-log-and-break-1 .lb1-swap {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px;
+  font-size: 14px; font-weight: 600; white-space: nowrap;
+}
+.v-log-and-break-1 .lb1-pill { background: rgba(var(--you-rgb, 255, 181, 71), .14); color: var(--you, #FFB547); }
+.v-log-and-break-1 .lb1-swap { border: 1px solid var(--edge-2, rgba(243, 241, 236, .16)); color: var(--text, #F3F1EC); }
+.v-log-and-break-1 .lb1-bolt { width: 15px; height: 15px; fill: currentColor; }
+.v-log-and-break-1 .lb1-swap-ic { width: 16px; height: 16px; stroke: currentColor; }
+
+/* the box: record under, row on top, pieces, cracks, flash -------------------------- */
+.v-log-and-break-1 .lb1-box { position: relative; height: var(--lb1-row-h); }
+.v-log-and-break-1 .lb1-row, .v-log-and-break-1 .lb1-pieces, .v-log-and-break-1 .lb1-piece,
+.v-log-and-break-1 .lb1-record, .v-log-and-break-1 .lb1-cracks { position: absolute; inset: 0; }
+.v-log-and-break-1 .lb1-pieces { pointer-events: none; }
+.v-log-and-break-1 .lb1-piece { opacity: 0; z-index: 1; will-change: transform, opacity; }
+.v-log-and-break-1 .lb1-piece .lb1-row { position: absolute; inset: 0; }
+
+/* the set row, as on the logging screen */
+.v-log-and-break-1 .lb1-row {
+  display: grid; align-items: center;
+  grid-template-columns: clamp(30px, 4.4vw, 72px) minmax(0, 1.25fr) minmax(0, 1fr) auto;
+  gap: clamp(6px, 1.2vw, 16px);
+  padding: clamp(10px, 1.4vw, 18px) clamp(12px, 1.8vw, 24px) clamp(10px, 1.4vw, 18px) clamp(14px, 2vw, 28px);
+  background: var(--surface, #16171B); border-radius: 4px; overflow: hidden;
+}
+.v-log-and-break-1 .lb1-bar {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--you, #FFB547);
+  transform-origin: center bottom; transform: scaleY(0);
+}
+.v-log-and-break-1 .lb1-set {
+  position: relative; display: grid; height: 100%; align-items: center; overflow: hidden;
+  font-family: var(--display, 'Anton', Impact, sans-serif); font-size: calc(var(--lb1-num) * .62); line-height: 1;
+}
+.v-log-and-break-1 .lb1-n { grid-area: 1 / 1; text-align: center; }
+.v-log-and-break-1 .lb1-n2 { opacity: 0; }
+.v-log-and-break-1 .lb1-cell {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 100%; min-width: 0;
+  padding: 0 clamp(10px, 1.6vw, 24px); border-radius: clamp(10px, 1.2vw, 18px); background: #0B0B0D; overflow: hidden;
+}
+.v-log-and-break-1 .lb1-cell b {
+  font-family: var(--display, 'Anton', Impact, sans-serif); font-weight: 400; font-size: var(--lb1-num); line-height: 1;
+}
+.v-log-and-break-1 .lb1-cell i { font-style: normal; color: var(--muted, #B4B6BC); font-size: clamp(14px, 1.4vw, 22px); font-weight: 500; }
+.v-log-and-break-1 .lb1-tick {
+  position: relative; width: var(--lb1-tick); height: var(--lb1-tick); border-radius: 50%;
+  border: 2px solid rgba(243, 241, 236, .3); display: grid; place-items: center;
+}
+.v-log-and-break-1 .lb1-check { width: 46%; height: 46%; }
+.v-log-and-break-1 .lb1-check-off { stroke: rgba(243, 241, 236, .62); }
+.v-log-and-break-1 .lb1-tick-fill {
+  position: absolute; inset: -2px; border-radius: 50%; background: var(--you, #FFB547);
+  display: grid; place-items: center; opacity: 0; transform: scale(.5);
+}
+.v-log-and-break-1 .lb1-check-on { stroke: var(--you-ink, #1A1206); }
+
+/* the still copy the crack breaks: set 2, ticked */
+.v-log-and-break-1 .lb1-row.is-done .lb1-bar { transform: none; }
+.v-log-and-break-1 .lb1-row.is-done .lb1-n1 { opacity: 0; }
+.v-log-and-break-1 .lb1-row.is-done .lb1-n2 { opacity: 1; }
+.v-log-and-break-1 .lb1-row.is-done .lb1-tick-fill { opacity: 1; transform: none; }
+
+/* the cracks, drawn in the app's fan style */
+.v-log-and-break-1 .lb1-cracks { width: 100%; height: 100%; overflow: visible; opacity: 0; pointer-events: none; z-index: 2; }
+.v-log-and-break-1 .lb1-crack-glow { fill: none; stroke: rgba(var(--you-rgb, 255, 181, 71), .4); stroke-width: 6; stroke-linejoin: miter; }
+.v-log-and-break-1 .lb1-crack-core { fill: none; stroke: var(--you-hot, #FFE6B8); stroke-width: 2.2; stroke-linejoin: miter; }
+.v-log-and-break-1 .lb1-crack-core.is-thin { stroke-width: 1.2; }
+.v-log-and-break-1 .lb1-flash {
+  position: absolute; z-index: 3; width: calc(var(--lb1-tick) * 2.6); height: calc(var(--lb1-tick) * 2.6);
+  border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, rgba(255, 246, 228, .95), rgba(var(--you-rgb, 255, 181, 71), .45) 38%, rgba(var(--you-rgb, 255, 181, 71), 0) 70%);
+}
+
+/* the record under the row */
+.v-log-and-break-1 .lb1-record {
+  display: grid; align-items: center; gap: 2px clamp(14px, 2vw, 28px);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'value words stamp' 'value date stamp';
+  padding: 0 clamp(14px, 2vw, 28px); border-radius: 4px;
+  background: #0B0B0D; border: 1px solid rgba(var(--you-rgb, 255, 181, 71), .45);
+  opacity: 0;
+}
+.v-log-and-break-1 .lb1-rec-value {
+  grid-area: value; font-family: var(--display, 'Anton', Impact, sans-serif); font-size: calc(var(--lb1-num) * 1.04);
+  line-height: 1; color: var(--you, #FFB547); text-transform: uppercase; transform-origin: left center;
+}
+.v-log-and-break-1 .lb1-rec-unit { font-size: .42em; margin-left: .08em; }
+.v-log-and-break-1 .lb1-rec-words { grid-area: words; align-self: end; min-width: 0; }
+.v-log-and-break-1 .lb1-rec-kicker { color: var(--you, #FFB547); font-size: clamp(11px, 1vw, 14px); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.v-log-and-break-1 .lb1-rec-title {
+  margin-top: 4px; font-family: var(--display, 'Anton', Impact, sans-serif); font-size: clamp(20px, 2.6vw, 40px);
+  line-height: 1; text-transform: uppercase;
+}
+.v-log-and-break-1 .lb1-rec-date { grid-area: date; align-self: start; color: var(--muted, #B4B6BC); font-size: clamp(13px, 1.1vw, 16px); }
+.v-log-and-break-1 .lb1-stamp { grid-area: stamp; width: clamp(28px, 3vw, 44px); height: auto; opacity: 0; }
+
+/* the line under the row: saved, finish, +8 RP */
+.v-log-and-break-1 .lb1-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; min-height: 48px;
+}
+.v-log-and-break-1 .lb1-status { position: relative; flex: 1; height: 24px; min-width: 0; }
+.v-log-and-break-1 .lb1-msg {
+  position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  color: var(--muted, #B4B6BC); font-size: 15px; font-weight: 600; opacity: 0;
+}
+.v-log-and-break-1 .lb1-msg-ic { width: 18px; height: 18px; stroke: var(--you, #FFB547); }
+.v-log-and-break-1 .lb1-finish-wrap { position: relative; z-index: 4; }
+.v-log-and-break-1 .lb1-finish {
+  display: inline-flex; align-items: center; height: 46px; padding: 0 20px; border-radius: 14px;
+  background: var(--you, #FFB547); color: var(--you-ink, #1A1206); font-size: 16px; font-weight: 700; white-space: nowrap;
+}
+.v-log-and-break-1 .lb1-float {
+  position: absolute; right: 0; bottom: 100%; margin-bottom: 4px; opacity: 0; pointer-events: none; white-space: nowrap;
+  font-family: var(--display, 'Anton', Impact, sans-serif); font-size: clamp(34px, 3.6vw, 56px); line-height: 1; color: var(--you, #FFB547);
+  transform-origin: right bottom;
+}
+
+/* steps beside the stage ------------------------------------------------------------- */
+.v-log-and-break-1 .lb1-steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.v-log-and-break-1 .lb1-step {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px;
+  padding: 18px 0; border-top: 1px solid var(--lb1-hair); opacity: .38;
+}
+.v-log-and-break-1 .lb1-step:last-child { border-bottom: 1px solid var(--lb1-hair); }
+.v-log-and-break-1 .lb1-step-n { font-family: var(--display, 'Anton', Impact, sans-serif); font-size: 24px; line-height: 1.1; color: var(--you, #FFB547); }
+.v-log-and-break-1 .lb1-step-name { font-family: var(--display, 'Anton', Impact, sans-serif); font-size: 24px; line-height: 1.1; text-transform: uppercase; }
+.v-log-and-break-1 .lb1-step-line { margin-top: 6px; color: var(--muted, #B4B6BC); font-size: 15px; line-height: 1.5; }
+.v-log-and-break-1 .lb1-replay {
+  margin-top: 18px; height: 44px; padding: 0 18px; border-radius: 12px; cursor: pointer;
+  background: transparent; border: 1px solid var(--edge-2, rgba(243, 241, 236, .16));
+  color: var(--text, #F3F1EC); font: 600 15px/1 var(--body, 'Hanken Grotesk', system-ui, sans-serif);
+  transition: border-color var(--t-fast, 160ms), color var(--t-fast, 160ms);
+}
+.v-log-and-break-1 .lb1-replay:hover { border-color: var(--you, #FFB547); color: var(--you, #FFB547); }
+.v-log-and-break-1 .lb1-replay[hidden] { display: none; }
+
+/* proof: real crops of the app screens ---------------------------------------------- */
+.v-log-and-break-1 .lb1-proof { margin-top: clamp(44px, 6vw, 80px); }
+.v-log-and-break-1 .lb1-proof-label { color: var(--muted, #B4B6BC); font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.v-log-and-break-1 .lb1-figs {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 78%); gap: 14px;
+  margin: 14px calc(var(--pad-x, 20px) * -1) 0; padding: 0 var(--pad-x, 20px) 6px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.v-log-and-break-1 .lb1-figs::-webkit-scrollbar { display: none; }
+@media (min-width: 760px) {
+  .v-log-and-break-1 .lb1-figs {
+    grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 0; padding: 0; overflow: visible;
+  }
+}
+.v-log-and-break-1 .lb1-fig { margin: 0; scroll-snap-align: start; align-self: start; }
+.v-log-and-break-1 .lb1-crop {
+  position: relative; overflow: hidden; border-radius: 14px; background: #000;
+  border: 1px solid var(--edge, rgba(243, 241, 236, .08));
+}
+.v-log-and-break-1 .lb1-crop img { position: absolute; max-width: none; height: auto; }
+.v-log-and-break-1 .lb1-fig figcaption { margin-top: 10px; color: var(--muted, #B4B6BC); font-size: 14px; line-height: 1.45; }
+
+/* phone widths ------------------------------------------------------------------------ */
+@media (max-width: 520px) {
+  .v-log-and-break-1 .lb1-row { grid-template-columns: 24px minmax(0, 1.2fr) minmax(0, 1fr) auto; }
+  .v-log-and-break-1 .lb1-cell { padding: 0 10px; }
+  .v-log-and-break-1 .lb1-cell i { font-size: 13px; }
+  .v-log-and-break-1 .lb1-record { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'value words' 'value date'; }
+  .v-log-and-break-1 .lb1-stamp { display: none; }
+}
+@media (max-width: 359px) {
+  .v-log-and-break-1 { --lb1-num: 46px; --lb1-tick: 44px; }
+  .v-log-and-break-1 .lb1-cell i { display: none; }
+  .v-log-and-break-1 .lb1-finish { padding: 0 14px; font-size: 15px; }
+  .v-log-and-break-1 .lb1-msg { font-size: 14px; }
+}
+
+/* still: reduced motion or no Web Animations. The end state, the record shown under the row. */
+.v-log-and-break-1.is-still .lb1-box { height: auto; display: grid; gap: 10px; }
+.v-log-and-break-1.is-still .lb1-box > .lb1-row,
+.v-log-and-break-1.is-still .lb1-record { position: relative; inset: auto; height: var(--lb1-row-h); opacity: 1; }
+.v-log-and-break-1.is-still .lb1-pieces, .v-log-and-break-1.is-still .lb1-cracks, .v-log-and-break-1.is-still .lb1-flash { display: none; }
+.v-log-and-break-1.is-still .lb1-box > .lb1-row .lb1-bar { transform: none; }
+.v-log-and-break-1.is-still .lb1-box > .lb1-row .lb1-tick-fill { opacity: 1; transform: none; }
+.v-log-and-break-1.is-still .lb1-msg:nth-child(2) { opacity: 1; }
+.v-log-and-break-1.is-still .lb1-rec-value, .v-log-and-break-1.is-still .lb1-stamp { opacity: 1; }
+.v-log-and-break-1.is-still .lb1-step { opacity: 1; }
+.v-log-and-break-1.is-still .lb1-record { order: 2; }
+.v-log-and-break-1.is-still .lb1-box > .lb1-row .lb1-n1 { opacity: 0; }
+.v-log-and-break-1.is-still .lb1-box > .lb1-row .lb1-n2 { opacity: 1; }

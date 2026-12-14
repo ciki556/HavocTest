@@ -1,0 +1,10 @@
+/* Preview page only. Not part of the variant. */
+.pv-phone {
+  height: min(600px, calc(100dvh - 230px)); aspect-ratio: .48442; margin: 0 auto; border-radius: 44px;
+  border: 1px solid var(--edge-2); background: var(--surface);
+}
+.stage { display: grid; align-content: center; }
+.note { --reach: 72px; }
+#pick { flex-wrap: wrap; justify-content: flex-end; }
+#pick [aria-pressed="true"] { color: var(--you); }
+.pv-below { padding: 48px var(--pad-x) 96px; border-top: 1px solid var(--edge); }

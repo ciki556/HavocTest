@@ -1,0 +1,241 @@
+/* Duels, design 1: Split stage. Every selector is under .v-duel-week-1.
+   Amber you on the left, blue them on the right, the app's slanted seam, the real Duels
+   screen on the seam. Bars and counts are scrubbed by scroll (transform only). The idle
+   float and glow breathing run only while the section is on screen (.is-in). */
+
+.v-duel-week-1 {
+  --dw1-you: var(--you, #FFB547);
+  --dw1-you-rgb: var(--you-rgb, 255, 181, 71);
+  --dw1-them: var(--them, #6E8BFF);
+  --dw1-them-rgb: var(--them-rgb, 110, 139, 255);
+  --dw1-text: var(--text, #F3F1EC);
+  --dw1-muted: var(--muted, #B4B6BC);
+  --dw1-hair: rgba(243, 241, 236, .12);
+  --dw1-display: var(--display, 'Anton', Impact, sans-serif);
+  --dw1-body: var(--body, 'Hanken Grotesk', system-ui, sans-serif);
+  --dw1-ease: var(--ease-out, cubic-bezier(.16, 1, .3, 1));
+  --dw1-pad: var(--pad-x, clamp(20px, 2.8vw, 48px));
+  --dw1-phone-w: clamp(176px, 52vw, 236px);
+  --dw1-bar-reach: 46%;              /* 384, the longer bar, from the seam to here */
+
+  position: relative; display: block; overflow: hidden;
+  padding: clamp(56px, 9vh, 112px) 0 clamp(56px, 9vh, 104px);
+  background: var(--ground, #000); color: var(--dw1-text); font-family: var(--dw1-body);
+}
+
+/* head ------------------------------------------------------------------------------- */
+.v-duel-week-1 .dw1-head { padding: 0 var(--dw1-pad); max-width: 760px; }
+.v-duel-week-1 .dw1-eyebrow {
+  margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--dw1-muted); white-space: pre;
+}
+.v-duel-week-1 .dw1-title {
+  margin: 0; font-family: var(--dw1-display); font-weight: 400; line-height: .92; letter-spacing: .005em;
+  font-size: clamp(52px, 15vw, 120px); text-transform: uppercase;
+}
+.v-duel-week-1 .dw1-sub {
+  margin: 14px 0 0; max-width: 34em; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.45; color: var(--dw1-muted);
+}
+
+/* stage (phone first: a column) -------------------------------------------------------- */
+.v-duel-week-1 .dw1-stage {
+  position: relative; isolation: isolate;
+  margin-top: clamp(28px, 5vh, 56px);
+  display: grid; grid-template-columns: 1fr 1fr;
+  grid-template-areas:
+    "sy st"
+    "bars bars"
+    "phone phone"
+    "chips chips"
+    "fy ft";
+  row-gap: 18px; column-gap: 0;
+  padding: 8px var(--dw1-pad) 24px;
+}
+
+.v-duel-week-1 .dw1-side {
+  position: absolute; top: 0; bottom: 0; width: 50%; z-index: 0;
+  margin: 0; padding: 0; border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.v-duel-week-1 .dw1-side-you { left: 0; }
+.v-duel-week-1 .dw1-side-them { right: 0; }
+.v-duel-week-1 .dw1-side:focus-visible { outline-offset: -6px; }
+.v-duel-week-1 .dw1-glow {
+  position: absolute; inset: 0; opacity: .62; pointer-events: none;
+  transition: opacity 520ms var(--dw1-ease);
+}
+.v-duel-week-1 .dw1-side-you .dw1-glow {
+  background:
+    radial-gradient(70% 50% at 85% 42%, rgba(var(--dw1-you-rgb), .30), transparent 70%),
+    linear-gradient(180deg, transparent, rgba(var(--dw1-you-rgb), .08) 30%, transparent 85%);
+}
+.v-duel-week-1 .dw1-side-them .dw1-glow {
+  background:
+    radial-gradient(70% 50% at 15% 42%, rgba(var(--dw1-them-rgb), .34), transparent 70%),
+    linear-gradient(180deg, transparent, rgba(var(--dw1-them-rgb), .10) 30%, transparent 85%);
+}
+.v-duel-week-1 .dw1-stage[data-side="you"] .dw1-side-you .dw1-glow,
+.v-duel-week-1 .dw1-stage[data-side="them"] .dw1-side-them .dw1-glow { opacity: 1; }
+.v-duel-week-1 .dw1-stage[data-side="you"] .dw1-side-them .dw1-glow,
+.v-duel-week-1 .dw1-stage[data-side="them"] .dw1-side-you .dw1-glow { opacity: .18; }
+
+/* the seam: slanted like the app's own Duels screen */
+.v-duel-week-1 .dw1-seam {
+  position: absolute; z-index: 1; left: 50%; top: -4%; bottom: -4%; width: 2px; margin-left: -1px;
+  pointer-events: none; transform: skewX(-5deg);
+  background: linear-gradient(180deg, transparent, rgba(255, 230, 184, .9) 18%, rgba(243, 241, 236, .7) 55%, rgba(var(--dw1-them-rgb), .5) 82%, transparent);
+}
+
+/* everything but the two sides lets the pointer through to them */
+.v-duel-week-1 .dw1-score, .v-duel-week-1 .dw1-bars, .v-duel-week-1 .dw1-phone,
+.v-duel-week-1 .dw1-chips, .v-duel-week-1 .dw1-fact { position: relative; z-index: 2; pointer-events: none; }
+
+/* scores */
+.v-duel-week-1 .dw1-score { display: flex; flex-direction: column; min-width: 0; }
+.v-duel-week-1 .dw1-score-you { grid-area: sy; align-items: flex-start; padding-right: 12px; }
+.v-duel-week-1 .dw1-score-them { grid-area: st; align-items: flex-end; padding-left: 12px; text-align: right; }
+.v-duel-week-1 .dw1-who { font-size: 15px; font-weight: 600; }
+.v-duel-week-1 .dw1-score-you .dw1-who { color: var(--dw1-you); }
+.v-duel-week-1 .dw1-score-them .dw1-who { color: var(--dw1-them); }
+.v-duel-week-1 .dw1-num {
+  font-family: var(--dw1-display); font-weight: 400; line-height: .95; font-variant-numeric: tabular-nums;
+  font-size: clamp(64px, 22vw, 176px); letter-spacing: .005em;
+}
+.v-duel-week-1 .dw1-score-you .dw1-num { color: var(--you-hot, #FFE6B8); }
+.v-duel-week-1 .dw1-score-them .dw1-num { color: #DCE3FF; }
+.v-duel-week-1 .dw1-unit {
+  margin-top: 4px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--dw1-muted);
+}
+
+/* bars: both grow out of the seam (transform scaleX only) */
+.v-duel-week-1 .dw1-bars { grid-area: bars; height: 10px; }
+.v-duel-week-1 .dw1-bar {
+  position: absolute; top: 0; height: 10px; width: 50%; border-radius: 2px; will-change: transform;
+  transform: scaleX(0);
+}
+.v-duel-week-1 .dw1-bar-you {
+  right: calc(50% + 4px); transform-origin: right center; background: var(--dw1-you);
+  box-shadow: 0 0 24px rgba(var(--dw1-you-rgb), .45);
+}
+.v-duel-week-1 .dw1-bar-them {
+  left: calc(50% + 4px); transform-origin: left center; background: var(--dw1-them);
+  box-shadow: 0 0 24px rgba(var(--dw1-them-rgb), .5);
+}
+
+/* the phone on the seam */
+.v-duel-week-1 .dw1-phone {
+  grid-area: phone; justify-self: center; margin: 10px 0 0; width: var(--dw1-phone-w);
+  aspect-ratio: 1170 / 2532; padding: 7px; border-radius: 34px;
+  background: linear-gradient(160deg, #2a2b31, #0d0d10 60%);
+  box-shadow: 0 0 0 1px rgba(243, 241, 236, .12), 0 40px 80px -20px rgba(0, 0, 0, .9),
+    -30px 0 70px -30px rgba(var(--dw1-you-rgb), .45), 30px 0 70px -30px rgba(var(--dw1-them-rgb), .5);
+}
+.v-duel-week-1 .dw1-phone img { width: 100%; height: 100%; object-fit: cover; border-radius: 27px; }
+
+.v-duel-week-1 .dw1-chips { grid-area: chips; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.v-duel-week-1 .dw1-chip {
+  padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
+  background: #111214; box-shadow: inset 0 0 0 1px var(--dw1-hair);
+}
+.v-duel-week-1 .dw1-chip-them { background: #1A2142; color: #DCE3FF; box-shadow: none; }
+
+/* each side's rule */
+.v-duel-week-1 .dw1-fact {
+  margin: 10px 0 0; font-size: 15px; line-height: 1.45; color: var(--dw1-muted);
+  opacity: .7; transition: opacity 420ms var(--dw1-ease), transform 420ms var(--dw1-ease);
+}
+.v-duel-week-1 .dw1-fact-you { grid-area: fy; padding-right: 14px; }
+.v-duel-week-1 .dw1-fact-them { grid-area: ft; padding-left: 14px; text-align: right; }
+.v-duel-week-1 .dw1-fact-k {
+  display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+}
+.v-duel-week-1 .dw1-fact-you .dw1-fact-k { color: var(--dw1-you); }
+.v-duel-week-1 .dw1-fact-them .dw1-fact-k { color: var(--dw1-them); }
+.v-duel-week-1 .dw1-fact-v { display: block; }
+.v-duel-week-1 .dw1-stage[data-side="you"] .dw1-fact-you,
+.v-duel-week-1 .dw1-stage[data-side="them"] .dw1-fact-them { opacity: 1; color: var(--dw1-text); transform: translateY(-4px); }
+.v-duel-week-1 .dw1-stage[data-side="you"] .dw1-fact-them,
+.v-duel-week-1 .dw1-stage[data-side="them"] .dw1-fact-you { opacity: .3; }
+
+.v-duel-week-1 .dw1-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* foot: the real request card and three rules ----------------------------------------- */
+.v-duel-week-1 .dw1-foot {
+  display: grid; gap: 32px; padding: clamp(32px, 6vh, 64px) var(--dw1-pad) 0;
+}
+.v-duel-week-1 .dw1-request { margin: 0; max-width: 440px; }
+.v-duel-week-1 .dw1-crop {   /* x 40..740, y 2134..2480 of the 780-wide home-tall.webp */
+  position: relative; overflow: hidden; aspect-ratio: 700 / 346; border-radius: 4.6% / 9.3%;
+  box-shadow: 0 0 0 1px var(--dw1-hair), 0 30px 60px -24px rgba(var(--dw1-them-rgb), .35);
+}
+.v-duel-week-1 .dw1-crop img {
+  width: 111.43%; max-width: none; height: auto; margin-left: -5.714%; margin-top: -304.86%;
+}
+.v-duel-week-1 .dw1-cap { margin-top: 12px; font-size: 14px; line-height: 1.45; color: var(--dw1-muted); }
+
+.v-duel-week-1 .dw1-rules { list-style: none; margin: 0; padding: 0; counter-reset: dw1; align-self: center; }
+.v-duel-week-1 .dw1-rule {
+  counter-increment: dw1; display: grid; grid-template-columns: 48px 1fr; column-gap: 12px; row-gap: 2px;
+  padding: 16px 0; border-top: 1px solid var(--dw1-hair);
+}
+.v-duel-week-1 .dw1-rule:last-child { border-bottom: 1px solid var(--dw1-hair); }
+.v-duel-week-1 .dw1-rule::before {
+  content: counter(dw1, decimal-leading-zero); grid-row: span 2;
+  font-family: var(--dw1-display); font-size: 30px; line-height: 1; color: rgba(243, 241, 236, .3);
+}
+.v-duel-week-1 .dw1-rule-k { font-family: var(--dw1-display); font-size: 22px; letter-spacing: .02em; text-transform: uppercase; }
+.v-duel-week-1 .dw1-rule-v { font-size: 15px; line-height: 1.45; color: var(--dw1-muted); }
+
+/* idle life: only while on screen ------------------------------------------------------ */
+@keyframes dw1-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes dw1-seam { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+.v-duel-week-1 .dw1-phone { animation: dw1-float 6s ease-in-out infinite paused; }
+.v-duel-week-1 .dw1-seam { animation: dw1-seam 3.2s ease-in-out infinite paused; }
+.v-duel-week-1.is-in .dw1-phone,
+.v-duel-week-1.is-in .dw1-seam { animation-play-state: running; }
+.v-duel-week-1 .dw1-chips { opacity: 0; transform: translateY(10px); transition: opacity 500ms var(--dw1-ease), transform 500ms var(--dw1-ease); }
+.v-duel-week-1 .dw1-stage.is-full .dw1-chips { opacity: 1; transform: none; }
+
+/* very narrow phones: rules stack ------------------------------------------------------ */
+@media (max-width: 359px) {
+  .v-duel-week-1 .dw1-stage { grid-template-areas: "sy st" "bars bars" "phone phone" "chips chips" "fy fy" "ft ft"; }
+  .v-duel-week-1 .dw1-fact-them { text-align: left; padding-left: 0; }
+  .v-duel-week-1 .dw1-unit { letter-spacing: .08em; font-size: 12px; }
+}
+
+/* desktop: the full split stage, bars run out from behind the phone -------------------- */
+@media (min-width: 900px) {
+  .v-duel-week-1 { --dw1-phone-w: clamp(220px, 18vw, 280px); }
+  .v-duel-week-1 .dw1-head { text-align: center; margin: 0 auto; }
+  .v-duel-week-1 .dw1-sub { margin-left: auto; margin-right: auto; }
+  .v-duel-week-1 .dw1-stage {
+    display: block; height: calc(var(--dw1-phone-w) * 2.164 + 140px); padding: 0;
+  }
+  .v-duel-week-1 .dw1-phone { position: absolute; left: 50%; top: 24px; margin: 0 0 0 calc(var(--dw1-phone-w) / -2); }
+  .v-duel-week-1 .dw1-bars { position: absolute; left: 0; right: 0; top: 46%; }
+  .v-duel-week-1 .dw1-bar { width: var(--dw1-bar-reach); height: 12px; }
+  .v-duel-week-1 .dw1-score { position: absolute; bottom: calc(54% + 28px); }
+  .v-duel-week-1 .dw1-score-you { left: var(--dw1-pad); right: auto; }
+  .v-duel-week-1 .dw1-score-them { right: var(--dw1-pad); }
+  .v-duel-week-1 .dw1-fact { position: absolute; top: calc(46% + 44px); max-width: min(320px, 26vw); }
+  .v-duel-week-1 .dw1-fact-you { left: var(--dw1-pad); }
+  .v-duel-week-1 .dw1-fact-them { right: var(--dw1-pad); }
+  .v-duel-week-1 .dw1-chips { position: absolute; left: 0; right: 0; bottom: 20px; }
+  .v-duel-week-1 .dw1-foot {
+    grid-template-columns: minmax(0, 440px) minmax(0, 520px); justify-content: center; gap: clamp(40px, 6vw, 96px);
+  }
+}
+
+/* reduced motion: the finished picture, no float, no scrub ---------------------------- */
+.v-duel-week-1.is-still .dw1-phone,
+.v-duel-week-1.is-still .dw1-seam { animation: none; }
+.v-duel-week-1.is-still .dw1-glow,
+.v-duel-week-1.is-still .dw1-fact,
+.v-duel-week-1.is-still .dw1-chips { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .v-duel-week-1 .dw1-phone, .v-duel-week-1 .dw1-seam { animation: none; }
+  .v-duel-week-1 .dw1-glow, .v-duel-week-1 .dw1-fact, .v-duel-week-1 .dw1-chips { transition: none; }
+}

@@ -1,0 +1,11 @@
+/* Preview page only, not part of the variant. */
+html, body { height: auto; }
+.pv-top, .pv-bottom { padding: 48px var(--pad-x); }
+.pv-top { min-height: 60vh; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; }
+.pv-bottom { min-height: 50vh; }
+.pv-kicker { color: var(--you); font-weight: 600; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+.pv-line { color: var(--muted); max-width: 60ch; line-height: 1.5; }
+.pv-belt {
+  margin: 24px calc(-1 * var(--pad-x)) 0; padding: 14px 0; white-space: nowrap; overflow: hidden;
+  font-family: var(--display); font-size: 28px; color: var(--ground); background: var(--you);
+}

@@ -1,0 +1,217 @@
+/* Final call 2: "Belt stop". Lamp, logo, a reversed belt that brakes with HAVOC under the lamp,
+   then the headline, Download and Contact, then the footer. Everything scoped under .v-final-call-2.
+   Only transform and opacity animate. No glow beyond the one lamp. */
+
+.v-final-call-2 {
+  --fc2-belt-h: clamp(92px, 12.5vw, 172px);
+  --fc2-word: calc(var(--fc2-belt-h) * .64);
+  --fc2-logo: clamp(68px, 7vw, 104px);
+  --fc2-cone-top: 120px;
+  --fc2-cone-bottom: min(760px, 96vw);
+  --fc2-rise: 700ms;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex; flex-direction: column; align-items: center;
+  padding-top: clamp(64px, 11vh, 128px);
+  background: var(--ground, #000);
+  color: var(--text, #F3F1EC);
+  font-family: var(--body);
+}
+
+/* 1. the lamp: one head, one cone that reaches down to the belt -------------------------- */
+.v-final-call-2 .fc2-lamp {
+  position: absolute; left: 0; right: 0; top: 0; z-index: -1; pointer-events: none;
+  /* down to the bottom of the belt: top padding + logo + gap + belt */
+  height: calc(clamp(64px, 11vh, 128px) + var(--fc2-logo) + clamp(28px, 5vh, 56px) + var(--fc2-belt-h));
+}
+.v-final-call-2 .fc2-head {
+  position: absolute; left: 50%; top: 0; width: 132px; height: 3px; margin-left: -66px;
+  background: var(--you); border-radius: 0 0 3px 3px; opacity: .7;
+}
+.v-final-call-2 .fc2-cone {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 34% 16% at 50% 100%, rgba(var(--you-rgb), .2), rgba(var(--you-rgb), 0) 70%),
+    linear-gradient(180deg, rgba(var(--you-rgb), .18), rgba(var(--you-rgb), .05) 78%, rgba(var(--you-rgb), .03));
+  clip-path: polygon(calc(50% - var(--fc2-cone-top) / 2) 0, calc(50% + var(--fc2-cone-top) / 2) 0,
+                     calc(50% + var(--fc2-cone-bottom) / 2) 100%, calc(50% - var(--fc2-cone-bottom) / 2) 100%);
+  opacity: .38;
+  transition: opacity 520ms var(--ease-io);
+  animation: fc2-breathe 9s var(--ease-io) infinite alternate;
+}
+.v-final-call-2.is-stopped:not(.is-running) .fc2-cone { opacity: 1; }
+.v-final-call-2.is-off .fc2-cone { animation-play-state: paused; }
+@keyframes fc2-breathe { from { transform: scaleY(.985); } to { transform: scaleY(1); } }
+
+/* 2. the logo, unchanged, under the lamp ------------------------------------------------- */
+.v-final-call-2 .fc2-logo-wrap {
+  width: var(--fc2-logo); height: var(--fc2-logo); border-radius: 24%; overflow: hidden; flex: none;
+  margin-bottom: clamp(28px, 5vh, 56px);
+}
+.v-final-call-2 .fc2-logo { width: 100%; height: 100%; transform: scale(1.7); }
+
+/* 3. the belt --------------------------------------------------------------------------- */
+.v-final-call-2 .fc2-belt {
+  position: relative; width: 100%; height: var(--fc2-belt-h); flex: none;
+  overflow: hidden; contain: layout paint;
+  background: #09090B;
+  cursor: grab; touch-action: pan-y;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.v-final-call-2.is-still .fc2-belt { cursor: default; }
+.v-final-call-2 .fc2-belt.is-dragging { cursor: grabbing; }
+/* steel rails top and bottom; they stand still while the belt runs between them */
+.v-final-call-2 .fc2-rail {
+  position: absolute; left: 0; right: 0; height: 7px; z-index: 2; pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .55) 0 2px, transparent 2px 56px),
+    linear-gradient(180deg, #34353B, #1C1D21 60%, #0E0E11);
+}
+.v-final-call-2 .fc2-rail-t { top: 0; }
+.v-final-call-2 .fc2-rail-b { bottom: 0; transform: scaleY(-1); }
+/* the stop line: two amber notches at the centre */
+.v-final-call-2 .fc2-mark {
+  position: absolute; left: 50%; z-index: 3; width: 0; height: 0; margin-left: -8px; pointer-events: none;
+  border-left: 8px solid transparent; border-right: 8px solid transparent;
+  opacity: .35; transition: opacity 320ms var(--ease-io), transform 320ms var(--ease-out);
+}
+.v-final-call-2 .fc2-mark-t { top: 7px; border-top: 9px solid var(--you); transform: translateY(-4px); }
+.v-final-call-2 .fc2-mark-b { bottom: 7px; border-bottom: 9px solid var(--you); transform: translateY(4px); }
+.v-final-call-2.is-stopped:not(.is-running) .fc2-mark { opacity: 1; transform: none; }
+
+.v-final-call-2 .fc2-track {
+  position: absolute; left: 0; top: 7px; bottom: 7px;
+  display: flex; flex-wrap: nowrap; will-change: transform;
+}
+.v-final-call-2 .fc2-unit {
+  flex: none; display: flex; align-items: center; height: 100%;
+  padding: 0 calc(var(--fc2-belt-h) * .26);
+  gap: calc(var(--fc2-belt-h) * .26);
+  /* belt ribs and one splice per HAVOC; they move with the belt */
+  background:
+    linear-gradient(90deg, rgba(243, 241, 236, .09) 0 1px, transparent 1px),
+    repeating-linear-gradient(90deg, rgba(243, 241, 236, .028) 0 2px, transparent 2px 10px);
+}
+.v-final-call-2 .fc2-word {
+  position: relative; display: block;
+  font-family: var(--display); font-weight: 400; font-size: var(--fc2-word); line-height: 1;
+  letter-spacing: .02em; text-transform: uppercase; white-space: nowrap;
+  transform-origin: 50% 100%;
+}
+.v-final-call-2 .fc2-w-line {
+  display: block; color: transparent;
+  -webkit-text-stroke: 1.5px rgba(243, 241, 236, .3);
+  transition: opacity 420ms var(--ease-io);
+}
+.v-final-call-2 .fc2-w-fill {
+  position: absolute; left: 0; top: 0; color: var(--you);
+  opacity: 0; transition: opacity 420ms var(--ease-io);
+}
+.v-final-call-2 .fc2-unit.is-lit .fc2-w-fill { opacity: 1; }
+.v-final-call-2 .fc2-unit.is-lit .fc2-w-line { opacity: 0; }
+/* direction marks: three chevrons pointing right, the way this belt runs */
+.v-final-call-2 .fc2-chevs { display: flex; gap: calc(var(--fc2-belt-h) * .05); }
+.v-final-call-2 .fc2-chevs i {
+  display: block; width: calc(var(--fc2-belt-h) * .12); height: calc(var(--fc2-belt-h) * .12);
+  border-top: 2px solid rgba(243, 241, 236, .22); border-right: 2px solid rgba(243, 241, 236, .22);
+  transform: rotate(45deg);
+}
+.v-final-call-2 .fc2-chevs i:nth-child(2) { opacity: .66; }
+.v-final-call-2 .fc2-chevs i:nth-child(3) { opacity: .33; }
+
+/* 4. headline, Download, Contact -------------------------------------------------------- */
+.v-final-call-2 .fc2-copy {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: clamp(36px, 6vh, 64px) var(--pad-x, 20px) 0;
+  width: 100%;
+}
+.v-final-call-2 .fc2-title {
+  margin: 0; font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(48px, 7.4vw, 112px); line-height: .92; letter-spacing: .005em;
+}
+.v-final-call-2 .fc2-t1, .v-final-call-2 .fc2-t2 { display: block; }
+.v-final-call-2 .fc2-t2 { color: var(--you); }
+.v-final-call-2 .fc2-actions {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 12px 24px; margin-top: clamp(24px, 4vh, 36px);
+}
+.v-final-call-2 .fc2-dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.v-final-call-2 .fc2-sub { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+.v-final-call-2 .fc2-note {
+  margin: 4px 0 0; min-height: 1.4em; font-size: 14px; color: var(--you);
+  opacity: 0; transition: opacity var(--t-fast, 160ms);
+}
+.v-final-call-2 .fc2-note.is-on { opacity: 1; }
+
+/* the copy waits for the belt to stop, then rises in order (only once JS has armed it) */
+.v-final-call-2.is-armed .fc2-title > span,
+.v-final-call-2.is-armed .fc2-actions,
+.v-final-call-2.is-armed .fc2-sub {
+  opacity: 0; transform: translate3d(0, 22px, 0);
+  transition: opacity var(--fc2-rise) var(--ease-out), transform var(--fc2-rise) var(--ease-out);
+}
+.v-final-call-2.is-armed.is-stopped .fc2-title > span,
+.v-final-call-2.is-armed.is-stopped .fc2-actions,
+.v-final-call-2.is-armed.is-stopped .fc2-sub { opacity: 1; transform: none; }
+.v-final-call-2.is-armed.is-stopped .fc2-t1 { transition-delay: 120ms; }
+.v-final-call-2.is-armed.is-stopped .fc2-t2 { transition-delay: 220ms; }
+.v-final-call-2.is-armed.is-stopped .fc2-actions { transition-delay: 360ms; }
+.v-final-call-2.is-armed.is-stopped .fc2-sub { transition-delay: 460ms; }
+
+/* 5. footer ------------------------------------------------------------------------------ */
+.v-final-call-2 .fc2-foot {
+  position: relative; width: 100%;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px;
+  margin-top: clamp(56px, 10vh, 112px);
+  padding: 18px var(--pad-x, 20px) calc(18px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--edge);
+  font-size: 13px; color: var(--muted);
+}
+.v-final-call-2 .fc2-legal { display: flex; align-items: center; gap: 6px 20px; flex-wrap: wrap; }
+.v-final-call-2 .fc2-link {
+  display: inline-block; padding: 8px 0; color: var(--muted); cursor: pointer;
+  text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px;
+  transition: color var(--t-fast, 160ms), text-decoration-color var(--t-fast, 160ms);
+}
+.v-final-call-2 .fc2-link:hover { color: var(--text); text-decoration-color: var(--you); }
+.v-final-call-2 .fc2-copy-line { margin: 0; }
+.v-final-call-2 .fc2-credits summary { list-style: none; }
+.v-final-call-2 .fc2-credits summary::-webkit-details-marker { display: none; }
+.v-final-call-2 .fc2-credits summary::after { content: ' +'; color: var(--you); }
+.v-final-call-2 .fc2-credits[open] summary::after { content: ' \2212'; }
+.v-final-call-2 .fc2-credits[open] summary { color: var(--text); }
+.v-final-call-2 .fc2-credits-box {
+  position: absolute; left: var(--pad-x, 20px); right: var(--pad-x, 20px); bottom: calc(100% + 10px);
+  max-width: 540px; padding: 18px 20px; z-index: 4;
+  background: var(--surface, #16171B); border: 1px solid var(--edge-2); border-radius: 14px;
+  color: var(--text); font-size: 14px; line-height: 1.45;
+}
+.v-final-call-2 .fc2-credits-list { margin: 0; display: grid; gap: 4px; }
+.v-final-call-2 .fc2-credits-list dt { font-weight: 700; margin-top: 8px; }
+.v-final-call-2 .fc2-credits-list dt:first-child { margin-top: 0; }
+.v-final-call-2 .fc2-credits-list dd { margin: 0; color: var(--muted); }
+.v-final-call-2 .fc2-credits-all { display: inline-block; margin-top: 14px; color: var(--you); text-underline-offset: 3px; }
+
+/* 6. phone ------------------------------------------------------------------------------- */
+@media (max-width: 700px) {
+  .v-final-call-2 { --fc2-cone-top: 84px; }
+  .v-final-call-2 .fc2-actions { width: 100%; flex-direction: column; gap: 6px; }
+  .v-final-call-2 .fc2-dl { width: 100%; }
+  .v-final-call-2 .fc2-dl .dl { flex: 1 1 0; max-width: 420px; }
+  .v-final-call-2 .fc2-foot { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .v-final-call-2 .fc2-mark { margin-left: -6px; border-left-width: 6px; border-right-width: 6px; }
+  .v-final-call-2 .fc2-mark-t { border-top-width: 6px; }
+  .v-final-call-2 .fc2-mark-b { border-bottom-width: 6px; }
+}
+
+/* 7. reduced motion: stopped from the start, nothing moves ------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .v-final-call-2 .fc2-cone { animation: none; }
+  .v-final-call-2 * { transition-duration: 0ms !important; transition-delay: 0ms !important; }
+}
+.v-final-call-2.is-still .fc2-cone { animation: none; }
+
+/* tap targets: Contact and the footer links at least 44 x 44 */
+.v-final-call-2 .fc2-link,
+.v-final-call-2 .fc2-contact { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }

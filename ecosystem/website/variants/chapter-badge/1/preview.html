@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<title>Chapter badge 1: Pinned left</title>
+<link rel="icon" href="../../../assets/havoc.ico">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../../css/site.css">
+<link rel="stylesheet" href="preview.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="preview.js"></script>
+</head>
+<body>
+<div class="pv-ctx">
+  <p class="pv-tag">Chapter badge, design 1 of 3</p>
+  <h1 class="pv-title">Pinned left</h1>
+  <p class="pv-text">The real app object sits left of the callout text, under the pointer line, and scales 0.9 to 1 with the note. Ranked shows Gold. Profile shows Blaze. Desktop only (1181px and wider). The phone here is a flat stand-in.</p>
+</div>
+
+<div class="pv-hero" id="page" data-chapter="ranked">
+  <div class="pv-stage">
+    <div class="pv-phone" id="slot"><img id="pvScreen" alt="" width="1170" height="2532"></div>
+    <div class="pv-strip" id="pvStrip" role="group" aria-label="Chapters"></div>
+    <button class="pause" id="pause" type="button" aria-pressed="false" aria-label="Pause the preview"><i aria-hidden="true"></i></button>
+  </div>
+  <aside class="notes pv-notes" aria-label="Read off the screen">
+    <div class="note" id="note">
+      <span class="note-pointer" aria-hidden="true"></span>
+      <p class="note-label"></p>
+      <p class="note-value"><span class="nv-main"></span> <span class="nv-accent"></span></p>
+      <p class="note-line"></p>
+      <section id="badgeSlot"></section>
+    </div>
+  </aside>
+</div>
+
+<div class="pv-ctx pv-after">
+  <p class="pv-text">Below the hero: the rest of the page. Under 1181px the note and this badge are hidden, as on the site.</p>
+</div>
+</body>
+</html>

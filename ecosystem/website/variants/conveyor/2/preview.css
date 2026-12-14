@@ -1,0 +1,8 @@
+/* Preview page only (not part of the design). */
+html, body { height: auto; }
+.v2-preview { min-height: 100vh; }
+.v2-preview__ctx { padding: 56px var(--pad-x); max-width: 760px; }
+.v2-preview__tag { color: var(--you); font-weight: 700; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
+.v2-preview__title { font-family: var(--display); font-size: clamp(40px, 8vw, 88px); font-weight: 400; line-height: 1; margin: 10px 0 14px; }
+.v2-preview__note { color: var(--muted); line-height: 1.5; }
+main.v2-preview__ctx { min-height: 60vh; }

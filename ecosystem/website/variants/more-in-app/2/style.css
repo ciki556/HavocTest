@@ -1,0 +1,214 @@
+/* More in the app, design 2: Tabs. Every selector sits under .v-more-in-app-2.
+   Phone first: head, tab row, phone, points. 760+: tabs on top, phone and points side by side.
+   1100+: three columns, big tab list | phone | points.
+   Moves only with transform and opacity. */
+
+.v-more-in-app-2 {
+  --mia2-ease: var(--ease-out, cubic-bezier(.16, 1, .3, 1));
+  --mia2-move: 640ms;
+  --mia2-phone-w: min(70vw, 290px, calc((100svh - 250px) * .462));
+  position: relative; isolation: isolate;
+  padding: clamp(56px, 9vh, 120px) var(--pad-x, 20px) clamp(48px, 7vh, 96px);
+  color: var(--text, #F3F1EC);
+}
+
+/* head ------------------------------------------------------------------------------ */
+.v-more-in-app-2 .mia2-head { max-width: 760px; margin-bottom: clamp(24px, 4vh, 44px); }
+.v-more-in-app-2 .mia2-kicker {
+  margin: 0 0 10px; color: var(--you, #FFB547); font-weight: 600; font-size: 13px;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+.v-more-in-app-2 .mia2-title {
+  margin: 0; font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(40px, 6.4vw, 92px); line-height: .94; letter-spacing: .005em;
+}
+.v-more-in-app-2 .mia2-sub {
+  margin: 14px 0 0; color: var(--muted, #B4B6BC); font-size: clamp(16px, .5vw + 13px, 19px);
+  line-height: 1.5; max-width: 46ch;
+}
+
+/* layout ---------------------------------------------------------------------------- */
+.v-more-in-app-2 .mia2-body {
+  display: grid; gap: 22px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "left" "stage" "panel";
+}
+.v-more-in-app-2 .mia2-left { grid-area: left; min-width: 0; }
+.v-more-in-app-2 .mia2-stage { grid-area: stage; position: relative; display: grid; place-items: center; padding: 18px 0 6px; }
+.v-more-in-app-2 .mia2-panel { grid-area: panel; min-width: 0; min-height: 392px; }
+
+/* tabs: a sideways row of pills on a phone ------------------------------------------- */
+.v-more-in-app-2 .mia2-tabs {
+  display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity; scrollbar-width: none;
+  margin: 0 calc(-1 * var(--pad-x, 20px)); padding: 2px var(--pad-x, 20px);
+}
+.v-more-in-app-2 .mia2-tabs::-webkit-scrollbar { display: none; }
+.v-more-in-app-2 .mia2-tab {
+  position: relative; overflow: hidden; flex: none; scroll-snap-align: center;
+  display: inline-flex; align-items: baseline; gap: 8px;
+  min-height: 44px; padding: 11px 16px; border-radius: 999px; cursor: pointer;
+  background: transparent; border: 1px solid var(--edge-2, rgba(243, 241, 236, .16));
+  color: var(--muted, #B4B6BC); -webkit-tap-highlight-color: transparent;
+  transition: color var(--t-fast, 160ms), border-color var(--t-fast, 160ms), background-color var(--t-fast, 160ms);
+}
+.v-more-in-app-2 .mia2-tab-n { font-size: 12px; font-weight: 600; letter-spacing: .06em; font-variant-numeric: tabular-nums; opacity: .7; }
+.v-more-in-app-2 .mia2-tab-label { font-size: 15px; font-weight: 600; }
+.v-more-in-app-2 .mia2-tab.is-on { color: var(--text, #F3F1EC); border-color: rgba(var(--you-rgb, 255, 181, 71), .55); background: var(--surface, #16171B); }
+.v-more-in-app-2 .mia2-tab.is-on .mia2-tab-n { color: var(--you, #FFB547); opacity: 1; }
+.v-more-in-app-2 .mia2-tab-fill {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  background: var(--you, #FFB547); transform: scaleX(0); transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+.v-more-in-app-2 .mia2-controls { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.v-more-in-app-2 .mia2-toggle {
+  min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+  background: transparent; border: 1px solid var(--edge-2, rgba(243, 241, 236, .16));
+  font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  transition: border-color var(--t-fast, 160ms);
+}
+.v-more-in-app-2 .mia2-toggle:hover { border-color: var(--you, #FFB547); }
+.v-more-in-app-2 .mia2-count { color: var(--muted, #B4B6BC); font-size: 13px; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+
+/* phone ----------------------------------------------------------------------------- */
+.v-more-in-app-2 .mia2-lamp {
+  position: absolute; z-index: -1; left: 50%; top: -6%; width: min(560px, 120vw); aspect-ratio: 1;
+  transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(closest-side, rgba(var(--you-rgb, 255, 181, 71), .16), rgba(var(--you-rgb, 255, 181, 71), .05) 55%, transparent);
+}
+.v-more-in-app-2 .mia2-phone {
+  width: var(--mia2-phone-w); padding: 8px; border-radius: 44px;
+  background: linear-gradient(160deg, #2a2b31, #0d0d10 40%, #1b1c21);
+  border: 1px solid var(--edge-2, rgba(243, 241, 236, .16));
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(0, 0, 0, .6);
+}
+.v-more-in-app-2 .mia2-screen {
+  position: relative; overflow: hidden; aspect-ratio: 390 / 844; border-radius: 36px; background: #000;
+}
+.v-more-in-app-2 .mia2-shot {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transform: scale(1.04);
+  transition: opacity 560ms var(--mia2-ease), transform 900ms var(--mia2-ease);
+}
+.v-more-in-app-2 .mia2-shot.is-on { opacity: 1; transform: none; }
+
+/* viewfinder: a wash and four corner brackets, moved by translate only */
+.v-more-in-app-2 .mia2-finder { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 400ms 300ms; }
+.v-more-in-app-2.is-started .mia2-finder { opacity: 1; }
+.v-more-in-app-2 .mia2-wash {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0;
+  background: rgba(var(--you-rgb, 255, 181, 71), .1);
+  transition: transform var(--mia2-move) var(--mia2-ease);
+}
+.v-more-in-app-2 .mia2-corner {
+  position: absolute; left: 0; top: 0; width: 16px; height: 16px;
+  border: 0 solid var(--you, #FFB547);
+  transition: transform var(--mia2-move) var(--mia2-ease);
+}
+.v-more-in-app-2 .mia2-corner-tl { margin: -3px 0 0 -3px; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 6px; }
+.v-more-in-app-2 .mia2-corner-tr { margin: -3px 0 0 -13px; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 6px; }
+.v-more-in-app-2 .mia2-corner-bl { margin: -13px 0 0 -3px; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 6px; }
+.v-more-in-app-2 .mia2-corner-br { margin: -13px 0 0 -13px; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 6px; }
+.v-more-in-app-2.is-onscreen:not(.is-still) .mia2-wash { animation: mia2-breathe 2.4s ease-in-out infinite; }
+.v-more-in-app-2.is-sizing .mia2-wash,
+.v-more-in-app-2.is-sizing .mia2-corner { transition: none; }
+
+@keyframes mia2-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+/* points ---------------------------------------------------------------------------- */
+.v-more-in-app-2 .mia2-panel-title {
+  margin: 0 0 10px; font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(26px, 2.2vw, 34px); line-height: 1;
+}
+.v-more-in-app-2 .mia2-points { list-style: none; margin: 0; padding: 0; }
+.v-more-in-app-2 .mia2-point-btn {
+  display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 4px; row-gap: 3px;
+  width: 100%; min-height: 44px; padding: 13px 0; text-align: left; cursor: pointer;
+  background: none; border: 0; border-top: 1px solid var(--edge, rgba(243, 241, 236, .08));
+  -webkit-tap-highlight-color: transparent;
+}
+.v-more-in-app-2 .mia2-point-n {
+  grid-row: 1 / span 2; padding-top: 3px; font-size: 12px; font-weight: 600; letter-spacing: .06em;
+  font-variant-numeric: tabular-nums; color: var(--muted, #B4B6BC); transition: color var(--t-fast, 160ms);
+}
+.v-more-in-app-2 .mia2-point-head {
+  font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--text, #F3F1EC);
+  opacity: .62; transition: opacity var(--t-fast, 160ms);
+}
+.v-more-in-app-2 .mia2-point-line { font-size: 15px; line-height: 1.45; color: var(--muted, #B4B6BC); }
+.v-more-in-app-2 .mia2-point-btn.is-on .mia2-point-head,
+.v-more-in-app-2 .mia2-point-btn:hover .mia2-point-head { opacity: 1; }
+.v-more-in-app-2 .mia2-point-btn.is-on .mia2-point-n { color: var(--you, #FFB547); }
+.v-more-in-app-2 .mia2-panel.is-in { animation: mia2-in 520ms var(--mia2-ease) both; }
+
+@keyframes mia2-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* credits --------------------------------------------------------------------------- */
+.v-more-in-app-2 .mia2-credits {
+  margin: clamp(28px, 5vh, 56px) 0 0; padding-top: 16px; border-top: 1px solid var(--edge, rgba(243, 241, 236, .08));
+  color: var(--muted, #B4B6BC); font-size: 13px; line-height: 1.6;
+}
+.v-more-in-app-2 .mia2-credits a { color: inherit; text-decoration-color: var(--edge-2, rgba(243, 241, 236, .16)); text-underline-offset: 3px; }
+.v-more-in-app-2 .mia2-credits a:hover { color: var(--text, #F3F1EC); text-decoration-color: var(--you, #FFB547); }
+
+/* 760+: tabs on top, phone and points side by side ------------------------------------ */
+@media (min-width: 760px) {
+  .v-more-in-app-2 {
+    --mia2-phone-w: min(300px, calc((100vh - 140px) * .462));
+  }
+  .v-more-in-app-2 .mia2-body {
+    grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(32px, 5vw, 72px);
+    grid-template-areas: "left left" "stage panel"; align-items: center;
+  }
+  .v-more-in-app-2 .mia2-tabs { margin: 0; padding: 2px 0; overflow: visible; flex-wrap: wrap; }
+  .v-more-in-app-2 .mia2-left { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .v-more-in-app-2 .mia2-left .mia2-head { flex: 1 0 100%; }
+  .v-more-in-app-2 .mia2-controls { margin-top: 0; }
+  .v-more-in-app-2 .mia2-panel { min-height: 0; max-width: 460px; }
+}
+
+/* 1100+: big tab list | phone | points --------------------------------------------- */
+@media (min-width: 1100px) {
+  .v-more-in-app-2 {
+    --mia2-phone-w: min(320px, calc((100vh - 160px) * .462));
+  }
+  .v-more-in-app-2 .mia2-body {
+    grid-template-columns: minmax(250px, 1fr) auto minmax(280px, 1fr);
+    grid-template-areas: "left stage panel"; align-items: center;
+  }
+  .v-more-in-app-2 .mia2-left { display: block; }
+  .v-more-in-app-2 .mia2-head { margin-bottom: clamp(18px, 3vh, 32px); }
+  .v-more-in-app-2 .mia2-title { font-size: clamp(44px, 4.2vw, 64px); }
+  .v-more-in-app-2 .mia2-sub { font-size: 16px; }
+  .v-more-in-app-2 .mia2-tabs { flex-direction: column; gap: 0; flex-wrap: nowrap; }
+  .v-more-in-app-2 .mia2-tab {
+    display: grid; grid-template-columns: 38px 1fr; align-items: baseline;
+    width: 100%; padding: 11px 0 9px; border: 0; border-bottom: 1px solid var(--edge, rgba(243, 241, 236, .08));
+    border-radius: 0; background: none; text-align: left;
+  }
+  .v-more-in-app-2 .mia2-tab.is-on { background: none; }
+  .v-more-in-app-2 .mia2-tab-n { font-size: 12px; }
+  .v-more-in-app-2 .mia2-tab-label {
+    font-family: var(--display); font-weight: 400; text-transform: uppercase;
+    font-size: clamp(26px, 2.2vw, 34px); line-height: 1; opacity: .5;
+    transition: opacity var(--t-fast, 160ms), transform 420ms var(--mia2-ease);
+  }
+  .v-more-in-app-2 .mia2-tab:hover .mia2-tab-label { opacity: .8; }
+  .v-more-in-app-2 .mia2-tab.is-on .mia2-tab-label { opacity: 1; transform: translateX(6px); }
+  .v-more-in-app-2 .mia2-tab-fill { height: 1px; bottom: -1px; }
+  .v-more-in-app-2 .mia2-controls { margin-top: 18px; }
+  .v-more-in-app-2 .mia2-panel { max-width: 400px; min-height: 420px; display: flex; flex-direction: column; justify-content: center; }
+}
+
+/* still: reduced motion, or ?still on the preview ------------------------------------ */
+.v-more-in-app-2.is-still *,
+.v-more-in-app-2.is-still *::before,
+.v-more-in-app-2.is-still *::after { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .v-more-in-app-2 *, .v-more-in-app-2 *::before, .v-more-in-app-2 *::after { transition: none !important; animation: none !important; }
+}
+
+/* credits links: a taller hit area for fingers, same line spacing (QA: tap targets) */
+.v-more-in-app-2 .mia2-credits a { display: inline-block; padding: 14px 0; margin: -14px 0; }

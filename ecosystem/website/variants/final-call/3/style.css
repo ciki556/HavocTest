@@ -1,0 +1,224 @@
+/* Final call, design 3: "Split end". Every selector sits under .v-final-call-3.
+   Only transform and opacity animate. The badge turn is driven from index.js. */
+
+.v-final-call-3 {
+  --fc3-size: clamp(184px, 22vw, 280px);   /* the badge art is 256 px, kept near 1:1 */
+  --fc3-step: calc(var(--fc3-size) * .0062); /* gap between the stacked layers: about 20 px thick */
+  --fc3-lamp-x: calc(var(--pad-x) + 36px);  /* the lamp hangs over the logo */
+  --fc3-rise: 26px;
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto;
+  min-height: min(100vh, 900px); min-height: min(100dvh, 900px);
+  padding: clamp(84px, 13vh, 150px) var(--pad-x) 0;
+  color: var(--text); background: var(--ground);
+}
+
+/* the lamp: one head over the logo, one cone that falls right across the block */
+.v-final-call-3 .fc3-lamp { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.v-final-call-3 .fc3-head-light {
+  position: absolute; top: 0; left: var(--fc3-lamp-x); width: 120px; height: 3px; transform: translateX(-50%);
+  background: var(--you); border-radius: 0 0 3px 3px; opacity: 0;
+  transition: opacity 260ms var(--ease-io);
+}
+.v-final-call-3 .fc3-cone {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(180deg, rgba(var(--you-rgb), .16), rgba(var(--you-rgb), .05) 62%, rgba(var(--you-rgb), 0) 96%);
+  clip-path: polygon(calc(var(--fc3-lamp-x) - 50px) 0, calc(var(--fc3-lamp-x) + 50px) 0, 74% 100%, 0 100%, 0 46%);
+  opacity: 0; transform-origin: var(--fc3-lamp-x) 0; transform: scaleY(.96);
+  transition: opacity 700ms var(--ease-io) 120ms, transform 900ms var(--ease-out) 120ms;
+}
+
+.v-final-call-3 .fc3-grid {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: center;
+  gap: clamp(24px, 4vw, 72px); max-width: 1320px; width: 100%; margin: 0 auto;
+  padding-bottom: clamp(40px, 7vh, 88px);
+}
+
+/* left: logo, headline, Download, Contact */
+.v-final-call-3 .fc3-left { min-width: 0; }
+.v-final-call-3 .fc3-logo {
+  width: 72px; height: 72px; border-radius: 18px; overflow: hidden;
+  opacity: 0; transform: translateY(-10px);
+  transition: opacity 500ms var(--ease-out) 260ms, transform 700ms var(--ease-out) 260ms;
+}
+.v-final-call-3 .fc3-logo img { width: 100%; height: 100%; transform: scale(1.7); }
+.v-final-call-3 .fc3-head {
+  margin: clamp(22px, 4vh, 40px) 0 0; font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(60px, min(9.4vw, 15vh), 168px); line-height: .9; letter-spacing: .005em;
+}
+.v-final-call-3 .fc3-line { display: block; overflow: hidden; padding-bottom: .04em; }
+.v-final-call-3 .fc3-line.is-you { color: var(--you); }
+.v-final-call-3 .fc3-in {
+  display: block; transform: translateY(108%);
+  transition: transform 900ms var(--ease-out) 360ms;
+}
+.v-final-call-3 .fc3-line.is-you .fc3-in { transition-delay: 470ms; }
+.v-final-call-3 .fc3-text {
+  margin: clamp(16px, 2.6vh, 26px) 0 clamp(20px, 3.4vh, 32px); max-width: 36ch;
+  font-size: clamp(16px, .9vw + 5px, 20px); line-height: 1.5; color: var(--muted);
+}
+.v-final-call-3 .fc3-text, .v-final-call-3 .fc3-cta {
+  opacity: 0; transform: translateY(var(--fc3-rise));
+  transition: opacity 600ms var(--ease-out) 640ms, transform 800ms var(--ease-out) 640ms;
+}
+.v-final-call-3 .fc3-cta { transition-delay: 740ms; }
+.v-final-call-3 .fc3-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
+.v-final-call-3 .fc3-contact { padding: 8px 2px; text-decoration-color: rgba(243, 241, 236, .3); }
+.v-final-call-3 .fc3-contact:hover { text-decoration-color: var(--you); }
+
+/* right: the turning badge */
+.v-final-call-3 .fc3-badge {
+  position: relative; margin: 0; min-width: 0;
+  display: grid; justify-items: center; gap: 18px;
+}
+.v-final-call-3 .fc3-stage {
+  position: relative; width: calc(var(--fc3-size) * 1.5); height: calc(var(--fc3-size) * 1.22);
+  display: grid; place-items: center; touch-action: pan-y; cursor: grab;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.v-final-call-3 .fc3-stage.is-dragging { cursor: grabbing; }
+.v-final-call-3 .fc3-pool { /* the floor pool the badge stands over */
+  position: absolute; left: 50%; bottom: 0; width: 130%; height: 34%; transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(var(--you-rgb), .13), rgba(var(--you-rgb), 0));
+  opacity: 0; transition: opacity 900ms var(--ease-io) 300ms;
+}
+.v-final-call-3 .fc3-shadow { /* contact shadow, narrows as the badge turns side-on */
+  position: absolute; left: 50%; bottom: 7%; width: 58%; height: 16px; transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .9), rgba(0, 0, 0, 0)); will-change: transform;
+}
+.v-final-call-3 .fc3-slide {
+  perspective: 900px; margin-bottom: 8%;
+  opacity: 0; transform: translateX(46%);
+  transition: opacity 700ms var(--ease-out) 160ms, transform 1200ms var(--ease-out) 160ms;
+}
+.v-final-call-3 .fc3-spin {
+  position: relative; width: var(--fc3-size); height: var(--fc3-size);
+  transform-style: preserve-3d; will-change: transform;
+}
+.v-final-call-3 .fc3-layer {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none;
+  transform: translateZ(calc(var(--fc3-z) * var(--fc3-step)));
+  filter: brightness(.46) saturate(1.25);   /* the inner layers read as the badge's side */
+}
+.v-final-call-3 .fc3-layer.is-front, .v-final-call-3 .fc3-layer.is-back { filter: none; }
+.v-final-call-3 .fc3-sheen { /* one light band that crosses the face as it turns */
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; backface-visibility: hidden;
+  transform: translateZ(calc(6 * var(--fc3-step)));
+  -webkit-mask: url("../../../assets/ranks/gold.png") center / 100% 100% no-repeat;
+  mask: url("../../../assets/ranks/gold.png") center / 100% 100% no-repeat;
+}
+.v-final-call-3 .fc3-band {
+  position: absolute; top: -10%; bottom: -10%; left: 30%; width: 40%;
+  background: linear-gradient(90deg, rgba(255, 246, 220, 0), rgba(255, 246, 220, .55) 50%, rgba(255, 246, 220, 0));
+  will-change: transform;
+}
+
+/* caption: the real ladder */
+.v-final-call-3 .fc3-cap { display: grid; justify-items: center; gap: 4px; text-align: center; width: min(100%, 380px); }
+.v-final-call-3 .fc3-name { font-family: var(--display); font-size: clamp(34px, 3.2vw, 46px); line-height: 1; text-transform: uppercase; color: var(--you); letter-spacing: .02em; }
+.v-final-call-3 .fc3-step { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.v-final-call-3 .fc3-ladder {
+  list-style: none; margin: 16px 0 0; padding: 0 0 22px; width: 100%;
+  display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); align-items: end; gap: 6px; position: relative;
+}
+.v-final-call-3 .fc3-tick {
+  position: relative; height: 10px; border-radius: 2px; background: var(--edge-2);
+  transform-origin: 50% 100%; transform: scaleY(0);
+  transition: transform 500ms var(--ease-out) calc(900ms + var(--fc3-i) * 55ms);
+}
+.v-final-call-3 .fc3-tick.is-gold { height: 20px; background: var(--you); }
+.v-final-call-3 .fc3-tick-name {
+  position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--muted); display: none;
+}
+.v-final-call-3 .fc3-tick.has-label .fc3-tick-name { display: block; }
+.v-final-call-3 .fc3-tick:first-child .fc3-tick-name { left: 0; transform: none; }
+.v-final-call-3 .fc3-tick:last-child .fc3-tick-name { left: auto; right: 0; transform: none; }
+.v-final-call-3 .fc3-tick.is-gold .fc3-tick-name { color: var(--you); }
+.v-final-call-3 .fc3-member { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+.v-final-call-3 .fc3-cap { opacity: 0; transition: opacity 700ms var(--ease-out) 820ms; }
+.v-final-call-3 .fc3-pause { position: absolute; top: calc(var(--fc3-size) * 1.22 - 44px); right: max(0px, calc(50% - var(--fc3-size) * .75)); }
+
+/* footer: one thin line, a Credits drawer opens above it */
+.v-final-call-3 .fc3-foot { max-width: 1320px; width: 100%; margin: 0 auto; }
+.v-final-call-3 .fc3-credits { padding: 0 0 18px; }
+.v-final-call-3 .fc3-credits[hidden] { display: none; }
+.v-final-call-3 .fc3-credit-list {
+  margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; font-size: 13px; line-height: 1.45;
+}
+.v-final-call-3 .fc3-credit-list dt { color: var(--text); font-weight: 600; }
+.v-final-call-3 .fc3-credit-list dd { margin: 0; color: var(--muted); }
+.v-final-call-3 .fc3-credit-more { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--you); text-underline-offset: 3px; }
+.v-final-call-3 .fc3-footline {
+  position: relative; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px;
+  min-height: 48px; padding: 10px 0 max(10px, env(safe-area-inset-bottom)); font-size: 12px; color: var(--muted);
+}
+.v-final-call-3 .fc3-rule {
+  position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--edge-2);
+  transform-origin: 0 50%; transform: scaleX(0); transition: transform 1100ms var(--ease-out) 500ms;
+}
+.v-final-call-3 .fc3-links { display: flex; align-items: center; gap: 4px 18px; flex-wrap: wrap; }
+.v-final-call-3 .fc3-links a, .v-final-call-3 .fc3-credit-btn {
+  color: var(--muted); font-size: 12px; text-underline-offset: 3px; padding: 8px 0;
+}
+.v-final-call-3 .fc3-credit-btn {
+  appearance: none; background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(180, 182, 188, .4);
+}
+.v-final-call-3 .fc3-links a:hover, .v-final-call-3 .fc3-credit-btn:hover,
+.v-final-call-3 .fc3-credit-btn[aria-expanded="true"] { color: var(--text); }
+
+/* in view: everything to rest */
+.v-final-call-3.is-in .fc3-head-light { opacity: .7; }
+.v-final-call-3.is-in .fc3-cone { opacity: 1; transform: none; }
+.v-final-call-3.is-in .fc3-logo,
+.v-final-call-3.is-in .fc3-text,
+.v-final-call-3.is-in .fc3-cta,
+.v-final-call-3.is-in .fc3-slide { opacity: 1; transform: none; }
+.v-final-call-3.is-in .fc3-in { transform: none; }
+.v-final-call-3.is-in .fc3-pool,
+.v-final-call-3.is-in .fc3-cap { opacity: 1; }
+.v-final-call-3.is-in .fc3-tick { transform: none; }
+.v-final-call-3.is-in .fc3-rule { transform: none; }
+
+/* tablet and phone: stacked, badge between the headline and the button */
+@media (max-width: 860px) {
+  .v-final-call-3 {
+    --fc3-size: clamp(150px, 46vw, 220px);
+    --fc3-lamp-x: 50%;
+    min-height: 0; padding-top: clamp(64px, 10vh, 96px);
+  }
+  .v-final-call-3 .fc3-cone { clip-path: polygon(calc(50% - 40px) 0, calc(50% + 40px) 0, 100% 78%, 100% 100%, 0 100%, 0 78%); }
+  .v-final-call-3 .fc3-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; text-align: center; padding-bottom: 40px; }
+  .v-final-call-3 .fc3-left { display: contents; }
+  .v-final-call-3 .fc3-logo { order: 1; justify-self: center; width: 60px; height: 60px; border-radius: 15px; }
+  .v-final-call-3 .fc3-head { order: 2; margin-top: 18px; font-size: clamp(54px, 17vw, 96px); }
+  .v-final-call-3 .fc3-text { order: 3; margin: 14px auto 6px; max-width: 30ch; }
+  .v-final-call-3 .fc3-badge { order: 4; gap: 10px; }
+  .v-final-call-3 .fc3-cta { order: 5; margin-top: 18px; display: grid; justify-items: center; }
+  .v-final-call-3 .fc3-row { justify-content: center; flex-direction: column; gap: 6px; }
+  .v-final-call-3 .fc3-dl .dl { width: min(100%, 320px); }
+  .v-final-call-3 .fc3-stage { width: min(100%, calc(var(--fc3-size) * 1.6)); }
+  .v-final-call-3 .fc3-slide { transform: translateX(60%); }
+  .v-final-call-3 .fc3-footline { justify-content: center; text-align: center; }
+  .v-final-call-3 .fc3-credit-list { grid-template-columns: minmax(0, 1fr); gap: 0; text-align: left; }
+  .v-final-call-3 .fc3-credit-list dd { margin-bottom: 8px; }
+}
+@media (max-width: 360px) {
+  .v-final-call-3 .fc3-head { font-size: 50px; }
+  .v-final-call-3 .fc3-tick-name { font-size: 12px; }
+}
+
+/* reduced motion: no entry, no turn; the badge rests a little turned */
+.v-final-call-3.is-reduced *,
+.v-final-call-3.is-reduced *::before,
+.v-final-call-3.is-reduced *::after { transition: none !important; }
+.v-final-call-3.is-reduced .fc3-stage { cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .v-final-call-3 *, .v-final-call-3 *::before, .v-final-call-3 *::after { transition: none !important; }
+}
+
+/* tap targets: Contact, the badge pause and the footer links at least 44 x 44 */
+.v-final-call-3 .fc3-contact,
+.v-final-call-3 .fc3-links a,
+.v-final-call-3 .fc3-credit-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+.v-final-call-3 .fc3-pause { width: 44px; height: 44px; }

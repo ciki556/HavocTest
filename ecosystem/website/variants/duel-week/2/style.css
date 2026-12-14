@@ -1,0 +1,239 @@
+/* Duels, design 2: Week board. Every selector sits under .v-duel-week-2.
+   Only transform and opacity move. The Today pulse runs only while the part is on screen
+   (.is-live, set by an IntersectionObserver). */
+
+.v-duel-week-2 {
+  --dw2-th: 220px;                 /* bar track height (desktop) */
+  --dw2-gap: 8px;
+  --dw2-move: 620ms;
+  position: relative; overflow-x: clip;
+  padding: clamp(56px, 9vw, 120px) var(--pad-x) clamp(56px, 8vw, 104px);
+  max-width: 1360px; margin: 0 auto;
+  color: var(--text); font-family: var(--body);
+}
+.v-duel-week-2 * { box-sizing: border-box; }
+.v-duel-week-2 p, .v-duel-week-2 h2, .v-duel-week-2 ol, .v-duel-week-2 ul, .v-duel-week-2 figure { margin: 0; padding: 0; }
+.v-duel-week-2 ol, .v-duel-week-2 ul { list-style: none; }
+
+/* head */
+.v-duel-week-2 .dw2-head { max-width: 760px; margin-bottom: clamp(28px, 4vw, 48px); }
+.v-duel-week-2 .dw2-kicker { font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.v-duel-week-2 .dw2-title {
+  font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(48px, 8.4vw, 112px); line-height: .9; margin-top: 12px;
+  display: flex; flex-wrap: wrap; column-gap: .22em;
+}
+.v-duel-week-2 .dw2-t1 { color: var(--text); }
+.v-duel-week-2 .dw2-t2 { color: var(--you); }
+.v-duel-week-2 .dw2-lede { margin-top: 18px; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.5; color: var(--muted); max-width: 54ch; text-wrap: pretty; }
+
+/* layout */
+.v-duel-week-2 .dw2-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: clamp(28px, 4vw, 64px); align-items: start; }
+
+/* legend */
+.v-duel-week-2 .dw2-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; font-size: 14px; font-weight: 600; margin-bottom: 18px; }
+.v-duel-week-2 .dw2-key { display: inline-flex; align-items: center; gap: 8px; }
+.v-duel-week-2 .dw2-key::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: currentColor; }
+.v-duel-week-2 .dw2-key.is-you { color: var(--you); }
+.v-duel-week-2 .dw2-key.is-them { color: var(--them); }
+.v-duel-week-2 .dw2-range { margin-left: auto; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* board: seven columns */
+.v-duel-week-2 .dw2-board { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--dw2-gap); }
+.v-duel-week-2 .dw2-day { display: flex; flex-direction: column; gap: 10px; min-width: 0; opacity: .5; transition: opacity 360ms var(--ease-out); }
+.v-duel-week-2 .dw2-day.is-on, .v-duel-week-2 .dw2-day.is-focus { opacity: 1; }
+.v-duel-week-2 .dw2-day.is-left { opacity: .72; }
+
+.v-duel-week-2 .dw2-dayhead {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 10px 10px 9px; border-radius: 12px; border: 1px solid var(--edge); background: transparent;
+  cursor: pointer; text-align: left; min-height: 60px;
+  transition: background-color var(--t-fast), border-color var(--t-fast);
+}
+.v-duel-week-2 .dw2-dayhead:hover { border-color: var(--edge-2); }
+.v-duel-week-2 .dw2-day.is-focus .dw2-dayhead { background: var(--surface); border-color: var(--edge-2); }
+.v-duel-week-2 .dw2-dname { font-family: var(--display); font-size: 22px; line-height: 1; text-transform: uppercase; letter-spacing: .02em; }
+.v-duel-week-2 .dw2-ddate { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.v-duel-week-2 .dw2-today {
+  position: absolute; top: 9px; right: 9px; display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--you);
+}
+.v-duel-week-2 .dw2-today::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--you);
+}
+.v-duel-week-2.is-live .dw2-today::before { animation: dw2-pulse 1.8s var(--ease-io) infinite; }
+@keyframes dw2-pulse { 50% { opacity: .25; transform: scale(.7); } }
+
+/* bar track */
+.v-duel-week-2 .dw2-track {
+  position: relative; height: var(--dw2-th); border-radius: 12px; overflow: hidden;
+  background:
+    linear-gradient(to top, transparent calc(25% - 1px), var(--edge) 25%, transparent calc(25% + 1px)) 0 0 / 100% 100%,
+    linear-gradient(to top, transparent calc(50% - 1px), var(--edge) 50%, transparent calc(50% + 1px)) 0 0 / 100% 100%,
+    linear-gradient(to top, transparent calc(75% - 1px), var(--edge) 75%, transparent calc(75% + 1px)) 0 0 / 100% 100%,
+    var(--surface);
+}
+.v-duel-week-2 .dw2-day.is-today .dw2-track { box-shadow: inset 0 0 0 1px rgba(var(--you-rgb), .35); }
+.v-duel-week-2 .dw2-day.is-left .dw2-track {
+  background: repeating-linear-gradient(135deg, rgba(243, 241, 236, .05) 0 6px, transparent 6px 12px), transparent;
+  box-shadow: inset 0 0 0 1px var(--edge-2);
+}
+.v-duel-week-2 .dw2-bar {
+  position: absolute; bottom: 0; width: 30%; height: 100%; border-radius: 6px 6px 0 0;
+  transform-origin: 50% 100%; transform: scaleY(var(--v, 0));
+  transition: transform var(--dw2-move) var(--ease-out);
+}
+.v-duel-week-2 .dw2-bar.is-you { left: 14%; background: linear-gradient(to top, rgba(var(--you-rgb), .55), var(--you)); }
+.v-duel-week-2 .dw2-bar.is-them { right: 14%; background: linear-gradient(to top, rgba(var(--them-rgb), .55), var(--them)); }
+.v-duel-week-2 .dw2-run {
+  position: absolute; bottom: 4px; width: 44%; text-align: center;
+  font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
+  transform: translateY(calc(var(--v, 0) * (var(--dw2-th) - 22px) * -1 - 4px));
+  transition: transform var(--dw2-move) var(--ease-out), opacity 240ms;
+}
+.v-duel-week-2 .dw2-run:empty { opacity: 0; }
+.v-duel-week-2 .dw2-run.is-you { left: 7%; color: var(--you-hot); }
+.v-duel-week-2 .dw2-run.is-them { right: 7%; color: #DCE3FF; }
+
+/* lift chips under each day */
+.v-duel-week-2 .dw2-chips { display: flex; flex-direction: column; gap: 6px; min-height: 64px; }
+.v-duel-week-2 .dw2-chip {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 6px;
+  padding: 6px 8px; border-radius: 8px; font-size: 12px; line-height: 1.2;
+  opacity: 0; transform: translateY(8px);
+  transition: opacity 320ms var(--ease-out), transform 420ms var(--ease-out);
+}
+.v-duel-week-2 .dw2-day.is-on .dw2-chip, .v-duel-week-2.is-played .dw2-chip { opacity: 1; transform: none; }
+.v-duel-week-2 .dw2-chip.is-you { background: rgba(var(--you-rgb), .12); color: var(--you-hot); }
+.v-duel-week-2 .dw2-chip.is-them { background: rgba(var(--them-rgb), .14); color: #DCE3FF; }
+.v-duel-week-2 .dw2-chip.is-empty { justify-content: center; color: var(--muted); border: 1px dashed var(--edge-2); background: transparent; }
+.v-duel-week-2 .dw2-chip-lift { min-width: 0; overflow-wrap: anywhere; }
+.v-duel-week-2 .dw2-chip-pts { font-variant-numeric: tabular-nums; }
+
+/* "3 days left" bracket over Fri to Sun */
+.v-duel-week-2 .dw2-bracket {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--dw2-gap); margin-top: 4px;
+  opacity: 0; transform: translateY(-6px); transition: opacity 400ms var(--ease-out), transform 500ms var(--ease-out);
+}
+.v-duel-week-2.is-played .dw2-bracket { opacity: 1; transform: none; }
+.v-duel-week-2 .dw2-bracket-text {
+  grid-column: 5 / 8; position: relative; text-align: center; padding-top: 14px;
+  font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text);
+}
+.v-duel-week-2 .dw2-bracket-text::before {
+  content: ''; position: absolute; left: 4px; right: 4px; top: 0; height: 8px;
+  border: 1.5px solid var(--edge-2); border-top: 0; border-radius: 0 0 6px 6px;
+}
+
+/* totals */
+.v-duel-week-2 .dw2-totals {
+  display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 24px; row-gap: 10px;
+  margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--edge);
+}
+.v-duel-week-2 .dw2-tlabel { width: 100%; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.v-duel-week-2 .dw2-tnums { display: flex; align-items: baseline; gap: 16px; font-family: var(--display); line-height: .85; }
+.v-duel-week-2 .dw2-tnum { font-weight: 400; font-size: clamp(64px, 7.4vw, 104px); font-variant-numeric: tabular-nums; min-width: 2.1ch; }
+.v-duel-week-2 .dw2-tnum.is-you { color: var(--you); }
+.v-duel-week-2 .dw2-tnum.is-them { color: var(--them); }
+.v-duel-week-2 .dw2-tv { font-size: clamp(24px, 2.4vw, 34px); color: var(--muted); }
+.v-duel-week-2 .dw2-lead {
+  margin-bottom: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(var(--them-rgb), .16);
+  color: #DCE3FF; font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums;
+}
+.v-duel-week-2 .dw2-lead.is-you { background: rgba(var(--you-rgb), .16); color: var(--you-hot); }
+.v-duel-week-2 .dw2-lead:empty { display: none; }
+
+.v-duel-week-2 .dw2-foot { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; margin-top: 20px; }
+.v-duel-week-2 .dw2-readout { flex: 1 1 320px; font-size: 15px; line-height: 1.5; color: var(--text); min-height: 3em; font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.v-duel-week-2 .dw2-replay {
+  flex: none; height: 44px; padding: 0 16px; border-radius: 11px; border: 1.5px solid var(--edge-2);
+  background: transparent; font-weight: 600; font-size: 14px; cursor: pointer;
+  transition: border-color var(--t-fast), background-color var(--t-fast);
+}
+.v-duel-week-2 .dw2-replay:hover { border-color: var(--you); }
+.v-duel-week-2 .dw2-note { margin-top: 10px; font-size: 13px; color: var(--muted); }
+
+/* side: the real phone screen and the request card */
+.v-duel-week-2 .dw2-side { display: flex; flex-direction: column; gap: 28px; }
+.v-duel-week-2 .dw2-phone { width: 100%; }
+.v-duel-week-2 .dw2-screen {
+  border-radius: 36px; padding: 7px; background: #0B0B0D; border: 1px solid var(--edge-2);
+}
+.v-duel-week-2 .dw2-screen img {
+  width: 100%; aspect-ratio: 1170 / 2140; object-fit: cover; object-position: 50% 0; border-radius: 29px; background: var(--surface);
+}
+.v-duel-week-2 .dw2-cap { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.v-duel-week-2 .dw2-request {
+  opacity: 0; transform: translateX(56px);
+  transition: opacity 500ms var(--ease-out), transform 800ms var(--ease-out);
+}
+.v-duel-week-2.is-played .dw2-request { opacity: 1; transform: none; transition-delay: 120ms; }
+.v-duel-week-2 .dw2-next { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.v-duel-week-2 .dw2-crop { position: relative; aspect-ratio: 700 / 352; overflow: hidden; border-radius: 16px; background: #1B1E27; }
+.v-duel-week-2 .dw2-crop img {
+  width: 111.4286%; max-width: none; margin-left: -5.7143%; margin-top: -304.2857%;
+}
+
+/* four rules */
+.v-duel-week-2 .dw2-rules {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px;
+  margin-top: clamp(48px, 6vw, 80px); padding-top: 28px; border-top: 1px solid var(--edge);
+}
+.v-duel-week-2 .dw2-rule { display: flex; flex-direction: column; gap: 6px; }
+.v-duel-week-2 .dw2-rn { font-family: var(--display); font-size: 28px; line-height: 1; color: var(--you); }
+.v-duel-week-2 .dw2-rt { font-size: 16px; font-weight: 700; }
+.v-duel-week-2 .dw2-rb { font-size: 14px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+
+/* tablet */
+@media (max-width: 1080px) {
+  .v-duel-week-2 .dw2-body { grid-template-columns: minmax(0, 1fr); }
+  .v-duel-week-2 .dw2-side { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); align-items: center; gap: 24px; }
+  .v-duel-week-2 .dw2-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* phone: the week turns into seven rows, bars grow to the right */
+@media (max-width: 720px) {
+  .v-duel-week-2 { --dw2-gap: 6px; }
+  .v-duel-week-2 .dw2-range { margin-left: 0; width: 100%; }
+  .v-duel-week-2 .dw2-board { grid-template-columns: minmax(0, 1fr); }
+  .v-duel-week-2 .dw2-day {
+    display: grid; grid-template-columns: 70px minmax(0, 1fr); grid-template-areas: 'head track' 'head chips';
+    column-gap: 10px; row-gap: 6px; align-items: start;
+  }
+  .v-duel-week-2 .dw2-dayhead { grid-area: head; min-height: 0; height: 100%; padding: 8px; }
+  .v-duel-week-2 .dw2-dname { font-size: 19px; }
+  .v-duel-week-2 .dw2-today { position: static; margin-top: 4px; }
+  .v-duel-week-2 .dw2-track { grid-area: track; height: 38px; padding-right: 44px; background: var(--surface); }
+  .v-duel-week-2 .dw2-day.is-left .dw2-track { background: repeating-linear-gradient(135deg, rgba(243, 241, 236, .05) 0 6px, transparent 6px 12px), transparent; }
+  .v-duel-week-2 .dw2-bar {
+    left: 8px; right: auto; width: calc(100% - 60px); height: 11px; border-radius: 0 5px 5px 0;
+    transform-origin: 0 50%; transform: scaleX(var(--v, 0));
+  }
+  .v-duel-week-2 .dw2-bar.is-you { top: 6px; bottom: auto; left: 8px; background: linear-gradient(to right, rgba(var(--you-rgb), .55), var(--you)); }
+  .v-duel-week-2 .dw2-bar.is-them { top: 21px; bottom: auto; left: 8px; background: linear-gradient(to right, rgba(var(--them-rgb), .55), var(--them)); }
+  .v-duel-week-2 .dw2-run { left: auto !important; right: 8px !important; width: auto; bottom: auto; transform: none; font-size: 12px; }
+  .v-duel-week-2 .dw2-run.is-you { top: 5px; }
+  .v-duel-week-2 .dw2-run.is-them { top: 20px; }
+  .v-duel-week-2 .dw2-chips { grid-area: chips; min-height: 0; flex-direction: row; flex-wrap: wrap; }
+  .v-duel-week-2 .dw2-chips:empty { display: none; }
+  .v-duel-week-2 .dw2-chip { flex: 0 1 auto; }
+  .v-duel-week-2 .dw2-chip.is-empty { display: none; }
+  .v-duel-week-2 .dw2-bracket { display: block; margin-top: 10px; }
+  .v-duel-week-2 .dw2-bracket-text { display: block; text-align: left; padding: 0 0 0 80px; }
+  .v-duel-week-2 .dw2-bracket-text::before { display: none; }
+  .v-duel-week-2 .dw2-tnums { gap: 12px; }
+  .v-duel-week-2 .dw2-side { grid-template-columns: minmax(0, 1fr); }
+  .v-duel-week-2 .dw2-phone { width: min(240px, 70%); margin: 0 auto; }
+  .v-duel-week-2 .dw2-rules { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+}
+
+@media (max-width: 360px) {
+  .v-duel-week-2 .dw2-day { grid-template-columns: 58px minmax(0, 1fr); }
+  .v-duel-week-2 .dw2-bracket-text { padding-left: 68px; }
+}
+
+/* less motion: final state, no movement */
+.v-duel-week-2.is-still *, .v-duel-week-2.is-still *::before { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .v-duel-week-2 *, .v-duel-week-2 *::before { transition: none !important; animation: none !important; }
+}

@@ -12,6 +12,11 @@ import { CHAPTERS } from './chapters.js';
 import { createReel } from './reel.js';
 import { createCssPhone } from './phone-css.js';
 import { renderDownload, renderLegal, setupContact } from './ui.js';
+import { createIntro } from './intro.js';
+import { createVariants } from './variants.js';
+
+// The phone waits this long for the 3D view before it slides in as the CSS phone.
+const INTRO_WAIT_MS = 900;
 
 const params = new URLSearchParams(location.search);
 const still = params.get('still') === '1';
@@ -24,6 +29,9 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 renderDownload(CONFIG);
 renderLegal(CONFIG);
 setupContact();
+
+const intro = createIntro({ page: document.getElementById('page'), reducedMotion, still: still || startYaw !== null });
+intro.showCopy();
 
 let reel = null;
 const cssView = createCssPhone({ clock: () => (reel ? reel.elapsed() : 0), reducedMotion, still });
@@ -43,8 +51,13 @@ async function start3d() {
     still,
     startYaw,
     allChapters: CHAPTERS,
+    entryProgress: (now) => intro.progress(now),
     onReady() {
+      // ready before the slide: switch to 3D at once (no crossfade), so the slide shows one phone
+      if (!intro.begun) page.classList.add('intro-swap');
       page.classList.add('is-3d');
+      if (!intro.begun) { void page.offsetWidth; page.classList.remove('intro-swap'); }
+      intro.begin();
       state.view = '3d';
       state.reason = 'ok';
     },
@@ -62,11 +75,43 @@ async function start3d() {
 }
 
 if (!flat && !reducedMotion) {
-  start3d().catch((error) => {
+  setTimeout(intro.begin, INTRO_WAIT_MS);
+  start3d().then(() => {
+    if (state.reason === 'no-webgl') intro.begin();
+  }).catch((error) => {
     state.view = 'css';
     state.reason = 'three-failed';
+    intro.begin();
     console.warn('HAVOC site: kept the CSS phone.', error && error.message);
   });
+} else {
+  intro.begin();
+}
+
+// ---- below the hero: the HAVOC band and the feature blocks (js/variants.js) ----
+const page = document.getElementById('page');
+// the hero off screen: the lamp stops breathing and the arrow keys leave the reel alone
+if (typeof IntersectionObserver === 'function') {
+  new IntersectionObserver((entries) => {
+    page.classList.toggle('is-offstage', !entries[entries.length - 1].isIntersecting);
+  }).observe(page);
+}
+
+function safeStorage() {
+  try { return window.localStorage; } catch { return null; }
+}
+const variants = createVariants({ reducedMotion: reducedMotion || still, storage: safeStorage() });
+variants.mountAll(['hero', 'band']);
+// the lower blocks wait until the page is idle, so the hero and its phone load first
+const whenIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
+whenIdle(() => variants.mountAll(['lower']), { timeout: 1500 });
+
+// DESIGN PICKER (review only). Remove before launch: set showDesignPicker to false in
+// js/config.js (or delete js/design-picker.js, css/design-picker.css and these lines).
+if (CONFIG.showDesignPicker) {
+  import('./design-picker.js')
+    .then(({ createDesignPicker }) => createDesignPicker({ variants, storage: safeStorage() }))
+    .catch((error) => console.warn('HAVOC site: the design picker did not load.', error && error.message));
 }
 
 // read-only hooks for the test scripts
@@ -78,4 +123,6 @@ window.havocSite = Object.freeze({
   get textures() { return state.phone3d ? state.phone3d.textures : null; },
   goTo: (i) => reel.goTo(i, { user: true }),
   renderDownload,
+  get designs() { return variants.choices; },
+  chooseDesign: (key, n) => variants.choose(key, n),
 });

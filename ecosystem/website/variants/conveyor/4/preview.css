@@ -1,0 +1,6 @@
+/* Preview page only (not part of the design). */
+.v4-preview { overflow-y: auto; height: auto; }
+.v4-preview__ctx { padding: 48px clamp(20px, 2.8vw, 48px); max-width: 760px; }
+.v4-preview__tag { font: 600 12px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--you); margin-bottom: 14px; }
+.v4-preview__title { font: 400 clamp(40px, 7vw, 88px)/.95 var(--display); text-transform: uppercase; margin: 0 0 14px; }
+.v4-preview__note { color: var(--muted); line-height: 1.5; max-width: 56ch; }

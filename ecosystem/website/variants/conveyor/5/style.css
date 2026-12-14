@@ -1,0 +1,148 @@
+/* Conveyor 5 of 5: Cracked steel. Every selector is under .v-conveyor-5.
+   The band height is fixed here, so nothing shifts when the letters arrive.
+   Only the track (transform loop) and the crack parts (transform, opacity) move. */
+
+.v-conveyor-5 {
+  --h: clamp(72px, 10vw, 160px);
+  --steel-hi: #3a3d44;
+  --steel: #202227;
+  --steel-lo: #0c0d0f;
+  --lamp: 55%;
+  position: relative; isolation: isolate;
+  width: 100%; height: var(--h);
+  overflow: hidden; contain: layout paint;
+  background:
+    /* brushed grain: horizontal, so it never shows the movement */
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, .018) 0 1px, rgba(0, 0, 0, .05) 1px 3px),
+    linear-gradient(180deg, var(--steel-hi) 0%, var(--steel) 22%, #17181c 70%, var(--steel-lo) 100%);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .7), 0 -10px 30px rgba(0, 0, 0, .5);
+  user-select: none; -webkit-user-select: none;
+}
+/* the floodlight catches the top edge brightest under the lamp; the bottom edge is a dark lip */
+.v-conveyor-5::before,
+.v-conveyor-5::after {
+  content: ''; position: absolute; left: 0; right: 0; z-index: 3; pointer-events: none;
+}
+.v-conveyor-5::before {
+  top: 0; height: 3px;
+  background: linear-gradient(90deg,
+    rgba(255, 230, 184, .06) 0%, rgba(255, 230, 184, .22) 25%,
+    rgba(255, 244, 222, .95) var(--lamp), rgba(255, 230, 184, .22) 82%, rgba(255, 230, 184, .06) 100%);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .8);
+}
+.v-conveyor-5::after {
+  bottom: 0; height: 4px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .9), rgba(255, 230, 184, .10) 70%, rgba(0, 0, 0, .9));
+}
+
+/* the light pool from the lamp and the dark ends, laid over the moving letters (static) */
+.v-conveyor-5-light {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background:
+    radial-gradient(ellipse 34% 140% at var(--lamp) -20%, rgba(255, 236, 205, .16), rgba(255, 236, 205, 0) 70%),
+    linear-gradient(90deg, rgba(0, 0, 0, .75), rgba(0, 0, 0, 0) 9%, rgba(0, 0, 0, 0) 91%, rgba(0, 0, 0, .75));
+}
+
+.v-conveyor-5-quake { position: absolute; inset: 0; z-index: 1; }
+
+/* ---------- the belt ---------- */
+.v-conveyor-5-track {
+  position: absolute; left: 0; top: 0; height: 100%;
+  display: flex; width: max-content;
+  will-change: transform;
+  animation: v-conveyor-5-run var(--v-conveyor-5-dur, 40s) linear infinite;
+}
+.v-conveyor-5.is-paused .v-conveyor-5-track { animation-play-state: paused; }
+.v-conveyor-5.is-still .v-conveyor-5-track { animation: none; transform: none; }
+@keyframes v-conveyor-5-run {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.v-conveyor-5-half { display: flex; flex: none; height: 100%; }
+
+/* one plate: a seam at its start, rivets along both edges, the word, then a bolt */
+.v-conveyor-5-u {
+  position: relative; flex: none; height: 100%;
+  display: flex; align-items: center; gap: calc(var(--h) * .34);
+  padding: 0 calc(var(--h) * .34) 0 calc(var(--h) * .44);
+  box-shadow: inset 1px 0 0 rgba(0, 0, 0, .85), inset 2px 0 0 rgba(255, 236, 205, .07);
+  background:
+    radial-gradient(circle, #9b9ea6 0 1px, #3b3e45 1.6px, rgba(0, 0, 0, .9) 2.6px, transparent 3.2px) 0 calc(var(--h) * .07) / 20% 8px repeat-x,
+    radial-gradient(circle, #9b9ea6 0 1px, #3b3e45 1.6px, rgba(0, 0, 0, .9) 2.6px, transparent 3.2px) 0 calc(100% - var(--h) * .07) / 20% 8px repeat-x;
+}
+.v-conveyor-5-w { display: flex; height: 100%; align-items: center; }
+
+/* a letter: a dark stamped slot behind, the lit steel glyph on top */
+.v-conveyor-5-l {
+  position: relative; display: block;
+  font: 400 calc(var(--h) * .64) / 1 var(--display, 'Anton', Impact, sans-serif);
+  letter-spacing: 0; padding: 0 .025em;
+  text-transform: uppercase;
+}
+.v-conveyor-5-l::before {
+  content: attr(data-ch); position: absolute; inset: 0; padding: inherit;
+  color: #000; transform: translateY(.035em); opacity: .9;
+}
+.v-conveyor-5-g,
+.v-conveyor-5-shard {
+  position: relative; display: block;
+  color: #c9c7c1;                      /* fallback when text clipping is not there */
+  background: linear-gradient(180deg, #fbf8f1 0%, #d9d6cf 30%, #8c8f97 62%, #575a62 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.v-conveyor-5-l.is-hit > .v-conveyor-5-g { opacity: 0; }
+
+/* ---------- the crack (from the app: black gap, thin hot rim, a burst of your light) ---------- */
+.v-conveyor-5-shard {
+  position: absolute; inset: 0; padding: inherit;
+  will-change: transform; backface-visibility: hidden;
+}
+.v-conveyor-5-sheen {
+  position: absolute; inset: 0; padding: inherit; opacity: 0; pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0) 25%, rgba(255, 255, 255, .55) 50%, rgba(var(--you-rgb, 255, 181, 71), .25) 62%, rgba(255, 255, 255, 0) 80%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.v-conveyor-5-cr {
+  position: absolute; inset: -2% 0; width: 100%; height: 104%;
+  overflow: visible; opacity: 0; pointer-events: none;
+}
+.v-conveyor-5-cr-glow { fill: none; stroke: rgba(var(--you-rgb, 255, 181, 71), .6); stroke-width: 6; stroke-linejoin: miter; }
+.v-conveyor-5-cr-core { fill: none; stroke: var(--you-hot, #FFE6B8); stroke-width: 2; stroke-linejoin: miter; opacity: 1; }
+.v-conveyor-5-burst {
+  position: absolute; width: calc(var(--h) * 1.3); height: calc(var(--h) * 1.3); z-index: 2;
+  opacity: 0; pointer-events: none; transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--you-hot, #FFE6B8) 0, rgba(var(--you-rgb, 255, 181, 71), .7) 14%, rgba(var(--you-rgb, 255, 181, 71), .22) 45%, rgba(var(--you-rgb, 255, 181, 71), 0));
+  will-change: transform, opacity;
+}
+
+/* the bolt between words: a hex-ish steel head with a slot, each one turned a little */
+.v-conveyor-5-bolt {
+  position: relative; flex: none;
+  width: calc(var(--h) * .2); height: calc(var(--h) * .2); border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #d8d6d0 0, #8a8d95 30%, #3a3d44 64%, #121316 100%);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .9), 0 0 0 2px rgba(0, 0, 0, .55);
+  transform: rotate(var(--turn, 0deg));
+}
+.v-conveyor-5-bolt::after {
+  content: ''; position: absolute; left: 18%; right: 18%; top: 50%; height: 14%;
+  margin-top: -7%; border-radius: 2px;
+  background: #0b0b0d; box-shadow: 0 1px 0 rgba(255, 236, 205, .2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-conveyor-5-track { animation: none; }
+}
+
+/* ---------- standalone preview page only ---------- */
+.v-conveyor-5-preview { min-height: 100%; background: #000; }
+.v-conveyor-5-pblock {
+  min-height: 70vh; display: grid; align-content: center; gap: 12px;
+  padding: 40px var(--pad-x, 24px);
+}
+.v-conveyor-5-pblock h1, .v-conveyor-5-pblock h2 {
+  font: 400 clamp(40px, 7vw, 96px) / .95 var(--display); text-transform: uppercase;
+}
+.v-conveyor-5-pblock p { color: var(--muted); max-width: 44ch; line-height: 1.5; }

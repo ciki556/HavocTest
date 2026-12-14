@@ -220,6 +220,7 @@ export function createReel({ view, still = false, startId = null, reducedMotion 
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     if (document.querySelector('dialog[open]')) return;
+    if (page.classList.contains('is-offstage')) return;   // scrolled down to the lower blocks
     const tag = (event.target && event.target.tagName) || '';
     if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {

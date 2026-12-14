@@ -1,0 +1,8 @@
+/* Preview page only: plain context blocks above and below the section. */
+html, body { height: auto; }
+.dw1p-block {
+  min-height: 70vh; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  padding: 40px var(--pad-x, 24px); max-width: 640px; color: var(--muted, #B4B6BC); font-size: 15px; line-height: 1.5;
+}
+.dw1p-block p { margin: 0; }
+.dw1p-k { color: var(--text, #F3F1EC); font-family: var(--display, 'Anton', sans-serif); font-size: 28px; text-transform: uppercase; }

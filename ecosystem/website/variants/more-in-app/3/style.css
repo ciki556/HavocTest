@@ -1,0 +1,191 @@
+/* More in the app, design 3: Shelf. Every selector is scoped under .v-more-in-app-3.
+   Only transform and opacity animate. Tokens come from css/site.css. */
+
+.v-more-in-app-3 {
+  --mi3-phone-w: clamp(176px, 46vw, 212px);
+  --mi3-gap: clamp(18px, 3.2vw, 40px);
+  --mi3-radius: calc(var(--mi3-phone-w) * .15);
+  --mi3-bezel: calc(var(--mi3-phone-w) * .028);
+  position: relative; isolation: isolate;
+  padding: clamp(56px, 9vw, 112px) 0 clamp(48px, 7vw, 88px);
+  color: var(--text); font-family: var(--body);
+  overflow: hidden;
+}
+@media (min-width: 768px) { .v-more-in-app-3 { --mi3-phone-w: clamp(176px, 13.4vw, 204px); } }
+@media (min-width: 768px) and (max-height: 760px) { .v-more-in-app-3 { --mi3-phone-w: clamp(160px, 12.6vw, 180px); } }
+
+/* head ---------------------------------------------------------------------------- */
+.v-more-in-app-3 .mi3-head {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
+  padding: 0 var(--pad-x); margin-bottom: clamp(28px, 4vw, 48px);
+}
+.v-more-in-app-3 .mi3-kicker {
+  margin: 0 0 10px; color: var(--you); font-weight: 600; font-size: 13px;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+.v-more-in-app-3 .mi3-h {
+  margin: 0; font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(40px, 6vw, 72px); line-height: .92; letter-spacing: .005em; max-width: 12ch;
+}
+.v-more-in-app-3 .mi3-lede {
+  margin: 14px 0 0; color: var(--muted); font-size: clamp(15px, 1.3vw, 17px); line-height: 1.5; max-width: 44ch;
+}
+
+.v-more-in-app-3 .mi3-ctrl { display: none; align-items: center; gap: 10px; flex: none; }
+@media (min-width: 768px) and (hover: hover) { .v-more-in-app-3 .mi3-ctrl { display: flex; } }
+.v-more-in-app-3 .mi3-count {
+  margin: 0 10px 0 0; font-family: var(--display); font-size: 22px; letter-spacing: .04em;
+  font-variant-numeric: tabular-nums;
+}
+.v-more-in-app-3 .mi3-now { font-weight: 400; color: var(--text); }
+.v-more-in-app-3 .mi3-of { color: var(--muted); opacity: .6; }
+.v-more-in-app-3 .mi3-arrow {
+  width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--edge-2); background: var(--surface); cursor: pointer; padding: 0;
+  transition: transform var(--t-fast) var(--ease-out), opacity var(--t-fast) linear;
+}
+.v-more-in-app-3 .mi3-arrow svg {
+  width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.v-more-in-app-3 .mi3-arrow:hover:not(:disabled) { transform: translateY(-2px); }
+.v-more-in-app-3 .mi3-arrow:active:not(:disabled) { transform: scale(.94); }
+.v-more-in-app-3 .mi3-arrow:disabled { opacity: .32; cursor: default; }
+
+/* the shelf ------------------------------------------------------------------------ */
+.v-more-in-app-3 .mi3-stage { position: relative; }
+.v-more-in-app-3 .mi3-track {
+  list-style: none; margin: 0;
+  display: flex; gap: var(--mi3-gap);
+  padding: 40px var(--pad-x) 6px; /* top room for the front phone to rise and its lamp */
+  overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; scroll-padding-left: var(--pad-x);
+  overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.v-more-in-app-3 .mi3-track::-webkit-scrollbar { display: none; }
+.v-more-in-app-3 .mi3-track::after { content: ''; flex: 0 0 calc(var(--pad-x) - var(--mi3-gap) + 1px); }
+.v-more-in-app-3 .mi3-track:focus-visible { outline-offset: -2px; border-radius: 0; }
+
+.v-more-in-app-3 .mi3-item {
+  flex: 0 0 var(--mi3-phone-w); scroll-snap-align: start;
+  opacity: 0; transform: translate3d(72px, 0, 0);
+  transition: opacity 700ms var(--ease-out) var(--mi3-delay, 0ms),
+              transform 900ms var(--ease-out) var(--mi3-delay, 0ms);
+}
+.v-more-in-app-3.is-in .mi3-item { opacity: 1; transform: none; }
+.v-more-in-app-3 .mi3-fig { margin: 0; }
+
+/* the ledge the phones stand on: a lit edge, brighter where the front phone is */
+.v-more-in-app-3 .mi3-ledge {
+  position: absolute; left: 0; right: 0; top: calc(40px + var(--mi3-phone-w) * 2.0989 + 10px); /* phone height: glass 1170:2532 plus bezel */
+  height: 1px; background: linear-gradient(90deg, var(--edge) 0%, var(--edge-2) 30%, var(--edge) 100%);
+  pointer-events: none;
+}
+/* the lit patch of ledge under the front phone */
+.v-more-in-app-3 .mi3-cap::before {
+  content: ''; position: absolute; left: -12%; right: -12%; top: 9px; height: 3px; border-radius: 3px;
+  background: radial-gradient(closest-side, rgba(var(--you-rgb), .9), rgba(var(--you-rgb), 0));
+  opacity: 0; transition: opacity 600ms var(--ease-io);
+}
+.v-more-in-app-3 .mi3-item.is-on .mi3-cap::before { opacity: 1; }
+
+/* a phone ---------------------------------------------------------------------------- */
+.v-more-in-app-3 .mi3-phone {
+  position: relative; padding: var(--mi3-bezel);
+  border-radius: var(--mi3-radius); background: #0B0B0D;
+  box-shadow: 0 0 0 1px var(--edge-2), inset 0 0 0 1px rgba(243, 241, 236, .05),
+              0 24px 40px -24px rgba(0, 0, 0, .9);
+  transform-origin: 50% 100%;
+  transition: transform 600ms var(--ease-out), opacity 400ms linear;
+}
+/* the lamp over the front phone */
+.v-more-in-app-3 .mi3-phone::before {
+  content: ''; position: absolute; z-index: -1; left: -30%; right: -30%; top: -12px; bottom: 0;
+  background: radial-gradient(50% 46% at 50% 46%, rgba(var(--you-rgb), .2), rgba(var(--you-rgb), 0) 100%);
+  opacity: 0; transition: opacity 600ms var(--ease-io); pointer-events: none;
+}
+.v-more-in-app-3 .mi3-glass {
+  position: relative; overflow: hidden; background: #000;
+  border-radius: calc(var(--mi3-radius) - var(--mi3-bezel));
+  aspect-ratio: 1170 / 2532;
+}
+.v-more-in-app-3 .mi3-shot { width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+/* one sweep of light over the glass when a phone comes to the front */
+.v-more-in-app-3 .mi3-sheen {
+  position: absolute; inset: -10% -60%; pointer-events: none;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 40%, rgba(255, 246, 228, .16) 50%, rgba(255, 255, 255, 0) 60%);
+  transform: translate3d(-70%, 0, 0); opacity: 0;
+}
+.v-more-in-app-3.is-live .mi3-item.is-on .mi3-sheen { animation: mi3-sheen 1100ms var(--ease-io) 250ms 1 both; }
+@keyframes mi3-sheen {
+  0% { transform: translate3d(-70%, 0, 0); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate3d(70%, 0, 0); opacity: 0; }
+}
+
+/* the front phone rises and sits in the lamp; on a phone the others step back */
+.v-more-in-app-3 .mi3-item.is-on .mi3-phone { transform: translate3d(0, -14px, 0); }
+.v-more-in-app-3 .mi3-item.is-on .mi3-phone::before { opacity: 1; }
+@media (max-width: 767px) {
+  .v-more-in-app-3 .mi3-item:not(.is-on) .mi3-phone { transform: scale(.94); opacity: .55; }
+  .v-more-in-app-3 .mi3-item:not(.is-on) .mi3-cap { opacity: .5; }
+}
+@media (min-width: 768px) and (hover: hover) {
+  .v-more-in-app-3 .mi3-item:not(.is-on):hover .mi3-phone { transform: translate3d(0, -8px, 0); }
+  .v-more-in-app-3 .mi3-item { cursor: pointer; }
+  .v-more-in-app-3 .mi3-item.is-on { cursor: default; }
+}
+
+/* the label under a phone ------------------------------------------------------------- */
+.v-more-in-app-3 .mi3-cap {
+  position: relative; display: grid; gap: 4px; padding: 26px 2px 0;
+  transition: opacity 400ms linear;
+}
+.v-more-in-app-3 .mi3-group {
+  color: var(--you); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+}
+.v-more-in-app-3 .mi3-title { font-size: 17px; font-weight: 700; }
+.v-more-in-app-3 .mi3-stat { margin-top: 6px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.v-more-in-app-3 .mi3-big {
+  font-family: var(--display); font-weight: 400; font-size: clamp(34px, 3.2vw, 42px); line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.v-more-in-app-3 .mi3-item.is-on .mi3-big { color: var(--you); }
+.v-more-in-app-3 .mi3-unit { color: var(--muted); font-size: 14px; font-weight: 500; }
+.v-more-in-app-3 .mi3-line { color: var(--muted); font-size: 14px; line-height: 1.45; margin-top: 4px; }
+
+/* progress rail, swipe hint, credits ----------------------------------------------- */
+.v-more-in-app-3 .mi3-rail {
+  position: relative; overflow: hidden; height: 2px; border-radius: 2px;
+  margin: clamp(28px, 4vw, 40px) var(--pad-x) 0; background: var(--edge);
+}
+.v-more-in-app-3 .mi3-rail-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 25%; border-radius: 2px;
+  background: var(--you); will-change: transform;
+}
+.v-more-in-app-3 .mi3-swipe {
+  margin: 12px var(--pad-x) 0; color: var(--muted); font-size: 13px; opacity: .7;
+}
+@media (min-width: 768px) and (hover: hover) { .v-more-in-app-3 .mi3-swipe { display: none; } }
+.v-more-in-app-3 .mi3-credits {
+  margin: clamp(24px, 3vw, 32px) var(--pad-x) 0; max-width: 72ch;
+  color: var(--muted); opacity: .7; font-size: 12px; line-height: 1.55;
+}
+
+/* less motion: no slide, no sheen, no rise; the front phone is only lit -------------- */
+.v-more-in-app-3.is-still .mi3-item { opacity: 1; transform: none; transition: none; }
+.v-more-in-app-3.is-still .mi3-phone,
+.v-more-in-app-3.is-still .mi3-item.is-on .mi3-phone { transform: none; transition: opacity 200ms linear; }
+.v-more-in-app-3.is-still .mi3-sheen { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .v-more-in-app-3 .mi3-item { opacity: 1; transform: none; transition: none; }
+  .v-more-in-app-3 .mi3-item.is-on .mi3-phone { transform: none; }
+  .v-more-in-app-3 .mi3-sheen { display: none; }
+  .v-more-in-app-3 .mi3-track { scroll-behavior: auto; }
+}
+
+@media (min-width: 1024px) {
+  .v-more-in-app-3 .mi3-h { max-width: none; }
+  .v-more-in-app-3 .mi3-head { margin-bottom: 12px; }
+}

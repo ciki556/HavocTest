@@ -1,0 +1,81 @@
+/* Rule facts, design 1: Spec row. Every selector is under .v-rule-facts-1.
+   Three hairline cells under Download. Desktop and tablet only. Animates only transform and
+   opacity (the counted digits change their text, which is cheap). */
+
+.v-rule-facts-1 {
+  --rf1-hair: rgba(243, 241, 236, .14);
+  position: relative; width: 100%; max-width: 380px;   /* clear of the lifted screen piece (.fragment) at 1440 */
+  margin-top: clamp(14px, 3.2vh, 34px);
+  padding-top: clamp(12px, 1.8vh, 18px);
+}
+.v-rule-facts-1 .rf1-rule { /* the top hairline, drawn from the left */
+  position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--rf1-hair);
+  transform-origin: left center;
+}
+.v-rule-facts-1 .rf1-row {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.v-rule-facts-1 .rf1-cell {
+  position: relative; min-width: 0; padding: 0 clamp(10px, 1.2vw, 18px);
+  border-left: 1px solid var(--rf1-hair);
+}
+.v-rule-facts-1 .rf1-cell:first-child { padding-left: 0; border-left: 0; }
+.v-rule-facts-1 .rf1-cell:last-child { padding-right: 0; }
+
+.v-rule-facts-1 .rf1-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.v-rule-facts-1 .rf1-visual { display: flex; flex-direction: column; align-items: flex-start; }
+
+.v-rule-facts-1 .rf1-num {
+  display: inline-flex; align-items: baseline;
+  font-family: var(--display, 'Anton', Impact, sans-serif); font-weight: 400;
+  font-size: clamp(30px, min(2.6vw, 5vh), 44px); line-height: 1; letter-spacing: .01em;
+  color: var(--text, #F3F1EC); font-variant-numeric: tabular-nums;
+}
+.v-rule-facts-1 .rf1-digit { display: inline-block; min-width: .56em; }
+.v-rule-facts-1 .rf1-plus { color: var(--you, #FFB547); opacity: .35; transition: opacity 260ms ease-out; }
+.v-rule-facts-1.is-shown .rf1-plus.is-on,
+.v-rule-facts-1.is-done .rf1-plus { opacity: 1; }
+.v-rule-facts-1 .rf1-duel .rf1-you { color: var(--you, #FFB547); }
+.v-rule-facts-1 .rf1-duel .rf1-vs { color: var(--muted, #B4B6BC); font-size: .62em; margin: 0 .08em; }
+.v-rule-facts-1 .rf1-duel .rf1-them { color: var(--them, #6E8BFF); }
+.v-rule-facts-1 .rf1-duel > span { display: inline-block; }
+
+/* nine steps, one per rank: dim, then lit as the count passes them */
+.v-rule-facts-1 .rf1-ladder {
+  display: flex; gap: 2px; width: 100%; max-width: 96px; height: 3px; margin-top: 8px;
+}
+.v-rule-facts-1 .rf1-step {
+  flex: 1 1 0; border-radius: 1px; background: var(--you, #FFB547); opacity: .18;
+  transition: opacity 180ms ease-out;
+}
+.v-rule-facts-1 .rf1-step.is-lit { opacity: .9; }
+.v-rule-facts-1 .rf1-step:last-child.is-lit { opacity: 1; }
+.v-rule-facts-1.is-done .rf1-step { opacity: .9; }
+.v-rule-facts-1.is-done .rf1-step:last-child { opacity: 1; }
+
+.v-rule-facts-1 .rf1-label {
+  margin-top: 8px; font-family: var(--body, 'Hanken Grotesk', system-ui, sans-serif);
+  font-size: 12px; font-weight: 600; letter-spacing: .12em; line-height: 1.35; text-transform: uppercase;
+  color: var(--muted, #B4B6BC); text-wrap: balance;
+}
+/* the ladder sits where the label's gap would be, so all three labels line up */
+.v-rule-facts-1 .rf1-ladder + .rf1-label { margin-top: 5px; }
+.v-rule-facts-1 .rf1-cell:not(:has(.rf1-ladder)) .rf1-label { margin-top: 16px; }
+
+/* waiting for the phone's entry: nothing shows yet, no layout shift later */
+.v-rule-facts-1.is-waiting .rf1-rule,
+.v-rule-facts-1.is-waiting .rf1-cell { opacity: 0; }
+.v-rule-facts-1.is-waiting .rf1-duel > span { opacity: 0; }
+
+/* phones and short screens: hidden (the hero has no room, and the council kept the phone hero bare) */
+@media (max-width: 860px), (max-height: 640px) {
+  .v-rule-facts-1 { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-rule-facts-1 .rf1-plus, .v-rule-facts-1 .rf1-step { transition: none; }
+}

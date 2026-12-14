@@ -1,0 +1,80 @@
+/* rule-facts 3: Linked facts. Every selector under .v-rule-facts-3. */
+.v-rule-facts-3 {
+  --vrf3-row-h: 44px;
+  --vrf3-dot: 6px;
+  margin-top: clamp(14px, 3vh, 34px);
+  max-width: 360px;
+  opacity: 0; transform: translate3d(0, 10px, 0);
+  transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out);
+}
+.v-rule-facts-3.is-in { opacity: 1; transform: none; }
+
+.v-rule-facts-3 .vrf3-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 0 0 8px 18px; border-bottom: 1px solid var(--edge);
+  font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+}
+.v-rule-facts-3 .vrf3-now { letter-spacing: .06em; text-transform: none; font-weight: 500; opacity: .8; white-space: nowrap; }
+
+.v-rule-facts-3 .vrf3-list { position: relative; padding-top: 4px; }
+.v-rule-facts-3 .vrf3-dot { /* the lamp's mark, slides to the lit fact */
+  position: absolute; left: 0; top: calc(4px + (var(--vrf3-row-h) - var(--vrf3-dot)) / 2);
+  width: var(--vrf3-dot); height: var(--vrf3-dot); border-radius: 50%; background: var(--you);
+  transform: translate3d(0, calc(var(--i, 0) * var(--vrf3-row-h)), 0);
+  transition: transform 520ms var(--ease-out), opacity 300ms var(--ease-io);
+}
+.v-rule-facts-3[data-lit="none"] .vrf3-dot { opacity: 0; }
+.v-rule-facts-3[data-lit="duel"] .vrf3-dot { background: linear-gradient(90deg, var(--you) 50%, var(--them) 50%); }
+
+.v-rule-facts-3 .vrf3-row {
+  appearance: none; background: none; border: 0; margin: 0; cursor: pointer; text-align: left;
+  position: relative; display: flex; align-items: baseline; gap: 12px; width: 100%;
+  height: var(--vrf3-row-h); padding: 0 0 0 18px; color: var(--text);
+  opacity: .5; transition: opacity 360ms var(--ease-io);
+  -webkit-tap-highlight-color: transparent;
+}
+.v-rule-facts-3[data-lit="none"] .vrf3-row { opacity: .72; }
+.v-rule-facts-3 .vrf3-row:hover { opacity: .85; }
+.v-rule-facts-3 .vrf3-row.is-lit { opacity: 1; }
+.v-rule-facts-3 .vrf3-row:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; border-radius: 6px; }
+
+.v-rule-facts-3 .vrf3-key {
+  font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: 26px; line-height: var(--vrf3-row-h); letter-spacing: .01em; white-space: nowrap;
+  transition: color 360ms var(--ease-io);
+}
+.v-rule-facts-3 .vrf3-row.is-lit .vrf3-key { color: var(--you); }
+.v-rule-facts-3 .vrf3-k-vs { color: var(--muted); margin: 0 .04em; text-transform: none; }
+.v-rule-facts-3 .vrf3-row.is-lit .vrf3-k-them { color: var(--them); }
+.v-rule-facts-3 .vrf3-label { font-size: 15px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.v-rule-facts-3 .vrf3-row.is-lit .vrf3-label { color: var(--text); }
+
+/* the link: from the fact into the phone, ending in a ring, like the note on the right */
+.v-rule-facts-3 .vrf3-link {
+  align-self: center; flex: none; position: relative; margin-left: 4px;
+  width: var(--reach, 72px); height: 1px; background: rgba(var(--you-rgb), .45);
+  transform: scaleX(0); transform-origin: left center;
+  transition: transform 380ms var(--ease-io);
+  pointer-events: none;
+}
+.v-rule-facts-3 .vrf3-link::after {
+  content: ''; position: absolute; right: -4px; top: -3.5px; width: 8px; height: 8px; border-radius: 50%;
+  border: 1px solid var(--you); background: var(--ground);
+  opacity: 0; transition: opacity 200ms var(--ease-io);
+}
+.v-rule-facts-3 .vrf3-row.is-lit .vrf3-link { transform: scaleX(1); transition-duration: 640ms; transition-delay: 180ms; transition-timing-function: var(--ease-out); }
+.v-rule-facts-3 .vrf3-row.is-lit .vrf3-link::after { opacity: 1; transition-delay: 640ms; }
+.v-rule-facts-3[data-lit="duel"] .vrf3-link { background: linear-gradient(90deg, rgba(var(--you-rgb), .5), rgba(var(--them-rgb), .5)); }
+.v-rule-facts-3[data-lit="duel"] .vrf3-row.is-lit .vrf3-link::after { border-color: var(--them); }
+
+/* paused reel: nothing moves anyway (changes only follow the chapter) */
+
+/* desktop and tablet only; out when the hero has no room */
+@media (max-width: 860px), (max-height: 680px) {
+  .v-rule-facts-3 { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-rule-facts-3, .v-rule-facts-3 * , .v-rule-facts-3 .vrf3-link::after { transition-duration: 1ms !important; transition-delay: 0ms !important; }
+  .v-rule-facts-3 { transform: none; }
+}
+.v-rule-facts-3.is-still, .v-rule-facts-3.is-still * { transition-duration: 1ms !important; transition-delay: 0ms !important; }

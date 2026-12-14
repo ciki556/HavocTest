@@ -1,0 +1,99 @@
+/* Conveyor 3: "Floodlight marquee". Outlined HAVOC runs past a lamp in the middle;
+   inside the cone the letters are filled amber. Speed follows page scroll. */
+.v-conveyor-3 {
+  --band-h: clamp(84px, 12vw, 176px);
+  --type-h: calc(var(--band-h) * .74);
+  --cone-w: clamp(150px, 26vw, 420px);
+  position: relative;
+  height: var(--band-h);
+  width: 100%;
+  overflow: hidden;
+  contain: layout paint style;
+  background: var(--ground, #000);
+  border-block: 1px solid var(--edge, rgba(243, 241, 236, .08));
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* the lamp: a soft cone from the top edge, plus a pool on the floor line */
+.v-conveyor-3 .v-c3-cone {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 50% 22% at 50% 100%, rgba(var(--you-rgb, 255, 181, 71), .22), transparent 70%),
+    linear-gradient(180deg, rgba(var(--you-rgb, 255, 181, 71), .20), rgba(var(--you-rgb, 255, 181, 71), .04) 85%);
+  clip-path: polygon(calc(50% - var(--cone-w) * .16) 0, calc(50% + var(--cone-w) * .16) 0,
+                     calc(50% + var(--cone-w) * .5) 100%, calc(50% - var(--cone-w) * .5) 100%);
+  opacity: .8;
+  transition: opacity 240ms linear;
+}
+.v-conveyor-3.is-fast .v-c3-cone { opacity: 1; }
+.v-conveyor-3 .v-c3-head {
+  position: absolute; z-index: 3; top: -3px; left: 50%; pointer-events: none;
+  width: calc(var(--cone-w) * .34); height: 6px; margin-left: calc(var(--cone-w) * -.17);
+  border-radius: 0 0 6px 6px;
+  background: var(--you-hot, #FFE6B8);
+  box-shadow: 0 0 18px 4px rgba(var(--you-rgb, 255, 181, 71), .55);
+}
+
+/* two identical rows, stacked; only the amber one is masked to the cone */
+.v-conveyor-3 .v-c3-row {
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; align-items: center;
+  pointer-events: none;
+}
+.v-conveyor-3 .v-c3-row.is-lit {
+  z-index: 2;
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(50% - var(--cone-w) * .5), #000 calc(50% - var(--cone-w) * .3),
+                                      #000 calc(50% + var(--cone-w) * .3), transparent calc(50% + var(--cone-w) * .5));
+          mask-image: linear-gradient(90deg, transparent calc(50% - var(--cone-w) * .5), #000 calc(50% - var(--cone-w) * .3),
+                                      #000 calc(50% + var(--cone-w) * .3), transparent calc(50% + var(--cone-w) * .5));
+}
+
+.v-conveyor-3 .v-c3-track {
+  display: flex; flex: none; align-items: center;
+  white-space: nowrap;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+.v-conveyor-3 .v-c3-word {
+  flex: none;
+  font-family: var(--display, 'Anton', Impact, sans-serif);
+  font-size: var(--type-h);
+  line-height: 1;
+  letter-spacing: .02em;
+  padding: 0 .22em;
+  text-transform: uppercase;
+  color: transparent;
+  -webkit-text-stroke: clamp(1px, .14vw, 2px) rgba(243, 241, 236, .34);
+}
+.v-conveyor-3 .v-c3-dot {
+  flex: none;
+  width: calc(var(--type-h) * .12); height: calc(var(--type-h) * .12);
+  transform: rotate(45deg);
+  border: clamp(1px, .14vw, 2px) solid rgba(243, 241, 236, .3);
+}
+.v-conveyor-3 .is-lit .v-c3-word {
+  color: var(--you, #FFB547);
+  -webkit-text-stroke: clamp(1px, .14vw, 2px) var(--you-hot, #FFE6B8);
+}
+.v-conveyor-3 .is-lit .v-c3-dot { background: var(--you, #FFB547); border-color: var(--you-hot, #FFE6B8); }
+
+/* screen-reader text */
+.v-conveyor-3 .v-c3-sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* standalone preview page only */
+.v-conveyor-3-preview { min-height: 100%; }
+.v-conveyor-3-preview .v-c3p-block {
+  min-height: 70vh; display: grid; place-content: center; gap: 12px;
+  padding: 40px var(--pad-x, 20px); text-align: center;
+}
+.v-conveyor-3-preview .v-c3p-block h1,
+.v-conveyor-3-preview .v-c3p-block h2 {
+  margin: 0; font-family: var(--display, 'Anton', sans-serif); font-weight: 400;
+  font-size: clamp(36px, 7vw, 96px); text-transform: uppercase; line-height: .95;
+}
+.v-conveyor-3-preview .v-c3p-block p { margin: 0; color: var(--muted, #B4B6BC); }

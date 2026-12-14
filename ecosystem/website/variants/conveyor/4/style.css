@@ -1,0 +1,107 @@
+/* Conveyor 4: Arena LED ticker. Everything is scoped under .v-conveyor-4.
+   Size comes from CSS only (pitch x rows), so the band never shifts when the script runs. */
+
+.v-conveyor-4 {
+  --v4-pitch: 4px;                     /* one LED, phone */
+  --v4-rows: 15;                       /* index.js ROWS */
+  --v4-cells: 0;                       /* set by index.js */
+  --v4-center: 0;
+  --v4-pad: calc(var(--v4-pitch) * 2);
+  --v4-board-h: calc(var(--v4-rows) * var(--v4-pitch));
+  --v4-unlit: rgba(243, 241, 236, .075);
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc(var(--v4-board-h) + var(--v4-pad) * 2);
+  margin: 0;
+  background: #050506;
+  border-top: 1px solid var(--edge-2, rgba(243, 241, 236, .16));
+  border-bottom: 1px solid var(--edge-2, rgba(243, 241, 236, .16));
+  box-shadow: inset 0 1px 0 rgba(255, 181, 71, .10), inset 0 -1px 0 rgba(0, 0, 0, .9);
+  overflow: hidden;
+  contain: layout paint;
+}
+@media (min-width: 600px)  { .v-conveyor-4 { --v4-pitch: 5px; } }
+@media (min-width: 1024px) { .v-conveyor-4 { --v4-pitch: 6px; } }
+@media (min-width: 1400px) { .v-conveyor-4 { --v4-pitch: 7px; } }
+
+.v-conveyor-4 .v-conveyor-4__board {
+  position: absolute; left: 0; right: 0; top: var(--v4-pad); height: var(--v4-board-h);
+  overflow: hidden;
+}
+
+/* The moving part: the sequence twice, sliding by exactly one copy (-50%). */
+.v-conveyor-4 .v-conveyor-4__track {
+  position: absolute; top: 0; left: 0; height: 100%;
+  width: calc(var(--v4-cells) * var(--v4-pitch) * 2);
+  min-width: 200%;
+  backface-visibility: hidden;
+}
+.v-conveyor-4 .v-conveyor-4__glow,
+.v-conveyor-4 .v-conveyor-4__dots {
+  position: absolute; inset: 0;
+  background-repeat: repeat-x;
+  background-position: 0 0;
+  background-size: calc(var(--v4-cells) * var(--v4-pitch)) var(--v4-board-h);
+}
+/* Halo: the blurred bitmap, smooth-scaled, under the dots. */
+.v-conveyor-4 .v-conveyor-4__glow { opacity: .5; }
+/* LEDs: one bitmap pixel per LED, cut into round dots by the mask. Unlit LEDs show the base colour. */
+.v-conveyor-4 .v-conveyor-4__dots {
+  background-color: var(--v4-unlit);
+  image-rendering: pixelated;
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 0 62%, rgba(0, 0, 0, .55) 80%, transparent 96%);
+          mask-image: radial-gradient(circle closest-side, #000 0 62%, rgba(0, 0, 0, .55) 80%, transparent 96%);
+  -webkit-mask-size: var(--v4-pitch) var(--v4-pitch);
+          mask-size: var(--v4-pitch) var(--v4-pitch);
+  -webkit-mask-repeat: repeat;
+          mask-repeat: repeat;
+  -webkit-mask-position: 0 0;
+          mask-position: 0 0;
+}
+
+/* Floodlight sweep across the board, then a rest. */
+.v-conveyor-4 .v-conveyor-4__sweep {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 32%;
+  background: radial-gradient(50% 120% at 50% 50%, rgba(255, 230, 184, .13), rgba(255, 230, 184, 0) 70%);
+  transform: translate3d(-100%, 0, 0);
+  pointer-events: none;
+}
+/* Scanlines and the dark ends of the board: still, drawn once. */
+.v-conveyor-4 .v-conveyor-4__scan {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, #050506, rgba(5, 5, 6, 0) min(14vw, 160px), rgba(5, 5, 6, 0) calc(100% - min(14vw, 160px)), #050506),
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, .34) 0 1px, rgba(0, 0, 0, 0) 1px 3px);
+}
+
+/* Running (only once the board is drawn, and never for reduced motion). */
+.v-conveyor-4--ready:not(.v-conveyor-4--still) .v-conveyor-4__track {
+  will-change: transform;
+  animation: v-conveyor-4-run 80s linear infinite;
+}
+.v-conveyor-4--ready:not(.v-conveyor-4--still) .v-conveyor-4__sweep {
+  animation: v-conveyor-4-sweep 9s cubic-bezier(.65, 0, .35, 1) 1.2s infinite;
+}
+.v-conveyor-4.v-conveyor-4--off .v-conveyor-4__track,
+.v-conveyor-4.v-conveyor-4--off .v-conveyor-4__sweep { animation-play-state: paused; }
+
+@keyframes v-conveyor-4-run {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-50%, 0, 0); }
+}
+@keyframes v-conveyor-4-sweep {
+  0%   { transform: translate3d(-100%, 0, 0); }
+  55%, 100% { transform: translate3d(320%, 0, 0); }
+}
+
+/* Still board: HAVOC in the middle, nothing moves. */
+.v-conveyor-4--still .v-conveyor-4__track {
+  left: 50%;
+  transform: translate3d(calc(var(--v4-center) * var(--v4-pitch) * -1), 0, 0);
+}
+.v-conveyor-4--still .v-conveyor-4__sweep { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .v-conveyor-4 .v-conveyor-4__track,
+  .v-conveyor-4 .v-conveyor-4__sweep { animation: none !important; }
+}

@@ -1,0 +1,7 @@
+/* Preview page only: a little page context around the block. */
+html, body { height: auto; }
+.lb1p-block { max-width: 1280px; margin: 0 auto; padding: 72px var(--pad-x) 56px; min-height: 60vh; }
+.lb1p-block h1 { font-family: var(--display); font-weight: 400; font-size: clamp(48px, 8vw, 120px); line-height: .92; text-transform: uppercase; margin-top: 12px; }
+.lb1p-block p { color: var(--muted); max-width: 52ch; line-height: 1.5; margin-top: 12px; }
+.lb1p-tag { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--you) !important; }
+.lb1p-belt { overflow: hidden; white-space: nowrap; background: var(--you); color: var(--you-ink); font-family: var(--display); font-size: 40px; line-height: 64px; }

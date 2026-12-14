@@ -1,0 +1,239 @@
+/* Ranked climb, design 2: the season track. Every selector under .v-ranked-climb-2.
+   Only transform and opacity animate. Tokens come from css/site.css. */
+
+.v-ranked-climb-2 {
+  --col: clamp(128px, 36vw, 172px);
+  --rail-y: 268px;                 /* the rail, measured from the top of the track */
+  --badge: clamp(72px, 20vw, 92px);
+  --minus: var(--them);
+  position: relative;
+  padding: clamp(56px, 9vh, 112px) 0 clamp(48px, 8vh, 96px);
+  color: var(--text);
+  font-family: var(--body);
+}
+.v-ranked-climb-2 *, .v-ranked-climb-2 *::before, .v-ranked-climb-2 *::after { box-sizing: border-box; }
+
+/* head ------------------------------------------------------------------------------- */
+.v-ranked-climb-2 .rc2-head { padding: 0 var(--pad-x); max-width: 1280px; margin: 0 auto; }
+.v-ranked-climb-2 .rc2-eyebrow {
+  margin: 0 0 14px; font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--you);
+}
+.v-ranked-climb-2 .rc2-title {
+  margin: 0; font-family: var(--display); font-weight: 400; text-transform: uppercase; line-height: .95;
+  font-size: clamp(40px, 6.4vw, 88px); letter-spacing: .005em;
+}
+.v-ranked-climb-2 .rc2-title span { display: block; color: var(--muted); }
+.v-ranked-climb-2 .rc2-lede { margin: 18px 0 0; max-width: 46ch; color: var(--muted); font-size: clamp(16px, 1vw + 6px, 19px); line-height: 1.5; }
+
+/* the track -------------------------------------------------------------------------- */
+.v-ranked-climb-2 .rc2-viewport {
+  position: relative; margin-top: clamp(28px, 5vh, 48px);
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y; cursor: grab;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+.v-ranked-climb-2 .rc2-viewport::-webkit-scrollbar { display: none; }
+.v-ranked-climb-2.is-filled .rc2-viewport { scroll-snap-type: x proximity; }
+.v-ranked-climb-2 .rc2-viewport.is-dragging { cursor: grabbing; scroll-snap-type: none; }
+.v-ranked-climb-2 .rc2-viewport.is-dragging .rc2-pick { pointer-events: none; }
+
+.v-ranked-climb-2 .rc2-track {
+  position: relative; display: flex; width: max-content; margin: 0; list-style: none;
+  padding: 56px max(var(--pad-x), calc(50% - var(--col) / 2)) 92px;
+}
+.v-ranked-climb-2 .rc2-col { position: relative; flex: none; width: var(--col); scroll-snap-align: center; }
+
+/* a dot on the rail under every rank */
+.v-ranked-climb-2 .rc2-tier::after {
+  content: ''; position: absolute; left: 50%; top: calc(var(--rail-y) - 56px - 5px);
+  width: 10px; height: 10px; margin-left: -5px; border-radius: 50%;
+  background: var(--surface-2); box-shadow: 0 0 0 3px var(--ground);
+}
+.v-ranked-climb-2 .rc2-tier.is-lit::after { background: var(--you); }
+
+.v-ranked-climb-2 .rc2-pick {
+  display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; text-align: center; border-radius: 18px;
+}
+.v-ranked-climb-2 .rc2-pick:focus-visible { outline-offset: -2px; }
+.v-ranked-climb-2 .rc2-body {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  height: calc(var(--rail-y) - 56px - 22px); padding: 18px 8px 0;
+  transform-origin: 50% 70%; will-change: transform, opacity;
+}
+.v-ranked-climb-2 .rc2-body::before { /* the picked frame */
+  content: ''; position: absolute; inset: 0 6px; border-radius: 18px;
+  border: 1px solid var(--edge-2); background: var(--surface);
+  opacity: 0; transition: opacity var(--t-fast) var(--ease-out); z-index: -1;
+}
+.v-ranked-climb-2 .rc2-col.is-picked .rc2-body::before { opacity: 1; }
+.v-ranked-climb-2 .rc2-pick:hover .rc2-body::before { opacity: .6; }
+
+.v-ranked-climb-2 .rc2-num { font-size: 12px; font-weight: 600; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+.v-ranked-climb-2 .rc2-badge {
+  width: var(--badge); height: var(--badge); margin: 4px 0 6px; object-fit: contain;
+  opacity: .38; transition: opacity 500ms var(--ease-out); user-select: none; -webkit-user-drag: none;
+}
+.v-ranked-climb-2 .rc2-tier.is-lit .rc2-badge, .v-ranked-climb-2 .rc2-col.is-picked .rc2-badge { opacity: 1; }
+.v-ranked-climb-2 .rc2-name {
+  font-family: var(--display); font-size: clamp(20px, 5.4vw, 26px); text-transform: uppercase; line-height: 1;
+  color: var(--text); max-width: 100%; overflow-wrap: anywhere;
+}
+.v-ranked-climb-2 .rc2-from { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.v-ranked-climb-2 .rc2-from b { color: var(--text); font-weight: 700; }
+.v-ranked-climb-2 .rc2-tier.is-lit .rc2-from b { color: var(--you); }
+
+/* the test member's rank stands in its own floodlight */
+.v-ranked-climb-2 .rc2-tier.is-member::before {
+  content: ''; position: absolute; left: 50%; top: -56px; width: 170%; height: calc(var(--rail-y) + 4px);
+  transform: translateX(-50%); pointer-events: none; z-index: -1;
+  background: linear-gradient(180deg, rgba(var(--you-rgb), .2), rgba(var(--you-rgb), .04) 70%, rgba(var(--you-rgb), 0));
+  clip-path: polygon(40% 0, 60% 0, 88% 100%, 12% 100%);
+  opacity: 0; transition: opacity 900ms var(--ease-io);
+}
+.v-ranked-climb-2.is-filled .rc2-tier.is-member::before { opacity: 1; }
+
+/* caps: the gate before Bronze, Olympian after Universal */
+.v-ranked-climb-2 .rc2-gate {
+  display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  height: calc(var(--rail-y) - 56px - 22px); padding: 0 18px; text-align: left;
+}
+.v-ranked-climb-2 .rc2-gate::after { /* where the rail starts */
+  content: ''; position: absolute; right: 0; top: calc(var(--rail-y) - 56px - 14px);
+  width: 2px; height: 28px; background: var(--edge-2);
+}
+.v-ranked-climb-2 .rc2-cap-big { font-family: var(--display); font-size: clamp(34px, 9vw, 44px); line-height: .9; text-transform: uppercase; }
+.v-ranked-climb-2 .rc2-cap-text { font-size: 14px; line-height: 1.4; color: var(--muted); }
+.v-ranked-climb-2 .rc2-olympian .rc2-body::after { /* dashed: a place, not a rank */
+  content: ''; position: absolute; inset: 0 6px; border-radius: 18px;
+  border: 1.5px dashed rgba(var(--you-rgb), .5); pointer-events: none;
+}
+.v-ranked-climb-2 .rc2-olympian .rc2-badge { opacity: .7; }
+.v-ranked-climb-2 .rc2-olympian .rc2-from { color: var(--you); font-size: 13px; }
+
+/* the rail, its fill, the placement bracket and the marker */
+.v-ranked-climb-2 .rc2-rail { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.v-ranked-climb-2 .rc2-rail-line, .v-ranked-climb-2 .rc2-rail-fill {
+  position: absolute; top: calc(var(--rail-y) - 2px); left: var(--rail-l, 0); width: var(--rail-w, 0); height: 4px; border-radius: 2px;
+}
+.v-ranked-climb-2 .rc2-rail-line { background: var(--surface-2); }
+.v-ranked-climb-2 .rc2-rail-fill { background: var(--you); transform-origin: 0 50%; transform: scaleX(0); will-change: transform; }
+.v-ranked-climb-2 .rc2-tier { z-index: 2; }
+
+.v-ranked-climb-2 .rc2-bracket {
+  position: absolute; top: 14px; left: var(--br-l, 0); width: var(--br-w, 0); height: 22px;
+  border: 1.5px solid rgba(var(--you-rgb), .45); border-bottom: 0; border-radius: 8px 8px 0 0;
+}
+.v-ranked-climb-2 .rc2-bracket span {
+  position: absolute; left: 50%; top: -11px; transform: translateX(-50%); padding: 0 10px;
+  background: var(--ground); color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+
+.v-ranked-climb-2 .rc2-marker {
+  position: absolute; left: 0; top: var(--rail-y); width: 0; height: 0; will-change: transform; z-index: 3;
+}
+.v-ranked-climb-2 .rc2-pin {
+  position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--you); box-shadow: 0 0 0 4px var(--ground);
+}
+.v-ranked-climb-2 .rc2-pin::after { /* the pulse, only on screen */
+  content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--you); opacity: 0;
+}
+.v-ranked-climb-2.is-onscreen.is-filled:not(.is-reduced) .rc2-pin::after { animation: rc2-pulse 2.4s var(--ease-out) infinite; }
+.v-ranked-climb-2 .rc2-tag {
+  position: absolute; left: 0; top: 18px; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; white-space: nowrap;
+  font-family: var(--display); font-size: 26px; line-height: 1; color: var(--you); text-transform: uppercase;
+}
+.v-ranked-climb-2 .rc2-tag-n { white-space: nowrap; }
+.v-ranked-climb-2 .rc2-tag b { font-weight: 400; font-variant-numeric: tabular-nums; }
+.v-ranked-climb-2 .rc2-tag small {
+  margin-top: 6px; font-family: var(--body); font-size: 12px; font-weight: 600; letter-spacing: .02em;
+  color: var(--muted); text-transform: none;
+}
+
+/* controls under the track ------------------------------------------------------------- */
+.v-ranked-climb-2 .rc2-controls {
+  display: flex; align-items: center; justify-content: center; gap: 16px; padding: 4px var(--pad-x) 0;
+}
+.v-ranked-climb-2 .rc2-step {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--edge-2); background: var(--surface);
+  cursor: pointer; font-size: 18px; line-height: 1; transition: transform var(--t-fast) var(--ease-out);
+}
+.v-ranked-climb-2 .rc2-step:hover { border-color: rgba(var(--you-rgb), .6); }
+.v-ranked-climb-2 .rc2-step:active { transform: scale(.94); }
+.v-ranked-climb-2 .rc2-dots { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.v-ranked-climb-2 .rc2-dots li { width: 6px; height: 6px; border-radius: 3px; background: var(--edge-2); transition: transform 300ms var(--ease-out), opacity 300ms; }
+.v-ranked-climb-2 .rc2-dots li.is-on { background: var(--you); transform: scale(1.6); }
+
+/* detail panel and the RP sheet ------------------------------------------------------- */
+.v-ranked-climb-2 .rc2-lower {
+  display: grid; gap: 20px; max-width: 1280px; margin: clamp(28px, 5vh, 48px) auto 0; padding: 0 var(--pad-x);
+}
+.v-ranked-climb-2 .rc2-detail {
+  display: flex; align-items: center; gap: 18px; min-height: 172px; padding: 20px;
+  border-radius: 22px; background: var(--surface); border: 1px solid var(--edge);
+}
+.v-ranked-climb-2 .rc2-detail.is-swap > * { animation: rc2-swap 420ms var(--ease-out) both; }
+.v-ranked-climb-2 .rc2-detail.is-swap > .rc2-d-text { animation-delay: 50ms; }
+.v-ranked-climb-2 .rc2-d-badge { width: clamp(84px, 24vw, 128px); height: auto; flex: none; }
+.v-ranked-climb-2 .rc2-d-kicker { margin: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.v-ranked-climb-2 .rc2-d-name {
+  margin: 6px 0 8px; font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  font-size: clamp(30px, 4vw, 44px); line-height: 1;
+}
+.v-ranked-climb-2 .rc2-d-name span { display: block; margin-top: 4px; font-size: .52em; color: var(--you); }
+.v-ranked-climb-2 .rc2-d-line { margin: 0; font-size: 15px; line-height: 1.5; color: var(--muted); max-width: 42ch; }
+.v-ranked-climb-2 .rc2-d-line b { color: var(--you); }
+
+.v-ranked-climb-2 .rc2-sheet { padding: 20px; border-radius: 22px; border: 1px solid var(--edge); }
+.v-ranked-climb-2 .rc2-sheet-title {
+  margin: 0 0 8px; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 24px;
+}
+.v-ranked-climb-2 .rc2-rows { margin: 0; padding: 0; list-style: none; }
+.v-ranked-climb-2 .rc2-row {
+  display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: baseline;
+  padding: 12px 0; border-top: 1px solid var(--edge);
+}
+.v-ranked-climb-2 .rc2-row:first-child { border-top: 0; }
+.v-ranked-climb-2 .rc2-val {
+  font-family: var(--display); font-size: 28px; line-height: 1; text-align: right; font-variant-numeric: tabular-nums;
+  display: inline-block;
+}
+.v-ranked-climb-2 .rc2-row.is-plus .rc2-val { color: var(--you); }
+.v-ranked-climb-2 .rc2-row.is-minus .rc2-val { color: var(--minus); }
+.v-ranked-climb-2 .rc2-row.is-steep .rc2-val { animation: rc2-nudge 380ms var(--ease-out); }
+.v-ranked-climb-2 .rc2-what { font-size: 15px; line-height: 1.45; color: var(--muted); }
+.v-ranked-climb-2 .rc2-what b { color: var(--text); font-weight: 600; }
+.v-ranked-climb-2 .rc2-fine { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+
+.v-ranked-climb-2 .rc2-fair, .v-ranked-climb-2 .rc2-src {
+  max-width: 1280px; margin: 20px auto 0; padding: 0 var(--pad-x); font-size: 14px; line-height: 1.5; color: var(--muted);
+}
+.v-ranked-climb-2 .rc2-fair b { color: var(--text); }
+.v-ranked-climb-2 .rc2-src { margin-top: 6px; font-size: 12px; opacity: .75; }
+
+@keyframes rc2-pulse { 0% { transform: scale(.6); opacity: .8; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes rc2-swap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes rc2-nudge { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+/* wider screens ------------------------------------------------------------------------- */
+@media (min-width: 900px) {
+  .v-ranked-climb-2 { --col: 176px; --rail-y: 288px; }
+  .v-ranked-climb-2 .rc2-lower { grid-template-columns: 1fr 1.1fr; align-items: stretch; }
+  .v-ranked-climb-2 .rc2-detail { padding: 28px; gap: 28px; }
+  .v-ranked-climb-2 .rc2-sheet { padding: 24px 28px; }
+}
+@media (max-width: 359px) {
+  .v-ranked-climb-2 { --col: 124px; }
+  .v-ranked-climb-2 .rc2-detail { flex-direction: column; align-items: flex-start; }
+  .v-ranked-climb-2 .rc2-bracket span { font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-ranked-climb-2 *, .v-ranked-climb-2 *::before, .v-ranked-climb-2 *::after {
+    animation: none !important; transition: none !important;
+  }
+}

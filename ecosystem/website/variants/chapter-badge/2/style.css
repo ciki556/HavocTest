@@ -1,0 +1,121 @@
+/* Chapter badge 2: Edge stamp. Every selector is scoped under .v-chapter-badge-2.
+   Only transform and opacity animate. */
+
+.v-chapter-badge-2 {
+  --cb2-size: min(280px, 20vw, 36vh);
+  --cb2-room: calc(var(--cb2-size) * .16);   /* how far a hover peeks it out */
+  --cb2-show: .56;                            /* share of the object inside the window */
+  --cb2-tilt: -6deg;
+  --cb2-glow: var(--you-rgb, 255, 181, 71);
+  position: absolute; right: 0; bottom: calc(var(--foot-h, 28px) + 6px); z-index: 2;
+  display: flex; align-items: flex-end; gap: 4px;
+  pointer-events: none; user-select: none;
+}
+.v-chapter-badge-2[data-kind="flame"] { --cb2-tilt: 4deg; }
+
+/* the window edge cuts the object in half */
+.v-chapter-badge-2__clip {
+  position: relative; overflow: hidden; flex: none;
+  width: calc(var(--cb2-size) * var(--cb2-show) + var(--cb2-room)); height: var(--cb2-size);
+}
+.v-chapter-badge-2.has-object .v-chapter-badge-2__clip { pointer-events: auto; }
+
+.v-chapter-badge-2__peek {
+  position: absolute; top: 0; left: var(--cb2-room); width: var(--cb2-size); height: var(--cb2-size);
+  transition: transform 520ms var(--ease-out, cubic-bezier(.16, 1, .3, 1));
+}
+@media (hover: hover) {
+  .v-chapter-badge-2__clip:hover .v-chapter-badge-2__peek { transform: translateX(calc(-1 * var(--cb2-room))); }
+}
+
+/* floodlight pool behind the object */
+.v-chapter-badge-2__glow {
+  position: absolute; left: var(--cb2-room); top: 50%; width: var(--cb2-size); height: var(--cb2-size);
+  margin-top: calc(var(--cb2-size) / -2);
+  background: radial-gradient(closest-side, rgba(var(--cb2-glow), .30), rgba(var(--cb2-glow), .08) 55%, transparent 72%);
+  opacity: 0; transform: scale(.8);
+  transition: opacity 600ms var(--ease-out, ease-out), transform 900ms var(--ease-out, ease-out);
+}
+.v-chapter-badge-2.has-object .v-chapter-badge-2__glow { opacity: 1; transform: scale(1.35); }
+
+.v-chapter-badge-2__item { position: absolute; inset: 0; opacity: 0; transform: rotate(var(--cb2-tilt)); }
+.v-chapter-badge-2__img {
+  display: block; width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .75));
+}
+/* the flame picture has wider clear edges than the badge, so it is drawn a bit larger */
+.v-chapter-badge-2__item--flame .v-chapter-badge-2__img { width: 118%; height: 118%; margin: -9%; }
+
+/* the stamp: drops from above the page, presses past flat, settles */
+.v-chapter-badge-2__item.is-in { opacity: 1; animation: v-chapter-badge-2-stamp 640ms cubic-bezier(.2, .9, .25, 1) both; }
+.v-chapter-badge-2__item.is-in .v-chapter-badge-2__img { animation: v-chapter-badge-2-sway 9s ease-in-out 900ms infinite alternate; }
+.v-chapter-badge-2__item.is-out { animation: v-chapter-badge-2-out 320ms var(--ease-out, ease-out) both; }
+
+/* the ink ring that spreads at the moment it lands */
+.v-chapter-badge-2__ink {
+  position: absolute; inset: 9%; border-radius: 50%;
+  border: 2px solid rgba(var(--cb2-glow), .8); opacity: 0;
+}
+.v-chapter-badge-2__item.is-in .v-chapter-badge-2__ink { animation: v-chapter-badge-2-ink 760ms var(--ease-out, ease-out) 300ms both; }
+
+.v-chapter-badge-2.is-paused .v-chapter-badge-2__img,
+.v-chapter-badge-2.is-offscreen .v-chapter-badge-2__img { animation-play-state: paused; }
+
+@keyframes v-chapter-badge-2-stamp {
+  0%   { opacity: 0; transform: translateY(-14%) scale(1.24) rotate(calc(var(--cb2-tilt) - 10deg)); }
+  45%  { opacity: 1; transform: translateY(0) scale(.95) rotate(calc(var(--cb2-tilt) + 1deg)); }
+  70%  { transform: scale(1.02) rotate(var(--cb2-tilt)); }
+  100% { opacity: 1; transform: scale(1) rotate(var(--cb2-tilt)); }
+}
+@keyframes v-chapter-badge-2-out {
+  from { opacity: 1; transform: scale(1) rotate(var(--cb2-tilt)); }
+  to   { opacity: 0; transform: translateY(6%) scale(.9) rotate(var(--cb2-tilt)); }
+}
+@keyframes v-chapter-badge-2-ink {
+  from { opacity: .75; transform: scale(.92); }
+  to   { opacity: 0; transform: scale(1.32); }
+}
+@keyframes v-chapter-badge-2-sway {
+  from { transform: translateY(0) rotate(0deg); }
+  to   { transform: translateY(-5px) rotate(2.5deg); }
+}
+
+/* the tag: a thin rule like the callout's, reading bottom to top */
+.v-chapter-badge-2__tag {
+  writing-mode: vertical-rl; transform: rotate(180deg) translateY(-10px);
+  display: flex; align-items: center; gap: 10px; margin: 0 0 10px;
+  padding-left: 10px; border-left: 1px solid rgba(var(--cb2-glow), .45);
+  opacity: 0; transition: opacity 300ms var(--ease-out, ease-out), transform 420ms var(--ease-out, ease-out);
+}
+.v-chapter-badge-2.has-object .v-chapter-badge-2__tag { opacity: 1; transform: rotate(180deg); transition-delay: 280ms; }
+.v-chapter-badge-2__tag-name {
+  font-family: var(--display, 'Anton', sans-serif); font-size: 18px; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--you, #FFB547);
+}
+.v-chapter-badge-2__tag-line {
+  font-family: var(--body, sans-serif); font-size: 12px; font-weight: 600; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--muted, #B4B6BC); white-space: nowrap;
+}
+
+/* less motion: a plain crossfade, no stamp, no sway, no peek */
+.v-chapter-badge-2--reduced .v-chapter-badge-2__item { transition: opacity 300ms linear; }
+.v-chapter-badge-2--reduced .v-chapter-badge-2__item.is-in,
+.v-chapter-badge-2--reduced .v-chapter-badge-2__item.is-out { animation: none; }
+.v-chapter-badge-2--reduced .v-chapter-badge-2__item.is-in .v-chapter-badge-2__img,
+.v-chapter-badge-2--reduced .v-chapter-badge-2__item.is-in .v-chapter-badge-2__ink { animation: none; }
+.v-chapter-badge-2--reduced .v-chapter-badge-2__item.is-out { opacity: 0; }
+.v-chapter-badge-2--reduced .v-chapter-badge-2__peek,
+.v-chapter-badge-2--reduced .v-chapter-badge-2__glow,
+.v-chapter-badge-2--reduced .v-chapter-badge-2__tag { transition: opacity 300ms linear; }
+.v-chapter-badge-2--reduced .v-chapter-badge-2__clip:hover .v-chapter-badge-2__peek { transform: none; }
+.v-chapter-badge-2--reduced.has-object .v-chapter-badge-2__glow { transform: scale(1.35); }
+
+@media (prefers-reduced-motion: reduce) {
+  .v-chapter-badge-2 *, .v-chapter-badge-2 *::before { animation: none !important; }
+  .v-chapter-badge-2__item.is-in { opacity: 1; }
+}
+
+/* desktop only: hidden where the callout hides */
+@media (max-width: 1180px) {
+  .v-chapter-badge-2 { display: none; }
+}
