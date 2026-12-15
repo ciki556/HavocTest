@@ -1,10 +1,10 @@
 // Final call, design 3: "Split end".
 // The page ends on a split. Left: the HAVOC logo under the lamp, LEVEL UP FOR REAL. again,
 // the same Download as the hero (ui.js + config.js, "Soon" until a store link exists) and
-// Contact. Right: the real Gold rank badge, built as a thick 3D object from stacked layers,
+// Contact. Right: the real Olympian badge, built as a thick 3D object from stacked layers,
 // turning slowly on rotateY. Drag it to spin it, let go and it settles back to its slow turn.
-// A pause button stops it (it moves for longer than 5 s). Under it, the real ladder: Gold is
-// rank 3 of 9, from 900 RP (ranked_rules in supabase/schema.sql). The footer is one thin line.
+// A pause button stops it (it moves for longer than 5 s). Under it, the real ladder: the nine ranks,
+// then Olympian, the best 100 Universals: a place, not a rank (ranked_rules in supabase/schema.sql). The footer is one thin line.
 //
 // Only transform and opacity move. The turn runs on requestAnimationFrame only while the
 // block is on screen and the tab is visible. Reduced motion: no turn, no entry, badge at rest.
@@ -16,9 +16,9 @@ export const meta = Object.freeze({
   key: 'final-call',
   n: 3,
   name: 'Split end',
-  idea: 'Headline, Download and Contact on the left under the lamp; the real Gold badge turns '
+  idea: 'Headline, Download and Contact on the left under the lamp; the real Olympian badge turns '
     + 'slowly on the right as a thick 3D object you can drag to spin; the real 9-rank ladder '
-    + 'under it with Gold lit; the footer is one thin line with a Credits drawer.',
+    + 'under it with Olympian lit at the top; the footer is one thin line with a Credits drawer.',
 });
 
 const CLS = 'v-final-call-3';
@@ -37,9 +37,6 @@ const LADDER = Object.freeze([
   ['Bronze', 0], ['Silver', 400], ['Gold', 900], ['Platinum', 1800], ['Emerald', 2450],
   ['Diamond', 3000], ['Master', 3350], ['Grandmaster', 3750], ['Universal', 4000],
 ]);
-const GOLD = 2;
-// Read off assets/screens/ranked.webp (test member Alex Mora).
-const TEST_MEMBER = 'Test member Alex Mora: Gold, 1,258 RP, 542 RP to Platinum.';
 
 // Same sources as the app's credits page (html/credits.html) and data/*-licence.txt.
 const CREDITS = Object.freeze([
@@ -78,7 +75,7 @@ function buildLeft(base, ids) {
   l2.append(el('span', 'fc3-in', 'for real.'));
   head.append(l1, l2);
 
-  const text = el('p', 'fc3-text', 'Every workout earns rank. Everyone starts at Bronze. Gold starts at 900\u00a0RP.');
+  const text = el('p', 'fc3-text', 'Every workout earns rank. Everyone starts at Bronze. The best 100 Universals are Olympian.');
   const cta = el('div', 'fc3-cta');
   const row = el('div', 'fc3-row');
   const dl = el('div', 'fc3-dl dl-row');
@@ -100,12 +97,12 @@ function buildBadge(base) {
   const fig = el('figure', 'fc3-badge');
   const stage = el('div', 'fc3-stage');
   stage.setAttribute('role', 'img');
-  stage.setAttribute('aria-label', 'The Gold rank badge from the app, turning slowly.');
+  stage.setAttribute('aria-label', 'The Olympian badge from the app, turning slowly.');
   const pool = el('i', 'fc3-pool');
   const shadow = el('i', 'fc3-shadow');
   const slide = el('div', 'fc3-slide');
   const spin = el('div', 'fc3-spin');
-  const src = base + '/assets/ranks/gold.png';
+  const src = base + '/assets/ranks/olympian.png';
   for (let i = 0; i < LAYERS; i += 1) {
     const layer = el('img', 'fc3-layer' + (i === LAYERS - 1 ? ' is-front' : i === 0 ? ' is-back' : ''));
     layer.src = src;
@@ -137,19 +134,20 @@ function buildBadge(base) {
 
 function buildCaption() {
   const cap = el('figcaption', 'fc3-cap');
-  const name = el('p', 'fc3-name', 'Gold');
-  const step = el('p', 'fc3-step', 'Rank 3 of 9 · from 900 RP');
+  const name = el('p', 'fc3-name', 'Olympian');
+  const step = el('p', 'fc3-step', 'The best 100 Universals · a place, not a rank');
   const ladder = el('ol', 'fc3-ladder');
-  ladder.setAttribute('aria-label', 'The nine ranks, Bronze to Universal');
-  LADDER.forEach(([rank, rp], i) => {
-    const li = el('li', 'fc3-tick' + (i === GOLD ? ' is-gold' : '') + (i === 0 || i === GOLD || i === LADDER.length - 1 ? ' has-label' : ''));
+  ladder.setAttribute('aria-label', 'The nine ranks, Bronze to Universal, then Olympian');
+  const ticks = [...LADDER, ['Olympian', null]];
+  ticks.forEach(([rank, rp], i) => {
+    const top = i === ticks.length - 1;
+    const li = el('li', 'fc3-tick' + (top ? ' is-lit' : '') + (i === 0 || top ? ' has-label' : ''));
     li.style.setProperty('--fc3-i', String(i));
     li.append(el('span', 'fc3-tick-name', rank));
-    li.append(el('span', 'sr-only', ', from ' + rp.toLocaleString('en-US') + ' RP'));
+    li.append(el('span', 'sr-only', rp === null ? ', the best 100 Universals' : ', from ' + rp.toLocaleString('en-US') + ' RP'));
     ladder.append(li);
   });
-  const member = el('p', 'fc3-member', TEST_MEMBER);
-  cap.append(name, step, ladder, member);
+  cap.append(name, step, ladder);
   return cap;
 }
 

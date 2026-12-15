@@ -10,10 +10,13 @@ import {
 } from '../js/variants.js';
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), '..');
+// Andrija's picks (2026-12-15). Everything else stays on design 1.
+const PICKED = { conveyor: 2, 'ranked-climb': 2, 'more-in-app': 2, 'final-call': 3 };
+const def = (key) => PICKED[key] ?? DEFAULT_CHOICE;
 
-test('every thing defaults to design 1', () => {
+test('every thing defaults to the picked design', () => {
   const picks = readChoices('', null);
-  for (const t of THINGS) assert.equal(picks[t.key], DEFAULT_CHOICE, t.key);
+  for (const t of THINGS) assert.equal(picks[t.key], def(t.key), t.key);
   assert.equal(Object.keys(picks).length, THINGS.length);
 });
 
@@ -28,10 +31,10 @@ test('the address picks a design per thing', () => {
   assert.equal(picks['duel-week'], 1);
 });
 
-test('wrong values fall back to design 1', () => {
+test('wrong values fall back to the default', () => {
   const bad = ['0', '6', '-1', '2.5', 'two', '', ' ', '1e1', '03x', '999'];
   for (const value of bad) {
-    assert.equal(readChoices('?conveyor=' + encodeURIComponent(value)).conveyor, 1, 'conveyor=' + value);
+    assert.equal(readChoices('?conveyor=' + encodeURIComponent(value)).conveyor, 2, 'conveyor=' + value);
   }
   assert.equal(readChoices('?duel-week=4')['duel-week'], 1, 'only 3 duel designs');
   assert.equal(readChoices('?conveyor=5').conveyor, 5, 'the conveyor has a fifth');
@@ -53,11 +56,11 @@ test('the address wins over storage, storage wins over the default', () => {
   const picks = readChoices('?conveyor=2', stored);
   assert.equal(picks.conveyor, 2);
   assert.equal(picks['final-call'], 3);
-  assert.equal(picks['more-in-app'], 1, 'a stored wrong value is ignored');
-  assert.equal(readChoices('', 'not an object').conveyor, 1);
+  assert.equal(picks['more-in-app'], 2, 'a stored wrong value is ignored');
+  assert.equal(readChoices('', 'not an object').conveyor, 2);
 });
 
-test('writeSearch keeps other parameters and leaves design 1 out', () => {
+test('writeSearch keeps other parameters and leaves defaults out', () => {
   const picks = { ...readChoices(''), conveyor: 3, 'streak-flames': 2 };
   const search = writeSearch('?chapter=duels&conveyor=5&rule-facts=2', picks);
   const params = new URLSearchParams(search);
@@ -111,4 +114,11 @@ test('the design words never use banned claims', () => {
       assert.doesNotMatch(src, /cheat-proof/i, t.key + '/' + n);
     }
   }
+});
+
+test('a pick that equals the default is left out of the address', () => {
+  const picks = { ...readChoices(''), conveyor: 1, 'final-call': 3 };
+  const params = new URLSearchParams(writeSearch('', picks));
+  assert.equal(params.get('conveyor'), '1', 'design 1 is not the conveyor default');
+  assert.equal(params.has('final-call'), false);
 });

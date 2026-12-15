@@ -104,8 +104,8 @@
 .v-final-call-3 .fc3-sheen { /* one light band that crosses the face as it turns */
   position: absolute; inset: 0; overflow: hidden; pointer-events: none; backface-visibility: hidden;
   transform: translateZ(calc(6 * var(--fc3-step)));
-  -webkit-mask: url("../../../assets/ranks/gold.png") center / 100% 100% no-repeat;
-  mask: url("../../../assets/ranks/gold.png") center / 100% 100% no-repeat;
+  -webkit-mask: url("../../../assets/ranks/olympian.png") center / 100% 100% no-repeat;
+  mask: url("../../../assets/ranks/olympian.png") center / 100% 100% no-repeat;
 }
 .v-final-call-3 .fc3-band {
   position: absolute; top: -10%; bottom: -10%; left: 30%; width: 40%;
@@ -119,14 +119,14 @@
 .v-final-call-3 .fc3-step { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .v-final-call-3 .fc3-ladder {
   list-style: none; margin: 16px 0 0; padding: 0 0 22px; width: 100%;
-  display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); align-items: end; gap: 6px; position: relative;
+  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); align-items: end; gap: 6px; position: relative;
 }
 .v-final-call-3 .fc3-tick {
   position: relative; height: 10px; border-radius: 2px; background: var(--edge-2);
   transform-origin: 50% 100%; transform: scaleY(0);
   transition: transform 500ms var(--ease-out) calc(900ms + var(--fc3-i) * 55ms);
 }
-.v-final-call-3 .fc3-tick.is-gold { height: 20px; background: var(--you); }
+.v-final-call-3 .fc3-tick.is-lit { height: 20px; background: var(--you); }
 .v-final-call-3 .fc3-tick-name {
   position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
   font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--muted); display: none;
@@ -134,7 +134,7 @@
 .v-final-call-3 .fc3-tick.has-label .fc3-tick-name { display: block; }
 .v-final-call-3 .fc3-tick:first-child .fc3-tick-name { left: 0; transform: none; }
 .v-final-call-3 .fc3-tick:last-child .fc3-tick-name { left: auto; right: 0; transform: none; }
-.v-final-call-3 .fc3-tick.is-gold .fc3-tick-name { color: var(--you); }
+.v-final-call-3 .fc3-tick.is-lit .fc3-tick-name { color: var(--you); }
 .v-final-call-3 .fc3-member { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
 .v-final-call-3 .fc3-cap { opacity: 0; transition: opacity 700ms var(--ease-out) 820ms; }
 .v-final-call-3 .fc3-pause { position: absolute; top: calc(var(--fc3-size) * 1.22 - 44px); right: max(0px, calc(50% - var(--fc3-size) * .75)); }

@@ -2,13 +2,14 @@
 //
 // Each part ("thing") has 3 designs (the conveyor has 5) in variants/<key>/<n>/: an index.js
 // that exports meta and mount(el, ctx) -> { destroy() }, and a style.css. The pick comes from
-// the address (?conveyor=3&ranked-climb=2), then from localStorage, then design 1.
+// the address (?conveyor=3&ranked-climb=2), then from localStorage, then the picked default
+// (Andrija's picks, 2026-12-15: Hazard tape, Season track, Tabs, Split end; design 1 elsewhere).
 // A wrong value (0, 9, "two") is ignored.
 //
 // The pure parts (THINGS, parseChoice, readChoices, writeSearch) have no DOM and are tested
 // in tests/variants.test.mjs. createVariants() does the mounting in the browser.
 
-export const STORAGE_KEY = 'havoc-site-designs';
+export const STORAGE_KEY = 'havoc-site-designs-2'; // new key so old trial picks don't hide the chosen defaults
 export const DEFAULT_CHOICE = 1;
 
 // Page order. `where` says where the design's slot goes (see hostParent below).
@@ -16,17 +17,17 @@ export const DEFAULT_CHOICE = 1;
 export const THINGS = Object.freeze([
   thing('rule-facts', 'Rule facts', 'hero', ['Spec row', 'Stacked ledger', 'Linked facts']),
   thing('chapter-badge', 'Chapter badge', 'hero', ['Pinned left', 'Edge stamp', 'Spec tag']),
-  thing('conveyor', 'Conveyor', 'band', ['Industrial belt', 'Hazard tape', 'Floodlight marquee', 'Arena LED ticker', 'Cracked steel']),
+  thing('conveyor', 'Conveyor', 'band', ['Industrial belt', 'Hazard tape', 'Floodlight marquee', 'Arena LED ticker', 'Cracked steel'], 2),
   thing('log-and-break', 'Log it, break it', 'lower', ['Set row zoom', 'Pinned phone', 'Glass pane']),
-  thing('ranked-climb', 'Ranked climb', 'lower', ['The tower', 'Season track', 'Orbit']),
+  thing('ranked-climb', 'Ranked climb', 'lower', ['The tower', 'Season track', 'Orbit'], 2),
   thing('duel-week', 'Duel week', 'lower', ['Split stage', 'Week board', 'VS card']),
   thing('streak-flames', 'Streak flames', 'lower', ['Evolution row', 'Day slider', 'Film strip']),
-  thing('more-in-app', 'More in the app', 'lower', ['Bento', 'Tabs', 'Shelf']),
-  thing('final-call', 'Final call', 'lower', ['Lamp poster', 'Belt stop', 'Split end']),
+  thing('more-in-app', 'More in the app', 'lower', ['Bento', 'Tabs', 'Shelf'], 2),
+  thing('final-call', 'Final call', 'lower', ['Lamp poster', 'Belt stop', 'Split end'], 3),
 ]);
 
-function thing(key, label, where, names) {
-  return Object.freeze({ key, label, where, names: Object.freeze(names), count: names.length });
+function thing(key, label, where, names, def = DEFAULT_CHOICE) {
+  return Object.freeze({ key, label, where, names: Object.freeze(names), count: names.length, def });
 }
 
 const BY_KEY = new Map(THINGS.map((t) => [t.key, t]));
@@ -43,7 +44,7 @@ export function parseChoice(value, count) {
   return n >= 1 && n <= count ? n : null;
 }
 
-/** The pick for every thing: address first, then what was stored, then design 1. */
+/** The pick for every thing: address first, then what was stored, then the thing's default. */
 export function readChoices(search = '', stored = null) {
   const params = new URLSearchParams(search);
   const saved = stored && typeof stored === 'object' ? stored : {};
@@ -51,18 +52,18 @@ export function readChoices(search = '', stored = null) {
   for (const t of THINGS) {
     out[t.key] = parseChoice(params.get(t.key), t.count)
       ?? parseChoice(saved[t.key], t.count)
-      ?? DEFAULT_CHOICE;
+      ?? t.def;
   }
   return Object.freeze(out);
 }
 
 /** The address search string with the picks written in. Other parameters are kept as they were.
- *  Design 1 is left out, so a plain address means "all design 1". */
+ *  A default pick is left out, so a plain address means "all defaults". */
 export function writeSearch(search, choices) {
   const params = new URLSearchParams(search);
   for (const t of THINGS) {
     const n = parseChoice(choices && choices[t.key], t.count);
-    if (n && n !== DEFAULT_CHOICE) params.set(t.key, String(n));
+    if (n && n !== t.def) params.set(t.key, String(n));
     else params.delete(t.key);
   }
   const text = params.toString();
