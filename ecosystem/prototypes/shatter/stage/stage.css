@@ -1,0 +1,101 @@
+/* The test stage: a phone column with the app screen, the controls and the meter.
+   Phone: the controls are a dock over the bottom of the screen. Wide screens: beside the column. */
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #000; color: var(--text); font-family: var(--body); }
+body { min-height: 100dvh; -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; }
+
+.st-col { position: relative; max-width: 430px; margin: 0 auto; }
+.st-screen {
+  position: relative; height: 100dvh; overflow: hidden; background: #000;
+  padding-top: var(--safe-top);
+}
+/* the capture keeps its own shape; the live parts sit on its two set rows */
+.st-app { position: relative; width: 100%; aspect-ratio: 1170 / 2532; }
+.st-capture { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
+.st-live { position: absolute; left: 4%; right: 4%; top: 56%; display: grid; gap: 10px; padding: 4px 1% 16px; background: #000; }
+
+.st-set {
+  display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 12px;
+  min-height: 72px; padding: 10px 14px 10px 10px;
+  background: #16171B; border: 1px solid rgba(255, 181, 71, .55); border-radius: 14px;
+}
+.st-set-n { color: var(--you); font: 400 28px/1 var(--display); text-align: center; }
+.st-set-body { display: grid; gap: 2px; }
+.st-set-name { color: var(--muted); font: 600 13px/16px var(--body); text-transform: uppercase; letter-spacing: .08em; }
+.st-set-val { color: var(--text); font: 400 30px/1.05 var(--display); text-transform: uppercase; letter-spacing: .01em; }
+.st-set-tick {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22px;
+  background: var(--you); color: var(--you-ink); font: 400 16px/1 var(--display); letter-spacing: .04em;
+}
+.st-meta { display: flex; gap: 10px; }
+.st-rank, .st-duel {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px;
+  background: #16171B; border: 1px solid rgba(243, 241, 236, .14); border-radius: 20px;
+  font: 600 14px/18px var(--body);
+}
+.st-rank-dot { width: 10px; height: 10px; border-radius: 5px; background: #C9CDD6; }
+.st-duel { margin-left: auto; }
+.st-duel b { font: 400 20px/1 var(--display); font-weight: 400; }
+.st-duel .is-you { color: var(--you); }
+.st-duel .is-them { color: var(--them); }
+.st-v { color: var(--muted); font-size: 12px; }
+.st-duel-who { color: var(--muted); }
+
+/* ---------- the meter: after each run ---------- */
+.st-meter {
+  position: fixed; z-index: 60; top: calc(var(--safe-top) + 8px); left: 50%; transform: translateX(-50%);
+  width: min(414px, calc(100% - 16px));
+  padding: 8px 12px; border-radius: 12px;
+  background: rgba(10, 10, 12, .92); border: 1px solid rgba(243, 241, 236, .16);
+  font: 500 12px/17px ui-monospace, 'SF Mono', Menlo, monospace; color: var(--text);
+  white-space: pre-wrap;
+}
+.st-meter[hidden] { display: none; }
+.st-meter .is-bad { color: #FF8A95; }
+.st-meter .is-good { color: #3DDC97; }
+
+/* ---------- the controls ---------- */
+.st-panel {
+  position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; max-width: 430px; margin: 0 auto;
+  padding: 10px 10px calc(var(--safe-bottom) + 10px);
+  background: rgba(8, 8, 10, .94); border-top: 1px solid rgba(243, 241, 236, .14);
+  display: grid; gap: 8px;
+}
+.st-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.st-picker button {
+  flex: 1; min-width: 0; min-height: 40px; padding: 0 6px; border-radius: 10px; cursor: pointer;
+  background: #16171B; color: var(--text); border: 1px solid rgba(243, 241, 236, .14);
+  font: 400 18px/1 var(--display); letter-spacing: .02em;
+}
+.st-picker button[aria-checked="true"] { background: var(--you); color: var(--you-ink); border-color: var(--you); }
+.st-picker button.is-empty { color: var(--muted); }
+.st-picker button.is-empty[aria-checked="true"] { color: var(--you-ink); }
+.st-idea { margin: 0; color: var(--muted); font: 400 12px/16px var(--body); min-height: 16px; }
+.st-idea b { color: var(--text); font-weight: 600; }
+.st-triggers { display: grid; grid-template-columns: repeat(3, 1fr); }
+.st-btn {
+  min-height: 44px; padding: 4px 8px; border-radius: 10px; cursor: pointer;
+  background: #202127; color: var(--text); border: 1px solid rgba(243, 241, 236, .12);
+  font: 600 13px/16px var(--body);
+}
+.st-btn.is-go { background: rgba(255, 181, 71, .14); border-color: rgba(255, 181, 71, .45); color: var(--you-hot); }
+.st-btn:active { filter: brightness(.8); }
+.st-btn:focus-visible, .st-picker button:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
+.st-btn[disabled] { opacity: .4; pointer-events: none; }
+.st-more summary { cursor: pointer; color: var(--muted); font: 600 12px/28px var(--body); text-transform: uppercase; letter-spacing: .1em; }
+.st-more[open] { display: grid; gap: 6px; }
+.st-tools .st-btn { flex: 1; }
+.st-check { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font: 500 13px/16px var(--body); }
+.st-check input { width: 18px; height: 18px; accent-color: var(--you); }
+.st-seed { margin-left: auto; color: var(--muted); font: 500 12px/16px ui-monospace, Menlo, monospace; }
+.st-seed b { color: var(--text); font-weight: 500; }
+
+/* wide screens: the controls beside the column, all shown */
+@media (min-width: 1000px) {
+  .st-panel {
+    left: calc(50% + 215px + 24px); right: auto; top: 24px; bottom: auto; width: 340px; margin: 0;
+    border: 1px solid rgba(243, 241, 236, .14); border-radius: 16px; padding: 14px;
+  }
+  .st-meter { left: calc(50% - 215px - 24px - 300px); transform: none; width: 300px; top: 24px; }
+}

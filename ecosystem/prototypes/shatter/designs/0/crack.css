@@ -1,0 +1,123 @@
+/* Design 0's styles: the crack section of css/havoc-motion.css (lines 525-632, commit 22f78d2),
+   copied unchanged, then the .k-btn rules the crack's Share and Done use (css/havoc.css 440-572),
+   scoped to the crack. The tokens (--you, --text ...) come from stage/card.css. */
+/* ==== crack (js/motion/crack.js or js/havoc-motion.js) ==== */
+/* crack (Floodlight II): the screen cracks and shatters, then the result card slams in.
+   Built by crack.js; every class is .m-crack-*. Every moving part is driven by the Web
+   Animations API (transform and opacity only), so the plain CSS here is the resting end state:
+   a skip or motion off simply shows it. Colours come from the colorway (--you, --you-rgb,
+   --you-hot, --scene-light), so every theme works. The logo stamp is the supplied image, as is. */
+
+.m-crack {
+  position: fixed; inset: 0; z-index: 170;
+  display: grid; place-items: center;
+  /* the bottom padding keeps the headline clear of Share and Done, so it sits a little above the middle */
+  padding: calc(var(--safe-top, 0px) + 24px) var(--pad, 20px) calc(var(--safe-bottom, 0px) + 24px + var(--m-crack-actions-h, 150px));
+  overflow: hidden; isolation: isolate;
+  color: var(--text); text-align: center;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.m-crack:focus { outline: none; }
+
+/* black behind everything, then a calm pool of your light behind the value (crack.js sets its top) */
+.m-crack-bg { position: absolute; inset: 0; z-index: -6; background: #000; }
+.m-crack-pool {
+  position: absolute; left: 50%; top: 42%; width: 720px; height: 720px; margin: -360px 0 0 -360px; z-index: -5;
+  background:
+    radial-gradient(closest-side, rgba(var(--you-rgb), .30), rgba(var(--you-rgb), .08) 55%, rgba(var(--you-rgb), 0)),
+    radial-gradient(closest-side, color-mix(in srgb, var(--scene-light) 18%, transparent), transparent 40%);
+  opacity: .8; pointer-events: none;
+}
+
+/* ---------- the break (only while it runs; removed once settled) ---------- */
+.m-crack-backdrop { position: absolute; z-index: -4; background: #000; }
+/* the light, the shards and the canvas shake together */
+.m-crack-quake { position: absolute; inset: 0; z-index: -3; pointer-events: none; }
+.m-crack-light {
+  position: absolute; inset: 0; z-index: 0; opacity: 0;
+  transform-origin: var(--ix, 50%) var(--iy, 50%);
+  background:
+    radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), var(--you-hot) 0, rgba(var(--you-rgb), .7) 6%, rgba(var(--you-rgb), .25) 22%, rgba(var(--you-rgb), 0) 45%);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+.m-crack-fx { position: absolute; inset: 0; z-index: 1; perspective: 1000px; pointer-events: none; }
+.m-crack-shard {
+  position: absolute; inset: 0; overflow: hidden;
+  backface-visibility: hidden; will-change: transform, opacity;
+}
+/* the copies must not take the overlay's centred text: they look exactly like the page */
+.m-crack-clip { position: absolute; overflow: hidden; contain: paint; text-align: start; }
+.m-crack-copy {
+  position: absolute !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important;
+  width: 100% !important; height: 100% !important; margin: 0 !important; transform: none !important;
+  animation: none !important; transition: none !important; pointer-events: none;
+}
+.m-crack-copy *, .m-crack-copy *::before, .m-crack-copy *::after { animation-play-state: paused !important; transition: none !important; }
+.m-crack-sheen {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .0) 20%, rgba(255, 255, 255, .55) 50%, rgba(var(--you-rgb), .2) 60%, rgba(255, 255, 255, 0) 80%);
+  mix-blend-mode: screen;
+}
+/* each shard darkens as it tilts away */
+.m-crack-shade { position: absolute; inset: 0; opacity: 0; background: #000; pointer-events: none; }
+/* the lit inner edge of each shard (the clip keeps only the inner half of the stroke) */
+.m-crack-edge { position: absolute; left: 0; top: 0; opacity: 0; overflow: visible; pointer-events: none; }
+.m-crack-edge-glow { fill: none; stroke: rgba(var(--you-rgb), .35); stroke-width: 3; stroke-linejoin: miter; }
+.m-crack-edge-core { fill: none; stroke: var(--you-hot); stroke-width: 1.5; stroke-linejoin: miter; opacity: .75; }
+.m-crack-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+
+/* ---------- the result card ---------- */
+.m-crack-stage { width: 100%; max-width: 380px; }
+.m-crack-card { display: grid; justify-items: center; }
+.m-crack-stamp {
+  display: block; width: 56px; height: 56px; margin: 0 0 20px;
+  transform: rotate(-4deg);
+  box-shadow: 0 0 0 1px rgba(243, 241, 236, .14), 0 0 28px rgba(var(--you-rgb), .35), 0 10px 30px rgba(0, 0, 0, .8);
+}
+.m-crack-kicker { margin: 0; color: var(--you); font: 600 13px/18px var(--body); text-transform: uppercase; letter-spacing: .12em; }
+.m-crack-title {
+  margin: 10px 0 0; font: 400 44px/.95 var(--display); text-transform: uppercase; letter-spacing: .01em;
+  color: var(--text); text-wrap: balance; overflow-wrap: anywhere;
+}
+.m-crack-value {
+  margin: 6px 0 0; max-width: 100%;
+  font: 400 min(92px, calc((100vw - 2 * var(--pad, 20px)) / (var(--len, 6) * .5))) / .95 var(--display);
+  text-transform: uppercase; letter-spacing: .01em; white-space: nowrap;
+  color: var(--you);
+  text-shadow: 0 0 34px rgba(var(--you-rgb), .5), 0 0 2px rgba(var(--you-rgb), .6);
+  font-variant-numeric: tabular-nums;
+}
+/* the "v" in a duel score: small, lower-case, quiet */
+.m-crack-vs { display: inline-block; margin: 0 .08em; font-size: .5em; vertical-align: .32em; text-transform: none; color: var(--muted); text-shadow: none; }
+.m-crack-line { margin: 14px 0 0; max-width: 32ch; text-wrap: balance; color: var(--muted); font: 400 15px/22px var(--body); }
+.m-crack-kicker[hidden], .m-crack-value[hidden], .m-crack-line[hidden] { display: none; }
+/* Share and Done near the thumb, pinned to the bottom */
+.m-crack-actions {
+  position: absolute; left: var(--pad, 20px); right: var(--pad, 20px); bottom: calc(var(--safe-bottom, 0px) + 24px);
+  max-width: 380px; margin: 0 auto; display: grid; gap: 8px;
+}
+.m-crack-actions .k-btn.is-primary { box-shadow: 0 0 40px rgba(var(--you-rgb), .3); }
+.m-crack-actions svg { width: 20px; height: 20px; fill: currentColor; margin-right: 8px; }
+.m-crack-status { min-height: 20px; margin: 2px 0 0; color: var(--muted); font: 400 14px/20px var(--body); }
+
+@media (max-height: 700px) {
+  .m-crack-stamp { width: 44px; height: 44px; margin-bottom: 14px; }
+  .m-crack-title { font-size: 38px; }
+  .m-crack { padding-bottom: calc(var(--safe-bottom, 0px) + 16px + var(--m-crack-actions-h, 150px)); }
+  .m-crack-actions { bottom: calc(var(--safe-bottom, 0px) + 16px); }
+}
+
+
+/* ---- from css/havoc.css: the buttons (scoped to the crack) ---- */
+.m-crack-actions .k-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px;
+  border: 0; border-radius: var(--radius-btn); background: var(--surface); color: var(--text);
+  font: 600 16px/20px var(--body); text-decoration: none; white-space: nowrap; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  transition: filter 120ms linear, transform 120ms linear;
+}
+.m-crack-actions .k-btn:active { filter: brightness(.8); transform: scale(.98); }
+.m-crack-actions .k-btn.is-primary { background: var(--you); color: var(--you-ink); }
+.m-crack-actions .k-btn.is-block { width: 100%; }

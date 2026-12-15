@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>HAVOC shatter: test stage</title>
+  <link rel="icon" href="assets/havoc-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="stage/card.css">
+  <link rel="stylesheet" href="stage/stage.css">
+  <script type="module" src="stage/stage.js"></script>
+</head>
+<body>
+  <div class="st-col">
+    <!-- the app screen that breaks: a real capture, with live parts on top -->
+    <main class="st-screen" id="screen" aria-label="Test app screen">
+      <div class="st-app">
+        <img class="st-capture" src="assets/workout-logging.webp" alt="" width="1170" height="2532" decoding="async" fetchpriority="high">
+        <section class="st-live" aria-label="Live parts">
+          <div class="st-set" id="liveSet">
+            <span class="st-set-n">3</span>
+            <div class="st-set-body">
+              <span class="st-set-name">Bench press</span>
+              <span class="st-set-val">75 kg x 8</span>
+            </div>
+            <span class="st-set-tick">PB</span>
+          </div>
+          <div class="st-meta">
+            <span class="st-rank" id="liveRank"><span class="st-rank-dot"></span>Silver 860 RP</span>
+            <span class="st-duel" id="liveDuel"><b class="is-you">384</b><span class="st-v">v</span><b class="is-them">311</b><span class="st-duel-who">Sam</span></span>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <output class="st-meter" id="meter" aria-live="polite" hidden></output>
+
+    <aside class="st-panel" id="panel" aria-label="Test controls">
+      <div class="st-row st-picker" role="radiogroup" aria-label="Design" id="picker"></div>
+      <p class="st-idea" id="idea"></p>
+      <div class="st-row st-triggers">
+        <button type="button" class="st-btn is-go" data-kind="pb">New personal best</button>
+        <button type="button" class="st-btn is-go" data-kind="rank">Rank up: Silver to Gold</button>
+        <button type="button" class="st-btn is-go" data-kind="duel">Duel won 384 v 311</button>
+      </div>
+      <details class="st-more" id="more">
+        <summary>Test tools</summary>
+        <div class="st-row st-tools">
+          <button type="button" class="st-btn" id="replay">Replay</button>
+          <button type="button" class="st-btn" id="reseed">Random seed</button>
+          <button type="button" class="st-btn" id="skipTest">Tap-to-skip test</button>
+        </div>
+        <div class="st-row st-tools">
+          <label class="st-check"><input type="checkbox" id="slowmo"> Slow-mo x4</label>
+          <label class="st-check"><input type="checkbox" id="reduced"> Reduced motion</label>
+          <span class="st-seed">Seed <b id="seed">1</b></span>
+        </div>
+      </details>
+    </aside>
+  </div>
+</body>
+</html>

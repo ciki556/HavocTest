@@ -1,0 +1,11 @@
+/* Design 5 (Implosion): only the colour-fringe copies of the card's words. At rest they are hidden,
+   so a skip or the end of the run shows the plain card. */
+[data-shatter-root="5"] .sh-card { position: relative; }
+.im5-ghost {
+  position: absolute; inset: 0; display: grid; justify-items: center; align-content: start;
+  pointer-events: none; opacity: 0; mix-blend-mode: screen;
+}
+.im5-ghost .sh-stamp { visibility: hidden; }
+.im5-ghost * { text-shadow: none !important; }
+.im5-ghost.is-you * { color: #FFB547 !important; }
+.im5-ghost.is-them * { color: #6E8BFF !important; }

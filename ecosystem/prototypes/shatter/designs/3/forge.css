@@ -1,0 +1,23 @@
+/* Design 3, Forge burst: the card's red-hot copies. They sit over the real card and only
+   their opacity moves; the glow is fixed here, so nothing repaints while it plays. */
+.f3-hot {
+  position: absolute; margin: 0; pointer-events: none;
+  display: grid; justify-items: center; text-align: center;
+  will-change: transform, opacity;
+}
+.f3-hot .sh-kicker, .f3-hot .sh-line { visibility: hidden; }
+.f3-hot .sh-stamp { box-shadow: none; }
+
+/* white-hot, the moment it lands */
+.f3-white .sh-title, .f3-white .sh-value, .f3-white .sh-vs {
+  color: #FFFBF2;
+  text-shadow: 0 0 4px #FFFFFF, 0 0 14px #FFD08A, 0 0 34px #FF8A2A, 0 0 70px rgba(255, 90, 20, .7);
+}
+.f3-white .sh-stamp { filter: brightness(2.4) sepia(1) saturate(2.5); }
+
+/* red-hot, as it cools */
+.f3-red .sh-title, .f3-red .sh-value, .f3-red .sh-vs {
+  color: #FF5418;
+  text-shadow: 0 0 8px rgba(255, 70, 12, .95), 0 0 26px rgba(214, 40, 6, .8), 0 0 60px rgba(150, 20, 0, .6);
+}
+.f3-red .sh-stamp { filter: sepia(1) saturate(6) hue-rotate(-28deg) brightness(.95); }

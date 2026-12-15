@@ -1,0 +1,103 @@
+/* The overlay and the result card every design uses (built by stage/run.js; every class is .sh-*).
+   The plain CSS here is the resting end state: a skip or reduced motion simply shows it. Designs
+   move things with the Web Animations API, transform and opacity only.
+   The tokens are the app's (css/havoc.css), so a design looks the same once it moves in. */
+:root {
+  --text: #F3F1EC;
+  --muted: #B4B6BC;
+  --you: #FFB547;
+  --you-rgb: 255, 181, 71;
+  --you-ink: #1A1206;
+  --you-hot: #FFE6B8;
+  --them: #6E8BFF;
+  --them-rgb: 110, 139, 255;
+  --scene-light: var(--you);
+  --surface: #16171B;
+  --display: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  --body: 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
+  --pad: 20px;
+  --radius-btn: 12px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.sh-root {
+  position: fixed; inset: 0; z-index: 170;
+  display: grid; place-items: center;
+  padding: calc(var(--safe-top) + 24px) var(--pad) calc(var(--safe-bottom) + 24px + 150px);
+  overflow: hidden; isolation: isolate;
+  color: var(--text); text-align: center; font-family: var(--body);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  -webkit-user-select: none; user-select: none;
+}
+.sh-root:focus { outline: none; }
+
+/* layers, back to front: black, the design's break, the pool of light, the card, the design's top */
+.sh-bg { position: absolute; inset: 0; z-index: -6; background: #000; }
+.sh-fx { position: absolute; inset: 0; z-index: -4; pointer-events: none; overflow: hidden; }
+.sh-pool {
+  position: absolute; left: 50%; top: 42%; width: 720px; height: 720px; margin: -360px 0 0 -360px; z-index: -3;
+  background:
+    radial-gradient(closest-side, rgba(var(--you-rgb), .30), rgba(var(--you-rgb), .08) 55%, rgba(var(--you-rgb), 0)),
+    radial-gradient(closest-side, color-mix(in srgb, var(--scene-light) 18%, transparent), transparent 40%);
+  opacity: .8; pointer-events: none;
+}
+.sh-top { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.sh-fx canvas, .sh-top canvas { position: absolute; left: 0; top: 0; }
+
+/* a copy of the screen (domCopy): it looks exactly like the page and never moves by itself */
+.sh-copy {
+  position: absolute !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important;
+  width: 100% !important; height: 100% !important; margin: 0 !important; transform: none !important;
+  animation: none !important; transition: none !important; pointer-events: none;
+}
+.sh-copy *, .sh-copy *::before, .sh-copy *::after { animation-play-state: paused !important; transition: none !important; }
+
+/* ---------- the result card ---------- */
+.sh-stage { width: 100%; max-width: 380px; position: relative; z-index: 1; }
+.sh-card { display: grid; justify-items: center; }
+.sh-stamp {
+  display: block; width: 56px; height: 56px; margin: 0 0 20px;
+  transform: rotate(-4deg);
+  box-shadow: 0 0 0 1px rgba(243, 241, 236, .14), 0 0 28px rgba(var(--you-rgb), .35), 0 10px 30px rgba(0, 0, 0, .8);
+}
+.sh-kicker { margin: 0; color: var(--you); font: 600 13px/18px var(--body); text-transform: uppercase; letter-spacing: .12em; }
+.sh-title {
+  margin: 10px 0 0; font: 400 44px/.95 var(--display); text-transform: uppercase; letter-spacing: .01em;
+  color: var(--text); text-wrap: balance; overflow-wrap: anywhere;
+}
+.sh-value {
+  margin: 6px 0 0; max-width: 100%;
+  font: 400 min(92px, calc((100vw - 2 * var(--pad)) / (var(--len, 6) * .5))) / .95 var(--display);
+  text-transform: uppercase; letter-spacing: .01em; white-space: nowrap;
+  color: var(--you);
+  text-shadow: 0 0 34px rgba(var(--you-rgb), .5), 0 0 2px rgba(var(--you-rgb), .6);
+  font-variant-numeric: tabular-nums;
+}
+.sh-vs { display: inline-block; margin: 0 .08em; font-size: .5em; vertical-align: .32em; text-transform: none; color: var(--muted); text-shadow: none; }
+.sh-line { margin: 14px 0 0; max-width: 32ch; text-wrap: balance; color: var(--muted); font: 400 15px/22px var(--body); }
+.sh-kicker[hidden], .sh-value[hidden], .sh-line[hidden] { display: none; }
+
+/* Share and Done near the thumb */
+.sh-actions {
+  position: absolute; left: var(--pad); right: var(--pad); bottom: calc(var(--safe-bottom) + 24px); z-index: 3;
+  max-width: 380px; margin: 0 auto; display: grid; gap: 8px;
+}
+.sh-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 18px;
+  border: 0; border-radius: var(--radius-btn); background: var(--surface); color: var(--text);
+  font: 600 16px/20px var(--body); cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+.sh-btn:active { filter: brightness(.8); }
+.sh-btn:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
+.sh-btn.is-primary { background: var(--you); color: var(--you-ink); box-shadow: 0 0 40px rgba(var(--you-rgb), .3); }
+.sh-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.sh-status { min-height: 20px; margin: 2px 0 0; color: var(--muted); font: 400 14px/20px var(--body); }
+
+@media (max-height: 700px) {
+  .sh-stamp { width: 44px; height: 44px; margin-bottom: 14px; }
+  .sh-title { font-size: 38px; }
+  .sh-root { padding-bottom: calc(var(--safe-bottom) + 16px + 150px); }
+  .sh-actions { bottom: calc(var(--safe-bottom) + 16px); }
+}
