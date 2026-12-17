@@ -1,0 +1,126 @@
+/* Design 6: Forge combo. Every class is .f6-*. Copied from design 1 (the strike, the ingot,
+   LIFT) with the combo added at the end (the stamp, the heated bar, the heat sweep). The parts
+   never take a tap (pointer-events: none); they move only by transform and opacity (Web Animations
+   in tick.js, meter.js, rest.js and end.js). */
+.f6-sparks, .f6-over, .f6-ring, .f6-ingot, .f6-halo, .f6-tip, .f6-flash, .f6-lift { pointer-events: none; }
+.f6-sparks { position: absolute; display: block; }
+
+/* ---------- the tick: one light layer over the row, above the rest veil ---------- */
+.f6-over { position: absolute; display: block; will-change: transform; }
+.f6-strike { position: absolute; display: block; }
+.f6-glow, .f6-ring { position: absolute; inset: 0; border-radius: 50%; opacity: 0; will-change: transform, opacity; }
+.f6-glow {
+  display: grid; place-items: center; color: var(--you-ink, #1A1206);
+  background: radial-gradient(circle, #FFFDF6 0%, #FFE6B8 44%, #FFB547 80%);
+  box-shadow: 0 0 22px 4px rgba(255, 150, 50, .85), 0 0 4px 1px #FFF1D6;
+}
+.f6-glow > svg { width: 24px; height: 24px; fill: currentColor; stroke: none; }
+.f6-ring { box-shadow: inset 0 0 0 2px #FFE1AE, 0 0 14px rgba(255, 128, 34, .8); }
+.f6-ring.is-wide { border-radius: var(--radius-btn, 12px); }
+.f6-heat, .f6-seam { position: absolute; opacity: 0; transform-origin: 100% 50%; will-change: transform, opacity; }
+.f6-heat { inset: 0; background: linear-gradient(270deg, rgba(255, 150, 46, .42) 0, rgba(255, 120, 30, .2) 38%, rgba(255, 100, 20, 0) 88%); }
+.f6-heat.is-hot { background: linear-gradient(270deg, rgba(255, 248, 230, .5) 0, rgba(255, 214, 150, .22) 30%, rgba(255, 214, 150, 0) 66%); }
+.f6-seam { left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(270deg, #FFF8EA 0, #FFB547 34%, rgba(255, 112, 30, .6) 62%, rgba(255, 112, 30, 0) 96%); box-shadow: 0 0 10px rgba(255, 140, 40, .7); }
+
+/* the Tick button in the bar at the end of the rest */
+.wo-bar-btn.f6-tick { position: relative; isolation: isolate; }
+
+/* ---------- the rest: the ingot (behind the bar's text, inside the bar) ---------- */
+.wo-bar.f6-bar > .f6-ingot { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; }
+.f6-ingot > span { position: absolute; inset: 0; display: block; }
+.f6-hot { background: radial-gradient(120% 110% at 28% 100%, rgba(255, 248, 228, .9) 0, rgba(255, 228, 178, .6) 42%, rgba(255, 214, 150, .12) 78%, rgba(255, 214, 150, 0) 100%); }
+.f6-cool { opacity: 0; background: linear-gradient(180deg, rgba(128, 40, 6, .2) 0, rgba(150, 48, 8, .44) 100%); }
+.f6-rim { height: 3px; bottom: auto !important; background: linear-gradient(90deg, rgba(255, 253, 244, .2), #FFFDF4 30%, #FFFDF4 70%, rgba(255, 253, 244, .2)); box-shadow: 0 0 14px 3px rgba(255, 236, 200, .9); }
+.f6-beat { opacity: 0; background: radial-gradient(90% 100% at 26% 80%, rgba(255, 252, 240, .95) 0, rgba(255, 232, 190, .55) 45%, rgba(255, 230, 184, .08) 100%); }
+.f6-flare { opacity: 0; background: radial-gradient(100% 140% at 50% 100%, #FFFDF4 0, rgba(255, 240, 210, .9) 45%, rgba(255, 230, 184, .3) 85%); }
+.f6-shimmer { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; display: block; background: linear-gradient(90deg, rgba(255, 250, 236, 0), rgba(255, 250, 236, .3) 50%, rgba(255, 250, 236, 0)); transform: translateX(-100%); will-change: transform; }
+.f6-halo {
+  position: absolute; left: 0; right: 0; bottom: 100%; height: 96px; z-index: -1;
+  background: radial-gradient(64% 100% at 50% 100%, rgba(255, 160, 52, .5) 0, rgba(255, 112, 30, .16) 50%, rgba(255, 112, 30, 0) 80%);
+}
+.f6-halo.is-beat { opacity: 0; height: 160px; background: radial-gradient(70% 100% at 30% 100%, rgba(255, 214, 150, .7) 0, rgba(255, 150, 46, .25) 45%, rgba(255, 112, 30, 0) 80%); }
+.f6-tip {
+  position: absolute; left: 0; bottom: -4px; z-index: 1; width: 22px; height: 16px; margin-left: -11px; border-radius: 50%;
+  background: radial-gradient(closest-side, #FFFDF4 0, #FFD696 38%, rgba(255, 128, 34, .5) 66%, rgba(255, 128, 34, 0) 100%);
+  will-change: transform, opacity;
+}
+.wo-bar .rest-label.f6-label { display: flex; align-items: center; gap: 8px; }
+.f6-clock { width: 22px; height: 22px; flex: none; display: block; overflow: visible; }
+.f6-clock circle { fill: none; stroke-width: 3; }
+.f6-clock .f6-track { stroke: color-mix(in srgb, var(--you-ink) 22%, transparent); }
+.f6-clock .f6-sweep { stroke: var(--you-ink); stroke-linecap: round; }
+
+/* ---------- the end of the rest ---------- */
+.f6-flash {
+  position: absolute; inset: 0; z-index: 3; opacity: 0;
+  background: radial-gradient(70% 170% at var(--fx, 80%) 50%, #FFFDF6 0, #FFE6B8 26%, rgba(255, 181, 71, .9) 58%, rgba(255, 128, 34, .35) 100%);
+}
+.f6-flash.is-soft { z-index: -1; background: linear-gradient(180deg, rgba(255, 181, 71, .5), rgba(255, 181, 71, .12)); }
+.f6-lift {
+  position: absolute; bottom: calc(100% + 18px); z-index: 2; opacity: 0; white-space: nowrap;
+  font: 400 46px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; color: #FFF1D6;
+  text-shadow: 0 0 2px #FFFDF6, 0 0 16px rgba(255, 150, 46, .95), 0 0 36px rgba(255, 112, 30, .6);
+  will-change: transform, opacity;
+}
+.wo-bar.f6-end .wo-bar-btn.f6-tick { z-index: 4; }
+
+/* ---------- the combo: the stamped number (on a layer over the rest veil) ---------- */
+.f6-layer, .f6-anchor, .f6-stamp, .f6-meter, .f6-clip, .f6-sweep { pointer-events: none; }
+.f6-layer { position: absolute; inset: 0; overflow: hidden; contain: strict; display: block; }
+.f6-anchor { position: absolute; left: 0; top: 0; width: 0; height: 0; display: block; }
+.f6-stamp {
+  position: absolute; left: 0; top: 0; display: grid; justify-items: center; white-space: nowrap; opacity: 0;
+  font: 400 30px/1 var(--display); letter-spacing: .01em; will-change: transform, opacity;
+}
+.f6-stamp.is-2 { font-size: 36px; }
+.f6-stamp.is-3 { font-size: 42px; }
+.f6-stamp.is-4 { font-size: 46px; }
+.f6-stamp-hot {
+  position: absolute; left: 0; right: 0; top: 0; text-align: center; color: #FFFDF6; opacity: 0;
+  text-shadow: 0 0 6px #FFF8EA, 0 0 22px rgba(255, 200, 120, .95); will-change: opacity;
+}
+.f6-stamp-tag {
+  display: block; margin-top: 4px; padding: 4px 7px 3px; border-radius: 5px; opacity: 0;
+  background: linear-gradient(180deg, #2A1406, #120803); color: #FFE6B8; text-shadow: none;
+  font: 800 11px/1 var(--body); letter-spacing: .16em;
+  box-shadow: 0 0 0 1px rgba(255, 150, 46, .7), 0 0 14px rgba(255, 112, 30, .55); will-change: opacity;
+}
+
+/* ---------- the combo meter: a heated bar on the set header line ---------- */
+.wo-sets.f6-sets { position: relative; }
+.f6-meter { position: absolute; left: 0; right: 0; top: 0; height: 24px; z-index: 1; display: block; }
+.f6-track {
+  position: absolute; left: 8px; right: 64px; bottom: 3px; height: 4px; overflow: hidden; border-radius: 2px; display: block;
+  background: linear-gradient(180deg, #24150C, #160C06); box-shadow: inset 0 0 0 1px rgba(150, 48, 8, .35);
+  will-change: transform;
+}
+.f6-fill {
+  position: absolute; inset: 0; display: block; transform-origin: 0 50%; transform: scaleX(0);
+  background: linear-gradient(90deg, #6E1C04 0, #B4400C 30%, #FF7A1E 62%, #FFB547 84%, #FFE6B8 100%);
+  will-change: transform;
+}
+.f6-fill-glow { position: absolute; inset: 0; display: block; opacity: 0; background: linear-gradient(90deg, rgba(255, 214, 150, 0) 40%, rgba(255, 248, 230, .85) 100%); }
+.f6-head {
+  position: absolute; inset: 0; display: block; opacity: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, rgba(255, 253, 244, 0) calc(100% - 40px), #FFFDF4 calc(100% - 2px), rgba(255, 253, 244, 0) 100%);
+  will-change: transform, opacity;
+}
+.f6-notch { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #000; display: block; }
+.f6-label {
+  position: absolute; right: 8px; bottom: 0; display: flex; align-items: baseline; gap: 6px;
+  font: 400 20px/20px var(--display); letter-spacing: .02em; color: var(--you); transform-origin: 100% 60%;
+  font-variant-numeric: tabular-nums; will-change: transform, opacity;
+}
+.f6-label small { font: 800 10px/1 var(--body); letter-spacing: .16em; color: #FFE6B8; text-shadow: 0 0 8px rgba(255, 128, 34, .8); }
+
+/* a full combo: a band of heat over the whole card */
+.f6-clip { position: absolute; inset: 0; overflow: hidden; z-index: 2; display: block; }
+.f6-sweep {
+  position: absolute; top: 24px; left: 0; bottom: 0; width: 45%; display: block; opacity: 0; will-change: transform, opacity;
+  background: linear-gradient(100deg, rgba(255, 214, 150, 0), rgba(255, 236, 200, .16) 42%, rgba(255, 128, 34, .24) 56%, rgba(255, 112, 30, 0));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .f6-sparks, .f6-over, .f6-ring, .f6-flash, .f6-lift, .f6-beat, .f6-flare, .f6-shimmer, .f6-halo.is-beat, .f6-layer, .f6-clip, .f6-head { display: none; }
+}
+html[data-motion="off"] :is(.f6-sparks, .f6-over, .f6-ring, .f6-flash, .f6-lift, .f6-beat, .f6-flare, .f6-shimmer, .f6-halo.is-beat, .f6-layer, .f6-clip, .f6-head) { display: none; }

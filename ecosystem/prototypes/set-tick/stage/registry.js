@@ -2,7 +2,7 @@
      meta     { n, name, idea }     n is its number; name and idea are short plain English
      default  { tick, restStart, restTick, restEnd, destroy }   (see README.md, "The contract")
    0 is the app's current set-tick. Add a new design's number here once its folder exists. */
-export const DESIGN_NUMBERS = Object.freeze([0, 1, 2, 3, 4, 5]);
+export const DESIGN_NUMBERS = Object.freeze([0, 1, 2, 3, 4, 5, 6]);
 export const HOOKS = Object.freeze(['tick', 'restStart', 'restTick', 'restEnd', 'destroy']);
 
 /* every page load gets fresh design files (the server sends no cache rules) */

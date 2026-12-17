@@ -16,6 +16,7 @@ design: `docs/frames-<n>-*.png`.
 - **3 Glass stamp**: the check lands like a stamp on glass, micro-cracks race out and seal, a glint sweeps the row; the rest is a narrowing beam of light; the end flares with a soft shock ring. (Ties to Floodlight glass.)
 - **4 Pulse**: the row thumps and a heartbeat line runs into the check; the rest ring breathes slowly ("breathe in"), the beat quickens in the last 3 s ("get ready") and the ring snaps full.
 - **5 Combo meter**: each set adds to a combo (x1, x2, x3 FULL COMBO) with a number pop and a meter across the card; the rest is a cooldown ring that charges up; the end flashes READY.
+- **6 Forge combo**: 1 with the combo of 5: the combo number (x1, x2, x3) is stamped beside the check like hot metal and glows hotter, with more sparks, as the combo grows; a heated bar across the card fills one part per set; all sets done adds FULL COMBO, a ring of sparks and a heat sweep over the card; the rest is 1's ingot (it lands as hot as the combo), the end is 1's LIFT. Frames: `docs/frames-6-*.png` (`designs/6/test/frames.py`), sheet row: `docs/sheet-6.png` (`designs/6/test/sheet.py`).
 
 ### How to compare
 
@@ -49,6 +50,7 @@ bar change, a few times a second, so the rest costs about the same as today.
 | 3 Glass stamp | 407 to 432 | 784 to 799 |
 | 4 Pulse | about 602 | about 762 |
 | 5 Combo meter | 626 to 633 | 783 to 799 |
+| 6 Forge combo | 602 to 608 | 781 to 784 |
 
 ## Open it
 
