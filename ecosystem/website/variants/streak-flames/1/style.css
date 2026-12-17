@@ -116,7 +116,16 @@
 .v-streak-flames-1.is-done .sf1-here { opacity: 1; transform: none; }
 
 /* Blaze, the current flame: a small pop when it lights, then a slow flicker while on screen */
-.v-streak-flames-1 .is-current .sf1-art { transform: scale(1.22); transform-origin: 50% 100%; }
+/* Size grows with the stage: Ember smallest, Eternal largest. Each picture has different empty
+   space around it, so every flame is first moved to sit centred on the box floor (translate, in %
+   of the box, measured from the PNG's visible pixels), then scaled to its share of the box height
+   (Ember 50%, Flame 62%, Blaze 74%, Inferno 87%, Eternal 100%). */
+.v-streak-flames-1 .sf1-art { transform-origin: 50% 100%; }
+.v-streak-flames-1 .sf1-ember .sf1-art   { transform: scale(.533) translate(-1.04%, 2.08%); }
+.v-streak-flames-1 .sf1-flame .sf1-art   { transform: scale(.669) translate(-.26%, 3.13%); }
+.v-streak-flames-1 .sf1-blaze .sf1-art   { transform: scale(1.174) translate(-14.58%, 6.25%); }
+.v-streak-flames-1 .sf1-inferno .sf1-art { transform: scale(.938) translate(0, 3.65%); }
+.v-streak-flames-1 .sf1-eternal .sf1-art { transform: scale(1.289) translate(-.26%, 7.81%); }
 .v-streak-flames-1.is-done .is-onscreen .is-current .sf1-lit .sf1-img,
 .v-streak-flames-1.is-done .sf1-stage.is-onscreen .is-current .sf1-lit .sf1-img {
   animation: sf1-flicker 2.6s var(--ease-io) infinite;
