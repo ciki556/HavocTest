@@ -13,6 +13,9 @@
 /* ---------- the letterbox cover: three lit shots, the name as the title card ---------- */
 .pf-cover { position: relative; padding-top: calc(var(--safe-top) + 60px); background: #000; }
 .pf-cover::after { content: ''; display: block; height: 24px; background: #000; }
+/* Your own profile has no bar over the cover (Settings lives in the dock's menu): the shots
+   start right under the status bar, with no empty band above them. */
+.pf-cover:not(:has(> .pf-cover-bar)) { padding-top: var(--safe-top); }
 .pf-cover-bar {
   position: absolute; top: 0; left: 0; right: 0; z-index: 3;
   display: flex; align-items: center; justify-content: flex-end; gap: 8px;
@@ -307,6 +310,7 @@ a.pf-trend:active { background: var(--pf-tile-2); }
 /* ---------- computers: the same column, a little more air ---------- */
 @media (min-width: 1081px) {
   .pf-cover { padding-top: 60px; border-radius: var(--radius); overflow: hidden; }
+  .pf-cover:not(:has(> .pf-cover-bar)) { padding-top: 0; }
   .pf-cover-bar { padding-top: 8px; min-height: 60px; }
   .pf-shots { height: 280px; }
   .pf-loading, .pf-msg, .pf-guest { padding-top: 48px; }

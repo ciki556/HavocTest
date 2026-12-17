@@ -268,23 +268,50 @@
     return true;
   }
 
-  /* ---------- the top bar: the small title shows once the big one scrolls away ---------- */
+  /* ---------- the top bar: the small title shows once the big one scrolls away ----------
+     A see-through bar (.k-top.is-over) stays pinned at the top (css/havoc.css) and turns solid
+     the moment the big title starts to slide under it, so only the scene is ever seen through
+     it. The line is the bar's own bottom edge (status bar included), not a fixed 64 px. */
+  var BAR_FALLBACK_PX = 64;
+  var REWIRE_DELAY_MS = 150;
+  function barClear(bar) {
+    var h = bar ? Math.round(bar.getBoundingClientRect().height) : 0;
+    return '-' + (h > 0 ? h : BAR_FALLBACK_PX) + 'px 0px 0px 0px';
+  }
+  /* true once the top of the watched heading has gone above the observer's (shrunk) top line */
+  function isUnderBar(entry) {
+    var line = entry.rootBounds ? entry.rootBounds.top : BAR_FALLBACK_PX;
+    return entry.boundingClientRect.top < line;
+  }
   var titleWatch = null;
   function wireTopTitle() {
     var small = $('.k-top-title.is-quiet');
-    if (!small || !('IntersectionObserver' in window)) return;
+    var bar = small ? small.closest('.k-top') : $('.k-top.is-over');
+    if (!bar || !('IntersectionObserver' in window)) return;
     if (titleWatch) titleWatch.disconnect();
+    titleWatch = null;
     var bigs = $$('.k-title h1, .k-hero-title');
     var big = bigs.filter(function (h) { return h.getClientRects().length > 0; })[0] || bigs[0];
     if (!big) return;
-    var bar = small.closest('.k-top');
+    /* the kicker line just above the title is the first words to reach the bar */
+    var before = big.previousElementSibling;
+    var lead = before && before.matches('.k-kicker') ? before : big;
     titleWatch = new IntersectionObserver(function (entries) {
       /* a heading that is still hidden (drawn after the data loads) does not count as scrolled away */
-      var gone = !entries[0].isIntersecting && big.getClientRects().length > 0;
-      small.classList.toggle('is-on', gone);
-      if (bar && bar.classList.contains('is-over')) bar.classList.toggle('is-stuck', gone);
-    }, { rootMargin: '-64px 0px 0px 0px' });
+      var shown = big.getClientRects().length > 0;
+      entries.forEach(function (entry) {
+        var under = shown && isUnderBar(entry);
+        if (entry.target === big && small) small.classList.toggle('is-on', under && !entry.isIntersecting);
+        if (entry.target === lead && bar.classList.contains('is-over')) bar.classList.toggle('is-stuck', under);
+      });
+    }, { rootMargin: barClear(bar), threshold: [0, 1] });
     titleWatch.observe(big);
+    if (lead !== big) titleWatch.observe(lead);
+  }
+  var rewireTimer = 0;
+  function onResize() {
+    clearTimeout(rewireTimer);
+    rewireTimer = setTimeout(wireTopTitle, REWIRE_DELAY_MS);
   }
 
   /* ---------- shared taps ---------- */
@@ -337,6 +364,7 @@
   function boot() {
     paintScenes(document);
     wireTopTitle();
+    window.addEventListener('resize', onResize);
     document.addEventListener('click', onClick);
     document.addEventListener('input', onInput);
     document.addEventListener('keydown', trapKeys);
@@ -350,7 +378,9 @@
     toast: toast, openSheet: openSheet, closeSheet: closeSheet, confirm: confirmDialog,
     once: once, reduced: reduced,
     /* call after drawing a hero later, so the small top title follows the visible big title */
-    rewireTitle: wireTopTitle
+    rewireTitle: wireTopTitle,
+    /* for pages with their own title watch under a see-through bar */
+    barClear: barClear, isUnderBar: isUnderBar
   };
   /* The motion modules were written against the mockup's HK. */
   window.HK = window.HK || {

@@ -741,11 +741,16 @@
         heroWatch = null;
         if (!small || !big || !('IntersectionObserver' in window)) return;
         const bar = small.closest('.k-top');
+        // The bar's own bottom edge is the line (havoc-ui.js): it turns solid as the heading
+        // starts to slide under it.
+        const kit = window.HavocUI || {};
+        const margin = kit.barClear ? kit.barClear(bar) : '-64px 0px 0px 0px';
         heroWatch = new IntersectionObserver((entries) => {
-            const gone = !entries[0].isIntersecting;
-            small.classList.toggle('is-on', gone);
-            if (bar) bar.classList.toggle('is-stuck', gone);
-        }, { rootMargin: '-64px 0px 0px 0px' });
+            const entry = entries[entries.length - 1];
+            const under = kit.isUnderBar ? kit.isUnderBar(entry) : !entry.isIntersecting;
+            small.classList.toggle('is-on', under && !entry.isIntersecting);
+            if (bar) bar.classList.toggle('is-stuck', under);
+        }, { rootMargin: margin, threshold: [0, 1] });
         heroWatch.observe(big);
     }
 

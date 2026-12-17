@@ -229,11 +229,16 @@
         const bar = $('viewPeople') && $('viewPeople').querySelector('.k-top');
         const small = bar && bar.querySelector('.k-top-title.is-quiet');
         if (!big || !small || !('IntersectionObserver' in window)) return;
+        // The bar's own bottom edge is the line (havoc-ui.js): it turns solid as the heading
+        // starts to slide under it. People's bar may be hidden now, so Chats' bar (same height) is measured.
+        const kit = window.HavocUI || {};
+        const margin = kit.barClear ? kit.barClear(document.querySelector('.k-top.is-over')) : '-64px 0px 0px 0px';
         new IntersectionObserver((entries) => {
-            const gone = !entries[0].isIntersecting && !$('viewPeople').hidden;
-            small.classList.toggle('is-on', gone);
-            bar.classList.toggle('is-stuck', gone);
-        }, { rootMargin: '-64px 0px 0px 0px' }).observe(big);
+            const entry = entries[entries.length - 1];
+            const under = (kit.isUnderBar ? kit.isUnderBar(entry) : !entry.isIntersecting) && !$('viewPeople').hidden;
+            small.classList.toggle('is-on', under && !entry.isIntersecting);
+            bar.classList.toggle('is-stuck', under);
+        }, { rootMargin: margin, threshold: [0, 1] }).observe(big);
     }
 
     paintIcons(document);

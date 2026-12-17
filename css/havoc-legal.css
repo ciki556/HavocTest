@@ -155,7 +155,10 @@ body.pub-page > main.k-page { min-height: 0; padding-bottom: 0; }
 .ct-credit-list .k-row-end a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- collaborations (co-) ---------- */
-.co-hero .k-hero-body { padding-top: calc(200px); }
+/* The sticky site header above is in the flow and already holds the status bar, so the scene
+   starts right under it (no safe-area gap, no dead band) and the title 200 under that. */
+.co-hero .k-hero-media { top: 0; }
+.co-hero .k-hero-body { padding-top: 200px; }
 .co-open { display: inline-flex; align-items: center; gap: 8px; }
 .co-open i { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 10px rgba(61, 220, 151, .6); }
 .co-big { margin: 18px 0 0; font: 400 64px/.9 var(--display); color: var(--amber); letter-spacing: .01em; text-shadow: 0 0 40px rgba(var(--you-rgb), .3); }

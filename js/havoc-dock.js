@@ -1,5 +1,5 @@
 /* HAVOC dock (dock idea 2 from zz-havoc/concept-11/dock-variants.js): a floating pill with the
-   name of the place you are on; tap it (or press, slide up and let go) and the eight places fan
+   name of the place you are on; tap it (or press, slide up and let go) and the nine places fan
    up above it as big Anton links. The amber play button on the right opens Workout.
    Loaded with defer on every page (stamped head). It mounts only on member pages: a page with
    the rail (<nav class="rail">) whose body has no data-no-dock. Phones only: on computers
@@ -27,13 +27,14 @@
     ['chats', 'Chats', '/html/social.html#messages'],
     ['profile', 'Profile', '/html/dashboard.html'],
     ['calendar', 'Calendar', '/html/calendar.html'],
-    ['tools', 'Tools', '/html/toolbox.html']
+    ['tools', 'Tools', '/html/toolbox.html'],
+    ['settings', 'Settings', '/html/settings.html']
   ];
   var PARENT = {
     'home.html': 'home', 'workout.html': 'workout', 'ranked.html': 'ranked', 'duels.html': 'duels',
     'social.html': 'chats', 'friends.html': 'chats',
     'dashboard.html': 'profile', 'profile.html': 'profile', 'achievements.html': 'profile',
-    'calendar.html': 'calendar'
+    'calendar.html': 'calendar', 'settings.html': 'settings'
   };
   /* Pages with their own Start button: no play button in the dock. */
   var NO_PLAY = { home: true, workout: true, calendar: true };

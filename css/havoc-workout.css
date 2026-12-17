@@ -23,6 +23,10 @@ html.in-workout .vdock, html.in-workout .dock-scrim { display: none !important; 
 
 /* ---------- messages: signed out, no plan, rest day, failed ---------- */
 .wo-message .k-hero-body { padding-bottom: 24px; }
+/* No bar over these scenes (rest day, signed out, no plan): the scene starts right under the
+   status bar, with no empty band above its lamp. */
+.wo-message .k-hero-media { top: var(--safe-top); }
+.wo-message .k-hero-body { padding-top: calc(var(--safe-top) + 176px); }
 .wo-message .k-hero-line { color: var(--muted); font-weight: 400; }
 .wo-message .k-ghost { margin-top: 8px; }
 
@@ -30,7 +34,7 @@ html.in-workout .vdock, html.in-workout .dock-scrim { display: none !important; 
 .wo-hero .k-hero-media { top: calc(var(--safe-top) + 32px); max-height: 263px; }
 .wo-hero .k-hero-body { padding-top: calc(var(--safe-top) + min(66.6vw, 263px) + 8px); padding-bottom: 8px; }
 .wo-hero-top {
-  position: absolute; z-index: 2; top: calc(var(--safe-top) + 10px); left: 12px; right: var(--pad);
+  position: absolute; z-index: 2; top: calc(var(--safe-top) + 8px); left: 8px; right: var(--pad);
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
 .wo-date { position: relative; z-index: 2; text-shadow: 0 1px 8px #000; }
@@ -89,8 +93,11 @@ html.in-workout .vdock, html.in-workout .dock-scrim { display: none !important; 
 .wo-tip span { display: block; margin-top: 2px; font: 400 15px/22px var(--body); color: var(--muted); }
 
 /* ---------- the logging page ---------- */
+/* #woHead only holds the head: without this box the sticky head would be held inside it and
+   scroll away with the first set; with it the head stays pinned under the status bar. */
+#woHead { display: contents; }
 .wo-log-head {
-  position: sticky; top: 0; z-index: 25; padding: calc(var(--safe-top) + 12px) 12px 12px;
+  position: sticky; top: 0; z-index: 25; padding: calc(var(--safe-top) + 8px) 8px 12px;
   /* Solid black, hairline, no blur: the shared pinned-bar rule in havoc.css. */
   -webkit-user-select: none; user-select: none;
 }
@@ -100,7 +107,7 @@ html.in-workout .vdock, html.in-workout .dock-scrim { display: none !important; 
 .wo-log-meta { margin: 2px 0 0; font: 600 13px/18px var(--body); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wo-log-row .k-badge { max-width: 46vw; overflow: hidden; }
 .wo-log-row .k-badge > span { overflow: hidden; text-overflow: ellipsis; }
-.wo-segs { display: grid; gap: 6px; margin: 12px 4px 0; }
+.wo-segs { display: grid; gap: 6px; margin: 12px 8px 0; }
 .wo-segs > span { display: grid; gap: 2px; }
 .wo-segs i { display: block; height: 4px; background: rgba(243, 241, 236, .14); transition: background 300ms linear, box-shadow 300ms linear; }
 .wo-segs i.is-done { background: var(--you); box-shadow: 0 0 8px rgba(var(--you-rgb), .6); }
@@ -226,7 +233,7 @@ button.wo-bar { width: 100%; border: 0; text-align: left; font: inherit; cursor:
 
 /* The rest: amber, the clock large, the next set where the thumb is, a line draining. */
 .wo-bar.is-rest {
-  display: grid; gap: 12px; align-items: end; padding-top: 16px;
+  display: grid; gap: 12px; align-items: end; padding-top: 16px; padding-bottom: calc(var(--safe-bottom) + 20px);
   background: var(--you); color: var(--you-ink); -webkit-backdrop-filter: none; backdrop-filter: none;
   box-shadow: 0 -40px 80px rgba(var(--you-rgb), .3);
 }
@@ -246,7 +253,9 @@ button.wo-bar { width: 100%; border: 0; text-align: left; font: inherit; cursor:
 .wo-bar.is-rest .wo-bar-txt > span.rest-label { color: var(--you-ink); }
 .rest-clock { display: block; font: 400 120px/104px var(--display) !important; letter-spacing: .01em; color: var(--you-ink); font-variant-numeric: tabular-nums; overflow: visible !important; }
 .wo-skip.k-btn { min-height: 52px; padding: 0 20px; margin-bottom: 2px; border: 0; background: var(--you-ink); color: var(--you); cursor: pointer; flex: none; }
-.wo-drain { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: color-mix(in srgb, var(--you-ink) 20%, transparent); }
+/* The draining line rides just above the home indicator, so the amber itself reaches the
+   screen's bottom edge (on a phone without one it is the bar's bottom edge). */
+.wo-drain { position: absolute; left: 0; right: 0; bottom: var(--safe-bottom); height: 8px; background: color-mix(in srgb, var(--you-ink) 20%, transparent); }
 .wo-drain i { display: block; height: 100%; width: var(--left, 100%); background: var(--you-ink); transition: width 250ms linear; }
 .wo-veil { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .72); opacity: 0; pointer-events: none; transition: opacity 500ms var(--ease); }
 .wo-veil.is-on { opacity: 1; }
@@ -271,7 +280,7 @@ button.wo-bar { width: 100%; border: 0; text-align: left; font: inherit; cursor:
 
 /* ---------- the finish card ---------- */
 .wo-finish-card {
-  position: relative; padding: calc(var(--safe-top) + 56px) var(--pad) 40px; text-align: center;
+  position: relative; padding: calc(var(--safe-top) + 24px) var(--pad) 40px; text-align: center;
   background: radial-gradient(80% 60% at 50% 0%, rgba(var(--you-rgb), .3), rgba(var(--you-rgb), 0) 70%), #000;
 }
 .wo-finish-card .k-kicker { margin-bottom: 8px; }

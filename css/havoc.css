@@ -165,6 +165,10 @@
 :root[data-look="violet"] body::before { background: #000; }
 @media (display-mode: standalone) {
   :root[data-look="violet"]::after { background: #000; }
+  /* brotein.css pads the body by the status bar in the home-screen app. Every HAVOC bar, hero
+     and page head already starts at var(--safe-top) itself, so that padding put the whole page
+     a status bar lower (and a status bar taller than the screen). The sides stay padded. */
+  :root[data-look="violet"] body { padding-top: 0; }
 }
 :root[data-look="violet"] ::selection { background: rgba(var(--you-rgb), .4); color: #fff; }
 :root[data-look="violet"] :focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
@@ -284,11 +288,21 @@ html:has(.fq-layer:not([hidden])) body, html:has(.pic-crop:not([hidden])) body, 
 html:has(dialog[open]:modal) { overflow: hidden; overscroll-behavior: none; }
 html:has(dialog[open]:modal) body { overflow: visible; }
 
+/* ---- every page: no double-tap zoom, no rubber-band ----
+   Pinch zoom is cancelled by js/no-zoom.js. overscroll-behavior: none on html stops the page
+   being dragged down past the top (or up past the bottom) in Safari and the home-screen app;
+   normal scrolling and momentum are untouched. Home and Chats have pull to refresh:
+   havoc-motion.css's html.m-pull-refresh-on puts back contain there, which wins on specificity.
+   Inner scrollers keep their scroll to themselves, so the end of a list never moves the page. */
+html { touch-action: manipulation; overscroll-behavior: none; }
+.lst, .msgs, .tools-card, .sheet-card, .plan-modal-card, .progress-story-compose, .post-reply-list,
+.gif-picker__results, .emoji-picker, .chat-report-dialog, .gf-suggest, .ct-thread, .soc-picker, .soc-people,
+.k-sheet, .vd-fan { overscroll-behavior: contain; }
+
 /* ---- one-screen pages (<html data-screen="one">: the intro, 404, offline; js/screen-lock.js) ----
-   No double-tap zoom; while the content fits, no scroll and no rubber-band. screen-lock.js
-   drops .is-screen-locked by itself when the content does not fit or a field is being typed in.
+   While the content fits, no scroll and no rubber-band. screen-lock.js drops .is-screen-locked
+   by itself when the content does not fit or a field is being typed in.
    Side-scrolling rows inside (the welcome cards) keep their own overflow-x. */
-html[data-screen="one"] { touch-action: manipulation; }
 html.is-screen-locked:has(> body), html.is-screen-locked body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 html.is-screen-locked body { height: 100dvh; }
 
@@ -457,6 +471,8 @@ body.k-no-dock .k-page { padding-bottom: calc(var(--safe-bottom) + 32px); }
   :root .shell > .main.k-page { max-width: 640px; padding: 24px 0 64px; }
   .main.k-page .k-top-logo { display: none; }
   .main.k-page .k-top.is-over { position: relative; }
+  /* beside the rail the see-through bar spans the column, as before it was pinned on phones */
+  .main.k-page .k-top.is-over:not(.is-stuck) { max-width: none; margin: 0; }
 }
 .k-pad { padding-left: var(--pad); padding-right: var(--pad); }
 .k-stack > * + * { margin-top: 12px; }
@@ -480,9 +496,11 @@ body.k-no-dock .k-page { padding-bottom: calc(var(--safe-bottom) + 32px); }
   background: #000; box-shadow: inset 0 -1px 0 var(--k-line);
   transition: background-color 180ms linear, box-shadow 180ms linear;
 }
-/* At scroll 0 over a lit scene: see-through, the fade stays inside the bar's own box. */
-.k-top.is-over { position: absolute; left: 0; right: 0; background: linear-gradient(rgba(0, 0, 0, .72), rgba(0, 0, 0, 0)); box-shadow: none; }
-.k-top.is-over.is-stuck { position: fixed; max-width: var(--frame); margin: 0 auto; background: #000; box-shadow: inset 0 -1px 0 var(--k-line); }
+/* Over a lit scene: see-through, the fade stays inside the bar's own box. It is pinned from the
+   start (so Back never scrolls away on a short page) and turns solid (.is-stuck, js/havoc-ui.js)
+   as soon as the big title reaches the bar's bottom edge, so only the scene is seen through it. */
+.k-top.is-over { position: fixed; left: 0; right: 0; max-width: var(--frame); margin: 0 auto; background: linear-gradient(rgba(0, 0, 0, .72), rgba(0, 0, 0, 0)); box-shadow: none; }
+.k-top.is-over.is-stuck { background: #000; box-shadow: inset 0 -1px 0 var(--k-line); }
 /* Every other bar that pins to the top: the same solid black, hairline, no frosted glass.
    (0,3,x) so it beats violet.css's glass on Home's compact bar. Exercises' chip bar has its
    own copy in havoc-exercises.css (it also covers the notch above it). */
@@ -493,6 +511,16 @@ body.k-no-dock .k-page { padding-bottom: calc(var(--safe-bottom) + 32px); }
   background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: var(--k-line);
 }
 @media (prefers-reduced-motion: reduce) { .k-top { transition: none; } }
+/* Pages with a centred head and a round Back (Duels, Ranked): Back sits in the top-left corner,
+   on the same spot as a .k-top's first button (8px in, 8px under the status bar), and the
+   title starts on that row instead of under it. .main is the positioned box (violet.css). */
+@media (max-width: 1080px) {
+  :root[data-look="violet"] .main:has(> .page-head > .v-back) { padding-top: 0; }
+  :root[data-look="violet"] .main > .page-head:has(> .v-back) { position: static; padding-top: calc(var(--safe-top) + 8px); }
+  /* :not(#k-id) lifts it over violet.css's back-button list, which holds ids. */
+  :root[data-look="violet"] .main > .page-head > .v-back:not(#k-id) { position: absolute; z-index: 2; top: calc(var(--safe-top) + 8px); left: 8px; }
+  :root[data-look="violet"] .main > .page-head:has(> .v-back) h1 { padding: 0 48px; }
+}
 /* Headings the kit focuses when a sheet or dialog opens are not controls: no focus ring. */
 .k-focus-target:focus, .k-focus-target:focus-visible { outline: none; box-shadow: none; }
 .k-top-logo { display: grid; place-items: center; width: 44px; height: 44px; margin-left: 8px; flex: none; }
@@ -817,10 +845,15 @@ body[data-dockv="2"] .dock-scrim { background: rgba(0, 0, 0, .97); transition: o
 }
 .vdock.is-open .vd-fan { visibility: visible; transition: none; }
 .vd-fan ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; }
-/* A low amber light from the pill, like a floodlight on the titles. */
+/* A low amber light from the pill, like a floodlight on the titles. It rises from the screen's
+   bottom edge (the box ends exactly there, under the pill and the home indicator) and fades out
+   well inside its own box on every side, so no edge of it ever shows, on any screen width. */
 .vd-fan::before {
-  content: ''; position: absolute; left: -24px; right: -24px; bottom: -96px; height: 520px; pointer-events: none;
-  background: radial-gradient(60% 55% at 22% 100%, rgba(var(--you-rgb), .16), rgba(var(--you-rgb), 0) 70%);
+  content: ''; position: absolute; pointer-events: none;
+  left: -240px; right: -240px; height: 620px;
+  bottom: calc(-1 * (var(--vd-pill-h) + var(--vd-gap) + 8px + var(--safe-bottom)));
+  background: radial-gradient(300px 420px at calc(240px + 72px) 100%,
+    rgba(var(--you-rgb), .2) 0, rgba(var(--you-rgb), .1) 32%, rgba(var(--you-rgb), .035) 56%, rgba(var(--you-rgb), 0) 72%);
   opacity: 0; transition: opacity 420ms linear;
 }
 .vdock.is-open .vd-fan::before { opacity: 1; }

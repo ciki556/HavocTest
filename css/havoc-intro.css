@@ -206,7 +206,9 @@
 }
 
 /* The access code (and the code again): the six lit tiles, like a gym timer. */
-:root[data-look] main.intro .hv-code { display: flex; flex-direction: column; padding-top: calc(var(--safe-top) + 24px); }
+/* The logo sits 8px under the status bar, where every page's top row starts (the column above
+   already gives 12px, so the code step adds the rest of the safe area only). */
+:root[data-look] main.intro .hv-code { display: flex; flex-direction: column; padding-top: max(0px, calc(var(--safe-top) - 4px)); }
 :root[data-look] main.intro .hv-code-logo { display: block; width: 44px; height: 44px; margin: 0 0 40px; }
 :root[data-look] main.intro .hv-code .intro-lead { margin-bottom: 28px; }
 :root[data-look] main.intro .hv-boxes { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
@@ -499,7 +501,6 @@
 }
 @media (max-height: 700px) {
   :root[data-look] main.intro .hv-hero-body { padding-top: calc(var(--safe-top) + 120px); }
-  :root[data-look] main.intro .hv-code { padding-top: calc(var(--safe-top) + 8px); }
   :root[data-look] main.intro .hv-code-logo { margin-bottom: 20px; }
   :root[data-look] main.intro .hv-pay-scene { height: 90px; }
   :root[data-look] main.intro .intro-bar { padding-top: 40px; }

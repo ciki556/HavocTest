@@ -77,7 +77,7 @@
 }
 .fc-halo.is-beat { opacity: 0; height: 160px; background: radial-gradient(70% 100% at 30% 100%, rgba(var(--fc-gold-rgb), .7) 0, rgba(var(--fc-orange-rgb), .25) 45%, rgba(var(--fc-ember-rgb), 0) 80%); }
 .fc-tip {
-  position: absolute; left: 0; bottom: -4px; z-index: 1; display: block; width: 22px; height: 16px; margin-left: -11px; border-radius: 50%;
+  position: absolute; left: 0; bottom: calc(var(--safe-bottom, 0px) - 4px); z-index: 1; display: block; width: 22px; height: 16px; margin-left: -11px; border-radius: 50%;
   background: radial-gradient(closest-side, rgb(var(--fc-white-rgb)) 0, var(--you-beam) 38%, rgba(var(--fc-ember-rgb), .5) 66%, rgba(var(--fc-ember-rgb), 0) 100%);
   will-change: transform, opacity;
 }

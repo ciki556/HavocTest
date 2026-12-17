@@ -3,8 +3,8 @@
    bottom bar (or the window), html gets .is-screen-locked (css/havoc.css: no scroll, no
    rubber-band). It unlocks by itself when the content does not fit (small phone, large text,
    a longer language) and while a field has focus or the keyboard is open, so the field can be
-   scrolled into view. On these pages only, pinch zoom is blocked too (iOS ignores
-   user-scalable=no in Safari tabs). Public: window.HavocScreen.check(). */
+   scrolled into view. Pinch zoom is blocked on every page by js/no-zoom.js.
+   Public: window.HavocScreen.check(). */
 (function () {
   'use strict';
   var root = document.documentElement;
@@ -89,9 +89,6 @@
     }, REFOCUS_MS);
   }
 
-  function stop(e) { e.preventDefault(); }
-  function stopPinch(e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }
-
   function watchMain() {
     var main = document.querySelector('main');
     if (!main) return;
@@ -101,10 +98,6 @@
     }
   }
 
-  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (type) {
-    document.addEventListener(type, stop, { passive: false });
-  });
-  document.addEventListener('touchmove', stopPinch, { passive: false });
   document.addEventListener('focusin', onFocusIn);
   document.addEventListener('focusout', onFocusOut);
   window.addEventListener('resize', queue);
