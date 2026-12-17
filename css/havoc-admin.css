@@ -31,8 +31,6 @@
 .adm-tabs-track {
   display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
   flex: 1; min-width: 0; padding: 0 var(--pad) 0 4px; scroll-padding: 0 var(--pad);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 88%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 12px, #000 88%, transparent);
 }
 .adm-tabs-track::-webkit-scrollbar { display: none; }
 .adm-tabs-track button {

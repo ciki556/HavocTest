@@ -167,7 +167,12 @@
 }
 :root[data-look="violet"] body::before { background: #000; }
 @media (display-mode: standalone) {
-  :root[data-look="violet"]::after { background: #000; }
+  /* The solid black strip behind the clock, on every page: the intro (violet.css hides it there)
+     and 404/offline (no brotein.css, which draws it elsewhere) included. */
+  :root[data-look="violet"]:root:root::after {
+    content: ""; display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 900;
+    height: env(safe-area-inset-top); background: #000; pointer-events: none;
+  }
   /* brotein.css pads the body by the status bar in the home-screen app. Every HAVOC bar, hero
      and page head already starts at var(--safe-top) itself, so that padding put the whole page
      a status bar lower (and a status bar taller than the screen). The sides stay padded. */
@@ -508,23 +513,25 @@ body.k-no-dock .k-page { padding-bottom: calc(var(--safe-bottom) + 32px); }
   /* A hard edge: solid black, a 1px hairline drawn inside the box (no layout shift), nothing
      see-through below it, so rows scrolling under the bar never show half-dimmed. */
   background: #000; box-shadow: inset 0 -1px 0 var(--k-line);
-  transition: background-color 180ms linear, box-shadow 180ms linear;
 }
-/* Over a lit scene: see-through, the fade stays inside the bar's own box. It is pinned from the
-   start (so Back never scrolls away on a short page) and turns solid (.is-stuck, js/havoc-ui.js)
-   as soon as the big title reaches the bar's bottom edge, so only the scene is seen through it. */
-.k-top.is-over { position: fixed; left: 0; right: 0; max-width: var(--frame); margin: 0 auto; background: linear-gradient(rgba(0, 0, 0, .72), rgba(0, 0, 0, 0)); box-shadow: none; }
+/* Over a lit scene: fully clear, no fade at all, while only the scene is under it. It is pinned
+   from the start (so Back never scrolls away on a short page) and turns solid at once, with no
+   transition (.is-stuck, js/havoc-ui.js), the moment anything else reaches its bottom edge.
+   Nothing is ever seen through a half-dark bar. */
+.k-top.is-over { position: fixed; left: 0; right: 0; max-width: var(--frame); margin: 0 auto; background: none; box-shadow: none; }
 .k-top.is-over.is-stuck { background: #000; box-shadow: inset 0 -1px 0 var(--k-line); }
 /* Every other bar that pins to the top: the same solid black, hairline, no frosted glass.
    (0,3,x) so it beats violet.css's glass on Home's compact bar. Exercises' chip bar has its
-   own copy in havoc-exercises.css (it also covers the notch above it). */
-:root[data-look="violet"]:root :is(.wo-log-head, main.intro .intro-top, body.pub-page > header.wrap) {
+   own copy in havoc-exercises.css (it also covers the notch above it). .intro.fq is Food
+   questions' layer (a div, not a main). */
+:root[data-look="violet"]:root :is(.wo-log-head, main.intro .intro-top, .intro.fq .intro-top, body.pub-page > header.wrap) {
   background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 -1px 0 var(--k-line);
 }
+/* Food questions' progress pill sits in that solid bar: no frosted blur behind it. */
+:root[data-look="violet"]:root .fq .fq-segs { -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root[data-look="violet"]:root .hello-bar {
   background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: var(--k-line);
 }
-@media (prefers-reduced-motion: reduce) { .k-top { transition: none; } }
 /* Pages with a centred head and a round Back (Duels, Ranked): Back sits in the top-left corner,
    on the same spot as a .k-top's first button (8px in, 8px under the status bar), and the
    title starts on that row instead of under it. .main is the positioned box (violet.css). */

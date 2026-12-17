@@ -270,10 +270,67 @@
     return true;
   }
 
+  /* ---------- the top bar over a scene: fully clear or solid, never a fade ----------
+     A .k-top.is-over bar (css/havoc.css) is fully clear while only the hero's scene is under
+     it, and solid black the moment anything else (a kicker, a title, a map, a card) reaches
+     its bottom edge. With no hero on show it is always solid. It is checked in the scroll
+     event itself, before the frame is drawn, and a few px early, so a fast flick never shows
+     a line of text under the clear bar. */
+  var BAR_EARLY_PX = 8;
+  var HERO_SEL = '.k-hero, .gf-hero';
+  var HERO_BODY_SEL = '.k-hero-body, .gf-hero-body';
+  var SCENE_SEL = '.k-hero-media';
+  function isShown(el) { return Boolean(el) && el.getClientRects().length > 0; }
+  function firstShown(list) { return list.filter(isShown)[0] || null; }
+  /* the hero shown under this bar: the nearest box around the bar that holds one */
+  function heroFor(bar) {
+    for (var box = bar.parentElement; box; box = box.parentElement) {
+      var hero = firstShown($$(HERO_SEL, box));
+      if (hero) return hero;
+      if (box === document.body) return null;
+    }
+    return null;
+  }
+  /* the first thing in the hero that is not the scene: it reaches the bar first */
+  function sceneLead(hero) {
+    var first = firstShown(Array.prototype.slice.call(hero.children).filter(function (el) {
+      return !el.matches(SCENE_SEL);
+    }));
+    if (!first || !first.matches(HERO_BODY_SEL)) return first;
+    return firstShown(Array.prototype.slice.call(first.children)) || first;
+  }
+  function barShouldBeSolid(bar) {
+    var hero = heroFor(bar);
+    var lead = hero ? sceneLead(hero) : null;
+    if (!lead) return true;
+    return lead.getBoundingClientRect().top < bar.getBoundingClientRect().bottom + BAR_EARLY_PX;
+  }
+  function syncSceneBars() {
+    $$('.k-top.is-over').forEach(function (bar) {
+      if (!isShown(bar)) return;
+      var solid = barShouldBeSolid(bar);
+      if (bar.classList.contains('is-stuck') !== solid) bar.classList.toggle('is-stuck', solid);
+    });
+  }
+  var barFrame = 0;
+  function syncSceneBarsSoon() {
+    if (barFrame) return;
+    barFrame = requestAnimationFrame(function () { barFrame = 0; syncSceneBars(); });
+  }
+  function wireSceneBars() {
+    /* capture: the Food questions layer and other boxes scroll on their own */
+    document.addEventListener('scroll', syncSceneBars, { capture: true, passive: true });
+    window.addEventListener('load', syncSceneBars);
+    if ('MutationObserver' in window) {
+      new MutationObserver(syncSceneBarsSoon).observe(document.body, {
+        subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class']
+      });
+    }
+    syncSceneBars();
+  }
+
   /* ---------- the top bar: the small title shows once the big one scrolls away ----------
-     A see-through bar (.k-top.is-over) stays pinned at the top (css/havoc.css) and turns solid
-     the moment the big title starts to slide under it, so only the scene is ever seen through
-     it. The line is the bar's own bottom edge (status bar included), not a fixed 64 px. */
+     The line is the bar's own bottom edge (status bar included), not a fixed 64 px. */
   var BAR_FALLBACK_PX = 64;
   var REWIRE_DELAY_MS = 150;
   function barClear(bar) {
@@ -285,14 +342,6 @@
     var line = entry.rootBounds ? entry.rootBounds.top : BAR_FALLBACK_PX;
     return entry.boundingClientRect.top < line;
   }
-  function heroLead(big) {
-    var body = big.closest('.k-hero-body');
-    var parts = body ? Array.prototype.slice.call(body.children) : [];
-    var first = parts.filter(function (el) { return el.getClientRects().length > 0; })[0];
-    if (first && first !== big && parts.indexOf(first) < parts.indexOf(big)) return first;
-    var before = big.previousElementSibling;
-    return before && before.matches('.k-kicker') ? before : big;
-  }
   var titleWatch = null;
   function wireTopTitle() {
     var small = $('.k-top-title.is-quiet');
@@ -302,24 +351,20 @@
     titleWatch = null;
     var bigs = $$('.k-title h1, .k-hero-title');
     var big = bigs.filter(function (h) { return h.getClientRects().length > 0; })[0] || bigs[0];
-    if (!big) return;
-    /* the first thing above the title reaches the bar first: in a hero the body's first shown
-       part (a mark, a kicker; payment.html's check mark), else the kicker line just above it */
-    var lead = heroLead(big);
+    syncSceneBars();
+    if (!big || !small) return;
     titleWatch = new IntersectionObserver(function (entries) {
       /* a heading that is still hidden (drawn after the data loads) does not count as scrolled away */
       var shown = big.getClientRects().length > 0;
       entries.forEach(function (entry) {
-        var under = shown && isUnderBar(entry);
-        if (entry.target === big && small) small.classList.toggle('is-on', under && !entry.isIntersecting);
-        if (entry.target === lead && bar.classList.contains('is-over')) bar.classList.toggle('is-stuck', under);
+        small.classList.toggle('is-on', shown && isUnderBar(entry) && !entry.isIntersecting);
       });
     }, { rootMargin: barClear(bar), threshold: [0, 1] });
     titleWatch.observe(big);
-    if (lead !== big) titleWatch.observe(lead);
   }
   var rewireTimer = 0;
   function onResize() {
+    syncSceneBars();
     clearTimeout(rewireTimer);
     rewireTimer = setTimeout(wireTopTitle, REWIRE_DELAY_MS);
   }
@@ -390,6 +435,7 @@
 
   function boot() {
     paintScenes(document);
+    wireSceneBars();
     wireTopTitle();
     window.addEventListener('resize', onResize);
     document.addEventListener('click', onClick);
@@ -406,8 +452,8 @@
     once: once, reduced: reduced,
     /* call after drawing a hero later, so the small top title follows the visible big title */
     rewireTitle: wireTopTitle,
-    /* for pages with their own title watch under a see-through bar */
-    barClear: barClear, isUnderBar: isUnderBar
+    /* for pages with their own small-title watch; the bar's clear/solid switch is the kit's own */
+    barClear: barClear, isUnderBar: isUnderBar, syncBars: syncSceneBars
   };
   /* The motion modules were written against the mockup's HK. */
   window.HK = window.HK || {

@@ -136,15 +136,14 @@
             || document.querySelector('#errorCard:not([hidden]) h1');
         if (!big || !('IntersectionObserver' in window)) return;
         const bar = $('achTop');
-        // The bar's own bottom edge is the line (havoc-ui.js): it turns solid as the heading
-        // starts to slide under it.
+        // The bar's own bottom edge is the line (havoc-ui.js) for the small title.
+        // The bar's clear/solid switch is havoc-ui.js's own.
         const kit = window.HavocUI || {};
         const margin = kit.barClear ? kit.barClear(bar) : '-64px 0px 0px 0px';
         titleWatch = new IntersectionObserver((entries) => {
             const entry = entries[entries.length - 1];
             const under = kit.isUnderBar ? kit.isUnderBar(entry) : !entry.isIntersecting;
             small.classList.toggle('ach-on', under && !entry.isIntersecting);
-            bar.classList.toggle('is-stuck', under && bar.classList.contains('is-over'));
         }, { rootMargin: margin, threshold: [0, 1] });
         titleWatch.observe(big);
     }

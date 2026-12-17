@@ -13,9 +13,9 @@
 .hb-top { position: relative; isolation: isolate; }
 .hb-top::before {
   content: ''; position: absolute; left: 0; right: 0; top: 0; z-index: 2; pointer-events: none;
-  /* Only the bar's own box: no dark band reaching down over the scene. */
-  height: calc(var(--safe-top) + 54px);
-  background: linear-gradient(#000 0, #000 var(--safe-top), rgba(0, 0, 0, .72) var(--safe-top), rgba(0, 0, 0, 0));
+  /* Solid black under the clock only: no fade band over the scene or the bar's buttons. */
+  height: var(--safe-top);
+  background: #000;
 }
 .hb .hello.hb-bar {
   position: absolute; left: 0; right: 0; top: 0; z-index: 3;
