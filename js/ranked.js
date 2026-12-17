@@ -919,22 +919,7 @@
 
     $('rkRetry').addEventListener('click', () => load());
 
-    // Back goes to the page that opened Ranked when it is one of ours (the
-    // Tools menu is on every page); the link's own address is the fallback.
-    // On the window, in the capture phase, so it runs before page-transition.js.
-    window.addEventListener('click', (event) => {
-        if (!event.target.closest || !event.target.closest('#rkBack')) return;
-        let from = null;
-        try {
-            from = document.referrer ? new URL(document.referrer) : null;
-        } catch (error) {
-            from = null;
-        }
-        if (from && from.origin === location.origin && from.pathname !== location.pathname && history.length > 1) {
-            event.preventDefault();
-            history.back();
-        }
-    }, true);
+    // Back (#rkBack, data-k-back) is handled by js/havoc-ui.js.
 
     watchSide();
     load();

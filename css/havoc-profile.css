@@ -102,6 +102,20 @@
 .pf-reel-label b { display: block; font: 400 28px/32px var(--display); text-transform: uppercase; letter-spacing: .01em; }
 .pf-reel-label span { display: block; font: 600 13px/18px var(--body); color: var(--muted); }
 .pf-savers { margin-bottom: 6px; flex: none; }
+/* Your own reel (#streakCard): the number and "day streak" on one baseline, the label never breaks;
+   the line under them (best, next stop) runs the width of the column beside the savers pill, so it
+   wraps cleanly instead of stacking into a narrow 4-line block. Other people's reels keep the
+   stacked label (profile-page.js: a name or "days" under the label). */
+#streakCard .pf-reel-head {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 6px; align-items: baseline;
+}
+#streakCard :is(.pf-reel-big, .pf-reel-label) { display: contents; }
+#streakCard .pf-reel-num { grid-column: 1; grid-row: 1; }
+#streakCard .pf-reel-label b { grid-column: 2 / -1; grid-row: 1; min-width: 0; white-space: nowrap; }
+#streakCard .pf-reel-label > span { grid-column: 1 / 3; grid-row: 2; min-width: 0; text-wrap: pretty; }
+#streakCard .pf-savers { grid-column: 3; grid-row: 2; align-self: center; justify-self: end; margin: 0; }
+#streakCard .pf-reel-head:not(:has(.pf-reel-label > span)) .pf-reel-label b { grid-column: 2; }
+#streakCard .pf-reel-head:not(:has(.pf-reel-label > span)) .pf-savers { grid-row: 1; }
 .pf-film { position: relative; margin-top: 20px; padding: 16px 0; background: rgba(243, 241, 236, .05); }
 .pf-film::before, .pf-film::after {
   content: ''; position: absolute; left: 0; right: 0; height: 8px;

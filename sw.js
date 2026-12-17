@@ -16,8 +16,8 @@
 // stylesheet it asks for is stored too. If one is missing (new versions, or a
 // page never opened since the worker was installed) the page comes from the
 // network instead, so a page never runs with scripts it was not built for.
-const ASSETS = 'brotein-assets-v16';
-const PAGES = 'brotein-pages-v14';
+const ASSETS = 'brotein-assets-v17';
+const PAGES = 'brotein-pages-v15';
 const OFFLINE = '/html/offline';
 const OFFLINE_ICON = '/photos/havoc-icon-192.png?v=1';
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];

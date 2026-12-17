@@ -169,7 +169,7 @@
     })();
 
     function backHtml(onScene) {
-        return `<a class="icon-btn wo-back${onScene ? ' on-scene' : ''}" href="${escapeHtml(back.href)}" aria-label="${escapeHtml(fill(back.label))}">${icon('caretLeft')}</a>`;
+        return `<a class="icon-btn k-back wo-back${onScene ? ' on-scene' : ''}" href="${escapeHtml(back.href)}" aria-label="${escapeHtml(fill(back.label))}">${icon('caretLeft')}</a>`;
     }
 
     function dayKey(date) {

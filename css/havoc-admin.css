@@ -14,11 +14,20 @@
    the 44 tall arrow 6 lower), so Back never moves or goes missing. */
 .adm-tabs {
   position: sticky; top: 0; z-index: 31; margin-top: 24px;
-  padding: calc(var(--safe-top) + 2px) 0 2px 8px; background: var(--bg);
+  padding: calc(var(--safe-top) + 2px) 0 2px 8px;
+  /* the band under the status bar is see-through (the top bar behind it is solid black by then),
+     so the bar's Back stays in sight until the tab row itself reaches it */
+  background: linear-gradient(transparent calc(var(--safe-top) + 2px), var(--bg) 0);
   border-bottom: 1px solid var(--k-line);
   display: flex; align-items: center;
 }
+/* taps on the see-through band reach the top bar's Back under it; the tabs and Back stay live */
+.adm-tabs { pointer-events: none; }
+.adm-tabs > * { pointer-events: auto; }
 .adm-tabs-back { flex: none; }
+/* One Back at a time (js/admin.js watchTabsBack): the strip's Back shows only once the tab row
+   would cover the top bar's Back, and the bar's Back steps aside from then. */
+.adm-tabs:not(.is-up) .adm-tabs-back, .k-top .adm-back.is-tucked { visibility: hidden; }
 .adm-tabs-track {
   display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
   flex: 1; min-width: 0; padding: 0 var(--pad) 0 4px; scroll-padding: 0 var(--pad);

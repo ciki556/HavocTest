@@ -2803,7 +2803,7 @@
         }
         // HAVOC icons when the kit is loaded, the old glyphs otherwise.
         const headIcon = (name, fallback) => window.FL_ICON ? window.FL_ICON(name) : '<i class="ph ph-' + fallback + '" aria-hidden="true"></i>';
-        $('head').innerHTML = '<button type="button" class="chat-back icon-btn" data-chat-back aria-label="Back to chats" title="Back to chats">' + headIcon('caretLeft', 'arrow-left') + '</button>' +
+        $('head').innerHTML = '<button type="button" class="chat-back icon-btn k-back" data-chat-back aria-label="Back to chats" title="Back to chats">' + headIcon('caretLeft', 'arrow-left') + '</button>' +
             avatar(person) + '<div class="chat-who"><span class="chat-name">' + profileLink(person) + '</span>' +
             '<span class="sub"><span class="chat-at" data-no-translate>@' + escapeHtml(person.username) + '</span>' +
             // Their rank after the handle (ranks.js paints it; nothing until it comes).

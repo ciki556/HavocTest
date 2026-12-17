@@ -90,7 +90,7 @@
 .soc-mess.has-thread .soc-thread { display: flex; flex-direction: column; min-height: 0; }
 .soc-page .soc-th-head {
     display: flex; align-items: center; gap: 8px; flex: none; min-height: calc(var(--safe-top) + 68px);
-    padding: calc(var(--safe-top) + 8px) 8px 8px 4px; border: 0; border-bottom: 1px solid var(--k-line); font: inherit;
+    padding: calc(var(--safe-top) + 8px) 8px 8px; border: 0; border-bottom: 1px solid var(--k-line); font: inherit; /* Back on the kit bar spot: 8 in */
 }
 .soc-page .soc-th-head:empty { display: none; }
 .soc-page .soc-th-head .presence-avatar { --soc-av: 40px; }

@@ -396,13 +396,13 @@
     function topBar() {
         if (model.relation === 'self') {
             return `<header class="pf-cover-bar">
-                <a class="icon-btn on-scene" href="/html/dashboard.html" aria-label="Back to your profile">${icon('caretLeft', 'arrow-left')}</a>
+                <a class="icon-btn k-back on-scene" href="/html/dashboard.html" aria-label="Back to your profile">${icon('caretLeft', 'arrow-left')}</a>
                 <span class="pf-cover-handle">Your profile</span>
                 <span class="pf-cover-gap" aria-hidden="true"></span>
             </header>`;
         }
         return `<header class="pf-cover-bar">
-            <button type="button" class="icon-btn on-scene" data-act="back" aria-label="Back">${icon('caretLeft', 'arrow-left')}</button>
+            <button type="button" class="icon-btn k-back on-scene" data-act="back" aria-label="Back">${icon('caretLeft', 'arrow-left')}</button>
             <span class="pf-cover-handle" data-no-translate>@${escapeHtml(model.username)}</span>
             <button type="button" class="icon-btn on-scene" id="ppMoreBtn" data-act="more" aria-label="More" aria-haspopup="dialog" aria-expanded="false">${icon('dots', 'dots-three')}</button>
         </header>`;

@@ -767,6 +767,34 @@
         $('admRetry').addEventListener('click', () => busy($('admRetry'), boot));
         document.addEventListener('click', onDocClick);
         watchTabSizes();
+        watchTabsBack();
+    }
+
+    // One Back at a time: the strip's own Back shows once the tab row slides up over the top
+    // bar's Back (the two would overlap); from then the top bar's Back is hidden.
+    function watchTabsBack() {
+        const nav = document.querySelector('.adm-tabs');
+        const stripBack = nav && nav.querySelector('.adm-tabs-back');
+        const barBack = document.querySelector('.k-top .adm-back');
+        if (!stripBack || !barBack) return;
+        let queued = false;
+        const update = () => {
+            queued = false;
+            // The tab row, not the strip: the strip's band under the status bar is see-through.
+            const row = (nav.querySelector('.adm-tabs-track') || nav).getBoundingClientRect();
+            // While the console is hidden (checking, error, no access) the strip has no box.
+            const up = row.height > 0 && row.top < barBack.getBoundingClientRect().bottom;
+            nav.classList.toggle('is-up', up);
+            barBack.classList.toggle('is-tucked', up);
+        };
+        const queue = () => {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(update);
+        };
+        window.addEventListener('scroll', queue, { passive: true });
+        window.addEventListener('resize', queue);
+        update();
     }
 
     function fillIcons() {

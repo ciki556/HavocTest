@@ -878,7 +878,7 @@
         const label = fill('{n} day streak', { n: current }) + (savers ? '. ' + fill(savers === 1 ? '{n} saver' : '{n} savers', { n: savers }) : '') + '. ' + t('What each day means');
         const lead = current ? '' : !s.has_plan ? t(window.BroteinStreak.riskText(s)) : (Number(s.best) > 0 ? t('Today’s session starts a new streak.') : t('Your streak starts once today’s workout is done.'));
         const html = '<div class="reel-top">'
-            + `<button type="button" class="reel-count" data-streak-open aria-haspopup="dialog" aria-label="${escapeHtml(label)}">${icon('flame')}<b class="num" data-streak-num>${current}</b><span>${escapeHtml(t('day streak'))}</span></button>`
+            + `<button type="button" class="reel-count" data-streak-open aria-haspopup="dialog" aria-label="${escapeHtml(label)}">${icon('flame')}<span class="reel-figure"><b class="num" data-streak-num>${current}</b><span>${escapeHtml(t('day streak'))}</span></span></button>`
             + (savers ? `<span class="reel-savers"><span class="k-badge">${icon('shield')}<span data-no-translate>${escapeHtml(fill(savers === 1 ? '{n} saver' : '{n} savers', { n: savers }))}</span></span>`
                 + `<button type="button" class="hb-help" data-hb-toast="A saver keeps your streak on a missed day." aria-label="${escapeHtml(t('What is a saver?'))}">${icon('question')}</button></span>` : '')
             + '</div>'

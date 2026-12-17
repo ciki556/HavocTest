@@ -21,7 +21,9 @@
 
    Wired by itself on every page: [data-k-seg] buttons, .k-chip[aria-pressed] (in [data-k-single]
    only one), .k-toggle and .k-switch[role=switch] (k:change events), [data-k-open="id"],
-   [data-k-close], [data-k-clear] in .k-search, and the quiet top title (.k-top-title.is-quiet). */
+   [data-k-close], [data-k-clear] in .k-search, and the quiet top title (.k-top-title.is-quiet).
+   [data-k-back] links (Settings, Duels, Ranked) go back to the page you came from when it
+   is one of this app's own pages, else to their href (Home). */
 (function () {
   'use strict';
 
@@ -283,6 +285,14 @@
     var line = entry.rootBounds ? entry.rootBounds.top : BAR_FALLBACK_PX;
     return entry.boundingClientRect.top < line;
   }
+  function heroLead(big) {
+    var body = big.closest('.k-hero-body');
+    var parts = body ? Array.prototype.slice.call(body.children) : [];
+    var first = parts.filter(function (el) { return el.getClientRects().length > 0; })[0];
+    if (first && first !== big && parts.indexOf(first) < parts.indexOf(big)) return first;
+    var before = big.previousElementSibling;
+    return before && before.matches('.k-kicker') ? before : big;
+  }
   var titleWatch = null;
   function wireTopTitle() {
     var small = $('.k-top-title.is-quiet');
@@ -293,9 +303,9 @@
     var bigs = $$('.k-title h1, .k-hero-title');
     var big = bigs.filter(function (h) { return h.getClientRects().length > 0; })[0] || bigs[0];
     if (!big) return;
-    /* the kicker line just above the title is the first words to reach the bar */
-    var before = big.previousElementSibling;
-    var lead = before && before.matches('.k-kicker') ? before : big;
+    /* the first thing above the title reaches the bar first: in a hero the body's first shown
+       part (a mark, a kicker; payment.html's check mark), else the kicker line just above it */
+    var lead = heroLead(big);
     titleWatch = new IntersectionObserver(function (entries) {
       /* a heading that is still hidden (drawn after the data loads) does not count as scrolled away */
       var shown = big.getClientRects().length > 0;
@@ -360,6 +370,23 @@
     var clear = $('[data-k-clear]', box);
     if (clear) clear.hidden = !e.target.value;
   }
+
+  /* A Back link with data-k-back: history.back() when the page before was one of ours (same origin,
+     another page), else the link's own href. On the window in the capture phase, so it runs before
+     page-transition.js (which skips a click whose default is prevented). */
+  function cameFromOwnPage() {
+    var from = null;
+    try { from = document.referrer ? new URL(document.referrer) : null; } catch (err) { return false; }
+    return Boolean(from && from.origin === location.origin && from.pathname !== location.pathname && history.length > 1);
+  }
+  function onBackClick(e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var link = e.target && e.target.closest ? e.target.closest('a[data-k-back]') : null;
+    if (!link || !cameFromOwnPage()) return;
+    e.preventDefault();
+    history.back();
+  }
+  window.addEventListener('click', onBackClick, true);
 
   function boot() {
     paintScenes(document);

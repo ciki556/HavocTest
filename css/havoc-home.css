@@ -155,18 +155,20 @@ button.hb-streak-chip { border: 0; font: inherit; cursor: pointer; min-height: 3
 /* ---------- the streak reel ---------- */
 .reel-card { margin: 16px var(--hb-pad) 0; padding: 4px 16px; background: var(--surface); border-radius: var(--radius); }
 .reel-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
-/* The number and "day streak" share one baseline; that line is centred in the 56px row (a
-   wrapping flex line is packed by align-content, a single nowrap line is not), and the flame
-   is centred on the line. The number's line box is taller than Anton's digits, so they never
-   reach the card's top edge, whatever the number of digits. */
+/* The number and "day streak" share one baseline (.reel-figure, a wrapping flex line). When the
+   row is too narrow for them beside the savers (320 px, long words) "day streak" moves whole onto
+   a second line that starts under the number, never under the flame. The flame is centred on the
+   number's 40px line. The number's line box is taller than Anton's digits, so they never reach
+   the card's top edge, whatever the number of digits. */
 .reel-count {
-  display: flex; flex-wrap: wrap; align-content: center; align-items: baseline; column-gap: 8px; row-gap: 0;
-  min-height: 56px; padding: 6px 0; border: 0; background: none;
+  display: flex; align-items: flex-start; align-self: center; gap: 8px; min-width: 0;
+  min-height: 56px; padding: 8px 0; border: 0; background: none;
   color: var(--text); text-align: left; cursor: pointer; font: inherit;
 }
-.reel-count > svg.ic { color: var(--you); align-self: center; flex: none; }
+.reel-count > svg.ic { color: var(--you); flex: none; margin-top: 10px; }
+.reel-figure { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 0; min-width: 0; }
 .reel-count b { font: 400 32px/40px var(--display); color: var(--you); text-shadow: 0 0 20px rgba(var(--you-rgb), .45); font-variant-numeric: tabular-nums; }
-.reel-count span { font: 600 15px/20px var(--body); white-space: nowrap; }
+.reel-figure > span { font: 600 15px/20px var(--body); white-space: nowrap; }
 .reel-savers { display: inline-flex; align-items: center; gap: 2px; flex: none; }
 .reel-savers .k-badge { background: rgba(243, 241, 236, .08); color: var(--text); }
 .reel-card .filmstrip { position: relative; margin: 0 -4px; padding: 8px 0; border-radius: 8px; background: #050505; }
