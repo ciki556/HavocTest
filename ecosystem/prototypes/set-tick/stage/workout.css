@@ -1,0 +1,277 @@
+/* The workout logging screen, copied for the test stage (not linked to the app's files).
+   Tokens: css/havoc.css :root (the HAVOC black, amber --you, blue --them, Anton + Hanken Grotesk).
+   Parts: css/havoc.css (svg.ic, .icon-btn, .k-badge, .k-kicker, .k-btn, .k-ghost, the pinned bar)
+   and css/havoc-workout.css (the logging page and the workout bar), at commit 22f78d2.
+   Stage changes, each marked "stage:": the bar and the veil sit inside the phone column
+   (position absolute, not fixed); a gradient stands in for the exercise scene; +15 s. */
+:root {
+  --text: #F3F1EC;
+  --muted: #B4B6BC;                 /* captions: about 10:1 on black; never darker for text */
+  --muted-2: #A0A2A8;               /* icons and rules only */
+  --hv-bg: #000000;
+  --hv-surface: #16171B;
+  --hv-surface-2: #202127;
+  /* ---- colorway: the two lights (themes/README.md, default amber.css) ---- */
+  --you: #FFB547;
+  --you-rgb: 255, 181, 71;
+  --you-ink: #1A1206;
+  --you-soft: #FFE1AE;
+  --you-hot: #FFE6B8;
+  --you-beam: #FFD696;
+  --you-label: #FFD08A;
+  --you-bubble: #FFE2B5;
+  --you-surface: #241C10;
+  --you-glint: #FFF1D6;
+  --you-deep: #8A5A17;
+  --you-dark: #1D1306;
+  --you-av-ink: #FFF3DC;
+  --you-av-mid: #6B4512;
+  --you-av-dark: #140D04;
+  --them: #6E8BFF;
+  --them-rgb: 110, 139, 255;
+  --them-ink: #0A0F24;
+  --them-soft: #AFC0FF;
+  --them-pale: #DCE3FF;
+  --them-light: #C9D3FF;
+  --them-note: #D9DFF7;
+  --them-beam: #DCE6FF;
+  --them-glint: #EEF1FF;
+  --them-deep: #2F3D80;
+  --them-dark: #090C1C;
+  --them-av-ink: #E5EAFF;
+  --them-av-mid: #26326A;
+  --them-av-dark: #070A17;
+  --amber: var(--you);
+  --amber-ink: var(--you-ink);
+  --danger: #FF4D5E;
+  --danger-text: #FF8A95;
+  --success: #3DDC97;
+  --display: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  --body: 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
+  --pad: 20px;
+  --frame: 430px;
+  --radius: 16px;
+  --radius-btn: 12px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --k-line: rgba(243, 241, 236, .1);
+  --surface: var(--hv-surface);
+  color-scheme: dark;
+}
+
+/* ---------- kit parts (css/havoc.css) ---------- */
+svg.ic { width: 20px; height: 20px; fill: currentColor; flex: none; display: block; }
+svg.ic.ic-lg { width: 24px; height: 24px; }
+svg.ic.ic-sm { width: 16px; height: 16px; }
+.icon-btn {
+  width: 44px; height: 44px; display: grid; place-items: center; flex: none; color: var(--text);
+  border: 0; border-radius: 999px; position: relative; background: none; padding: 0; cursor: pointer;
+  transition: background 150ms linear, filter 120ms linear;
+}
+.icon-btn:active { background: rgba(243, 241, 236, .12); }
+.k-badge {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border-radius: 999px;
+  background: rgba(243, 241, 236, .1); color: var(--text); font: 600 13px/18px var(--body); white-space: nowrap;
+}
+.k-badge svg.ic { width: 16px; height: 16px; }
+.k-badge.is-you { background: rgba(var(--you-rgb), .14); color: var(--you); }
+.k-kicker { margin: 0; font: 600 15px/20px var(--body); color: var(--amber); }
+.k-ghost {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 4px;
+  font: 600 15px/20px var(--body); color: var(--text); text-align: center;
+  text-decoration: underline; text-decoration-color: rgba(243, 241, 236, .35); text-underline-offset: 4px;
+}
+/* Secondary buttons beside the CTA: quiet surfaces, same height. */
+.k-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px;
+  border-radius: var(--radius-btn); background: var(--surface); color: var(--text);
+  font: 600 16px/20px var(--body); text-decoration: none; white-space: nowrap;
+  transition: filter 120ms linear, transform 120ms linear;
+}
+.k-btn:active { filter: brightness(.8); transform: scale(.98); }
+.k-btn.is-primary { background: var(--amber); color: var(--amber-ink); }
+.k-btn.is-danger { background: rgba(255, 77, 94, .14); color: #FF8A95; }
+.k-btn.is-block { width: 100%; }
+.k-btn[disabled] { opacity: .4; pointer-events: none; }
+.wo-log-head { background: #000; box-shadow: inset 0 -1px 0 var(--k-line); }
+
+/* ---------- the logging page (css/havoc-workout.css) ---------- */
+.wo-log-head {
+  position: sticky; top: 0; z-index: 25; padding: calc(var(--safe-top) + 12px) 12px 12px;
+  /* Solid black, hairline, no blur: the shared pinned-bar rule in havoc.css. */
+  -webkit-user-select: none; user-select: none;
+}
+.wo-log-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.wo-log-title { min-width: 0; }
+.wo-log-name { margin: 0; font: 400 24px/26px var(--display); text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.wo-log-meta { margin: 2px 0 0; font: 600 13px/18px var(--body); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wo-log-row .k-badge { max-width: 46vw; overflow: hidden; }
+.wo-log-row .k-badge > span { overflow: hidden; text-overflow: ellipsis; }
+.wo-segs { display: grid; gap: 6px; margin: 12px 4px 0; }
+.wo-segs > span { display: grid; gap: 2px; }
+.wo-segs i { display: block; height: 4px; background: rgba(243, 241, 236, .14); transition: background 300ms linear, box-shadow 300ms linear; }
+.wo-segs i.is-done { background: var(--you); box-shadow: 0 0 8px rgba(var(--you-rgb), .6); }
+.wo-segs i.is-current { background: rgba(var(--you-rgb), .45); }
+
+/* The exercise drawn large: its scene (a strip once a set is ticked), then the sets. */
+.wo-ex-scene {
+  position: relative; isolation: isolate; overflow: hidden; background: #000;
+  min-height: clamp(220px, 34dvh, 300px); display: flex; flex-direction: column; justify-content: flex-end;
+}
+.wo-ex-scene::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(0deg, rgba(0, 0, 0, .92) 0%, rgba(0, 0, 0, .78) 45%, rgba(0, 0, 0, .2) 75%, rgba(0, 0, 0, 0) 100%);
+}
+.wo-ex-media { position: absolute; inset: 0; z-index: -2; }
+.wo-ex-media .scene-svg { width: 100%; height: 100%; display: block; }
+.wo-ex-scene > .wo-tools { position: absolute; top: 20px; right: 12px; z-index: 4; gap: 8px; }
+/* A solid backdrop so the scene's bar and plates never run through the icons. */
+.wo-ex-scene > .wo-tools .icon-btn {
+  border-radius: 50%; background: rgba(0, 0, 0, .78); box-shadow: 0 0 0 1px rgba(243, 241, 236, .12);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.wo-ex-title { padding: 20px var(--pad); min-width: 0; }
+.wo-ex-title h2 {
+  margin: 4px 0 0; font: 400 52px/.95 var(--display); text-transform: uppercase; letter-spacing: .01em;
+  color: var(--text); overflow-wrap: anywhere; text-shadow: 0 0 30px rgba(var(--you-rgb), .25);
+}
+.wo-ex-scene.is-thin { min-height: 56px; height: 56px; justify-content: center; }
+.wo-ex-scene.is-thin .wo-ex-media { opacity: .55; }
+.wo-ex-scene.is-thin > .wo-tools { top: 6px; }
+.wo-ex-scene.is-thin .wo-ex-title { padding: 0 108px 0 var(--pad); }
+.wo-ex-scene.is-thin .k-kicker { display: none; }
+.wo-ex-scene.is-thin .wo-ex-title h2 { margin: 0; font-size: 30px; line-height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.wo-ex-panel { padding: 20px var(--pad) 0; }
+.wo-target { margin: 0; font: 400 16px/24px var(--body); color: var(--text); }
+.wo-last { margin: 2px 0 0; font: 600 13px/18px var(--body); color: var(--muted); }
+.wo-last b { color: var(--text); font-weight: 600; }
+.wo-sets { display: grid; gap: 2px; margin-top: 16px; }
+.wo-sets-head, .wo-set { display: grid; grid-template-columns: 36px minmax(0, 1.2fr) minmax(0, 1fr) 56px; align-items: center; gap: 8px; }
+.wo-set.is-timed { grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) 56px; }
+.wo-sets-head { padding: 0 8px 6px; font: 600 13px/18px var(--body); color: var(--muted); }
+.wo-sets-head span:first-child { text-align: center; }
+.wo-set { position: relative; min-height: 64px; padding: 6px 6px 6px 8px; background: var(--surface); transition: background 300ms linear; }
+.wo-set:first-of-type { border-radius: 12px 12px 0 0; }
+.wo-set.is-current { background: radial-gradient(80% 140% at 0% 50%, rgba(var(--you-rgb), .2), rgba(var(--you-rgb), 0) 70%), var(--surface); }
+.wo-set.is-current::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--you); box-shadow: 0 0 10px rgba(var(--you-rgb), .8); }
+.wo-set-n { font: 400 26px/1 var(--display); text-align: center; color: var(--text); }
+.wo-cell { position: relative; display: block; min-width: 0; }
+.wo-field {
+  width: 100%; min-height: 52px; margin: 0; padding: 0 44px 0 12px; border: 0; border-radius: 10px;
+  background: rgba(0, 0, 0, .45); color: var(--text); font: 400 28px/1 var(--display); letter-spacing: .01em;
+  -webkit-appearance: none; appearance: none; box-shadow: none; outline: none;
+}
+/* The weight: "kg" takes less room than "reps"; 5 characters or more (102.5) step the size down. */
+.wo-field[data-f="w"] { padding-right: 32px; }
+.wo-field.is-long { font-size: 21px; letter-spacing: 0; }
+.wo-field::placeholder { color: var(--muted); font: 600 15px/1 var(--body); }
+.wo-field:focus { box-shadow: 0 0 0 2px var(--you); }
+.wo-cell small { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font: 600 13px/1 var(--body); color: var(--muted); pointer-events: none; }
+.wo-set.is-done .wo-set-n, .wo-set.is-done .wo-field { color: var(--muted); }
+.wo-tick.tick {
+  width: 48px; height: 48px; margin: 0; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; justify-self: end; cursor: pointer;
+  background: transparent; color: var(--muted); box-shadow: inset 0 0 0 2px rgba(243, 241, 236, .3);
+  transition: background 200ms linear, box-shadow 200ms linear, color 200ms linear, transform 150ms var(--ease);
+}
+.wo-tick.tick svg { width: 24px; height: 24px; fill: currentColor; stroke: none; }
+.wo-tick.tick:active { transform: scale(.92); }
+.wo-set.is-done .wo-tick.tick { background: var(--you); color: var(--you-ink); box-shadow: 0 0 18px rgba(var(--you-rgb), .6); }
+.wo-set.is-current .wo-tick.tick { box-shadow: inset 0 0 0 2px rgba(243, 241, 236, .55); color: var(--text); }
+.wo-set.is-saving .wo-tick.tick { opacity: .55; }
+.wo-set.is-failed .wo-tick.tick { box-shadow: inset 0 0 0 2px var(--danger); color: var(--danger-text); }
+.wo-gain { margin: 4px 8px 4px; text-align: right; font: 400 16px/20px var(--display); letter-spacing: .02em; color: var(--you); }
+.wo-err { margin: 6px 8px; font: 600 14px/20px var(--body); color: var(--danger-text); }
+.wo-set-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
+.wo-set-actions .k-ghost { width: auto; min-height: 48px; margin: 0; padding: 0 4px; gap: 8px; justify-content: flex-start; background: none; border: 0; cursor: pointer; }
+.wo-set-actions .k-ghost[disabled] { opacity: .4; }
+.wo-limit { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(var(--you-rgb), .14); color: var(--text); font: 400 14px/20px var(--body); }
+.wo-limit[hidden] { display: none; }
+
+/* ---------- the workout bar (css/havoc-workout.css) ---------- */
+.wo-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; max-width: var(--frame); margin: 0 auto;
+  display: flex; align-items: center; gap: 14px; min-height: calc(76px + var(--safe-bottom));
+  padding: 12px 16px calc(var(--safe-bottom) + 12px);
+  background: rgba(10, 10, 12, .94); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  box-shadow: 0 -1px 0 rgba(243, 241, 236, .08), 0 0 0 1px rgba(243, 241, 236, .06);
+  color: var(--text);
+  transition: background 400ms var(--ease);
+}
+button.wo-bar { width: 100%; border: 0; text-align: left; font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.wo-bar-txt { flex: 1; min-width: 0; display: block; }
+.wo-bar-txt b { display: block; font: 400 26px/28px var(--display); text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wo-bar-txt > span { display: block; font: 600 13px/18px var(--body); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wo-bar-txt > span.is-bad { color: var(--danger-text); white-space: normal; }
+.wo-start-bar .wo-bar-txt b { font-size: 24px; line-height: 26px; }
+.wo-first { display: flex !important; white-space: nowrap; }
+.wo-first .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wo-start-bar .wo-go { color: var(--muted); }
+.wo-start-bar .k-play svg { width: 24px; height: 24px; }
+.wo-bar-btn { min-height: 52px; padding: 0 20px; flex: none; border: 0; cursor: pointer; }
+.wo-bar-btn svg.ic { width: 20px; height: 20px; }
+
+/* The rest: amber, the clock large, the next set where the thumb is, a line draining. */
+.wo-bar.is-rest {
+  display: grid; gap: 12px; align-items: end; padding-top: 16px;
+  background: var(--you); color: var(--you-ink); -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: 0 -40px 80px rgba(var(--you-rgb), .3);
+}
+.rest-next { display: grid; gap: 8px; min-width: 0; }
+.rest-next-label { display: block; font: 700 14px/18px var(--body); color: var(--you-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wo-steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wo-steppers.is-one { grid-template-columns: 1fr; }
+.wo-stepper { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; min-height: 52px; border-radius: 12px; background: color-mix(in srgb, var(--you-ink) 12%, transparent); }
+.wo-step { width: 48px; height: 52px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--you-ink); cursor: pointer; }
+.wo-step:active { background: color-mix(in srgb, var(--you-ink) 16%, transparent); }
+.wo-step-val { display: flex; align-items: baseline; justify-content: center; gap: 4px; min-width: 0; font: 400 26px/1 var(--display); color: var(--you-ink); font-variant-numeric: tabular-nums; }
+.wo-step-val small { font: 700 13px/1 var(--body); color: color-mix(in srgb, var(--you-ink) 78%, transparent); }
+.rest-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.rest-top .wo-bar-txt { flex: 1; }
+.rest-label { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font: 600 15px/20px var(--body); color: var(--you-ink); }
+/* .wo-bar-txt > span (muted) is more specific than .rest-label: dark ink on the amber bar. */
+.wo-bar.is-rest .wo-bar-txt > span.rest-label { color: var(--you-ink); }
+.rest-clock { display: block; font: 400 120px/104px var(--display) !important; letter-spacing: .01em; color: var(--you-ink); font-variant-numeric: tabular-nums; overflow: visible !important; }
+.wo-skip.k-btn { min-height: 52px; padding: 0 20px; margin-bottom: 2px; border: 0; background: var(--you-ink); color: var(--you); cursor: pointer; flex: none; }
+.wo-drain { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: color-mix(in srgb, var(--you-ink) 20%, transparent); }
+.wo-drain i { display: block; height: 100%; width: var(--left, 100%); background: var(--you-ink); transition: width 250ms linear; }
+.wo-veil { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .72); opacity: 0; pointer-events: none; transition: opacity 500ms var(--ease); }
+.wo-veil.is-on { opacity: 1; }
+
+@media (max-width: 1080px) {
+  html.is-typing #woBar, html.is-typing .wo-veil { display: none; }
+}
+@media (max-height: 700px) {
+  .rest-clock { font-size: 88px !important; line-height: 80px !important; }
+  /* Short phones: a lower scene keeps set 2 and Add a set above the bar. */
+  .wo-ex-scene { min-height: 176px; }
+  .wo-ex-title { padding-top: 12px; padding-bottom: 14px; }
+  .wo-ex-title h2 { font-size: 44px; }
+  .wo-ex-panel { padding-top: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wo-segs i, .wo-set, .wo-tick.tick, .wo-bar, .wo-veil, .wo-drain i, .wo-next { transition: none; }
+  .wo-tick.tick:active { transform: none; }
+}
+
+/* ---------- stage: inside the phone column ---------- */
+.st-screen .wo-log-head { position: relative; top: auto; padding-top: 12px; }
+.st-screen .wo-bar { position: absolute; max-width: none; padding-bottom: 12px; min-height: 76px; }
+.st-screen .wo-veil { position: absolute; }
+/* stage: a lit gradient in the scene's place (the app draws an SVG scene from js/scenes.js) */
+.st-scene-art {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(60% 70% at 72% 30%, rgba(var(--you-rgb), .38), rgba(var(--you-rgb), 0) 70%),
+    repeating-linear-gradient(90deg, rgba(243, 241, 236, .05) 0 2px, rgba(0, 0, 0, 0) 2px 46px),
+    linear-gradient(180deg, #1a140c, #050505);
+}
+/* stage: +15 s beside Skip (the app has only Skip today) */
+.wo-bar.is-rest { grid-template-columns: minmax(0, 1fr); }
+.wo-more.k-btn {
+  min-height: 40px; padding: 0 14px; border: 0; cursor: pointer; flex: none;
+  background: color-mix(in srgb, var(--you-ink) 14%, transparent); color: var(--you-ink);
+}
+.rest-acts { display: flex; flex-direction: column; align-items: stretch; gap: 8px; flex: none; }

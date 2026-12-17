@@ -1,0 +1,46 @@
+/* Design 2 "Charge": the parts and their resting looks. Movement is in the JS (Web Animations
+   and a canvas frame loop); every class here is .c2-*. Blue-white is --them; the coil sits on the
+   amber rest bar, so it draws in --them-deep and the dark ink for contrast. */
+
+/* ---------- shared ---------- */
+.c2-overlay { position: absolute; display: block; pointer-events: none; }
+
+/* ---------- the tick ---------- */
+.wo-set .wo-tick.tick { position: relative; isolation: isolate; }
+.wo-set .wo-tick.tick > svg { position: relative; z-index: 2; }
+.c2-flash {
+  position: absolute; inset: 0; z-index: 1; border-radius: 50%; pointer-events: none; opacity: 0;
+  will-change: transform, opacity;
+  background: radial-gradient(circle, var(--them-glint) 0%, rgba(var(--them-rgb), .85) 38%, rgba(var(--them-rgb), 0) 70%); }
+
+/* ---------- the rest coil (before "Rest") ---------- */
+.wo-bar .rest-label.c2-label { display: flex; align-items: center; gap: 8px; }
+/* The label clips its overflow (.wo-bar-txt > span): the coil, its crackles and halo reach past it. */
+.wo-bar.is-rest .wo-bar-txt > span.rest-label.c2-label { overflow: visible; }
+.c2-coil { width: 32px; height: 32px; margin: -6px 0; flex: none; display: block; overflow: visible; }   /* the margin keeps the label line its own height */
+.c2-coil circle { fill: none; }
+.c2-coil-halo { stroke: var(--them-deep); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.c2-coil-track { stroke: color-mix(in srgb, var(--you-ink) 24%, transparent); stroke-width: 3; stroke-dasharray: 4.1 1.555; }
+.c2-coil-fill { stroke: var(--them-deep); stroke-width: 3; }
+.c2-coil-bolt { fill: color-mix(in srgb, var(--you-ink) 55%, transparent); }
+.c2-coil.is-full .c2-coil-bolt { fill: var(--them-deep); }
+.c2-coil-crackle { fill: none; stroke: var(--them-deep); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+
+/* ---------- the end of the rest ---------- */
+.c2-charged {
+  position: absolute; z-index: 4; border-radius: var(--radius-btn); pointer-events: none; opacity: 0;
+  box-shadow: 0 0 0 2px var(--them-beam), 0 0 18px rgba(var(--them-rgb), .85);
+  will-change: transform, opacity;
+}
+.c2-charged.is-quiet { box-shadow: 0 0 0 1.5px rgba(var(--them-rgb), .7); }
+.c2-wash {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, rgba(var(--them-rgb), 0) 0%, rgba(var(--them-rgb), .22) 55%, rgba(var(--them-rgb), 0) 100%);
+  will-change: transform, opacity;
+}
+
+html[data-motion="off"] .c2-flash,
+html[data-motion="off"] .c2-charged, html[data-motion="off"] .c2-wash { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .c2-flash, .c2-charged, .c2-wash { display: none; }
+}

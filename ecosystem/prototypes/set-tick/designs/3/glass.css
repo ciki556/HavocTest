@@ -1,0 +1,75 @@
+/* Design 3, Glass stamp. Every class is .gs3-*. Parts and resting looks only:
+   all movement is Web Animations in tick.js and rest.js (transform and opacity). */
+
+/* ---------- the tick: stamp, crack star, glint ---------- */
+.wo-set.gs3-row { will-change: transform; }
+.wo-tick.gs3-host { position: relative; z-index: 2; }
+.wo-tick.gs3-host > svg { position: relative; z-index: 2; }
+.gs3-flash {
+  position: absolute; inset: 0; z-index: 1; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 50% 45%, #FFFFFF 0%, var(--you-glint) 38%, rgba(var(--you-rgb), 0) 72%);
+}
+/* two clipped layers in the row: the cracks under the tick, the glint over everything */
+.gs3-clip {
+  position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 1;
+}
+.gs3-clip.is-front { z-index: 3; }
+.gs3-cracks { position: absolute; top: 0; display: block; pointer-events: none; }
+.gs3-glint {
+  position: absolute; top: -30%; bottom: -30%; left: 0; width: 34%; opacity: 0;
+  background: linear-gradient(90deg,
+    rgba(255, 241, 214, 0) 0%, rgba(255, 241, 214, .08) 30%,
+    rgba(255, 248, 235, .42) 48%, rgba(255, 255, 255, .6) 50%, rgba(255, 248, 235, .42) 52%,
+    rgba(255, 241, 214, .08) 70%, rgba(255, 241, 214, 0) 100%);
+  will-change: transform, opacity;
+}
+
+/* ---------- the rest: the lens ring and the light beam on the bar's top edge ---------- */
+.wo-bar .wo-bar-txt > span.rest-label.gs3-label { display: flex; align-items: center; gap: 8px; }
+.gs3-lens { width: 20px; height: 20px; flex: none; display: block; overflow: visible; }
+.gs3-lens circle { fill: none; stroke-width: 3; }
+.gs3-lens .gs3-track { stroke: color-mix(in srgb, var(--you-ink) 22%, transparent); }
+.gs3-lens .gs3-sweep { stroke: var(--you-ink); stroke-linecap: round; }
+
+.gs3-beam, .gs3-flare {
+  position: absolute; left: 0; right: 0; top: 0; height: 0; pointer-events: none; z-index: 2;
+  transform-origin: 50% 0;
+}
+.gs3-beam { will-change: transform; }
+.gs3-core, .gs3-halo { position: absolute; left: 0; right: 0; pointer-events: none; }
+.gs3-core {
+  top: -1px; height: 3px; border-radius: 3px; background: var(--you-glint);
+  box-shadow: 0 0 6px 1px rgba(255, 241, 214, .9), 0 0 22px 3px rgba(var(--you-rgb), .75);
+}
+.gs3-pulse {             /* the last-3-seconds bloom: fixed width, centred on the beam's middle */
+  position: absolute; left: 50%; top: -28px; width: 180px; height: 56px; margin-left: -90px;
+  pointer-events: none; z-index: 2; opacity: 0; will-change: transform, opacity;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(255, 255, 255, .95) 0%, rgba(255, 241, 214, .7) 10%, rgba(255, 214, 150, .28) 38%, rgba(255, 181, 71, 0) 70%);
+}
+.gs3-halo {
+  bottom: 0; height: 84px; transform-origin: 50% 100%;
+  background: radial-gradient(50% 100% at 50% 100%, rgba(255, 226, 181, .34), rgba(255, 214, 150, .12) 45%, rgba(255, 181, 71, 0) 75%);
+}
+.gs3-flare .gs3-halo {
+  height: 160px;
+  background: radial-gradient(50% 100% at 50% 100%, rgba(255, 241, 214, .55), rgba(255, 214, 150, .2) 45%, rgba(255, 181, 71, 0) 75%);
+}
+/* the last 3 seconds: a hotter core and a brighter glow */
+.gs3-beam.is-hot .gs3-core { top: -2px; height: 4px; background: #FFFFFF; box-shadow: 0 0 8px 2px rgba(255, 241, 214, .95), 0 0 30px 5px rgba(var(--you-rgb), .85); }
+.gs3-beam.is-hot .gs3-halo { height: 104px; }
+.gs3-flare { opacity: 0; will-change: transform, opacity; }
+
+/* the end: a soft shock ring from the Tick button, and a glint over the new bar */
+.gs3-shock {
+  position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+  pointer-events: none; z-index: 3; opacity: 0; will-change: transform, opacity;
+  box-shadow: inset 0 0 0 2px rgba(255, 241, 214, .9), 0 0 18px 2px rgba(var(--you-rgb), .55), inset 0 0 14px rgba(var(--you-rgb), .45);
+}
+.gs3-shock.is-soft { box-shadow: inset 0 0 0 1px rgba(255, 241, 214, .55), 0 0 24px 4px rgba(var(--you-rgb), .3); }
+.gs3-bar-clip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+
+/* Motion off: none of the moving parts ever shows */
+html[data-motion="off"] :is(.gs3-flash, .gs3-glint, .gs3-pulse, .gs3-flare, .gs3-shock) { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.gs3-flash, .gs3-glint, .gs3-pulse, .gs3-flare, .gs3-shock) { display: none; }
+}

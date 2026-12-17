@@ -1,0 +1,63 @@
+/* Design 4, Pulse: the parts and their resting looks. Movement is in the .js files (Web Animations).
+   Every class is .p4-*. Colours from the HAVOC tokens (--you, --you-ink, --you-hot). Nothing here takes taps. */
+
+/* ---------- the tick ---------- */
+/* The light layer sits just above the rest veil (z-index 55) and below the bar (60). */
+.p4-layer { position: absolute; z-index: 56; pointer-events: none; display: block; will-change: transform; }
+.p4-ghost {
+  position: absolute; display: grid; place-items: center; border-radius: 50%; pointer-events: none;
+  background: var(--you); color: var(--you-ink); box-shadow: 0 0 22px rgba(var(--you-rgb), .75);
+  will-change: transform, opacity;
+}
+.p4-ghost > svg { position: relative; z-index: 2; width: 24px; height: 24px; fill: currentColor; }
+.p4-core, .p4-ripple {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none; will-change: transform, opacity;
+}
+.p4-core { z-index: 1; opacity: 0; background: radial-gradient(closest-side, #FFF6E6, rgba(var(--you-rgb), 0)); }
+.p4-ripple { z-index: 0; opacity: 0; box-shadow: 0 0 0 2px var(--you), 0 0 14px rgba(var(--you-rgb), .7); }
+.p4-wash {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(270deg, rgba(var(--you-rgb), .34), rgba(var(--you-rgb), .10) 55%, rgba(var(--you-rgb), 0));
+}
+.p4-ecg { position: absolute; z-index: 3; pointer-events: none; display: block; }
+
+/* ---------- the rest: ring, lung, words, bloom ---------- */
+.wo-bar .rest-label.p4-label { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.p4-orb { position: relative; flex: none; width: 26px; height: 26px; display: block; }
+.p4-lung, .p4-beat {
+  position: absolute; inset: 4px; border-radius: 50%; pointer-events: none; will-change: transform, opacity;
+}
+.p4-lung { background: var(--you-ink); opacity: .32; transform: scale(.42); }
+.p4-beat { background: var(--you-ink); opacity: 0; }
+.p4-ring { position: absolute; inset: 0; width: 26px; height: 26px; overflow: visible; }
+.p4-ring circle { fill: none; stroke-width: 3; }
+.p4-ring .p4-track { stroke: color-mix(in srgb, var(--you-ink) 20%, transparent); }
+.p4-ring .p4-sweep { stroke: var(--you-ink); stroke-linecap: round; }
+.p4-cue { display: grid; min-width: 0; font: 600 15px/20px var(--body); color: color-mix(in srgb, var(--you-ink) 72%, transparent); }
+.p4-cue > span { grid-area: 1 / 1; opacity: 0; white-space: nowrap; transition: opacity 280ms ease; }
+.wo-bar-txt.p4-txt { position: relative; isolation: isolate; }
+.p4-bloom {
+  position: absolute; z-index: -1; left: -28px; top: 4px; width: 230px; height: 150px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 246, 228, .85), rgba(255, 230, 184, .35) 55%, rgba(255, 230, 184, 0));
+  opacity: .16; transform: scale(.84); transform-origin: 40% 60%; will-change: transform, opacity;
+}
+.wo-bar .wo-clock { transform-origin: 0 90%; }
+/* the last seconds: the whole bar warms on each beat (behind the text: the bar is its own stacking context) */
+.p4-barbeat {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; will-change: opacity;
+  background: radial-gradient(95% 100% at 26% 72%, rgba(255, 248, 234, 1), rgba(255, 230, 184, .5) 45%, rgba(255, 230, 184, 0) 75%);
+}
+
+/* ---------- rest done: the ring around Tick and the wash ---------- */
+.p4-snap { position: absolute; z-index: 2; pointer-events: none; overflow: visible; opacity: 0; transform-origin: 50% 50%; }
+.p4-snap rect { fill: none; stroke: var(--you); stroke-width: 2.5; stroke-dashoffset: 100; filter: drop-shadow(0 0 6px rgba(var(--you-rgb), .8)); }
+.p4-endwash {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(240px 120px at var(--x, 80%) var(--y, 50%), rgba(var(--you-rgb), .42), rgba(var(--you-rgb), 0) 70%);
+}
+
+/* Reduced motion: no fades either */
+html[data-motion="off"] .p4-cue > span { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .p4-cue > span { transition: none; }
+}

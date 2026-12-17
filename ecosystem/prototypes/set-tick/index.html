@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>HAVOC set tick: test stage</title>
+  <link rel="icon" href="assets/havoc-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="stage/workout.css">
+  <link rel="stylesheet" href="stage/stage.css">
+  <script type="module" src="stage/stage.js"></script>
+</head>
+<body>
+  <div class="st-col">
+    <!-- the stage strip: the design picker and the meter's last line -->
+    <div class="st-strip">
+      <div class="st-picker" role="radiogroup" aria-label="Design" id="picker"></div>
+      <button type="button" class="st-tools-btn" id="toolsBtn" aria-expanded="false" aria-controls="panel">Tools</button>
+      <output class="st-meter" id="meter" aria-live="polite">Tap a tick.</output>
+    </div>
+
+    <!-- a copy of the workout logging screen (html/workout.html + js/workout.js, logging view) -->
+    <main class="st-screen" id="screen" aria-label="Test workout screen">
+      <div class="wo st-app">
+        <header class="wo-log-head">
+          <div class="wo-log-row">
+            <button type="button" class="icon-btn" aria-label="Back"><svg class="ic ic-lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M15.7 5.6 9.3 12l6.4 6.4-1.5 1.5L6.3 12l7.9-7.9z"/></svg></button>
+            <div class="wo-log-title">
+              <p class="wo-log-name" id="wkTitle">Push</p>
+              <p class="wo-log-meta" id="woCount" aria-live="polite">Day 1 of 4 · 0 of 3 sets</p>
+            </div>
+            <span class="k-badge is-you"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M13.5 2 4 13.5h6.5L9 22l11-12.5h-6.5z"/></svg><span>+8 RP at the end</span></span>
+          </div>
+          <div class="wo-segs" id="woSegs" role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span style="grid-template-columns: repeat(3, 1fr)"><i></i><i></i><i></i></span>
+          </div>
+        </header>
+
+        <div class="st-scroll">
+          <section class="wo-ex" aria-labelledby="exName0">
+            <div class="wo-ex-scene" id="woScene">
+              <div class="wo-ex-media"><div class="st-scene-art"></div></div>
+              <div class="wo-ex-title">
+                <p class="k-kicker">Exercise 1 of 5, chest</p>
+                <h2 id="exName0">Bench press</h2>
+              </div>
+            </div>
+            <div class="wo-ex-panel">
+              <p class="wo-target">3 sets, 6 to 8 reps</p>
+              <p class="wo-last">Last time, 10/12: <b>75 × 8</b> · <b>75 × 7</b> · <b>72.5 × 7</b></p>
+              <div class="wo-sets" id="woSets">
+                <div class="wo-sets-head" aria-hidden="true"><span>Set</span><span>Weight</span><span>Reps</span><span></span></div>
+              </div>
+              <div class="wo-set-actions">
+                <button type="button" class="k-ghost add-set" disabled><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg> Add a set</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="wo-veil" id="woVeil" aria-hidden="true"></div>
+        <div class="wo-dock" id="woBar" role="region" aria-label="Next set"></div>
+      </div>
+    </main>
+  </div>
+
+  <aside class="st-panel" id="panel" aria-label="Test controls">
+    <p class="st-idea" id="idea"></p>
+    <div class="st-row">
+      <span class="st-label">Rest</span>
+      <div class="st-seg" role="radiogroup" aria-label="Rest length" id="restLen">
+        <button type="button" role="radio" data-rest="10" aria-checked="true">10 s</button>
+        <button type="button" role="radio" data-rest="90" aria-checked="false">90 s</button>
+      </div>
+    </div>
+    <div class="st-row st-tools">
+      <button type="button" class="st-btn is-go" id="autoBtn">Auto: tick 10 sets</button>
+      <button type="button" class="st-btn" id="restNow">Rest done now</button>
+    </div>
+    <div class="st-row st-tools">
+      <button type="button" class="st-btn" id="replay">Replay last tick</button>
+      <button type="button" class="st-btn" id="blockBtn">Next-tap test</button>
+      <button type="button" class="st-btn" id="resetBtn">Reset</button>
+    </div>
+    <div class="st-row st-tools">
+      <label class="st-check"><input type="checkbox" id="slowmo"> Slow-mo x4</label>
+      <label class="st-check"><input type="checkbox" id="reduced"> Reduced motion</label>
+      <span class="st-seed">Seed <b id="seed">1</b></span>
+    </div>
+    <pre class="st-report" id="report" aria-live="polite"></pre>
+  </aside>
+</body>
+</html>

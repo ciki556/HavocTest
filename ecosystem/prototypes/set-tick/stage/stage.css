@@ -1,0 +1,91 @@
+/* The test stage: a phone column (the strip with the picker, then the workout screen) and the
+   tools. Phone: Tools opens a sheet over the screen. Wide screens: the tools sit beside the column. */
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #000; color: var(--text); font-family: var(--body); }
+body { min-height: 100dvh; -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; }
+
+.st-col { position: relative; max-width: var(--frame); margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; }
+
+/* ---------- the strip ---------- */
+.st-strip {
+  flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: center;
+  padding: calc(var(--safe-top) + 6px) 8px 6px; background: #08080a; border-bottom: 1px solid rgba(243, 241, 236, .12);
+}
+.st-picker { display: flex; gap: 4px; min-width: 0; }
+.st-picker button {
+  flex: 1; min-width: 40px; min-height: 36px; padding: 0 6px; border-radius: 10px; cursor: pointer;
+  background: #16171B; color: var(--text); border: 1px solid rgba(243, 241, 236, .14);
+  font: 400 17px/1 var(--display); letter-spacing: .02em;
+}
+.st-picker button[aria-checked="true"] { background: var(--you); color: var(--you-ink); border-color: var(--you); }
+.st-tools-btn {
+  min-height: 36px; padding: 0 14px; border-radius: 10px; cursor: pointer;
+  background: #202127; color: var(--text); border: 1px solid rgba(243, 241, 236, .14); font: 600 13px/16px var(--body);
+}
+.st-tools-btn[aria-expanded="true"] { border-color: var(--you); color: var(--you); }
+.st-meter {
+  grid-column: 1 / -1; display: block; min-height: 15px;
+  font: 500 11px/15px ui-monospace, 'SF Mono', Menlo, monospace; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.st-meter .is-bad { color: var(--danger-text); }
+.st-meter .is-good { color: var(--success); }
+
+/* ---------- the screen ---------- */
+.st-screen { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #000; isolation: isolate; }
+.st-app { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.st-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 140px; }
+html[data-motion="off"] :is(.wo-segs i, .wo-set, .wo-tick.tick, .wo-bar, .wo-veil, .wo-drain i) { transition: none; }
+
+/* ---------- the tools ---------- */
+.st-panel {
+  position: fixed; z-index: 90; left: 0; right: 0; top: calc(var(--safe-top) + 72px); max-width: var(--frame); margin: 0 auto;
+  padding: 12px; display: none; gap: 8px; max-height: calc(100dvh - 90px); overflow-y: auto;
+  background: rgba(8, 8, 10, .97); border-bottom: 1px solid rgba(243, 241, 236, .14);
+}
+.st-panel.is-open { display: grid; }
+.st-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.st-label { color: var(--muted); font: 600 12px/16px var(--body); text-transform: uppercase; letter-spacing: .1em; }
+.st-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 10px; background: #16171B; }
+.st-seg button {
+  min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; cursor: pointer;
+  background: none; color: var(--text); font: 600 13px/16px var(--body);
+}
+.st-seg button[aria-checked="true"] { background: var(--you); color: var(--you-ink); }
+.st-idea { margin: 0; color: var(--muted); font: 400 13px/18px var(--body); }
+.st-idea b { color: var(--text); font-weight: 600; }
+.st-btn {
+  flex: 1; min-height: 44px; padding: 4px 8px; border-radius: 10px; cursor: pointer;
+  background: #202127; color: var(--text); border: 1px solid rgba(243, 241, 236, .12); font: 600 13px/16px var(--body);
+}
+.st-btn.is-go { background: rgba(var(--you-rgb), .14); border-color: rgba(var(--you-rgb), .45); color: var(--you-hot); }
+.st-btn:active { filter: brightness(.8); }
+.st-btn[disabled] { opacity: .4; pointer-events: none; }
+:is(.st-btn, .st-picker button, .st-seg button, .st-tools-btn):focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
+.st-check { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font: 500 13px/16px var(--body); }
+.st-check input { width: 18px; height: 18px; accent-color: var(--you); }
+.st-seed { margin-left: auto; color: var(--muted); font: 500 12px/16px ui-monospace, Menlo, monospace; }
+.st-seed b { color: var(--text); font-weight: 500; }
+.st-report {
+  margin: 0; padding: 8px 10px; min-height: 0; border-radius: 10px; background: #0c0c0f;
+  font: 500 11px/16px ui-monospace, 'SF Mono', Menlo, monospace; color: var(--text); white-space: pre-wrap;
+}
+.st-report:empty { display: none; }
+
+/* the smallest phones (320 wide): 6 designs and Tools still fit on one line */
+@media (max-width: 359px) {
+  .st-picker { gap: 3px; }
+  .st-picker button { min-width: 30px; padding: 0 3px; font-size: 15px; }
+  .st-tools-btn { padding: 0 10px; }
+}
+
+/* wide screens: the tools beside the column, always open */
+@media (min-width: 1000px) {
+  .st-tools-btn { display: none; }
+  .st-strip { grid-template-columns: minmax(0, 1fr); }
+  .st-panel, .st-panel.is-open {
+    display: grid; left: calc(50% + 215px + 24px); right: auto; top: 24px; width: 360px; margin: 0;
+    max-height: calc(100dvh - 48px); border: 1px solid rgba(243, 241, 236, .14); border-radius: 16px; padding: 14px;
+  }
+}

@@ -1,0 +1,40 @@
+/* ==== set-tick (js/motion/set-tick.js or js/havoc-motion.js) ==== */
+/* set-tick (Floodlight II): logging a set.
+   The check fills with a ring ripple, the set row settles, the rest bar rises and its timer ring
+   starts sweeping. Every class here is .m-set-tick-*. Colours come from --you / --amber, so it
+   follows every colorway. Movement is done in set-tick.js (Web Animations); this file holds the
+   parts and their resting looks. */
+
+/* ---------- the check ---------- */
+.tick.m-set-tick-host { position: relative; isolation: isolate; }
+.tick.m-set-tick-host > .ic { position: relative; z-index: 2; }
+/* While the fill runs, the button shows its empty look and the disc does the filling.
+   When the run ends the class goes and the real .is-done amber takes over under a full disc. */
+.tick.m-set-tick-run { background: transparent; box-shadow: inset 0 0 0 2px rgba(243, 241, 236, .3); transition: none; }
+
+.m-set-tick-fill,
+.m-set-tick-ring {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  will-change: transform, opacity;
+}
+.m-set-tick-fill { z-index: 1; background: var(--amber); opacity: 0; transform: scale(.2); }
+.m-set-tick-ring { z-index: 0; box-shadow: inset 0 0 0 2px var(--amber), 0 0 12px rgba(var(--you-rgb), .5); opacity: 0; }
+
+/* ---------- the row ---------- */
+.set-row.m-set-tick-row { will-change: transform; }
+.m-set-tick-wash {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 0;
+  background: linear-gradient(90deg, rgba(var(--you-rgb), .28), rgba(var(--you-rgb), .06) 70%, rgba(var(--you-rgb), 0));
+}
+
+/* ---------- the rest timer ring (sits before "Rest" in the rest bar) ---------- */
+.wo-bar .rest-label.m-set-tick-label { display: flex; align-items: center; gap: 8px; }
+.m-set-tick-clock { width: 22px; height: 22px; flex: none; display: block; overflow: visible; }
+.m-set-tick-clock circle { fill: none; stroke-width: 3; }
+.m-set-tick-clock .m-set-tick-track { stroke: color-mix(in srgb, var(--you-ink) 22%, transparent); }
+.m-set-tick-clock .m-set-tick-sweep { stroke: var(--amber-ink); stroke-linecap: round; }
+
+/* Motion off (switch, ?motion=off or the system setting): the disc and the ripple never show. */
+html[data-motion="off"] .m-set-tick-ring, html[data-motion="off"] .m-set-tick-wash { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .m-set-tick-ring, .m-set-tick-wash { display: none; }
