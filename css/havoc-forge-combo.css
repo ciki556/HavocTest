@@ -1,0 +1,164 @@
+/* HAVOC forge combo (set tick design 6): js/motion/forge-combo.js and forge-combo-kit.js.
+   Ported from ecosystem/prototypes/set-tick/designs/6/forge-combo.css. Every class is .fc-*.
+   The parts never take a tap (pointer-events: none); they move only by transform and opacity
+   (Web Animations in the scripts).
+   Colours: the heat of the metal, as tokens below (like --forge-* in havoc-shatter.css), plus the
+   colorway's --you, --you-ink, --you-hot, --you-soft, --you-glint and --you-beam. The sparks' ramp
+   (--fc-ramp-0 .. 4) is read by the script. */
+:root {
+  --fc-white-rgb: 255, 253, 244;     /* white-hot */
+  --fc-cream-rgb: 255, 248, 232;
+  --fc-hot-rgb: 255, 230, 184;
+  --fc-gold-rgb: 255, 218, 155;
+  --fc-orange-rgb: 255, 150, 46;
+  --fc-ember-rgb: 255, 116, 30;
+  --fc-rust-rgb: 180, 64, 12;
+  --fc-copper-rgb: 150, 44, 8;
+  --fc-char-rgb: 110, 28, 4;
+  --fc-black-rgb: 0, 0, 0;
+  --fc-iron-hi: #24150C;             /* the cold bar of the meter */
+  --fc-iron-lo: #160C06;
+  --fc-tag-hi: #2A1406;              /* the FULL COMBO plate */
+  --fc-tag-lo: #120803;
+  --fc-ramp-0: var(--fc-cream-rgb);  /* the sparks: white-hot to dull red */
+  --fc-ramp-1: var(--fc-gold-rgb);
+  --fc-ramp-2: var(--you-rgb);
+  --fc-ramp-3: var(--fc-ember-rgb);
+  --fc-ramp-4: var(--fc-copper-rgb);
+}
+
+.fc-sparks, .fc-over, .fc-ring, .fc-ingot, .fc-halo, .fc-tip, .fc-flash, .fc-lift { pointer-events: none; }
+.fc-sparks { position: absolute; display: block; }
+
+/* ---------- the tick: one light layer over the row, above the rest veil ---------- */
+.fc-over { position: absolute; display: block; will-change: transform; }
+.fc-strike { position: absolute; display: block; }
+.fc-glow, .fc-ring { position: absolute; inset: 0; border-radius: 50%; opacity: 0; will-change: transform, opacity; }
+.fc-glow {
+  display: grid; place-items: center; color: var(--you-ink);
+  background: radial-gradient(circle, rgb(var(--fc-white-rgb)) 0%, var(--you-hot) 44%, var(--you) 80%);
+  box-shadow: 0 0 22px 4px rgba(var(--fc-orange-rgb), .85), 0 0 4px 1px var(--you-glint);
+}
+.fc-glow > svg { width: 24px; height: 24px; fill: currentColor; stroke: none; }
+.fc-ring { box-shadow: inset 0 0 0 2px var(--you-soft), 0 0 14px rgba(var(--fc-ember-rgb), .8); }
+.fc-ring.is-wide { border-radius: var(--radius-btn, 12px); }
+.fc-heat, .fc-seam { position: absolute; display: block; opacity: 0; transform-origin: 100% 50%; will-change: transform, opacity; }
+.fc-heat { inset: 0; background: linear-gradient(270deg, rgba(var(--fc-orange-rgb), .42) 0, rgba(var(--fc-ember-rgb), .2) 38%, rgba(var(--fc-ember-rgb), 0) 88%); }
+.fc-heat.is-hot { background: linear-gradient(270deg, rgba(var(--fc-cream-rgb), .5) 0, rgba(var(--fc-gold-rgb), .22) 30%, rgba(var(--fc-gold-rgb), 0) 66%); }
+.fc-seam {
+  left: 0; right: 0; bottom: 0; height: 2px;
+  background: linear-gradient(270deg, rgb(var(--fc-cream-rgb)) 0, var(--you) 34%, rgba(var(--fc-ember-rgb), .6) 62%, rgba(var(--fc-ember-rgb), 0) 96%);
+  box-shadow: 0 0 10px rgba(var(--fc-orange-rgb), .7);
+}
+
+/* the Tick button in the bar at the end of the rest */
+.wo-bar-btn.fc-tick { position: relative; isolation: isolate; }
+
+/* ---------- the rest: the ingot (behind the bar's text, inside the bar) ---------- */
+.wo-bar.fc-bar > .fc-ingot { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; display: block; }
+.fc-ingot > span { position: absolute; inset: 0; display: block; }
+.fc-hot { background: radial-gradient(120% 110% at 28% 100%, rgba(var(--fc-cream-rgb), .9) 0, rgba(var(--fc-hot-rgb), .6) 42%, rgba(var(--fc-gold-rgb), .12) 78%, rgba(var(--fc-gold-rgb), 0) 100%); }
+.fc-cool { opacity: 0; background: linear-gradient(180deg, rgba(var(--fc-copper-rgb), .2) 0, rgba(var(--fc-copper-rgb), .44) 100%); }
+.fc-rim {
+  height: 3px; bottom: auto !important;
+  background: linear-gradient(90deg, rgba(var(--fc-white-rgb), .2), rgb(var(--fc-white-rgb)) 30%, rgb(var(--fc-white-rgb)) 70%, rgba(var(--fc-white-rgb), .2));
+  box-shadow: 0 0 14px 3px rgba(var(--fc-hot-rgb), .9);
+}
+.fc-beat { opacity: 0; background: radial-gradient(90% 100% at 26% 80%, rgba(var(--fc-cream-rgb), .95) 0, rgba(var(--fc-hot-rgb), .55) 45%, rgba(var(--fc-hot-rgb), .08) 100%); }
+.fc-flare { opacity: 0; background: radial-gradient(100% 140% at 50% 100%, rgb(var(--fc-white-rgb)) 0, rgba(var(--fc-hot-rgb), .9) 45%, rgba(var(--fc-hot-rgb), .3) 85%); }
+.fc-shimmer {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 40%; display: block;
+  background: linear-gradient(90deg, rgba(var(--fc-cream-rgb), 0), rgba(var(--fc-cream-rgb), .3) 50%, rgba(var(--fc-cream-rgb), 0));
+  transform: translateX(-100%); will-change: transform;
+}
+.fc-halo {
+  position: absolute; left: 0; right: 0; bottom: 100%; height: 96px; z-index: -1; display: block;
+  background: radial-gradient(64% 100% at 50% 100%, rgba(var(--fc-orange-rgb), .5) 0, rgba(var(--fc-ember-rgb), .16) 50%, rgba(var(--fc-ember-rgb), 0) 80%);
+}
+.fc-halo.is-beat { opacity: 0; height: 160px; background: radial-gradient(70% 100% at 30% 100%, rgba(var(--fc-gold-rgb), .7) 0, rgba(var(--fc-orange-rgb), .25) 45%, rgba(var(--fc-ember-rgb), 0) 80%); }
+.fc-tip {
+  position: absolute; left: 0; bottom: -4px; z-index: 1; display: block; width: 22px; height: 16px; margin-left: -11px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(var(--fc-white-rgb)) 0, var(--you-beam) 38%, rgba(var(--fc-ember-rgb), .5) 66%, rgba(var(--fc-ember-rgb), 0) 100%);
+  will-change: transform, opacity;
+}
+.wo-bar .rest-label.fc-label-rest { display: flex; align-items: center; gap: 8px; }
+.fc-clock { width: 22px; height: 22px; flex: none; display: block; overflow: visible; }
+.fc-clock circle { fill: none; stroke-width: 3; }
+.fc-clock .fc-track { stroke: color-mix(in srgb, var(--you-ink) 22%, transparent); }
+.fc-clock .fc-sweep-ring { stroke: var(--you-ink); stroke-linecap: round; }
+
+/* ---------- the end of the rest ---------- */
+.fc-flash {
+  position: absolute; inset: 0; z-index: 3; display: block; opacity: 0;
+  background: radial-gradient(70% 170% at var(--fx, 80%) 50%, rgb(var(--fc-white-rgb)) 0, var(--you-hot) 26%, rgba(var(--you-rgb), .9) 58%, rgba(var(--fc-ember-rgb), .35) 100%);
+}
+.fc-flash.is-soft { z-index: -1; background: linear-gradient(180deg, rgba(var(--you-rgb), .5), rgba(var(--you-rgb), .12)); }
+.fc-lift {
+  position: absolute; bottom: calc(100% + 18px); z-index: 2; display: block; opacity: 0; white-space: nowrap;
+  font: 400 46px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; color: var(--you-glint);
+  text-shadow: 0 0 2px rgb(var(--fc-white-rgb)), 0 0 16px rgba(var(--fc-orange-rgb), .95), 0 0 36px rgba(var(--fc-ember-rgb), .6);
+  will-change: transform, opacity;
+}
+.wo-bar.fc-end .wo-bar-btn.fc-tick { z-index: 4; }
+
+/* ---------- the combo: the stamped number (on a layer over the rest veil) ---------- */
+.fc-layer, .fc-anchor, .fc-stamp, .fc-meter, .fc-clip, .fc-sweep { pointer-events: none; }
+.fc-layer { position: absolute; inset: 0; overflow: hidden; contain: strict; display: block; }
+.fc-anchor { position: absolute; left: 0; top: 0; width: 0; height: 0; display: block; }
+.fc-stamp {
+  position: absolute; left: 0; top: 0; display: grid; justify-items: center; white-space: nowrap; opacity: 0;
+  font: 400 30px/1 var(--display); letter-spacing: .01em; will-change: transform, opacity;
+}
+.fc-stamp.is-2 { font-size: 36px; }
+.fc-stamp.is-3 { font-size: 42px; }
+.fc-stamp.is-4 { font-size: 46px; }
+.fc-stamp-hot {
+  position: absolute; left: 0; right: 0; top: 0; display: block; text-align: center; color: rgb(var(--fc-white-rgb)); opacity: 0;
+  text-shadow: 0 0 6px rgb(var(--fc-cream-rgb)), 0 0 22px rgba(var(--fc-gold-rgb), .95); will-change: opacity;
+}
+.fc-stamp-tag {
+  display: block; margin-top: 4px; padding: 4px 7px 3px; border-radius: 5px; opacity: 0;
+  background: linear-gradient(180deg, var(--fc-tag-hi), var(--fc-tag-lo)); color: var(--you-hot); text-shadow: none;
+  font: 800 11px/1 var(--body); letter-spacing: .16em; text-transform: uppercase;
+  box-shadow: 0 0 0 1px rgba(var(--fc-orange-rgb), .7), 0 0 14px rgba(var(--fc-ember-rgb), .55); will-change: opacity;
+}
+
+/* ---------- the combo meter: a heated bar on the set header line ---------- */
+.wo-sets.fc-sets { position: relative; }
+.fc-meter { position: absolute; left: 0; right: 0; top: 0; height: 24px; z-index: 1; display: block; }
+.fc-track {
+  position: absolute; left: 8px; right: 64px; bottom: 3px; height: 4px; overflow: hidden; border-radius: 2px; display: block;
+  background: linear-gradient(180deg, var(--fc-iron-hi), var(--fc-iron-lo)); box-shadow: inset 0 0 0 1px rgba(var(--fc-copper-rgb), .35);
+  will-change: transform;
+}
+.fc-fill {
+  position: absolute; inset: 0; display: block; transform-origin: 0 50%; transform: scaleX(0);
+  background: linear-gradient(90deg, rgb(var(--fc-char-rgb)) 0, rgb(var(--fc-rust-rgb)) 30%, rgb(var(--fc-ember-rgb)) 62%, var(--you) 84%, var(--you-hot) 100%);
+  will-change: transform;
+}
+.fc-fill-glow { position: absolute; inset: 0; display: block; opacity: 0; background: linear-gradient(90deg, rgba(var(--fc-gold-rgb), 0) 40%, rgba(var(--fc-cream-rgb), .85) 100%); }
+.fc-head {
+  position: absolute; inset: 0; display: block; opacity: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, rgba(var(--fc-white-rgb), 0) calc(100% - 40px), rgb(var(--fc-white-rgb)) calc(100% - 2px), rgba(var(--fc-white-rgb), 0) 100%);
+  will-change: transform, opacity;
+}
+.fc-notch { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgb(var(--fc-black-rgb)); display: block; }
+.fc-label {
+  position: absolute; right: 8px; bottom: 0; display: flex; align-items: baseline; gap: 6px;
+  font: 400 20px/20px var(--display); letter-spacing: .02em; color: var(--you); transform-origin: 100% 60%;
+  font-variant-numeric: tabular-nums; will-change: transform, opacity;
+}
+.fc-label small { font: 800 10px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--you-hot); text-shadow: 0 0 8px rgba(var(--fc-ember-rgb), .8); }
+@media (max-width: 380px) { .fc-track { right: 60px; } }
+
+/* a full combo: a band of heat over the whole card */
+.fc-clip { position: absolute; inset: 0; overflow: hidden; z-index: 2; display: block; }
+.fc-sweep {
+  position: absolute; top: 24px; left: 0; bottom: 0; width: 45%; display: block; opacity: 0; will-change: transform, opacity;
+  background: linear-gradient(100deg, rgba(var(--fc-gold-rgb), 0), rgba(var(--fc-hot-rgb), .16) 42%, rgba(var(--fc-ember-rgb), .24) 56%, rgba(var(--fc-ember-rgb), 0));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-sparks, .fc-over, .fc-ring, .fc-flash, .fc-lift, .fc-beat, .fc-flare, .fc-shimmer, .fc-halo.is-beat, .fc-layer, .fc-clip, .fc-head { display: none; }
+}
+html[data-motion="off"] :is(.fc-sparks, .fc-over, .fc-ring, .fc-flash, .fc-lift, .fc-beat, .fc-flare, .fc-shimmer, .fc-halo.is-beat, .fc-layer, .fc-clip, .fc-head) { display: none; }

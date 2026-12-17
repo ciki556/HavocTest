@@ -3,7 +3,7 @@
     python3 ecosystem/prototypes/set-tick/tests/check_stage.py [--design 0] [--shots DIR] [--all-sizes] [--rest 10]
 
 For 390x844 and 1440x900: 0 console errors, the design loads, a tick settles within 700 ms and
-starts the rest, +15 s and Skip work, Rest done fires restEnd, the last set ticks with no rest,
+starts the rest, the rest clock holds 500 ms after the tick then counts, +15 s and Skip work, Rest done fires restEnd, the last set ticks with no rest,
 reduced motion is instant (no animation on the row) and the ring steps, the next tap is never
 blocked, Slow-mo x4 slows the tick, the 10-set auto run passes and leaves nothing behind, and
 the page has no sideways overflow. Exit 0 when all pass.
@@ -21,6 +21,8 @@ ALL_SIZES = [(375, 812), (390, 844), (320, 568), (1440, 900)]
 TICK_BUDGET_MS = 700
 END_BUDGET_MS = 900
 REDUCED_MS = 100
+REST_HOLD_MS = 500        # the rest clock waits this long after the tick's moment (600 ms), or after the tap when reduced
+TICK_MOTION_MS = 600
 
 
 def last(page):
@@ -72,7 +74,7 @@ def check_reduced(page, problems):
     if not r or r['ms'] > REDUCED_MS or moving:
         problems.append('reduced tick: %s, %s animations on the row' % (json.dumps(r), moving))
     a = page.eval("getComputedStyle(document.querySelector('#woBar .m-set-tick-sweep, #woBar [data-ring]') || document.body).strokeDashoffset")
-    page.wait_ms(1100)
+    page.wait_ms(1100 + REST_HOLD_MS)   # the ring holds full for the first 500 ms, then steps
     b = page.eval("getComputedStyle(document.querySelector('#woBar .m-set-tick-sweep, #woBar [data-ring]') || document.body).strokeDashoffset")
     if page.eval('window.__setTick.leaks().running'):
         problems.append('reduced: animations running during the rest')
@@ -80,6 +82,27 @@ def check_reduced(page, problems):
         problems.append('reduced: the ring did not step (%s)' % a)
     print('  reduced     tick %s ms, ring %s -> %s' % ((r or {}).get('ms'), a, b))
     page.eval('window.__setTick.reset(); window.__setTick.setReduced(false); true')
+
+
+def check_hold(page, problems):
+    """The rest clock stands still at the full rest until 500 ms after the tick's moment, then counts."""
+    page.eval('window.__setTick.reset(); true')
+    page.wait_ms(300)
+    page.eval('window.__setTick.tick(0); true')
+    clock = "(document.querySelector('#woBar .wo-clock') || {}).textContent"
+    total = page.eval('window.__setTick.snapshot().total')
+    full = '%d:%02d' % (total // 60, total % 60)
+    page.wait_ms(TICK_MOTION_MS + REST_HOLD_MS - 250)
+    held = page.eval('[%s, window.__setTick.snapshot().left, window.__setTick.snapshot().hold]' % clock)
+    page.wait_ms(1250)
+    counted = page.eval('[%s, window.__setTick.snapshot().left]' % clock)
+    if held[0] != full or held[1] != total or not held[2] > 0:
+        problems.append('hold: the clock moved during the pause %s' % json.dumps(held))
+    # about 1 s after the pause (plus the test's own lag): counting, and not shortened by the pause
+    if not (total - 2.5 <= counted[1] < total - 0.5):
+        problems.append('hold: the clock did not count from the full rest after the pause %s' % json.dumps(counted))
+    print('  hold        at %d ms %s, at %d ms %s' % (TICK_MOTION_MS + REST_HOLD_MS - 250, held[0], TICK_MOTION_MS + REST_HOLD_MS + 1000, counted[0]))
+    page.eval('window.__setTick.reset(); true')
 
 
 def check_slowmo(page, problems):
@@ -98,6 +121,7 @@ def run_checks(page, design, shots, tag, rest=None):
     if shots:
         page.screenshot('%s/%s-start.png' % (shots, tag))
     check_basics(page, problems, shots, tag)
+    check_hold(page, problems)
     check_reduced(page, problems)
     r = page.eval('window.__setTick.nextTapTest()', timeout=20)
     if not r or not r.get('ok'):

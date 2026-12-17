@@ -23,6 +23,11 @@
     const MAX_WEIGHT = 1000;
     const MAX_REPS = 999;
     const MOVE_ON_MS = 450;               // the last set of an exercise ticked: the next one comes up
+    const TICK_MOTION_MS = 600;           // the set tick's moment (forge-combo and set-tick both)
+    const REST_HOLD_MS = 500;             // the rest clock waits this long after the tick's moment
+    const REST_STEP_MS = 250;             // the rest clock is redrawn this often
+    const REST_LATE_MS = 2000;            // a rest that ran out longer ago than this (app away) ends quietly
+    const TICK_MOMENT = 'forge-combo';    // js/motion/forge-combo.js; 'set-tick' if it did not load
     const ACHIEVEMENT_DELAY_MS = 1500;    // the achievement toast, after the flame
     const RP_WAIT_MS = 2500;              // the longest the finish waits for the RP answer before its moments
     const FINISHED_KEY = 'brotein_workout_finished';   // for Home: a workout was just finished (sessionStorage)
@@ -51,8 +56,15 @@
     let dayOf = '';             // "Day 3 of 4" or "Moved here"
     let nextUp = null;          // { title, date } of the plan's next session this week, for the first finish card
     let inWorkout = false;      // the sets are on screen and today isn't finished: the bar is up
-    let rest = null;            // { endsAt } while the bar counts a rest down
+    // While the bar counts a rest down: { startsAt, endsAt, total, counting } (Date.now() ms).
+    // The countdown starts at startsAt, 500 ms after the tick's moment has finished (or 500 ms
+    // after the tap with motion off); until then the clock shows the full rest standing still.
+    let rest = null;
     let restTimer = 0;
+    let restAlign = 0;          // the one step when the countdown starts
+    let restMoment = false;     // the forge-combo rest look is on the bar for this rest
+    let restEndPending = '';    // 'done' or 'skip': played on the new bar once it is drawn
+    let restResync = false;     // the app came back: the rest look re-syncs at the next step
     let finishing = false;
     let finishError = '';
     let lastBarHtml = '';
@@ -106,6 +118,29 @@
     function play(name, el, opts) {
         if (!window.HM || !window.HM.get || !window.HM.get(name)) return Promise.resolve();
         return Promise.resolve(window.HM.play(name, el, opts)).catch(() => {});
+    }
+
+    // The forge combo tick is there (it falls back to the old set-tick if its files did not load).
+    function forge() {
+        return Boolean(window.HM && window.HM.get && window.HM.get(TICK_MOMENT));
+    }
+
+    // The tick's moment on the ticked row, and the rest look on the bar when a rest follows.
+    function playTick(row) {
+        const hold = rest ? Math.max(0, rest.startsAt - Date.now()) : 0;
+        if (!forge()) {
+            play('set-tick', row, rest ? { bar: $('woBar'), left: rest.total, total: rest.total, hold } : {});
+            return;
+        }
+        play(TICK_MOMENT, row, { phase: 'tick' });
+        if (!rest) return;
+        restMoment = true;
+        play(TICK_MOMENT, $('woBar'), { phase: 'rest-start', total: rest.total, left: rest.total, hold: hold / 1000 });
+    }
+
+    // A card was drawn again: its combo meter comes back, still.
+    function paintMeters() {
+        if (forge()) play(TICK_MOMENT, $('woBody'), { phase: 'meter' });
     }
 
     // True the first time a moment is seen on this device (HavocUI keeps the list).
@@ -863,6 +898,7 @@
         $('woBody').innerHTML = liveHtml();
         paintScenes($('woBody'));
         progress();
+        paintMeters();
         const head = document.querySelector('.wo-log-head');
         const top = $('woBody').getBoundingClientRect().top + window.scrollY - (head ? head.offsetHeight : 0);
         window.scrollTo({ top: Math.max(0, top), behavior: motion() ? 'smooth' : 'auto' });
@@ -890,6 +926,7 @@
         paintScenes($('main'));
         $('woEnd').hidden = view !== 'live';
         progress();
+        paintMeters();
     }
 
     function redrawCard(ei) {
@@ -897,6 +934,7 @@
         if (!old) return;
         old.outerHTML = cardHtml(exercises[ei], ei);
         paintScenes(document.querySelector(`[data-card="${ei}"]`));
+        paintMeters();
     }
 
     function counts() {
@@ -1013,12 +1051,13 @@
         document.querySelectorAll('.wo-set.is-current').forEach((el) => el.classList.remove('is-current'));
         if (next) rowEl(next.ei, next.si)?.classList.add('is-current');
         if (!inWorkout) {
-            stopRest();
+            stopRest('cancel');
+            restEndPending = '';
             bar.hidden = true;
             $('woVeil').classList.remove('is-on');
             return;
         }
-        if (!next) stopRest();
+        if (!next) stopRest('cancel');
         const { done } = counts();
         $('finishEarly').hidden = !done || !next;
         $('finishEarly').disabled = finishing;
@@ -1034,38 +1073,81 @@
             bar.innerHTML = html;
         }
         restTick();
+        // The rest's end moment, on the bar just drawn (the next set with Tick).
+        if (restEndPending) {
+            const reason = restEndPending;
+            restEndPending = '';
+            play(TICK_MOMENT, bar, { phase: 'rest-end', reason });
+        }
     }
 
+    // A tick starts the rest; the countdown waits for the tick's moment plus REST_HOLD_MS
+    // (shifted, not shortened: it still lasts REST_SECONDS). A tick during a rest starts a new one.
     function startRest() {
-        rest = { endsAt: Date.now() + REST_SECONDS * 1000 };
+        if (rest) stopRest('restart');
+        const startsAt = Date.now() + (motion() ? TICK_MOTION_MS : 0) + REST_HOLD_MS;
+        rest = { startsAt, endsAt: startsAt + REST_SECONDS * 1000, total: REST_SECONDS, counting: false };
         clearInterval(restTimer);
-        restTimer = setInterval(restTick, 250);
+        clearTimeout(restAlign);
+        restTimer = setInterval(restTick, REST_STEP_MS);
+        // When the countdown starts the steps start again with it, so every second shows on time.
+        restAlign = setTimeout(() => {
+            restAlign = 0;
+            if (!rest) return;
+            clearInterval(restTimer);
+            restTimer = 0;
+            restTick();
+            if (rest) restTimer = setInterval(restTick, REST_STEP_MS);
+        }, Math.max(0, startsAt - Date.now()) + 1);   // +1: a timer may fire a hair early
     }
 
-    function stopRest() {
+    // reason: 'done' (ran out), 'skip', 'restart' (a new tick), 'cancel' (an untick, the last
+    // set, the workout put away). The rest look gets exactly one end for every start.
+    function stopRest(reason = 'cancel') {
+        const hadMoment = restMoment;
         rest = null;
+        restMoment = false;
+        restResync = false;
         clearInterval(restTimer);
         restTimer = 0;
+        clearTimeout(restAlign);
+        restAlign = 0;
+        if (!hadMoment) return;
+        if (reason === 'done' || reason === 'skip') restEndPending = reason;
+        else play(TICK_MOMENT, $('woBar'), { phase: 'rest-end', reason });
     }
 
     // Counted from the clock, not from the timer's ticks, so a rest still
     // ends on time when the phone was locked or the app was in the background.
+    // Before startsAt the clock shows the whole rest, standing still.
     function restTick() {
         if (!rest) return;
         const bar = $('woBar');
-        const left = rest.endsAt - Date.now();
+        const at = Date.now();
+        const left = rest.endsAt - at;
         if (left <= 0) {
-            stopRest();
+            const loud = left > -REST_LATE_MS;
+            const buzz = loud && !restMoment;     // the forge's LIFT buzzes itself
+            stopRest(loud ? 'done' : 'cancel');
             // A short buzz where the phone allows it, unless the rest ran out
             // long ago while the app was away.
-            if (left > -2000 && navigator.vibrate) navigator.vibrate(200);
+            if (buzz && navigator.vibrate) navigator.vibrate(200);
             paintBar();
             return;
         }
-        const seconds = Math.ceil(left / 1000);
+        const totalMs = rest.total * 1000;
+        const shown = Math.min(left, totalMs);
+        const seconds = Math.ceil(shown / 1000);
         const time = bar.querySelector('.wo-clock');
         if (time) time.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-        bar.style.setProperty('--left', (left / (REST_SECONDS * 1000) * 100).toFixed(2) + '%');
+        bar.style.setProperty('--left', (shown / totalMs * 100).toFixed(2) + '%');
+        const counting = at >= rest.startsAt;
+        const jump = counting !== rest.counting || restResync;
+        if (counting !== rest.counting) rest = Object.assign({}, rest, { counting });
+        restResync = false;
+        if (restMoment) {
+            play(TICK_MOMENT, bar, { phase: 'rest-tick', total: rest.total, left: shown / 1000, hold: Math.max(0, rest.startsAt - at) / 1000, jump });
+        }
     }
 
     // The rest bar's minus and plus change the next set, as typing it would:
@@ -1165,23 +1247,23 @@
         if (failure) row.done = wasDone;
         if (!failure && row.done && workoutStartedAt === null) workoutStartedAt = Date.now();
         if (!failure && row.done) lastSetAt = Date.now();
-        // A tick starts the rest before the next set; an untick puts the bar
-        // back on the set to do.
-        if (!failure && row.done) startRest();
-        if (!failure && !row.done) stopRest();
+        // A tick starts the rest before the next set (none after the last); an
+        // untick puts the bar back on the set to do.
+        if (!failure && row.done && nextSet()) startRest();
+        else if (!failure) stopRest('cancel');
         paintRow(ei, si, failure ? 'failed' : '', failure || '');
         progress();
         if (failure || !row.done) return;
         // The end state is drawn (the row ticked, the rest bar up): the tick's motion plays on top.
         const next = nextSet();
         const ticked = rowEl(ei, si);
-        if (ticked) play('set-tick', ticked, next ? { bar: $('woBar'), left: REST_SECONDS, total: REST_SECONDS } : {});
-        // The last set of the exercise on screen: the next one comes up.
+        if (ticked) playTick(ticked);
+        // The last set of the exercise on screen: the next one comes up (after the full combo).
         if (next && next.ei !== ei && ei === viewCard && ex.rows.every((r) => r.done)) {
             setTimeout(() => {
                 const still = nextSet();
                 if (viewCard === ei && still && still.ei !== ei && !document.activeElement?.matches('#woBody input')) switchView(still.ei);
-            }, MOVE_ON_MS);
+            }, forge() && motion() ? TICK_MOTION_MS : MOVE_ON_MS);
         }
     }
 
@@ -1485,7 +1567,7 @@
             return;
         }
         if (event.target.closest('[data-skip]')) {
-            stopRest();
+            stopRest('skip');
             paintBar();
             return;
         }
@@ -1499,7 +1581,10 @@
         if (event.target.closest('[data-finish]')) finish();
     });
     $('finishEarly').addEventListener('click', () => finish());
-    document.addEventListener('visibilitychange', restTick);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && rest) restResync = true;
+        restTick();
+    });
 
     // Fixing a number on a set that's already ticked saves it again.
     $('woBody').addEventListener('change', async (event) => {

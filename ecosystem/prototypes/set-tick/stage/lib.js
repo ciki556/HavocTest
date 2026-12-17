@@ -8,6 +8,7 @@
      clamp, lerp, progress, ease, bezier     easing for canvas and WAAPI timelines
      COLORS, MAX_DPR, capDpr                 the look and the pixel limit
      TICK_BUDGET_MS, END_BUDGET_MS           how long a tick and a rest-done moment may take
+     TICK_MOTION_MS, REST_HOLD_MS, restHoldMs    the pause before the rest clock starts
      clockText, restFraction, wholeSecondsLeft   the rest numbers, the same way the app shows them
      createBag, liveBags                     cleanup: listeners, frames, timers, animations, nodes, canvases
      setReducedOverride, isReduced           the stage's Reduced motion switch or the system setting
@@ -31,6 +32,11 @@ export const COLORS = Object.freeze({
 export const MAX_DPR = 2;            // canvases never draw more than 2 pixels per CSS pixel
 export const TICK_BUDGET_MS = 700;   // a tick's promise resolves within this
 export const END_BUDGET_MS = 900;    // a rest-done moment's promise resolves within this
+/* The rest clock waits for the tick: it starts REST_HOLD_MS after the tick's moment (TICK_MOTION_MS)
+   has finished, or REST_HOLD_MS after the tap with reduced motion. As js/workout.js. */
+export const TICK_MOTION_MS = 600;
+export const REST_HOLD_MS = 500;
+export function restHoldMs(reduced) { return (reduced ? 0 : TICK_MOTION_MS) + REST_HOLD_MS; }
 
 export function capDpr(ratio) {
   const fallback = typeof window !== 'undefined' ? window.devicePixelRatio : 1;

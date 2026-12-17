@@ -129,7 +129,14 @@ changes the state, and the stage never waits for it, so the next tap is always f
     - `reduced`: true means no movement at all.
   - Resolves once the moment is over: within 700 ms (`TICK_BUDGET_MS`). It may be called again
     on another row before the last one has finished.
-- `restStart(bar, info)`: called right after `tick` when a rest starts. `info: { total, left, reduced }`.
+- `restStart(bar, info)`: called right after `tick` when a rest starts. `info: { total, left, hold, reduced }`.
+  - The pause (as `js/workout.js`): the rest clock does not start at the tap. It starts 500 ms after
+    the tick's moment (600 ms), so about 1.1 s after the tap (500 ms with reduced motion). Until then
+    `left` stays at `total` and the clock shows the full rest standing still; `hold` is the seconds
+    still to wait (0 once counting). The rest is shifted, not shortened. When the hold ends the stage
+    sends one `restTick` with `jump: true`. Designs 0 and 6 wait for `hold` themselves; 1 to 5 drain
+    from the tap and re-sync at that jump. `+15 s`, Skip, an untick or the next tick during the hold
+    act as usual; Rest done now ends the hold at once.
 - `restTick(bar, info)`: every 250 ms of the rest, after the stage has written the clock text
   (`.wo-clock`) and the drain (`--left` on `#woBar`). `info: { total, left, reduced, jump }`;
   `jump: true` means the numbers jumped (+15 s, Rest done now, Slow-mo or Reduced motion switched):

@@ -100,7 +100,8 @@ function sync(info) {
   paintStatic(rest.parts, frac, rest.width);
   const from = looksFor(frac, rest.width);
   const to = looksFor(0, rest.width);
-  const opts = { duration: Math.max(1, info.left * 1000), fill: 'forwards' };
+  /* the stage's hold: the clock waits (info.hold s) after the tick, so the ingot stays hot until then */
+  const opts = { duration: Math.max(1, info.left * 1000), delay: Math.max(0, Number(info.hold) || 0) * 1000, fill: 'both' };
   Object.keys(from).forEach((k) => {
     if (rest.parts[k]) rest.drain.anim(rest.parts[k], [from[k], to[k]], opts);
   });
@@ -156,7 +157,7 @@ export function tickRest(bar, info) {
   if (shown === rest.shown) return;
   rest.shown = shown;
   if (rest.reduced) { paintStatic(rest.parts, restFraction(shown, info.total), rest.width); return; }
-  if (shown > 0 && shown <= BEAT_FROM_S) beat(shown);
+  if (!(info.hold > 0) && shown > 0 && shown <= BEAT_FROM_S) beat(shown);
 }
 
 /* ends the rest look: every part, class and animation goes (the bar may already be gone) */

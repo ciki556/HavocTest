@@ -49,7 +49,7 @@ function resync(bar, { total, left }) {
 export default {
   tick(row, ctx = {}) {
     useCss();
-    const rest = ctx.bar && ctx.rest ? { bar: ctx.bar, left: ctx.rest.left, total: ctx.rest.total } : {};
+    const rest = ctx.bar && ctx.rest ? { bar: ctx.bar, left: ctx.rest.left, total: ctx.rest.total, hold: (ctx.rest.hold || 0) * 1000 } : {};
     return window.HM.play('set-tick', row, rest);
   },
   restStart() {

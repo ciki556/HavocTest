@@ -8,6 +8,8 @@
      bar:   optional. The rest bar (.wo-bar.is-rest) or the element holding it (workout.js els.bar).
             Leave it out for the last set (no rest follows).
      left:  seconds of rest left (default total). total: the full rest (default 90).
+     hold:  optional ms from the tap before the rest counts down (workout.js: the tick + 500 ms);
+            the ring stays full until then, so it ends with the clock.
    Render the END state first (row .is-done, rest bar painted), then call play.
    What runs (about 600ms; the timer ring then drains for the rest):
      0ms     the check pops and fills from the middle; a ring ripples out from it (two rings)
@@ -141,9 +143,10 @@
   }
 
   /* Motion off: the ring steps once a second and stops when the bar is repainted. */
-  function stepRing(sweep, leftS, totalS) {
+  function stepRing(sweep, leftS, totalS, holdMs) {
     var left = leftS;
     sweep.style.strokeDashoffset = offsetFor(left, totalS);
+    if (holdMs > 0) { setTimeout(function () { if (sweep.isConnected) stepRing(sweep, leftS, totalS, 0); }, holdMs); return; }
     var id = setInterval(function () {
       left -= 1;
       if (!sweep.isConnected || left <= 0) { clearInterval(id); if (sweep.isConnected) sweep.style.strokeDashoffset = RING_C.toFixed(2); return; }
@@ -151,7 +154,7 @@
     }, STEP_MS);
   }
 
-  function playBar(bar, leftS, totalS, motion) {
+  function playBar(bar, leftS, totalS, motion, holdMs) {
     var label = bar.querySelector('.rest-label');
     if (!label) return Promise.resolve();
     var old = label.querySelector('.' + P + 'clock');
@@ -160,15 +163,17 @@
     var svg = ringSvg();
     label.insertBefore(svg, label.firstChild);
     var sweep = svg.querySelector('.' + P + 'sweep');
-    if (!motion) { stepRing(sweep, leftS, totalS); return Promise.resolve(); }
+    if (!motion) { stepRing(sweep, leftS, totalS, holdMs); return Promise.resolve(); }
     sweep.style.strokeDashoffset = RING_C.toFixed(2);
     var drainMs = Math.max(0, leftS * 1000);
-    var total = RING_DRAW_MS + drainMs;
+    var extra = Math.max(0, holdMs - RING_DELAY_MS - RING_DRAW_MS);   // the ring waits full for the clock
+    var total = RING_DRAW_MS + extra + drainMs;
     var list = [
       anim(bar, [{ transform: 'translateY(28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, delay: BAR_DELAY_MS, easing: EXPO, fill: 'backwards' }),
       anim(sweep, [
         { strokeDashoffset: RING_C.toFixed(2), easing: EXPO },
         { strokeDashoffset: offsetFor(leftS, totalS), offset: total ? RING_DRAW_MS / total : 1, easing: 'linear' },
+        { strokeDashoffset: offsetFor(leftS, totalS), offset: total ? (RING_DRAW_MS + extra) / total : 1, easing: 'linear' },
         { strokeDashoffset: RING_C.toFixed(2) }
       ], { duration: total || 1, delay: RING_DELAY_MS, fill: 'forwards' })
     ];
@@ -188,7 +193,7 @@
     var runs = [];
     if (motion && tick) runs.push(playCheck(tick));
     if (motion && row !== tick) runs.push(playRow(row));
-    if (bar) runs.push(playBar(bar, leftS, totalS, motion));
+    if (bar) runs.push(playBar(bar, leftS, totalS, motion, o.hold > 0 ? Number(o.hold) : 0));
     var wait = motion ? new Promise(function (r) { setTimeout(r, RUN_MS); }) : Promise.resolve();
     return Promise.all(runs.concat([wait])).then(function () {});
   }

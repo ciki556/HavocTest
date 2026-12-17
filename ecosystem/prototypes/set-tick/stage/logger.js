@@ -7,13 +7,15 @@
      hooks.onRestStart(bar, info)    a rest started; bar is the painted .wo-bar.is-rest
      hooks.onRestTick(bar, info)     every 250 ms of a rest, after the clock text and drain are set
      hooks.onRestEnd(bar, info)      the rest is over; bar is the NEW bar (already repainted)
-   info: { total, left } in seconds (left can be fractional). onRestTick adds jump: true when the
-   numbers jumped (+15 s, slow-mo switched, Rest done now). onRestEnd: { reason, total } with
+   info: { total, left, hold } in seconds (left can be fractional). hold: the seconds before the
+   countdown starts (the rest clock waits 500 ms after the tick's moment, as js/workout.js; left
+   stays at total until then). onRestTick adds jump: true when the numbers jumped (+15 s, slow-mo
+   switched, Rest done now, the hold ended). onRestEnd: { reason, total } with
    reason 'done' (ran out), 'skip', 'restart' (a new tick started a new rest), 'cancel' (untick, reset).
    Every onRestStart is closed by exactly one onRestEnd.
 
    The clock reads performance.now() and steps with setTimeout, so Slow-mo x4 slows it too. */
-import { clockText, restFraction } from './lib.js';
+import { clockText, restFraction, restHoldMs, isReduced } from './lib.js';
 
 const TIMER_STEP_MS = 250;      // the app redraws the clock every 250 ms
 const PLUS_S = 15;
@@ -65,7 +67,7 @@ export function createLogger(root, hooks) {
   const $ = (sel) => root.querySelector(sel);
   const els = { sets: $('#woSets'), dock: $('#woBar'), veil: $('#woVeil'), count: $('#woCount'), segs: $('#woSegs'), scene: $('#woScene') };
   let rows = freshRows();
-  let rest = null;           // { endsAt (performance.now ms), total (s) }
+  let rest = null;           // { startsAt, endsAt (performance.now ms), total (s), counting }
   let timer = 0;
   let restLen = 10;
   let ticks = 0;
@@ -75,8 +77,10 @@ export function createLogger(root, hooks) {
   const doneCount = () => rows.filter((r) => r.done).length;
   const rowEl = (i) => els.sets.querySelector('.wo-set[data-s="' + i + '"]');
   const bar = () => els.dock.querySelector('.wo-bar');
-  const leftS = () => (rest ? Math.max(0, (rest.endsAt - performance.now()) / 1000) : 0);
-  const restInfo = (extra) => Object.assign({ total: rest.total, left: leftS() }, extra);
+  /* before startsAt the clock shows the whole rest, standing still */
+  const leftS = () => (rest ? Math.min(rest.total, Math.max(0, (rest.endsAt - performance.now()) / 1000)) : 0);
+  const holdS = () => (rest ? Math.max(0, (rest.startsAt - performance.now()) / 1000) : 0);
+  const restInfo = (extra) => Object.assign({ total: rest.total, left: leftS(), hold: holdS() }, extra);
 
   function paintRows() {
     els.sets.querySelectorAll('.wo-set').forEach((n) => n.remove());
@@ -145,16 +149,26 @@ export function createLogger(root, hooks) {
     if (!rest) return;
     if (leftS() <= 0) { endRest('done'); return; }
     drawClock();
-    hooks.onRestTick(bar(), restInfo());
-    timer = setTimeout(step, TIMER_STEP_MS);
+    const counting = holdS() <= 0;
+    const jump = counting !== rest.counting;      // the hold ended: re-sync to the counting clock
+    if (jump) rest = Object.assign({}, rest, { counting });
+    hooks.onRestTick(bar(), restInfo(jump ? { jump: true } : {}));
+    timer = setTimeout(step, nextStepMs());
+  }
+
+  /* the step that lands on the end of the hold comes early, so the countdown starts on time */
+  function nextStepMs() {
+    const holdMs = holdS() * 1000;
+    return holdMs > 0 && holdMs < TIMER_STEP_MS ? Math.max(1, holdMs) : TIMER_STEP_MS;
   }
 
   function stopTimer() { clearTimeout(timer); timer = 0; }
 
   function startRest() {
     stopTimer();
-    rest = { endsAt: performance.now() + restLen * 1000, total: restLen };
-    timer = setTimeout(step, TIMER_STEP_MS);
+    const startsAt = performance.now() + restHoldMs(isReduced());
+    rest = { startsAt, endsAt: startsAt + restLen * 1000, total: restLen, counting: false };
+    timer = setTimeout(step, nextStepMs());
   }
 
   function endRest(reason) {
@@ -241,7 +255,7 @@ export function createLogger(root, hooks) {
 
   function addTime(s) {
     if (!rest) return;
-    rest = { endsAt: rest.endsAt + s * 1000, total: rest.total + s };
+    rest = Object.assign({}, rest, { endsAt: rest.endsAt + s * 1000, total: rest.total + s });
     jumped();
   }
 
@@ -265,19 +279,21 @@ export function createLogger(root, hooks) {
     setRestLength(s) { restLen = Math.max(1, Number(s) || 10); },
     restLength() { return restLen; },
     /* Test tool: the rest runs out in `ms`. */
-    endSoon(ms = 300) { if (!rest) return; rest = { endsAt: performance.now() + ms, total: rest.total }; jumped(); },
+    endSoon(ms = 300) { if (!rest) return; const t = performance.now(); rest = { startsAt: t, endsAt: t + ms, total: rest.total, counting: true }; jumped(); },
     /* Keeps the seconds left across a clock change (slow-mo on or off): fn changes the clock. */
     rebase(fn) {
-      const left = leftS();
+      const left = Math.max(0, rest ? (rest.endsAt - performance.now()) / 1000 : 0);
+      const hold = holdS();
       fn();
       if (!rest) return;
-      rest = { endsAt: performance.now() + left * 1000, total: rest.total };
+      const t = performance.now();
+      rest = Object.assign({}, rest, { startsAt: t + hold * 1000, endsAt: t + left * 1000 });
       stopTimer();
-      timer = setTimeout(step, TIMER_STEP_MS);
+      timer = setTimeout(step, nextStepMs());
       jumped();
     },
     resting() { return Boolean(rest); },
     nextIndex,
-    snapshot() { return { rows: rows.map((r) => Object.assign({}, r)), resting: Boolean(rest), left: leftS(), total: rest ? rest.total : 0, ticks }; }
+    snapshot() { return { rows: rows.map((r) => Object.assign({}, r)), resting: Boolean(rest), left: leftS(), hold: holdS(), total: rest ? rest.total : 0, ticks }; }
   });
 }
