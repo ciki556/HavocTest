@@ -1,0 +1,233 @@
+/* HAVOC shatter (js/motion/shatter-core.js and the shatter-* effect files): the overlay, the result
+   card and the effects' own parts. Ported from ecosystem/prototypes/shatter (stage/card.css and the
+   designs' css); the card looks like the current crack's (css/havoc-motion.css .m-crack-*).
+   Loaded by HAVOC_SHATTER.lib.useCss when a moment plays. Every class is .sh-* (the overlay and
+   card) or the effect's own prefix (.f3- forge, .fl4- floodlight, .im5- implosion).
+   The plain CSS is the resting end state: a skip or reduced motion simply shows it. Effects move
+   things with the Web Animations API, transform and opacity only.
+   Colours only from CSS variables (the app's tokens in css/havoc.css, plus the ones below), so
+   themes can change them later. */
+
+:root {
+  /* the rank colours, from the badges (photos/ranks/<key>.png): main = halo, sparks, edges;
+     hot = the bolt core and the core glow. The -rgb forms are for canvas. */
+  --rank-unranked: #B4B6BC;      --rank-unranked-rgb: 180, 182, 188;  --rank-unranked-hot: #E4E5E8;  --rank-unranked-hot-rgb: 228, 229, 232;
+  --rank-bronze: #9B5E37;        --rank-bronze-rgb: 155, 94, 55;      --rank-bronze-hot: #DAA97E;    --rank-bronze-hot-rgb: 218, 169, 126;
+  --rank-silver: #D6DBE4;        --rank-silver-rgb: 214, 219, 228;    --rank-silver-hot: #F2F5F9;    --rank-silver-hot-rgb: 242, 245, 249;
+  --rank-gold: #B0731C;          --rank-gold-rgb: 176, 115, 28;       --rank-gold-hot: #DB9C30;      --rank-gold-hot-rgb: 219, 156, 48;
+  --rank-platinum: #5897AB;      --rank-platinum-rgb: 88, 151, 171;   --rank-platinum-hot: #9EE0ED;  --rank-platinum-hot-rgb: 158, 224, 237;
+  --rank-emerald: #2E8F56;       --rank-emerald-rgb: 46, 143, 86;     --rank-emerald-hot: #83E5AC;   --rank-emerald-hot-rgb: 131, 229, 172;
+  --rank-diamond: #3F7CCF;       --rank-diamond-rgb: 63, 124, 207;    --rank-diamond-hot: #87C3F3;   --rank-diamond-hot-rgb: 135, 195, 243;
+  --rank-master: #7128AA;        --rank-master-rgb: 113, 40, 170;     --rank-master-hot: #9C40D8;    --rank-master-hot-rgb: 156, 64, 216;
+  --rank-grandmaster: #C5252D;   --rank-grandmaster-rgb: 197, 37, 45; --rank-grandmaster-hot: #EF5358; --rank-grandmaster-hot-rgb: 239, 83, 88;
+  --rank-universal: #424A6D;     --rank-universal-rgb: 66, 74, 109;   --rank-universal-hot: #A6B1E2; --rank-universal-hot-rgb: 166, 177, 226;
+  --rank-olympian: #CCA676;      --rank-olympian-rgb: 204, 166, 118;  --rank-olympian-hot: #EAD5BA;  --rank-olympian-hot-rgb: 234, 213, 186;
+
+  /* forge (duel): the lava ramp of a loss, and the white heat both share */
+  --forge-white: #FFFBF2;
+  --forge-orange-rgb: 255, 138, 42;
+  --forge-ember-rgb: 255, 90, 20;
+  --forge-red: #FF5418;
+  --forge-red-rgb: 255, 70, 12;
+  --forge-deep-rgb: 214, 40, 6;
+  --forge-dark-rgb: 150, 20, 0;
+  /* floodlight (pb): the warm beam */
+  --beam-rgb: 255, 214, 150;
+  --beam-hot-rgb: 255, 230, 190;
+  --beam-lamp-rgb: 255, 248, 235;
+  --beam-streak-rgb: 255, 240, 220;
+}
+
+/* the page under the overlay never scrolls (the same rule css/havoc.css has for .m-crack) */
+html:has(body > .sh-root) { overflow: hidden; overscroll-behavior: none; }
+html:has(body > .sh-root) body { overflow: visible; }
+
+.sh-root {
+  position: fixed; inset: 0; z-index: 170;
+  display: grid; place-items: center;
+  /* the bottom padding keeps the headline clear of Share and Done, so it sits a little above the middle */
+  padding: calc(var(--safe-top, 0px) + 24px) var(--pad, 20px) calc(var(--safe-bottom, 0px) + 24px + var(--sh-actions-h, 150px));
+  overflow: hidden; isolation: isolate;
+  color: var(--text); text-align: center; font-family: var(--body);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  -webkit-user-select: none; user-select: none;
+}
+.sh-root:focus { outline: none; }
+
+/* layers, back to front: black, the effect's break, the pool of light, the card, the effect's top */
+.sh-bg { position: absolute; inset: 0; z-index: -6; background: var(--hv-bg, #000); }
+.sh-fx { position: absolute; inset: 0; z-index: -4; pointer-events: none; overflow: hidden; }
+.sh-pool {
+  position: absolute; left: 50%; top: 42%; width: 720px; height: 720px; margin: -360px 0 0 -360px; z-index: -3;
+  background:
+    radial-gradient(closest-side, rgba(var(--sh-pool-rgb, var(--you-rgb)), .30), rgba(var(--sh-pool-rgb, var(--you-rgb)), .08) 55%, rgba(var(--sh-pool-rgb, var(--you-rgb)), 0)),
+    radial-gradient(closest-side, color-mix(in srgb, var(--scene-light) 18%, transparent), transparent 40%);
+  opacity: .8; pointer-events: none;
+}
+.sh-top { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.sh-fx canvas, .sh-top canvas { position: absolute; left: 0; top: 0; }
+
+/* a won duel's pool is your rival's blue turned to your win; a rank's is the new rank's colour
+   (shatter-core.js sets --sh-pool-rgb on the root when the moment has its own colour) */
+.sh-root[data-tone="win"] { --sh-pool-rgb: var(--them-rgb); }
+
+/* a copy of the screen (domCopy): it looks exactly like the page and never moves by itself */
+.sh-copy-clip { position: absolute; overflow: hidden; contain: paint; text-align: start; }
+.sh-copy {
+  position: absolute !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important;
+  width: 100% !important; height: 100% !important; margin: 0 !important; transform: none !important;
+  animation: none !important; transition: none !important; pointer-events: none;
+}
+.sh-copy *, .sh-copy *::before, .sh-copy *::after { animation-play-state: paused !important; transition: none !important; }
+
+/* ---------- the result card (the current crack's look) ---------- */
+.sh-stage { width: 100%; max-width: 380px; position: relative; z-index: 1; }
+.sh-card { display: grid; justify-items: center; position: relative; }
+.sh-stamp {
+  display: block; width: 56px; height: 56px; margin: 0 0 20px;
+  transform: rotate(-4deg);
+  box-shadow: 0 0 0 1px rgba(243, 241, 236, .14), 0 0 28px rgba(var(--you-rgb), .35), 0 10px 30px rgba(0, 0, 0, .8);
+}
+.sh-kicker { margin: 0; color: var(--you); font: 600 13px/18px var(--body); text-transform: uppercase; letter-spacing: .12em; }
+.sh-title {
+  margin: 10px 0 0; font: 400 44px/.95 var(--display); text-transform: uppercase; letter-spacing: .01em;
+  color: var(--text); text-wrap: balance; overflow-wrap: anywhere;
+}
+.sh-value {
+  margin: 6px 0 0; max-width: 100%;
+  font: 400 min(92px, calc((100vw - 2 * var(--pad, 20px)) / (var(--len, 6) * .5))) / .95 var(--display);
+  text-transform: uppercase; letter-spacing: .01em; white-space: nowrap;
+  color: var(--you);
+  text-shadow: 0 0 34px rgba(var(--you-rgb), .5), 0 0 2px rgba(var(--you-rgb), .6);
+  font-variant-numeric: tabular-nums;
+}
+/* the "v" in a duel score: small, lower-case, quiet */
+.sh-vs { display: inline-block; margin: 0 .08em; font-size: .5em; vertical-align: .32em; text-transform: none; color: var(--muted); text-shadow: none; }
+.sh-line { margin: 14px 0 0; max-width: 32ch; text-wrap: balance; color: var(--muted); font: 400 15px/22px var(--body); }
+.sh-kicker[hidden], .sh-value[hidden], .sh-line[hidden] { display: none; }
+
+/* a lost duel: honest and calm, the score in plain text colour, no Share */
+.sh-root[data-kind="duel-lost"] .sh-kicker { color: var(--muted); }
+.sh-root[data-kind="duel-lost"] .sh-value { color: var(--text); text-shadow: none; }
+
+/* Share and Done near the thumb, pinned to the bottom (the app's .k-btn) */
+.sh-actions {
+  position: absolute; left: var(--pad, 20px); right: var(--pad, 20px); bottom: calc(var(--safe-bottom, 0px) + 24px); z-index: 3;
+  max-width: 380px; margin: 0 auto; display: grid; gap: 8px;
+}
+.sh-actions .k-btn[hidden] { display: none; }
+.sh-actions .k-btn.is-primary { box-shadow: 0 0 40px rgba(var(--you-rgb), .3); }
+.sh-actions svg { width: 20px; height: 20px; fill: currentColor; margin-right: 8px; }
+.sh-status { min-height: 20px; margin: 2px 0 0; color: var(--muted); font: 400 14px/20px var(--body); }
+
+@media (max-height: 700px) {
+  .sh-stamp { width: 44px; height: 44px; margin-bottom: 14px; }
+  .sh-title { font-size: 38px; }
+  .sh-root { padding-bottom: calc(var(--safe-bottom, 0px) + 16px + var(--sh-actions-h, 150px)); }
+  .sh-actions { bottom: calc(var(--safe-bottom, 0px) + 16px); }
+}
+
+/* ---------- forge (shatter-forge.js): the card's hot copies ----------
+   They sit over the real card and only their opacity moves; the glow is fixed here, so nothing
+   repaints while it plays. A loss cools white to red (lava); a win cools white to blue. */
+.f3-hot {
+  position: absolute; margin: 0; pointer-events: none;
+  display: grid; justify-items: center; text-align: center;
+  will-change: transform, opacity;
+}
+.f3-hot .sh-kicker, .f3-hot .sh-line { visibility: hidden; }
+.f3-hot .sh-stamp { box-shadow: none; }
+
+/* white-hot, the moment it lands (a loss) */
+.f3-white .sh-title, .f3-white .sh-value, .f3-white .sh-vs {
+  color: var(--forge-white);
+  text-shadow: 0 0 4px #FFFFFF, 0 0 14px var(--you-label), 0 0 34px rgb(var(--forge-orange-rgb)), 0 0 70px rgba(var(--forge-ember-rgb), .7);
+}
+.f3-white .sh-stamp { filter: brightness(2.4) sepia(1) saturate(2.5); }
+/* white-hot with a blue heat (a win) */
+.f3-white.is-blue .sh-title, .f3-white.is-blue .sh-value, .f3-white.is-blue .sh-vs {
+  color: var(--them-glint);
+  text-shadow: 0 0 4px #FFFFFF, 0 0 14px var(--them-pale), 0 0 34px var(--them-soft), 0 0 70px rgba(var(--them-rgb), .7);
+}
+.f3-white.is-blue .sh-stamp { filter: brightness(2.2) sepia(1) saturate(2.5) hue-rotate(190deg); }
+
+/* red-hot, as it cools (a loss) */
+.f3-red .sh-title, .f3-red .sh-value, .f3-red .sh-vs {
+  color: var(--forge-red);
+  text-shadow: 0 0 8px rgba(var(--forge-red-rgb), .95), 0 0 26px rgba(var(--forge-deep-rgb), .8), 0 0 60px rgba(var(--forge-dark-rgb), .6);
+}
+.f3-red .sh-stamp { filter: sepia(1) saturate(6) hue-rotate(-28deg) brightness(.95); }
+/* blue-hot, as it cools (a win) */
+.f3-blue .sh-title, .f3-blue .sh-value, .f3-blue .sh-vs {
+  color: var(--them);
+  text-shadow: 0 0 8px rgba(var(--them-rgb), .95), 0 0 26px rgba(var(--them-rgb), .7), 0 0 60px var(--them-deep);
+}
+.f3-blue .sh-stamp { filter: sepia(1) saturate(5) hue-rotate(185deg) brightness(.95); }
+
+/* ---------- floodlight (shatter-floodlight.js): the light the card sits in ----------
+   These parts live in the overlay root (not in .sh-fx), so they stay after the break is cleared. */
+.fl4-cone, .fl4-lamp, .fl4-streak, .fl4-floor { position: absolute; pointer-events: none; }
+.fl4-cone {
+  left: 50%; top: 0; width: min(760px, 190vw); height: 100%; margin-left: max(-380px, -95vw); z-index: -2;
+  background:
+    conic-gradient(from 158deg at 50% -6%, rgba(var(--beam-rgb), 0) 0deg, rgba(var(--beam-rgb), .2) 13deg,
+      rgba(var(--beam-hot-rgb), .27) 22deg, rgba(var(--beam-rgb), .2) 31deg, rgba(var(--beam-rgb), 0) 44deg, rgba(var(--beam-rgb), 0) 360deg),
+    radial-gradient(ellipse 42% 78% at 50% 0%, rgba(var(--you-rgb), .16), rgba(var(--you-rgb), .05) 60%, rgba(var(--you-rgb), 0) 80%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 88%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 88%);
+  transform-origin: 50% 0;
+}
+.fl4-lamp {
+  left: 50%; top: -90px; width: 220px; height: 180px; margin-left: -110px; z-index: -1;
+  background: radial-gradient(closest-side, rgba(var(--beam-lamp-rgb), .95), rgba(var(--beam-rgb), .5) 30%, rgba(var(--you-rgb), .12) 62%, rgba(var(--you-rgb), 0));
+}
+.fl4-streak {
+  left: 50%; top: 0; width: min(560px, 150vw); height: 4px; margin-left: max(-280px, -75vw); z-index: -1;
+  background: linear-gradient(to right, rgba(var(--them-rgb), 0), rgba(var(--them-rgb), .35) 25%, rgba(var(--beam-streak-rgb), .9) 50%, rgba(var(--them-rgb), .35) 75%, rgba(var(--them-rgb), 0));
+  border-radius: 2px;
+}
+.fl4-floor {
+  left: 50%; top: 58%; width: 460px; height: 120px; margin: -60px 0 0 -230px; z-index: -2;
+  background: radial-gradient(closest-side, rgba(var(--beam-rgb), .16), rgba(var(--you-rgb), .05) 60%, rgba(var(--you-rgb), 0));
+}
+/* the black behind the pane: the screen is gone the moment the glass lets go */
+.fl4-back { position: absolute; background: var(--hv-bg, #000); }
+
+/* ---------- implosion (shatter-implosion.js): the colour-fringe copies of the card's words ----------
+   At rest they are hidden, so a skip or the end of the run shows the plain card. */
+.im5-ghost {
+  position: absolute; inset: 0; display: grid; justify-items: center; align-content: start;
+  pointer-events: none; opacity: 0; mix-blend-mode: screen;
+}
+.im5-ghost .sh-stamp { visibility: hidden; }
+.im5-ghost * { text-shadow: none !important; }
+.im5-ghost.is-you * { color: var(--you) !important; }
+.im5-ghost.is-them * { color: var(--them) !important; }
+
+/* glass */
+/* ---------- glass (shatter-glass.js: the personal-best looks) ----------
+   Obsidian punch (shatter-obsidian.js) draws on canvas only; these are its colours, read at play
+   time. Floodlight glass (shatter-floodlight.js) uses the .fl4-* parts above plus the blue rim
+   light on its WebGL glass. Each is 'r, g, b' for canvas and WebGL. */
+:root {
+  --obsidian-molten-rgb: 255, 146, 44;   /* the light in the cracks */
+  --obsidian-tint-rgb: 255, 160, 70;     /* the warm glow on the black glass */
+  --obsidian-flash-rgb: 255, 214, 160;   /* the punch's flash */
+  --obsidian-glint-rgb: 255, 238, 214;   /* the glint on the flying shards */
+  --obsidian-white-rgb: 255, 238, 210;   /* the hottest sparks */
+  --obsidian-dust-rgb: 255, 226, 180;    /* the glowing dust */
+  --beam-fill-rgb: 86, 104, 159;         /* floodlight: the blue rim light on the glass */
+}
+
+/* forge (shatter-forge.js): a lost duel's hot copies glow too. The calm resting look above
+   (.sh-root[data-kind="duel-lost"] .sh-value) would otherwise win over .f3-white and .f3-red, so the
+   score stayed cold while the title burned; the real card still rests in plain text colour. */
+.sh-root[data-kind="duel-lost"] .f3-white .sh-value {
+  color: var(--forge-white);
+  text-shadow: 0 0 4px #FFFFFF, 0 0 14px var(--you-label), 0 0 34px rgb(var(--forge-orange-rgb)), 0 0 70px rgba(var(--forge-ember-rgb), .7);
+}
+.sh-root[data-kind="duel-lost"] .f3-red .sh-value {
+  color: var(--forge-red);
+  text-shadow: 0 0 8px rgba(var(--forge-red-rgb), .95), 0 0 26px rgba(var(--forge-deep-rgb), .8), 0 0 60px rgba(var(--forge-dark-rgb), .6);
+}

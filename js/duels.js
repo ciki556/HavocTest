@@ -8,7 +8,7 @@
 //                            <a class="zd-done" id="doneDuel" href="/html/duels.html" hidden></a>
 //   rpc(name, args)          one RPC: { data, error, missing }
 //   html.*                   the same pieces as markup, for other surfaces
-//   celebrate(view)          the crack for a duel won, once per duel (Home calls it with
+//   celebrate(view)          the break for a duel won (blue) or lost (red), once per duel (Home calls it with
 //                            duel_overview().result; the page calls it itself)
 // The Duels page (html/duels.html) runs by itself when #duelsBody is there:
 // the page, the challenge sheet, a friend's lifts and the result screen with
@@ -744,20 +744,38 @@
         if (same) Object.assign(opts, { fromYou: Math.max(0, whole(was.you)), fromThem: Math.max(0, whole(was.them)) });
         HM.play('duel-bars', poster, opts);
     }
-    // A duel won: the crack, once per duel on this device (key duel:<id>), the
-    // first time the result is seen, here or on Home (home.js calls
-    // BroteinDuels.celebrate(overview.result)). Never for a loss or a draw.
+    // A finished duel: the forge burst, once per duel on this device (key duel:<id>),
+    // the first time the result is seen, here or on Home (home.js calls
+    // BroteinDuels.celebrate(overview.result)). Won: blue. Lost: the red lava,
+    // with kind words and no Share. Never for a draw.
+    const PLAYS = { won: ['duel', playWin], lost: ['duel-lost', playLoss] };
     function celebrate(view) {
         const v = view || null;
-        if (!v || v.result !== 'won' || !v.id) return Promise.resolve(false);
+        const how = v && v.id ? PLAYS[v.result] : null;
+        if (!how) return Promise.resolve(false);
         const UI = window.HavocUI;
         if (!window.HavocCrack || !UI) return Promise.resolve(false);
-        // Load the crack files first: the duel is only marked seen once the crack can show,
-        // so a failed load (offline, first launch) keeps the win for the next visit.
-        return window.HavocCrack.load().then((ok) => {
+        // Load the files first: the duel is only marked seen once the break can show,
+        // so a failed load (offline, first launch) keeps the result for the next visit.
+        return window.HavocCrack.load(how[0]).then((ok) => {
             if (!ok || !UI.once('duel:' + v.id)) return false;
-            return playWin(v);
+            return how[1](v);
         });
+    }
+    // A loss: honest and kind, the margin as the result screen says it.
+    function playLoss(v) {
+        const name = firstName(v.them);
+        const mine = whole(v.me && v.me.score);
+        const theirs = whole(v.them && v.them.score);
+        window.HavocCrack.play({
+            kind: 'duel-lost',
+            kicker: fill('You v {name}', { name }),
+            title: t('Good duel'),
+            value: mine + ' v ' + theirs,
+            line: marginText(v),
+            share: false
+        });
+        return true;
     }
     function playWin(v) {
         const name = firstName(v.them);

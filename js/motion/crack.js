@@ -13,7 +13,7 @@
             kicker, title, value, line   the words on the result card
             impact   { x, y } in viewport px, where the tap or the finish happened (default centre)
             seed     a number: the same seed and impact give the same cracks
-            shareText, onShare(text), onClose()
+            shareText, onShare(text), onClose(); share false: no Share button (a lost duel)
    Timeline (ms): 0-120 still, 120 impact (a jagged hole, a flash and a small shake), 140-520
    the cracks race out in a one-sided fan, 600 the screen splits along them (the drawn cracks
    fade, the light shows in the gaps), 880 the shards tilt and fly at you, 1180 the result card
@@ -104,7 +104,7 @@
       title: o.title || t(b.title),
       value: o.value != null ? String(o.value) : b.value,
       line: o.line != null ? o.line : b.line,
-      share: o.shareText || t(b.share)
+      share: o.share === false ? '' : (o.shareText || t(b.share))
     };
   }
 
@@ -378,6 +378,8 @@
     [share, done, status].forEach(function (n) { actions.appendChild(n); });
     /* a part the page left empty takes no room */
     [kicker, value, line].forEach(function (n) { if (!n.textContent) n.hidden = true; });
+    /* nothing to share (a lost duel): no Share button */
+    if (!info.share) share.hidden = true;
     [stamp, kicker, title, value, line].forEach(function (n) { card.appendChild(n); });
     return { card: card, stamp: stamp, kicker: kicker, title: title, value: value, line: line, actions: actions, share: share, done: done, status: status };
   }

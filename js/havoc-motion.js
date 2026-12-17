@@ -1288,44 +1288,92 @@
   else wire();
 })();
 
-/* HavocCrack: the crack for the three big moments, callable from any page.
-   HavocCrack.play({ kind: 'pb' | 'rank' | 'duel', kicker, title, value, line, impact, shareText,
+/* HavocCrack: the break for the big moments, callable from any page.
+   HavocCrack.play({ kind, kicker, title, value, line, impact, shareText, share, rank, color, seed,
                      screen, onClose })
-     impact: { x, y } in viewport px, or an element (the crack starts at its centre); default the
-             middle of the screen.
+     kind:   'pb'        personal best   -> shatter 'glass' (Obsidian punch / Floodlight glass, taking turns)
+             'rank'      rank up         -> shatter 'lightning', coloured by opts.rank (the NEW rank key)
+             'duel'      duel won        -> shatter 'forge', blue
+             'duel-lost' duel lost       -> shatter 'forge', red/amber lava (no Share)
+             'milestone' 25, 50, 75 ...  -> shatter 'implosion', always at the centre of the screen
+             anything else plays as 'pb'.
+     impact: { x, y } in viewport px, or an element (the break starts at its centre); default the
+             middle of the screen. Ignored for 'milestone'.
      screen: the element that breaks; default the whole page as it is on screen.
-   Loads js/motion/crack-geometry.js and js/motion/crack.js the first time (pages may also load
-   them up front). Reduced motion: the result card fades in, nothing breaks.
-   Returns a promise that resolves when the card has settled; never rejects. */
+   Loads js/motion/shatter-core.js and only the effect the moment needs, the first time. If they
+   cannot load (or the effect fails before anything shows), the old crack (crack-geometry.js +
+   crack.js) plays instead. Reduced motion: the result card fades in, nothing breaks.
+   HavocCrack.load(kind) -> Promise<boolean>: true when something can show for that kind (no kind:
+   the shared core). Returns a promise that resolves when the card has settled; never rejects. */
 (function () {
   'use strict';
 
-  var FILES = ['/js/motion/crack-geometry.js?v=1', '/js/motion/crack.js?v=1'];
-  var KINDS = { pb: true, rank: true, duel: true };
-  var loading = null;
+  var LEGACY = ['/js/motion/crack-geometry.js?v=1', '/js/motion/crack.js?v=2'];
+  var CORE = ['/js/motion/shatter-core.js?v=1'];
+  var EFFECT_FILES = {
+    glass: ['/js/motion/shatter-glass.js?v=1'],
+    lightning: ['/js/motion/shatter-lightning.js?v=1'],
+    forge: ['/js/motion/shatter-forge-paint.js?v=1', '/js/motion/shatter-forge.js?v=1'],
+    implosion: ['/js/motion/shatter-implosion.js?v=1']
+  };
+  /* kind -> [shatter effect, the old crack's kind for the fallback, tone] */
+  var ROUTE = {
+    pb: ['glass', 'pb', ''],
+    rank: ['lightning', 'rank', ''],
+    duel: ['forge', 'duel', 'win'],
+    'duel-lost': ['forge', 'duel', 'loss'],
+    milestone: ['implosion', 'pb', '']
+  };
+  var STILL_META = { name: 'still', budget: 2500, centered: false };
+  var files = {};
 
   function warn(msg, err) { if (window.console && console.warn) console.warn('[HavocCrack] ' + msg, err || ''); }
 
+  /* one promise a file; a failure removes the tag and clears it, so a later call can retry */
   function loadOne(src) {
-    return new Promise(function (resolve, reject) {
-      var s = document.createElement('script');
-      s.src = src;
-      s.async = false;
-      s.onload = function () { resolve(); };
-      s.onerror = function () { reject(new Error('could not load ' + src)); };
-      document.head.appendChild(s);
-    });
+    if (!files[src]) {
+      files[src] = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = src;
+        s.async = false;
+        s.onload = function () { resolve(); };
+        s.onerror = function () { delete files[src]; s.remove(); reject(new Error('could not load ' + src)); };
+        document.head.appendChild(s);
+      });
+    }
+    return files[src];
+  }
+  function loadAll(list) {
+    return list.reduce(function (chain, src) { return chain.then(function () { return loadOne(src); }); }, Promise.resolve());
   }
 
-  function load() {
+  function motionOn() { return !(window.HM && typeof window.HM.enabled === 'function') || window.HM.enabled(); }
+  function routeOf(kind) { return ROUTE[kind] ? kind : 'pb'; }
+
+  function loadLegacy() {
     if (window.HM && window.HM.get('crack')) return Promise.resolve(true);
-    if (!loading) {
-      var chain = window.HAVOC_CRACK_GEO ? Promise.resolve() : loadOne(FILES[0]);
-      loading = chain.then(function () { return loadOne(FILES[1]); })
-        .then(function () { return Boolean(window.HM && window.HM.get('crack')); })
-        .catch(function (e) { loading = null; warn('not loaded', e); return false; });
-    }
-    return loading;
+    var geo = window.HAVOC_CRACK_GEO ? Promise.resolve() : loadOne(LEGACY[0]);
+    return geo.then(function () { return loadOne(LEGACY[1]); })
+      .then(function () { return Boolean(window.HM && window.HM.get('crack')); })
+      .catch(function (e) { warn('old crack not loaded', e); return false; });
+  }
+  function loadCore() {
+    if (window.HAVOC_SHATTER) return Promise.resolve(true);
+    return loadAll(CORE).then(function () { return Boolean(window.HAVOC_SHATTER); });
+  }
+  /* the effect for a kind (just the core under reduced motion: the card only fades in) */
+  function loadShatter(kind) {
+    var effect = ROUTE[kind][0];
+    return loadCore().then(function (ok) {
+      if (!ok) return false;
+      if (!motionOn() || window.HAVOC_SHATTER.get(effect)) return true;
+      return loadAll(EFFECT_FILES[effect]).then(function () { return Boolean(window.HAVOC_SHATTER.get(effect)); });
+    });
+  }
+  function load(kind) {
+    var ready = kind ? loadShatter(routeOf(kind)) : loadCore();
+    return ready.catch(function (e) { warn('shatter not loaded', e); return false; })
+      .then(function (ok) { return ok || loadLegacy(); });
   }
 
   function impactOf(target) {
@@ -1338,25 +1386,55 @@
     return isFinite(target.x) && isFinite(target.y) ? { x: Number(target.x), y: Number(target.y) } : null;
   }
 
+  function optsFor(kind, o, impact) {
+    var route = ROUTE[kind];
+    var out = {
+      kind: kind, kicker: o.kicker, title: o.title, value: o.value, line: o.line,
+      impact: kind === 'milestone' ? { x: window.innerWidth / 2, y: window.innerHeight / 2 } : impact,
+      seed: o.seed, shareText: o.shareText, onShare: o.onShare, onClose: o.onClose,
+      share: kind === 'duel-lost' ? false : o.share
+    };
+    if (route[2]) out.tone = route[2];
+    if (o.rank) out.rank = String(o.rank);
+    if (o.color) out.color = o.color;
+    if (o.variant) out.variant = o.variant;   /* 'glass' only: force obsidian or floodlight */
+    return out;
+  }
+
+  function playLegacy(kind, o, impact, screen) {
+    return loadLegacy().then(function (ok) {
+      if (!ok) return null;
+      return window.HM.play('crack', screen, {
+        kind: ROUTE[kind][1], kicker: o.kicker, title: o.title, value: o.value, line: o.line,
+        impact: impact, seed: o.seed, shareText: o.shareText, share: kind === 'duel-lost' ? false : o.share,
+        onShare: o.onShare, onClose: o.onClose
+      });
+    });
+  }
+
+  function playShatter(kind, opts, screen) {
+    var S = window.HAVOC_SHATTER;
+    if (motionOn()) return S.play(ROUTE[kind][0], screen, opts);
+    return S.lib.useCss(S.CSS).then(function () { return S.lib.createRun(screen, opts, STILL_META).still(); });
+  }
+
   function play(opts) {
     var o = opts || {};
-    var kind = KINDS[o.kind] ? o.kind : 'pb';
+    var kind = routeOf(o.kind);
     var impact = impactOf(o.impact);   /* read now: the element may move while the files load */
-    return load().then(function (ok) {
-      if (!ok) return null;
-      return window.HM.play('crack', o.screen || document.body, {
-        kind: kind,
-        kicker: o.kicker,
-        title: o.title,
-        value: o.value,
-        line: o.line,
-        impact: impact,
-        seed: o.seed,
-        shareText: o.shareText,
-        onShare: o.onShare,
-        onClose: o.onClose
-      });
-    }).catch(function (e) { warn('play failed', e); return null; });
+    var screen = o.screen || document.body;
+    var shatterOpts = optsFor(kind, o, impact);
+    var fallback = function () { return playLegacy(kind, o, kind === 'milestone' ? shatterOpts.impact : impact, screen); };
+    return loadShatter(kind).catch(function (e) { warn('shatter not loaded', e); return false; })
+      .then(function (ok) {
+        if (!ok) return fallback();
+        return playShatter(kind, shatterOpts, screen).catch(function (e) {
+          if (!e || !e.beforeBegin) throw e;
+          warn(ROUTE[kind][0] + ' could not start; playing the old crack', e);
+          return fallback();
+        });
+      })
+      .catch(function (e) { warn('play failed', e); return null; });
   }
 
   window.HavocCrack = Object.freeze({ play: play, load: load });

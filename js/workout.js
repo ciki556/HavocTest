@@ -9,7 +9,8 @@
 // exercise drawn large with its sets, the rest of the day under it, the next
 // set and one Tick in the bar where the dock was, the rest counting down
 // after each tick), then the finish card (what went up, the duel, the streak,
-// the RP). A personal best or a rank up breaks the screen (HavocCrack).
+// the RP). A milestone (25, 50 ... workouts or streak days), then a personal
+// best or a rank up, breaks the screen (HavocCrack, js/milestones.js).
 (function () {
     const $ = (id) => document.getElementById(id);
     const db = window.broteinSupabase;
@@ -1925,6 +1926,7 @@
         const t = (text) => (window.BroteinI18n ? window.BroteinI18n.t(text) : text);
         return {
             kind: 'rank',
+            rank: paid.best,   // the NEW rank: the lightning takes its colours
             kicker: paid.best_before ? fill('Up from {rank}', { rank: t(ranks.name(paid.best_before)) }) : '',
             value: t(ranks.name(paid.best)),
             line: rp > 0 ? fill('{n} RP reached.', { n: window.HavocUI ? window.HavocUI.fmt(rp) : rp }) : ''
@@ -1944,23 +1946,49 @@
         return Promise.race([promise, new Promise((resolve) => setTimeout(resolve, ms, null))]);
     }
 
-    // After a fresh finish, in this order (PLAN 9.4): one crack (a personal
-    // best, else a rank up; never two in a row), then the flame lights, then
-    // the achievement toasts. Everything is already drawn; this only plays.
+    // Finished workouts in total (for the milestones), or null if it cannot be counted.
+    async function countWorkouts() {
+        const res = await db.from('calendar_logs').select('log_date', { count: 'exact', head: true })
+            .eq('user_id', user.id).eq('workout_done', true);
+        if (res.error || typeof res.count !== 'number') {
+            console.warn('No workout count (milestones):', res.error ? res.error.message || res.error : 'no count');
+            return null;
+        }
+        return res.count;
+    }
+
+    // A milestone (25, 50 ... workouts or streak days) reached with this finish.
+    function milestoneCrack(workouts, was, current) {
+        const ms = window.HavocMilestones;
+        return ms ? ms.take({ workouts, streakWas: was, streakNow: current, today }) : null;
+    }
+
+    // After a fresh finish, in this order (PLAN 9.4): a milestone (the rarest,
+    // always first), then one crack (a personal best, else a rank up; never
+    // two), then the flame lights, then the achievement toasts. The moments
+    // are queued: each crack waits until the one before is closed.
     async function celebrate(streakShown, paidPromise) {
         // The crack files are loaded first: if they cannot load, no crack is
-        // played and no personal best or rank is marked as seen.
+        // played and no milestone, personal best or rank is marked as seen.
         const canCrack = window.HavocCrack ? Promise.resolve(window.HavocCrack.load()).catch(() => false) : Promise.resolve(false);
-        const [found, paid, crackReady] = await Promise.all([findPersonalBests().catch(() => null), within(paidPromise, RP_WAIT_MS), canCrack]);
+        const [found, paid, crackReady, workouts, streak, before] = await Promise.all([
+            findPersonalBests().catch(() => null),
+            within(paidPromise, RP_WAIT_MS),
+            canCrack,
+            countWorkouts().catch(() => null),
+            Promise.resolve(streakShown).catch(() => null),
+            Promise.resolve(streakBefore).catch(() => null)
+        ]);
         if (!$('doneStreak')) return;   // Edit sets was tapped meanwhile
-        const crack = crackReady ? personalBestCrack(found) || await rankCrack(paid).catch(() => null) : null;
-        if (crack) await playCrack(crack);
-        const [streak, before] = await Promise.all([streakShown, streakBefore || Promise.resolve(null)]);
-        const slot = $('doneStreak');
         const current = Number(streak && streak.current) || 0;
         // The morning count: the flame lights only when today's finish moved
         // the streak up (not when the server had already counted today).
         const was = before ? Number(before.current) || 0 : current - 1;
+        const milestone = crackReady ? milestoneCrack(workouts, was, current) : null;
+        if (milestone) await playCrack(milestone);
+        const crack = crackReady ? personalBestCrack(found) || await rankCrack(paid).catch(() => null) : null;
+        if (crack) await playCrack(crack);
+        const slot = $('doneStreak');
         if (slot && current >= 1 && current > was) play('streak-ignite', slot, { from: was, to: current, fast: true });
         toastsOpen = true;
         earnedQueue.splice(0).forEach(achievementToast);
