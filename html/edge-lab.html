@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>HAVOC | Blur test</title>
+    <meta name="description" content="A temporary test page: does the top of the screen look blurry in the installed app?" />
+    <meta name="robots" content="noindex">
+    <!-- Temporary test page for iOS 26's scroll-edge blur. Not in the thumb bar; linked from the
+         bottom of Settings only. It loads none of the site's stylesheets on purpose, so the app's
+         own edge fix (css/havoc.css) cannot mix with the variant being tested. -->
+    <link rel="icon" type="image/x-icon" href="/photos/havoc.ico?v=1">
+    <link rel="manifest" href="/manifest.json?v=7">
+    <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/photos/havoc-icon-180.png?v=1">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="HAVOC">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#000000">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+    <meta name="color-scheme" content="dark">
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+    <link rel="stylesheet" href="/css/edge-lab.css?v=1">
+    <script src="/js/edge-lab.js?v=1"></script>
+</head>
+<body>
+    <div class="el-strip" aria-hidden="true"></div>
+    <div class="el-head" aria-hidden="true"><span>Solid header (E)</span></div>
+    <div class="el-foot" aria-hidden="true"></div>
+    <div class="el-probe" id="elProbe" aria-hidden="true"></div>
+
+    <div class="el-scroller" id="elScroller">
+        <div class="el-bar" id="elBar">
+            <a class="el-back" href="/html/settings.html" aria-label="Back to Settings">&#8592;</a>
+            <span class="el-bar-title">Solid bar (A)</span>
+        </div>
+
+        <main class="el-main" id="main">
+            <p class="el-back-row"><a class="el-link" href="/html/settings.html">Back to Settings</a></p>
+            <h1 class="el-title">Blur test</h1>
+            <p class="el-lead">Scroll slowly. Does the top of the screen look blurry? Tap Yes or No.</p>
+            <p class="el-lead is-quiet">Then pick the next letter, scroll again and answer again. When you are done, take a screenshot of the summary below.</p>
+
+            <section class="el-box" aria-labelledby="elAskTitle">
+                <h2 class="el-h2" id="elAskTitle">Blurry at the top?</h2>
+                <div class="el-answers">
+                    <button class="el-btn is-yes" type="button" data-answer="yes">Yes, blurry</button>
+                    <button class="el-btn is-no" type="button" data-answer="no">No, sharp</button>
+                </div>
+                <p class="el-summary" id="elSummary" role="status" aria-live="polite"></p>
+                <button class="el-btn is-quiet" type="button" id="elClear">Clear my answers</button>
+            </section>
+
+            <section class="el-box" aria-labelledby="elPickTitle">
+                <h2 class="el-h2" id="elPickTitle">Pick a version</h2>
+                <p class="el-note">The page reloads with it.</p>
+                <div class="el-variants" id="elVariants"></div>
+                <p class="el-note" id="elVariantNote"></p>
+                <button class="el-btn is-quiet" type="button" id="elFootToggle" aria-pressed="false">Bottom base: off</button>
+            </section>
+
+            <section class="el-box" aria-labelledby="elReadTitle">
+                <h2 class="el-h2" id="elReadTitle">What the phone says</h2>
+                <dl class="el-readout" id="elReadout"></dl>
+            </section>
+
+            <ol class="el-rows" id="elRows" aria-label="Striped rows to scroll"></ol>
+
+            <section class="el-box" aria-labelledby="elAskTitle2">
+                <h2 class="el-h2" id="elAskTitle2">Blurry at the top?</h2>
+                <div class="el-answers">
+                    <button class="el-btn is-yes" type="button" data-answer="yes">Yes, blurry</button>
+                    <button class="el-btn is-no" type="button" data-answer="no">No, sharp</button>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

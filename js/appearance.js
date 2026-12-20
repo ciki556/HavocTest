@@ -392,3 +392,26 @@
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
     document.addEventListener('DOMContentLoaded', pull);
 })();
+
+// The installed iPhone app's solid edges (css/havoc.css, "the installed iPhone app's edges"):
+// a strip behind the clock (.k-edge) and a base under the dock pill (.k-edge-foot), as the first
+// children of body on every page. They stay display: none outside the home-screen app on iOS.
+// html.has-k-edge hides the html::after fallback strip, so the two never stack.
+(function () {
+    var EDGES = ['k-edge', 'k-edge-foot'];
+
+    function addEdges() {
+        var body = document.body;
+        if (!body || body.querySelector(':scope > .k-edge')) return;
+        EDGES.slice().reverse().forEach(function (name) {
+            var edge = document.createElement('div');
+            edge.className = name;
+            edge.setAttribute('aria-hidden', 'true');
+            body.insertBefore(edge, body.firstChild);
+        });
+        document.documentElement.classList.add('has-k-edge');
+    }
+
+    if (document.body) addEdges();
+    else document.addEventListener('DOMContentLoaded', addEdges);
+})();

@@ -1,0 +1,145 @@
+/* Blur test (html/edge-lab.html): a temporary page to find out what stops iOS 26's scroll-edge
+   blur in the installed app. js/edge-lab.js puts the chosen version on <html> as el-v-A ... el-v-H
+   (and el-foot-on). Every version is drawn the same way in a Safari tab and in the app; only the
+   app shows the blur. */
+:root {
+  --el-bg: #000;
+  --el-bg-grey: #2a2a2a;
+  --el-ink: #fff;
+  --el-ink-dim: #b8b5ad;
+  --el-line: #3a3a3a;
+  --el-card: #121212;
+  --el-head: #111;
+  --el-yes: #ff3b3b;
+  --el-no: #2fd36b;
+  --el-accent: #ffd400;
+  --el-inset-top: env(safe-area-inset-top, 0px);
+  --el-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --el-extra: 12px;                 /* the strip: the inset plus this */
+  --el-strip-h: calc(var(--el-inset-top) + var(--el-extra));
+  --el-head-h: 56px;
+  --el-foot-h: calc(var(--el-inset-bottom) + 12px);
+  --el-row-h: 64px;
+  --el-top-space: var(--el-strip-h);
+  color-scheme: dark;
+}
+.el-v-B { --el-extra: 0px; }
+.el-v-C { --el-extra: 40px; }
+.el-v-D { --el-strip-h: var(--el-inset-top); }
+.el-v-E { --el-top-space: calc(var(--el-strip-h) + var(--el-head-h)); }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--el-bg); color: var(--el-ink); }
+html.el-v-H, .el-v-H body { background: var(--el-bg-grey); }
+body {
+  font: 500 17px/1.4 "Hanken Grotesk", system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+/* ---- the edge pieces ---- */
+.el-strip {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 900;
+  height: var(--el-strip-h); background: var(--el-bg);
+}
+.el-v-D .el-strip { display: none; }
+
+.el-head {
+  display: none;
+  position: fixed; left: 0; right: 0; top: var(--el-strip-h); z-index: 800;
+  height: var(--el-head-h); align-items: center; padding: 0 16px;
+  background: var(--el-head); color: var(--el-ink); font-weight: 700;
+  box-shadow: inset 0 -1px 0 var(--el-line);
+}
+.el-v-E .el-head { display: flex; }
+
+.el-foot {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 800;
+  height: var(--el-foot-h); background: var(--el-bg);
+}
+.el-foot-on .el-foot { display: block; }
+
+/* The app's bar (version A): sticky, solid black, a hairline, its top under the strip. */
+.el-bar {
+  display: none;
+  position: sticky; top: 0; z-index: 30;
+  align-items: center; gap: 8px;
+  min-height: calc(var(--el-inset-top) + 68px);
+  padding: calc(var(--el-inset-top) + 16px) 8px 8px;
+  background: var(--el-bg); box-shadow: inset 0 -1px 0 var(--el-line);
+}
+.el-v-A .el-bar { display: flex; }
+.el-v-A { --el-top-space: 0px; }
+.el-back {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--el-card); color: var(--el-ink); font-size: 22px; text-decoration: none;
+  box-shadow: inset 0 0 0 1px var(--el-line);
+}
+.el-bar-title { font-weight: 700; }
+
+/* Version F: the known bad one. The page does not scroll; a box inside it does. */
+.el-v-F, .el-v-F body { height: 100%; overflow: hidden; }
+.el-v-F .el-scroller { position: fixed; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+.el-probe {
+  position: fixed; top: 0; left: 0; width: 0; visibility: hidden; pointer-events: none;
+  padding-top: var(--el-inset-top); padding-bottom: var(--el-inset-bottom);
+}
+
+/* ---- the page ---- */
+.el-main {
+  padding: calc(var(--el-top-space) + 16px) 16px calc(var(--el-inset-bottom) + 40px);
+  max-width: 640px; margin: 0 auto;
+}
+.el-back-row { margin: 0 0 8px; }
+.el-link { color: var(--el-ink); font-weight: 600; text-underline-offset: 4px; }
+.el-title { font: 400 44px/1.05 Anton, Impact, sans-serif; letter-spacing: .01em; margin: 0 0 8px; text-transform: uppercase; }
+.el-lead { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
+.el-lead.is-quiet { font-size: 16px; font-weight: 500; color: var(--el-ink-dim); margin-bottom: 16px; }
+.el-box {
+  background: var(--el-card); border-radius: 16px; padding: 16px; margin: 0 0 16px;
+  box-shadow: inset 0 0 0 1px var(--el-line);
+}
+.el-h2 { font-size: 18px; margin: 0 0 12px; }
+.el-note { color: var(--el-ink-dim); font-size: 15px; margin: 0 0 12px; }
+
+.el-btn {
+  font: inherit; font-weight: 700; min-height: 48px; padding: 0 16px; border-radius: 999px;
+  border: 0; cursor: pointer; color: var(--el-bg); background: var(--el-ink);
+}
+.el-btn.is-yes { background: var(--el-yes); color: var(--el-ink); }
+.el-btn.is-no { background: var(--el-no); color: var(--el-bg); }
+.el-btn.is-quiet { background: transparent; color: var(--el-ink); box-shadow: inset 0 0 0 1px var(--el-line); }
+.el-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.el-summary {
+  margin: 0 0 12px; padding: 12px; border-radius: 12px; min-height: 48px;
+  background: var(--el-bg); box-shadow: inset 0 0 0 2px var(--el-accent);
+  font: 700 16px/1.45 ui-monospace, Menlo, monospace; word-break: break-word;
+}
+
+.el-variants { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.el-variants .el-btn { padding: 0; font-size: 22px; background: var(--el-bg); color: var(--el-ink); box-shadow: inset 0 0 0 1px var(--el-line); }
+.el-variants .el-btn[aria-pressed="true"] { background: var(--el-accent); color: var(--el-bg); box-shadow: none; }
+
+.el-readout { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; }
+.el-readout dt { color: var(--el-ink-dim); }
+.el-readout dd { margin: 0; font: 700 22px/1.2 ui-monospace, Menlo, monospace; }
+
+/* High-contrast rows: white, then black and white stripes, with a white button row every 6th. */
+.el-rows { list-style: none; margin: 0 -16px 16px; padding: 0; }
+.el-row {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: var(--el-row-h); padding: 0 16px;
+  font: 400 32px/1 Anton, Impact, sans-serif;
+}
+.el-row.is-white { background: var(--el-ink); color: var(--el-bg); }
+.el-row.is-stripes {
+  background: repeating-linear-gradient(45deg, var(--el-ink) 0 10px, var(--el-bg) 10px 20px);
+  color: var(--el-bg);
+}
+.el-row.is-stripes .el-num { background: var(--el-ink); padding: 4px 10px; border-radius: 8px; }
+.el-row.is-buttons { background: var(--el-bg); gap: 8px; padding: 8px 16px; }
+.el-row.is-buttons .el-btn { flex: 1; font-size: 16px; }
+.el-row small { font: 700 14px/1 "Hanken Grotesk", system-ui, sans-serif; }

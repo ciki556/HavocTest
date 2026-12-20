@@ -20,10 +20,10 @@ HEAD = """<!-- head -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=127">
     <link rel="stylesheet" href="/css/violet.css?v=4">
-    <link rel="stylesheet" href="/css/havoc.css?v=8">
+    <link rel="stylesheet" href="/css/havoc.css?v=9">
     <link rel="stylesheet" href="/css/havoc-motion.css?v=1">
     <link rel="stylesheet" href="/css/startup.css?v=1">
-    <script src="/js/appearance.js?v=13"></script>
+    <script src="/js/appearance.js?v=14"></script>
     <script src="/js/no-zoom.js?v=1"></script>
     <script src="/js/page-transition.js?v=21"></script>
     <script src="/js/i18n.js?v=33" defer></script>

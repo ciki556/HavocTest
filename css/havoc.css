@@ -79,7 +79,15 @@
   --gap-title: 32px;
   --radius: 16px;
   --radius-btn: 12px;
-  --safe-top: env(safe-area-inset-top, 0px);
+  /* --edge-top: how far every bar, head and hero sits lower in the installed iPhone app, to clear
+     the solid edge strip (.k-edge, --edge-h tall). 0 everywhere else. See "the installed iPhone
+     app's edges" below. */
+  --edge-top: 0px;
+  --edge-h: env(safe-area-inset-top, 0px);
+  --edge-foot-h: 0px;
+  --edge-bg: #000;
+  --edge-z: 900;
+  --safe-top: calc(env(safe-area-inset-top, 0px) + var(--edge-top));
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --slow: 520ms;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -89,6 +97,7 @@
   --k-line-strong: rgba(243, 241, 236, .2);
   --k-input: #1C1D22;
   --k-sheet: rgb(14, 14, 16);
+  --k-bar: rgb(10, 10, 12);         /* the workout bar's fill */
   /* The dock pill: 60px tall, 12px above the home indicator. Pages keep this much free. */
   --vd-pill-h: 60px;
   --vd-gap: 12px;
@@ -168,15 +177,76 @@
 :root[data-look="violet"] body::before { background: #000; }
 @media (display-mode: standalone) {
   /* The solid black strip behind the clock, on every page: the intro (violet.css hides it there)
-     and 404/offline (no brotein.css, which draws it elsewhere) included. */
+     and 404/offline (no brotein.css, which draws it elsewhere) included. In the installed iPhone
+     app the real .k-edge element below takes over (this one stays as the fallback). */
   :root[data-look="violet"]:root:root::after {
-    content: ""; display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 900;
-    height: env(safe-area-inset-top); background: #000; pointer-events: none;
+    content: ""; display: block; position: fixed; top: 0; left: 0; right: 0; z-index: var(--edge-z);
+    height: var(--edge-h); background: var(--edge-bg); pointer-events: none;
   }
   /* brotein.css pads the body by the status bar in the home-screen app. Every HAVOC bar, hero
      and page head already starts at var(--safe-top) itself, so that padding put the whole page
      a status bar lower (and a status bar taller than the screen). The sides stay padded. */
   :root[data-look="violet"] body { padding-top: 0; }
+}
+
+/* ---- the installed iPhone app's edges (iOS 26's scroll-edge blur) ----
+   An installed web app on iOS 26 blurs and washes out whatever scrolls under the status bar (and
+   above the home indicator), unless the page pins a full-width element in one solid colour right
+   at that edge. Reported on devices: a strip of the inset + 12px works, a strip of the inset alone
+   or of 1px does not, a see-through or frosted bar does not, and the page itself has to be the
+   scroller. So, only in the installed app on iOS (@supports touch-callout: Safari only):
+   - .k-edge (js/appearance.js puts it first in body): a solid black strip, the inset + 12px tall.
+     It takes taps (pointer-events stay on): the edge is found by hit-testing, which skips
+     pointer-events: none elements, and nothing tappable sits in that band (everything below
+     moves down). z-index 900, the old html::after's: over the film grain (200), the bars (30-60),
+     the kit sheets (140, which never reach the top) and the big moments (160-170); under the old
+     sheets (1000), the picture crop (1100, its own strip), toasts (1400) and dialogs (top layer).
+   - --edge-top: 8px. Every bar, head and hero starts at var(--safe-top), so all of them move 8px
+     lower: a bar's first button now sits 4px under the strip (it sat 8px under the clock).
+   - .k-edge-foot: a solid black base under the dock pill, the home-indicator inset + the pill's
+     12px gap tall, under the dock (50) so the pill, its shadow and the menu's glow stay on top. */
+.k-edge, .k-edge-foot { display: none; }
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    :root {
+      --edge-top: 8px;
+      --edge-h: calc(env(safe-area-inset-top, 0px) + 12px);
+      --edge-foot-h: calc(var(--safe-bottom) + var(--vd-gap));
+    }
+    :root[data-look="violet"].has-k-edge:root:root::after { content: none; display: none; }
+    .k-edge {
+      display: block; position: fixed; top: 0; left: 0; right: 0; z-index: var(--edge-z);
+      height: var(--edge-h); background: var(--edge-bg);
+    }
+    body:has(> .vdock) > .k-edge-foot {
+      display: block; position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      height: var(--edge-foot-h); background: var(--edge-bg);
+    }
+    /* Pages with no dock (legal pages, sign-in, pricing, the intro...): the same solid base, under
+       their own bottom bars (the intro's sits at 25-30), and the page ends above it. */
+    body:not(:has(> .vdock)) > .k-edge-foot {
+      display: block; position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+      height: var(--edge-foot-h); background: var(--edge-bg);
+    }
+    :root[data-look] body:not(:has(> .vdock)) { padding-bottom: var(--edge-foot-h); }
+    /* Pinned things whose top was the inset itself (brotein.css): start at var(--safe-top). */
+    :root[data-look] .hello-bar { padding-top: var(--safe-top); }
+    html:has(#helloBar) { scroll-padding-top: calc(var(--safe-top) + 68px); }
+    :root[data-look] .fq-layer { padding-top: var(--safe-top); }
+    :root[data-look] .pic-crop { padding-top: var(--safe-top); }
+    :root[data-look] .pic-crop::before { height: var(--edge-h); background: var(--edge-bg); pointer-events: auto; }
+    :root[data-look] .fp-cook-in { padding-top: var(--safe-top); }
+    /* The admin tab row's see-through band under the clock: solid (it is under the strip anyway). */
+    :root[data-look] .adm-tabs { background: var(--bg); }
+    /* The workout bar touches the bottom edge: one solid colour, no frosted glass. */
+    :root[data-look] .wo-bar:not(.is-rest) { background: var(--k-bar); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+}
+@media (display-mode: standalone) and (max-width: 1080px) {
+  @supports (-webkit-touch-callout: none) {
+    :root[data-look] .xp-toasts { top: calc(var(--safe-top) + 12px); }
+    html .fp-pick .sheet-card { height: calc(100dvh - var(--safe-top) - 10px); max-height: calc(100dvh - var(--safe-top) - 10px); }
+  }
 }
 :root[data-look="violet"] ::selection { background: rgba(var(--you-rgb), .4); color: #fff; }
 :root[data-look="violet"] :focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
