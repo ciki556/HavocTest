@@ -22,26 +22,26 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=128">
     <link rel="stylesheet" href="/css/violet.css?v=6">
-    <link rel="stylesheet" href="/css/havoc.css?v=10">
-    <link rel="stylesheet" href="/css/havoc-kit.css?v=1">
-    <link rel="stylesheet" href="/css/havoc-motion.css?v=3">
+    <link rel="stylesheet" href="/css/havoc.css?v=12">
+    <link rel="stylesheet" href="/css/havoc-kit.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-motion.css?v=5">
     <link rel="stylesheet" href="/css/startup.css?v=2">
     <script src="/js/appearance.js?v=15"></script>
     <script src="/js/no-zoom.js?v=2"></script>
     <script src="/js/orientation-lock.js?v=1"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=33" defer></script>
+    <script src="/js/i18n.js?v=35" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=3"></script>
     <script src="/js/startup.js?v=2"></script>
-    <script src="/js/havoc-icons.js?v=2"></script>
+    <script src="/js/havoc-icons.js?v=3"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=6"></script>
+    <script src="/js/havoc-ui.js?v=7"></script>
     <script src="/js/havoc-dock.js?v=4" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
-    <script src="/js/icons.js?v=2" defer></script>
+    <script src="/js/icons.js?v=3" defer></script>
     <!-- /head -->
-    <link rel="stylesheet" href="/css/havoc-calc.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-calc.css?v=4">
 </head>
 <body data-place="tools" data-dock-name="Calculators">
     <a class="skip" href="#main">Skip to content</a>
@@ -107,9 +107,9 @@
             <section class="k-section" aria-labelledby="calc-goal-h">
                 <div class="k-section-head"><h2 id="calc-goal-h">Eating for a goal</h2><span class="k-aside">kcal a day</span></div>
                 <div class="calc-goals is-blank" id="calc-goals" role="radiogroup" aria-labelledby="calc-goal-h">
-                    <button class="calc-goal" type="button" role="radio" aria-checked="false" tabindex="-1" data-goal="loss"><span class="calc-goal-dot" aria-hidden="true"></span><span class="calc-goal-text"><b>Lose weight</b><span>About 20% under maintenance</span></span><span class="calc-goal-num" data-goal-num>–</span></button>
-                    <button class="calc-goal" type="button" role="radio" aria-checked="true" tabindex="0" data-goal="maintain"><span class="calc-goal-dot" aria-hidden="true"></span><span class="calc-goal-text"><b>Maintain</b><span>What you burn in a day</span></span><span class="calc-goal-num" data-goal-num>–</span></button>
-                    <button class="calc-goal" type="button" role="radio" aria-checked="false" tabindex="-1" data-goal="gain"><span class="calc-goal-dot" aria-hidden="true"></span><span class="calc-goal-text"><b>Gain</b><span>About 15% over maintenance</span></span><span class="calc-goal-num" data-goal-num>–</span></button>
+                    <button class="calc-goal" type="button" role="radio" aria-checked="false" tabindex="-1" data-goal="loss"><span class="calc-goal-dot" aria-hidden="true"></span><span class="calc-goal-pct" aria-hidden="true" data-no-translate>−20%</span><span class="calc-goal-text"><b>Lose weight</b><span>About 20% under maintenance</span></span><span class="calc-goal-num" data-goal-num>–</span></button>
+                    <button class="calc-goal" type="button" role="radio" aria-checked="true" tabindex="0" data-goal="maintain"><span class="calc-goal-dot" aria-hidden="true"></span><span class="calc-goal-pct" aria-hidden="true" data-no-translate>±0%</span><span class="calc-goal-text"><b>Maintain</b><span>What you burn in a day</span></span><span class="calc-goal-num" data-goal-num>–</span></button>
+                    <button class="calc-goal" type="button" role="radio" aria-checked="false" tabindex="-1" data-goal="gain"><span class="calc-goal-dot" aria-hidden="true"></span><span class="calc-goal-pct" aria-hidden="true" data-no-translate>+15%</span><span class="calc-goal-text"><b>Gain</b><span>About 15% over maintenance</span></span><span class="calc-goal-num" data-goal-num>–</span></button>
                 </div>
             </section>
 
@@ -185,7 +185,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/questionnaire.js?v=4"></script>
+    <script src="/js/questionnaire.js?v=5"></script>
     <script>
         // Calculators: BMI, daily calories and protein, live as you type, pre-filled from the
         // saved stats. Floodlight II layout (zz-havoc/concept-11/pages/calculators.html).
@@ -342,7 +342,7 @@
             const rest = document.createElement('span');
             rest.className = 'muted';
             rest.textContent = quiet;
-            line.append(first, ' ', rest);
+            line.append(first, /[.!?]$/.test(strong) ? ' ' : '. ', rest);
         }
 
         function setHero(mode, data) {
@@ -656,7 +656,7 @@
         document.addEventListener('languagechange', () => setTimeout(() => refreshWords(false), 0));
     })();
     </script>
-    <script src="/js/rail.js?v=29"></script>
+    <script src="/js/rail.js?v=30"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

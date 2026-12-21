@@ -705,7 +705,7 @@
             (url ? '<img src="' + escapeHtml(url) + '" alt="" decoding="async" loading="lazy">' : '') + '</span>';
     }
     document.addEventListener('error', (event) => {
-        if (event.target.matches && event.target.matches('.fp-pic img, .vf-deck img')) event.target.remove();
+        if (event.target.matches && event.target.matches('.fp-pic img, .vf-deck img, .hf-meal-photo img')) event.target.remove();
     }, true);
 
     // ---- HAVOC: the lit-table hero ------------------------------------------
@@ -718,17 +718,38 @@
         '<path d="M146 192q6-26 30-24q18-18 40-4q26-4 30 28z"/>' +
         '<rect x="98" y="150" width="4" height="48" rx="2"/><rect x="93" y="136" width="2.4" height="18"/><rect x="98.8" y="136" width="2.4" height="18"/><rect x="104.6" y="136" width="2.4" height="18"/><rect x="93" y="150" width="14" height="5" rx="2"/>' +
         '<path d="M286 198v-58q10 4 9 26l-3 4v28z"/><rect x="316" y="150" width="22" height="48" rx="3"/>';
+    // The orange look: the hero shows the meal's own photo (data-fp-photo); without one, or when it
+    // fails, the kit's photo for the scene (HavocUI.paintScenes, data-scene); the drawn table last.
+    function drawnTable(el) {
+        try {
+            const svg = window.HavocUI && window.HavocUI.scene
+                ? window.HavocUI.scene({ prop: 'mat', tone: 'amber', seed: 31 })
+                : (window.FL_SCENE ? window.FL_SCENE({ prop: 'mat', tone: 'amber', seed: 31 }) : '');
+            el.innerHTML = svg.replace(/(<g fill="#060606"[^>]*>)[\s\S]*?(<\/g>)/, '$1' + PLATE + '$2');
+        } catch (error) {
+            console.warn('Food plan scene not drawn:', error);
+        }
+    }
+    function scenePhoto(el) {
+        const kit = window.HavocUI;
+        if (!kit || !kit.paintScenes || !el.parentNode) { drawnTable(el); return; }
+        el.setAttribute('data-scene', 'mat');
+        kit.paintScenes(el.parentNode);
+        if (!el.firstChild) drawnTable(el);
+    }
     function paintHero() {
         document.querySelectorAll('.fp-hero-media').forEach((el) => {
             if (el.firstChild) return;
-            try {
-                const svg = window.HavocUI && window.HavocUI.scene
-                    ? window.HavocUI.scene({ prop: 'mat', tone: 'amber', seed: 31 })
-                    : (window.FL_SCENE ? window.FL_SCENE({ prop: 'mat', tone: 'amber', seed: 31 }) : '');
-                el.innerHTML = svg.replace(/(<g fill="#060606"[^>]*>)[\s\S]*?(<\/g>)/, '$1' + PLATE + '$2');
-            } catch (error) {
-                console.warn('Food plan scene not drawn:', error);
-            }
+            const url = el.getAttribute('data-fp-photo');
+            if (!url) { scenePhoto(el); return; }
+            const img = document.createElement('img');
+            img.className = 'k-pc-img';
+            img.alt = '';
+            img.decoding = 'async';
+            img.addEventListener('error', () => { img.remove(); el.classList.remove('has-photo'); scenePhoto(el); }, { once: true });
+            img.src = url;
+            el.appendChild(img);
+            el.classList.add('has-photo');
         });
         watchHeroTitle();
     }
@@ -753,10 +774,22 @@
         heroWatch.observe(big);
     }
 
+    // The hero's photo: the meal's own, else another meal's from the same day, so a meal without a
+    // photo never falls back to the gym scene while the day has food photos.
+    function dayPhoto(day, recipe) {
+        const own = recipe ? E().photo(recipe, 786, 600) : '';
+        if (own) return own;
+        return day.meals
+            .map((x) => (x.id ? x.recipe || E().recipe(x.id) : null))
+            .map((r) => (r ? E().photo(r, 786, 600) : ''))
+            .find(Boolean) || '';
+    }
+
     // kicker, title and line are HTML already escaped by the caller.
-    function hero({ kicker, title, line, actions, dim, fine }) {
+    // photo: the meal's photo address (E().photo), or none for the scene photo.
+    function hero({ kicker, title, line, actions, dim, fine, photo }) {
         return '<section class="k-hero fp-hero' + (dim ? ' is-dim' : '') + '" aria-labelledby="fpH">' +
-            '<div class="k-hero-media fp-hero-media" aria-hidden="true"></div><div class="k-hero-body">' +
+            '<div class="k-hero-media fp-hero-media" aria-hidden="true"' + (photo ? ' data-fp-photo="' + escapeHtml(photo) + '"' : '') + '></div><div class="k-hero-body">' +
             (kicker ? '<p class="k-kicker">' + kicker + '</p>' : '') +
             '<h1 class="k-hero-title is-long" id="fpH">' + (title === escapeHtml(t('Food plan')) ? '' : '<span class="hide">' + escapeHtml(t('Food plan')) + ': </span>') + title + '</h1>' +
             (line ? '<p class="k-hero-line">' + line + '</p>' : '') +
@@ -894,7 +927,7 @@
         const day = S.week.days[tIdx];
         const kicker = targetsLine(S.targets.kcal, S.targets.protein);
         if (day.before) {
-            return hero({ kicker, title: escapeHtml(t('Food plan')), line: dayLine(day) });
+            return hero({ kicker, title: escapeHtml(t('Food plan')), line: dayLine(day), photo: dayPhoto(day, null) });
         }
         const eaten = eatenOn(day.date);
         const m = day.meals.find((x) => x.id && !eaten.includes(x.slot));
@@ -903,7 +936,7 @@
             const actions = tIdx < 6
                 ? cta('data-fp-wkday="' + (tIdx + 1) + '"', 'See tomorrow')
                 : (lapsed() ? '' : cta('data-fp="pick"', nextPickLabel()));
-            return hero({ kicker, title: escapeHtml(t(meals.length ? 'Done' : 'Food plan')), line: dayLine(day), actions });
+            return hero({ kicker, title: escapeHtml(t(meals.length ? 'Done' : 'Food plan')), line: dayLine(day), actions, photo: dayPhoto(day, null) });
         }
         const recipe = m.recipe || E().recipe(m.id);
         const time = m.leftover
@@ -911,7 +944,7 @@
             : say('{n} min', { n: nf(m.minutes ? m.minutes.total : recipe.total) });
         const line = '<span data-no-translate>' + escapeHtml(recipeName(m.id)) + '</span><br><span class="muted">' +
             nf(m.kcal) + ' ' + escapeHtml(t('kcal')) + ', ' + say('{n} g protein', { n: nf(m.p) }) + ', ' + time + '</span>';
-        return hero({ kicker, title: escapeHtml(slotName(m.slot)), line,
+        return hero({ kicker, title: escapeHtml(slotName(m.slot)), line, photo: dayPhoto(day, recipe),
             actions: cta('data-fp-cook="' + tIdx + ':' + m.slot + '"', m.leftover ? 'Heat it up' : 'Start cooking', 'ph-cooking-pot') +
                 ghost('data-fp-open="' + tIdx + ':' + m.slot + '"', 'See the recipe') });
     }
@@ -925,15 +958,24 @@
         const done = day.meals.filter((m) => m.id && eaten.includes(m.slot));
         const p = Math.round(done.reduce((n, m) => n + (m.p || 0), 0));
         const kcal = Math.round(done.reduce((n, m) => n + (m.kcal || 0), 0));
-        const target = Math.max(1, Number(S.targets.protein) || 1);
-        const pct = Math.min(100, Math.round(p / target * 100));
         const line = dayLine(day);
-        return '<section class="fp-meter" aria-label="' + escapeHtml(t('Today so far')) + '">' +
-            '<div class="fp-meter-row"><p>' + say('{n} of {m} g protein', { m: nf(S.targets.protein) }, { n: '<b class="fp-num">' + nf(p) + '</b>' }) + '</p>' +
-            '<p class="k-muted">' + say('{n} of {m} kcal', { n: nf(kcal), m: nf(S.targets.kcal) }) + '</p></div>' +
-            '<div class="fp-bar" role="progressbar" aria-label="' + escapeHtml(t('Protein eaten today')) + '" aria-valuemin="0" aria-valuemax="' + nf(S.targets.protein) + '" aria-valuenow="' + p + '"><i style="width:' + pct + '%"></i></div>' +
-            (line ? '<p class="k-small">' + line + '</p>' : '') + '</section>';
+        // Two metric tiles (the kit's k-metric + k-ring): protein first, then kcal.
+        const tile = (cls, icon, value, target, text, label) => {
+            const share = Math.min(1, value / Math.max(1, Number(target) || 1));
+            const aria = label
+                ? ' role="progressbar" aria-label="' + escapeHtml(label) + '" aria-valuemin="0" aria-valuemax="' + Math.round(Number(target) || 0) + '" aria-valuenow="' + value + '"'
+                : '';
+            return '<div class="k-metric fp-metric ' + cls + '"' + aria + '><span class="k-bubble" aria-hidden="true">' + ic(icon) + '</span>' +
+                '<span class="k-ring" aria-hidden="true"><svg viewBox="0 0 54 54"><circle class="k-ring-track" cx="27" cy="27" r="25"/>' +
+                '<circle class="k-ring-fill" cx="27" cy="27" r="25" pathLength="100" stroke-dasharray="' + Math.round(share * 100) + ' 100"' + (share ? '' : ' opacity="0"') + '/></svg>' +
+                '<span class="k-ring-pct">' + escapeHtml(pctText(share)) + '</span></span><p class="fp-metric-t">' + text + '</p></div>';
+        };
+        return '<section class="fp-meter" aria-label="' + escapeHtml(t('Today so far')) + '"><div class="k-metrics">' +
+            tile('is-p', 'target', p, S.targets.protein, say('{n} of {m} g protein', { m: nf(S.targets.protein) }, { n: '<b class="fp-num">' + nf(p) + '</b>' }), t('Protein eaten today')) +
+            tile('is-k', 'forkKnife', kcal, S.targets.kcal, say('{n} of {m} kcal', { m: nf(S.targets.kcal) }, { n: '<b class="fp-num">' + nf(kcal) + '</b>' })) +
+            '</div>' + (line ? '<p class="k-small fp-meter-line">' + line + '</p>' : '') + '</section>';
     }
+    const pctText = (share) => new Intl.NumberFormat(language(), { style: 'percent', maximumFractionDigits: 0 }).format(share);
 
     // Above the tabs: the hero, then Premium has ended or the targets have drifted, then today so far.
     function drawTop() {
@@ -1212,7 +1254,9 @@
             tick = '<span class="hf-tick is-on is-still" role="img" aria-label="' + escapeHtml(fill('{Slot} eaten', { Slot: slotName(m.slot), slot: slotLower(m.slot) })) + '"><span>' + TICK + '</span></span>';
         }
         const swap = showSwap ? '<button type="button" class="icon-btn hf-swapbtn" data-fp-swap="' + day.index + ':' + m.slot + '" aria-label="' + escapeHtml(fill('Swap {slot}', { slot: slotLower(m.slot), Slot: slotName(m.slot) })) + '">' + ic('swap') + '</button>' : '';
-        return '<li class="hf-meal' + (eaten ? ' is-eaten' : '') + '">' + tick +
+        const photo = E().photo(recipe, 420, 300);
+        const shot = photo ? '<span class="hf-meal-photo" aria-hidden="true"><img src="' + escapeHtml(photo) + '" alt="" decoding="async" loading="lazy"></span>' : '';
+        return '<li class="hf-meal' + (eaten ? ' is-eaten' : '') + (photo ? ' has-photo' : '') + '">' + shot + tick +
             '<button type="button" class="hf-meal-open" data-fp-open="' + day.index + ':' + m.slot + '" aria-label="' + escapeHtml(slotName(m.slot) + ': ' + name + ', ' + nf(m.kcal) + ' ' + t('kcal') + ', ' + fill('{n} g protein', { n: nf(m.p) })) + '">' +
             '<span class="hf-slot">' + escapeHtml(slotName(m.slot)) + '</span><b data-no-translate>' + escapeHtml(name) + '</b>' +
             '<span class="hf-mac"><em>' + say('{n} g protein', { n: nf(m.p) }) + '</em>, ' + nf(m.kcal) + ' ' + escapeHtml(t('kcal')) + ', ' + time + '</span></button>' +

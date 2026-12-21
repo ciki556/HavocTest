@@ -1,390 +1,413 @@
-/* HAVOC: the Workout page (html/workout.html, js/workout.js), Floodlight II
-   (zz-havoc/concept-11 screen=workout: start, logging, rest, finish).
-   Loaded after the stamped head, so it wins over brotein.css and violet.css.
-   Colours only from the HAVOC variables (css/havoc.css). Every class starts with wo-
-   (the old .set / .tick / .ex rules in brotein.css stay asleep: nothing here uses
-   those names, except .tick on the tick button, which set-tick looks for). */
+/* HAVOC: the Workout page (html/workout.html, js/workout.js), the orange look
+   (zz-havoc/orange-mocks/workout.html: photo, rounded sheet, tiles, the current exercise, Up next,
+   the rest bar beside the menu button with the fuse).
+   Loaded after the stamped head, so it wins over brotein.css and violet.css. Colours only from the
+   HAVOC variables (css/havoc.css), components from css/havoc-kit.css. Every class starts with wo-
+   (plus .tick on the tick button, which set-tick / forge-combo look for). No blur, no contain. */
 
 /* ---------- page ---------- */
 .main.k-page.wo { min-width: 0; }
-html.in-workout .shell > .main.k-page.wo { padding-bottom: calc(132px + var(--safe-bottom)); }
-/* The workout bar takes the dock's place while a workout is on. */
-html.in-workout .vdock, html.in-workout .dock-scrim { display: none !important; }
+/* The menu button stays during a live workout (C22); the bar sits beside it. */
+html.in-workout .shell > .main.k-page.wo { padding-bottom: calc(var(--k-dock-clear) + 24px); }
+/* The veil sits under the menu (50), so the menu button stays bright during a rest. */
+html:has(.vdock.is-open) #woBar, html:has(.vdock.is-open) .wo-veil { opacity: 0; pointer-events: none; }
 .wo .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .wo-loading { padding: calc(var(--safe-top) + 24px) var(--pad) 0; }
-.wo-loading .wo-skel-hero { height: 240px; margin-bottom: 20px; }
+.wo-loading .wo-skel-hero { height: 188px; margin-bottom: 20px; }
 .wo-loading .k-skel-row { margin-top: 12px; }
 .wo-notice-slot:empty { display: none; }
 .wo-notice {
-  margin: 12px var(--pad) 0; padding: 14px 16px; border-radius: 12px;
-  background: rgba(var(--you-rgb), .12); color: var(--text); font: 400 14px/20px var(--body);
+  margin: 12px var(--pad) 0; padding: 14px 16px; border-radius: var(--r-lg);
+  background: var(--card); color: var(--text); font: 400 14px/20px var(--body);
+  box-shadow: inset 0 0 0 1px var(--k-line);
 }
 .wo-notice code { font-size: 13px; }
 
-/* ---------- messages: signed out, no plan, rest day, failed ---------- */
+/* ---------- messages: signed out, no plan, rest day, failed (the kit's k-hero) ---------- */
 .wo-message .k-hero-body { padding-bottom: 24px; }
-/* No bar over these scenes (rest day, signed out, no plan): the scene starts right under the
-   status bar, with no empty band above its lamp. */
-.wo-message .k-hero-media { top: var(--safe-top); }
-.wo-message .k-hero-body { padding-top: calc(var(--safe-top) + 176px); }
 .wo-message .k-hero-line { color: var(--muted); font-weight: 400; }
 .wo-message .k-ghost { margin-top: 8px; }
 
-/* ---------- the Start page ---------- */
-.wo-hero .k-hero-media { top: calc(var(--safe-top) + 32px); max-height: 263px; }
-.wo-hero .k-hero-body { padding-top: calc(var(--safe-top) + min(66.6vw, 263px) + 8px); padding-bottom: 8px; }
-.wo-hero-top {
-  position: absolute; z-index: 2; top: calc(var(--safe-top) + 8px); left: 8px; right: var(--pad);
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+/* ---------- the head: photo, rounded sheet, the day ---------- */
+#woHead { display: block; }
+.wo-hero { position: relative; }
+.wo-photo {
+  position: relative; height: calc(var(--safe-top) + 188px); overflow: hidden; background: #0b0b0d;
 }
-.wo-date { position: relative; z-index: 2; text-shadow: 0 1px 8px #000; }
-.wo-title { line-height: .9; }
-.wo-title.is-long { font-size: clamp(52px, calc(52px + (100vw - 375px) * .5), 64px); }
-.wo-title.is-xlong { font-size: 40px; line-height: 1; }
-.wo-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.wo-pills .k-badge { min-height: 32px; }
+.wo-photo > img { object-position: 50% 28%; }
+.wo-photo::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .42) 0%, rgba(0, 0, 0, .05) 34%, rgba(28, 28, 30, .35) 78%, rgba(28, 28, 30, .7) 100%);
+}
+.wo-photo > svg { width: 100%; height: 100%; display: block; }
+.wo-photo-top { position: absolute; z-index: 2; top: calc(var(--safe-top) + 12px); left: var(--pad); right: var(--pad); display: flex; }
+.wo-photo-top .icon-btn { background: rgba(19, 19, 21, .72); box-shadow: 0 0 0 1px rgba(255, 255, 255, .08); }
+.wo-sheet {
+  position: relative; z-index: 1; margin-top: -40px; padding: 26px var(--pad) 0;
+  border-radius: var(--r-sheet, 28px) var(--r-sheet, 28px) 0 0; background: var(--bg);
+}
+.wo-sheet-head { text-align: center; margin-bottom: 20px; }
+.wo-title {
+  margin: 0; font: 700 24px/1.15 var(--display); letter-spacing: -.012em; color: var(--text);
+  overflow-wrap: anywhere; text-wrap: balance;
+}
+.wo-sub { margin: 6px 0 0; font: 400 13.5px/18px var(--body); letter-spacing: .02em; color: var(--muted); }
+.wo-sheet-head .wo-xp { margin-top: 12px; }
 .wo-xp[hidden] { display: none; }
+.wo-tiles { margin-top: 12px; }
 
-/* This week: the weekday, then the session's number, a tick once done, a moon on a rest day. */
-.wo-week { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+/* The sets done: a segment per set, grouped by exercise; the count and the RP chip under it. */
+.wo-progress { margin-bottom: 16px; }
+.wo-segs { display: grid; gap: 4px; }
+.wo-segs > span { display: grid; gap: 2px; }
+.wo-segs i { display: block; height: 4px; border-radius: 2px; background: var(--fill-2); transition: background 300ms linear; }
+.wo-segs i.is-done { background: var(--you); }
+.wo-segs i.is-current { background: rgba(var(--you-rgb), .45); }
+.wo-progress-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; min-height: 24px; }
+.wo-count { margin: 0; font: 500 13px/18px var(--body); color: var(--text-meta); letter-spacing: .02em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wo-progress-row .k-badge, .wo-progress-row .k-points { flex: none; max-width: 60%; overflow: hidden; }
+.wo-progress-row .k-points > span { overflow: hidden; text-overflow: ellipsis; }
+.wo-seg { margin-top: 0; }
+.wo-seg button { min-height: 36px; }
+
+/* Exercises / Summary: the Summary hides the exercises and the finish line under them. */
+.wo-sum { padding: 0 var(--pad); }
+html:not(.wo-tab-sum) .wo-sum, html:not(.wo-live) .wo-sum { display: none; }
+html.wo-live.wo-tab-sum #woBody, html.wo-live.wo-tab-sum #woEnd { display: none; }
+.wo-sum .k-section-head { margin-top: 28px; }
+.wo-sum-head { cursor: default; }
+.wo-sum-head > svg.ic:first-child { width: 26px; height: 26px; flex: none; }
+.wo-sum .wo-duel { margin-top: 16px; }
+.wo-sum .wo-duel[hidden] { display: none; }
+
+/* This week on the Start page (STYLE.md "Week row"): the weekday, then the session's number. */
+.wo-week { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .wo-day {
-  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0 8px; border-radius: 10px;
-  font: 600 12px/16px var(--body); color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  font: 500 13px/16px var(--body); color: var(--muted); letter-spacing: .01em;
 }
 .wo-day small { font: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .wo-day-mark {
-  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
-  box-shadow: inset 0 0 0 2px rgba(243, 241, 236, .5); color: var(--text);
+  width: min(41px, 100%); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+  background: var(--card); color: var(--text);
 }
-.wo-day-mark b { font: 400 16px/1 var(--display); text-transform: uppercase; }
-.wo-day.is-rest .wo-day-mark { box-shadow: none; color: var(--muted); }
-.wo-day.is-done .wo-day-mark { background: var(--you); color: var(--you-ink); box-shadow: none; }
+.wo-day-mark b { font: 500 15px/1 var(--body); font-variant-numeric: tabular-nums; }
+.wo-day-mark svg.ic { width: 18px; height: 18px; }
+.wo-dash { display: block; width: 12px; height: 3px; border-radius: 2px; background: var(--muted-2); }
+.wo-day.is-done .wo-day-mark { background: #fff; color: #111; }
 .wo-day.is-past.is-session .wo-day-mark { opacity: .5; }
-.wo-day.is-today { background: rgba(var(--you-rgb), .14); color: var(--you); }
-.wo-day.is-today.is-session .wo-day-mark { box-shadow: inset 0 0 0 2px var(--you); color: var(--you); }
+.wo-day.is-today { color: #fff; font-weight: 600; }
+.wo-day.is-today .wo-day-mark { box-shadow: inset 0 0 0 2px #fff; }
 
-/* The exercises, the notes and the plan's rules. */
+/* ---------- the Start page: the exercises, the notes and the plan's rules ---------- */
 .wo-ex-section .k-section-head { align-items: center; }
-.wo-filled { display: flex; align-items: center; gap: 6px; white-space: normal !important; text-align: right; font-size: 13px !important; line-height: 18px; }
-.wo-ex-list, .wo-next-list, .wo-tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; border-radius: var(--radius); overflow: hidden; }
-.wo-ex-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 8px 10px 10px; background: var(--surface); }
-.wo-thumb { position: relative; width: 56px; height: 56px; flex: none; overflow: hidden; border-radius: 8px; background: #000; display: block; }
+.wo-filled { display: flex; align-items: center; gap: 6px; white-space: normal !important; text-align: right; line-height: 16px !important; }
+.wo-filled svg.ic { width: 14px; height: 14px; flex: none; }
+.wo-ex-list, .wo-next-list, .wo-prev-list, .wo-tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.wo-ex-row {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: center;
+  padding: 10px 8px 10px 10px; border-radius: var(--r-lg); background: var(--card);
+}
+.wo-thumb { position: relative; width: 56px; height: 56px; flex: none; overflow: hidden; border-radius: var(--r-md); background: #000; display: block; }
 .wo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .wo-thumb-scene { position: absolute; inset: 0; display: block; }
-.wo-thumb-scene .scene-svg { width: 100%; height: 100%; }
-.wo-thumb-n { position: absolute; left: 6px; bottom: 2px; font: 400 18px/1 var(--display); color: var(--text); text-shadow: 0 1px 4px #000; }
+.wo-thumb-scene > img, .wo-thumb-scene .scene-svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wo-thumb-n { position: absolute; left: 6px; bottom: 4px; font: 700 15px/1 var(--display); color: #fff; text-shadow: 0 1px 4px #000; }
 .wo-row-text { min-width: 0; display: block; }
-.wo-row-text b { display: block; font: 600 16px/22px var(--body); color: var(--text); overflow-wrap: anywhere; }
-.wo-row-text > span { display: block; font: 400 14px/20px var(--body); color: var(--muted); }
+.wo-row-text b { display: block; font: 600 16px/22px var(--body); letter-spacing: .01em; color: var(--text); overflow-wrap: anywhere; }
+.wo-row-text > span { display: block; margin-top: 2px; font: 400 13.5px/18px var(--body); letter-spacing: .02em; color: var(--muted); }
 .wo-row-last { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wo-ex-notes { display: block; }
 .wo-ex-notes:empty { display: none; }
 .wo-ex-notes > * { display: block; margin-top: 2px; font: 400 13px/18px var(--body); color: var(--muted); }
-.wo-ex-notes .ex-swapping { color: var(--you); font-weight: 600; }
+.wo-ex-notes .ex-swapping { color: var(--orange-2); font-weight: 600; }
 .wo-ex-notes .ex-saved { display: flex; align-items: center; gap: 4px; }
-.wo-tools { display: flex; gap: 2px; }
-.wo-tools .icon-btn { color: var(--muted); }
-.wo-tools .icon-btn.on-scene { color: var(--text); }
+.wo-tools { display: flex; gap: 4px; }
+.wo-tools .icon-btn { background: var(--fill); color: #D0D0D2; }
 .wo-tools .icon-btn[disabled] { opacity: .4; }
 .wo-note { margin: 12px 0 0; font: 400 13px/18px var(--body); color: var(--muted); }
 .wo-note + .wo-note { margin-top: 4px; }
-.wo-tip { padding: 16px 20px; background: #0b0b0d; }
-.wo-tip b { display: block; font: 600 16px/22px var(--body); color: var(--text); }
-.wo-tip span { display: block; margin-top: 2px; font: 400 15px/22px var(--body); color: var(--muted); }
+.wo-tip { padding: 16px; border-radius: var(--r-lg); background: var(--card); }
+.wo-tip b { display: block; font: 600 16px/22px var(--body); letter-spacing: .01em; color: var(--text); }
+.wo-tip span { display: block; margin-top: 4px; font: 400 13.5px/19px var(--body); letter-spacing: .02em; color: var(--muted); }
 
 /* ---------- the logging page ---------- */
-/* #woHead only holds the head: without this box the sticky head would be held inside it and
-   scroll away with the first set; with it the head stays pinned under the status bar. */
-#woHead { display: contents; }
-.wo-log-head {
-  position: sticky; top: 0; z-index: 25; padding: calc(var(--safe-top) + 8px) 8px 12px;
-  /* Solid black, hairline, no blur: the shared pinned-bar rule in havoc.css. */
-  -webkit-user-select: none; user-select: none;
-}
-.wo-log-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-.wo-log-title { min-width: 0; }
-.wo-log-name { margin: 0; font: 400 24px/26px var(--display); text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
-.wo-log-meta { margin: 2px 0 0; font: 600 13px/18px var(--body); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wo-log-row .k-badge { max-width: 46vw; overflow: hidden; }
-.wo-log-row .k-badge > span { overflow: hidden; text-overflow: ellipsis; }
-.wo-segs { display: grid; gap: 6px; margin: 12px 8px 0; }
-.wo-segs > span { display: grid; gap: 2px; }
-.wo-segs i { display: block; height: 4px; background: rgba(243, 241, 236, .14); transition: background 300ms linear, box-shadow 300ms linear; }
-.wo-segs i.is-done { background: var(--you); box-shadow: 0 0 8px rgba(var(--you-rgb), .6); }
-.wo-segs i.is-current { background: rgba(var(--you-rgb), .45); }
+html.wo-live #woBody { padding: 0 var(--pad); }
+.wo-head-row { margin-top: 28px; align-items: baseline; }
+.wo-head-row h2 { min-width: 0; }
+.wo-edit { min-height: 0 !important; }
 
-/* The exercise drawn large: its scene (a strip once a set is ticked), then the sets. */
-.wo-ex-scene {
-  position: relative; isolation: isolate; overflow: hidden; background: #000;
-  min-height: clamp(220px, 34dvh, 300px); display: flex; flex-direction: column; justify-content: flex-end;
+/* An exercise above the current one: compact, ticked once done. */
+.wo-prev-list { margin-bottom: 12px; }
+.wo-next {
+  display: grid; grid-template-columns: minmax(0, 1fr) 32px; gap: 14px; align-items: center; width: 100%;
+  min-height: 72px; padding: 14px 16px 14px 18px; border: 0; border-radius: var(--r-lg);
+  background: var(--card); color: var(--text); text-align: left; font: inherit; cursor: pointer;
+  transition: background 150ms linear, transform 120ms var(--ease-out);
 }
-.wo-ex-scene::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(0deg, rgba(0, 0, 0, .92) 0%, rgba(0, 0, 0, .78) 45%, rgba(0, 0, 0, .2) 75%, rgba(0, 0, 0, 0) 100%);
-}
-.wo-ex-media { position: absolute; inset: 0; z-index: -2; }
-.wo-ex-media .scene-svg { width: 100%; height: 100%; display: block; }
-.wo-ex-scene > .wo-tools { position: absolute; top: 20px; right: 12px; z-index: 4; gap: 8px; }
-/* A solid backdrop so the scene's bar and plates never run through the icons. */
-.wo-ex-scene > .wo-tools .icon-btn {
-  border-radius: 50%; background: rgba(0, 0, 0, .78); box-shadow: 0 0 0 1px rgba(243, 241, 236, .12);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-}
-.wo-ex-title { padding: 20px var(--pad); min-width: 0; }
-.wo-ex-title h2 {
-  margin: 4px 0 0; font: 400 52px/.95 var(--display); text-transform: uppercase; letter-spacing: .01em;
-  color: var(--text); overflow-wrap: anywhere; text-shadow: 0 0 30px rgba(var(--you-rgb), .25);
-}
-.wo-ex-scene.is-thin { min-height: 56px; height: 56px; justify-content: center; }
-.wo-ex-scene.is-thin .wo-ex-media { opacity: .55; }
-.wo-ex-scene.is-thin > .wo-tools { top: 6px; }
-.wo-ex-scene.is-thin .wo-ex-title { padding: 0 108px 0 var(--pad); }
-.wo-ex-scene.is-thin .k-kicker { display: none; }
-.wo-ex-scene.is-thin .wo-ex-title h2 { margin: 0; font-size: 30px; line-height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wo-next:active { background: var(--fill); }
+.wo-prev.is-done .wo-row-text b { color: var(--muted); }
+.wo-next-end { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+.wo-next-end svg.ic { width: 20px; height: 20px; }
+.wo-next-end.is-done { background: #fff; color: #111; }
+.wo-next-end.is-done svg.ic { width: 18px; height: 18px; }
 
-.wo-ex-panel { padding: 20px var(--pad) 0; }
-.wo-target { margin: 0; font: 400 16px/24px var(--body); color: var(--text); }
-.wo-last { margin: 2px 0 0; font: 600 13px/18px var(--body); color: var(--muted); }
-.wo-last b { color: var(--text); font-weight: 600; }
-.wo-sets { display: grid; gap: 2px; margin-top: 16px; }
-.wo-sets-head, .wo-set { display: grid; grid-template-columns: 36px minmax(0, 1.2fr) minmax(0, 1fr) 56px; align-items: center; gap: 8px; }
-.wo-set.is-timed { grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) 56px; }
-.wo-sets-head { padding: 0 8px 6px; font: 600 13px/18px var(--body); color: var(--muted); }
-.wo-sets-head span:first-child { text-align: center; }
-.wo-set { position: relative; min-height: 64px; padding: 6px 6px 6px 8px; background: var(--surface); transition: background 300ms linear; }
-.wo-set:first-of-type { border-radius: 12px 12px 0 0; }
-.wo-set.is-current { background: radial-gradient(80% 140% at 0% 50%, rgba(var(--you-rgb), .2), rgba(var(--you-rgb), 0) 70%), var(--surface); }
-.wo-set.is-current::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--you); box-shadow: 0 0 10px rgba(var(--you-rgb), .8); }
-.wo-set-n { font: 400 26px/1 var(--display); text-align: center; color: var(--text); }
+/* The current exercise: outlined like the input card. */
+.wo-ex {
+  position: relative; padding: 16px 16px 6px; border-radius: var(--r-lg);
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--k-line-strong);
+}
+.wo-ex-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.wo-target { margin: 3px 0 0; min-width: 0; text-align: right; font: 400 13.5px/18px var(--body); letter-spacing: .02em; color: var(--muted); }
+.wo-ex-name { margin: 12px 0 0; font: 600 17px/1.25 var(--body); letter-spacing: .01em; color: var(--text); overflow-wrap: anywhere; }
+.wo-last { margin: 4px 0 0; font: 400 13.5px/18px var(--body); letter-spacing: .02em; color: var(--muted); }
+.wo-last b { color: var(--text-meta); font-weight: 400; }
+/* The sets: the combo meter (forge-combo) sits in the top 24 px. */
+.wo-sets { position: relative; display: grid; margin-top: 4px; padding-top: 24px; }
+.wo-sets-head, .wo-set { display: grid; grid-template-columns: 22px minmax(0, 1.25fr) minmax(0, 1fr) 40px; align-items: center; gap: 8px; }
+.wo-set.is-timed { grid-template-columns: 22px 0 minmax(0, 1fr) 40px; }
+.wo-sets-head { padding: 0 0 6px; font: 400 12px/16px var(--body); letter-spacing: .02em; color: var(--muted-2); }
+.wo-set { position: relative; min-height: 56px; padding: 6px 0; border-top: 1px solid var(--k-line); }
+.wo-set-n { font: 400 13px/1 var(--body); color: var(--muted-2); font-variant-numeric: tabular-nums; }
+.wo-set.is-current .wo-set-n { color: var(--orange-2); font-weight: 600; }
 .wo-cell { position: relative; display: block; min-width: 0; }
 .wo-field {
-  width: 100%; min-height: 52px; margin: 0; padding: 0 44px 0 12px; border: 0; border-radius: 10px;
-  background: rgba(0, 0, 0, .45); color: var(--text); font: 400 28px/1 var(--display); letter-spacing: .01em;
-  -webkit-appearance: none; appearance: none; box-shadow: none; outline: none;
+  width: 100%; min-height: 40px; margin: 0; padding: 0 40px 0 10px; border: 0; border-radius: var(--r-sm);
+  background: var(--fill); color: var(--text); font: 400 16.5px/1 var(--body); letter-spacing: .02em;
+  font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; box-shadow: none; outline: none;
+  transition: background 150ms linear, box-shadow 150ms linear;
 }
-/* The weight: "kg" takes less room than "reps"; 5 characters or more (102.5) step the size down. */
-.wo-field[data-f="w"] { padding-right: 32px; }
-.wo-field.is-long { font-size: 21px; letter-spacing: 0; }
-.wo-field::placeholder { color: var(--muted); font: 600 15px/1 var(--body); }
-.wo-field:focus { box-shadow: 0 0 0 2px var(--you); }
-.wo-cell small { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font: 600 13px/1 var(--body); color: var(--muted); pointer-events: none; }
-.wo-set.is-done .wo-set-n, .wo-set.is-done .wo-field { color: var(--muted); }
+.wo-field[data-f="w"] { padding-right: 30px; }
+.wo-field.is-long { font-size: 16px; letter-spacing: 0; }
+.wo-field::placeholder { color: var(--muted-2); font: 400 16px/1 var(--body); }
+.wo-field:focus { box-shadow: inset 0 0 0 1.5px #fff; }
+.wo-cell small { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: 400 13px/1 var(--body); color: var(--muted); pointer-events: none; }
+.wo-set.is-done .wo-field { background: transparent; color: var(--muted); }
+.wo-set.is-done .wo-cell small { color: var(--muted-2); }
 .wo-tick.tick {
-  width: 48px; height: 48px; margin: 0; padding: 0; border: 0; border-radius: 50%;
+  width: 36px; height: 36px; margin: 0; padding: 0; border: 0; border-radius: 50%;
   display: grid; place-items: center; justify-self: end; cursor: pointer;
-  background: transparent; color: var(--muted); box-shadow: inset 0 0 0 2px rgba(243, 241, 236, .3);
-  transition: background 200ms linear, box-shadow 200ms linear, color 200ms linear, transform 150ms var(--ease);
+  background: var(--fill); color: transparent;
+  transition: background 200ms linear, box-shadow 200ms linear, color 200ms linear, transform 120ms var(--ease-out);
 }
-.wo-tick.tick svg { width: 24px; height: 24px; fill: currentColor; stroke: none; }
+.wo-tick.tick svg { width: 20px; height: 20px; }
 .wo-tick.tick:active { transform: scale(.92); }
-.wo-set.is-done .wo-tick.tick { background: var(--you); color: var(--you-ink); box-shadow: 0 0 18px rgba(var(--you-rgb), .6); }
-.wo-set.is-current .wo-tick.tick { box-shadow: inset 0 0 0 2px rgba(243, 241, 236, .55); color: var(--text); }
+.wo-set.is-current .wo-tick.tick { background: transparent; box-shadow: inset 0 0 0 2px #fff; }
+.wo-set.is-done .wo-tick.tick { background: #fff; color: #111; box-shadow: none; }
 .wo-set.is-saving .wo-tick.tick { opacity: .55; }
-.wo-set.is-failed .wo-tick.tick { box-shadow: inset 0 0 0 2px var(--danger); color: var(--danger-text); }
-.wo-gain { margin: 4px 8px 4px; text-align: right; font: 400 16px/20px var(--display); letter-spacing: .02em; color: var(--you); }
-.wo-err { margin: 6px 8px; font: 600 14px/20px var(--body); color: var(--danger-text); }
-.wo-set-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
-.wo-set-actions .k-ghost { width: auto; min-height: 48px; margin: 0; padding: 0 4px; gap: 8px; justify-content: flex-start; background: none; border: 0; cursor: pointer; }
-.wo-set-actions .k-ghost[disabled] { opacity: .4; }
-.wo-limit { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(var(--you-rgb), .14); color: var(--text); font: 400 14px/20px var(--body); }
-.wo-limit[hidden] { display: none; }
-
-/* The rest of the day: a row per exercise that brings it up. */
-.wo-next {
-  display: grid; grid-template-columns: 56px minmax(0, 1fr) 24px; gap: 14px; align-items: center; width: 100%;
-  padding: 10px 14px 10px 10px; border: 0; background: #0b0b0d; color: var(--text); text-align: left;
-  font: inherit; cursor: pointer; transition: background 150ms linear;
+.wo-set.is-failed .wo-tick.tick { box-shadow: inset 0 0 0 2px var(--danger-text); color: var(--danger-text); }
+.wo-gain { margin: -2px 0 6px; text-align: right; font: 500 13px/18px var(--body); letter-spacing: .02em; color: var(--orange-2); }
+.wo-err { margin: 0 0 8px; font: 500 14px/20px var(--body); color: var(--danger-text); }
+.wo-set-actions { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 4px 0 2px; border-top: 1px solid var(--k-line); }
+.wo-set-actions .k-ghost {
+  width: auto; min-height: 44px; margin: 0; padding: 0 2px; gap: 6px; justify-content: flex-start;
+  background: none; border: 0; cursor: pointer; text-decoration: none; color: var(--text-meta); font: 500 14px/20px var(--body);
 }
-.wo-next:active { background: var(--surface); }
-.wo-next .wo-row-text > span:first-child { font-size: 13px; line-height: 18px; }
-.wo-next-end { color: var(--muted); display: grid; place-items: center; }
-.wo-next.is-done .wo-next-end { color: var(--you); }
+.wo-set-actions .k-ghost svg.ic { width: 16px; height: 16px; }
+.wo-set-actions .k-ghost[disabled] { opacity: .4; }
+.wo-limit { margin: 4px 0 8px; padding: 10px 12px; border-radius: var(--r-md); background: var(--tag-gold-bg); color: var(--tag-gold-fg); font: 400 14px/20px var(--body); }
+.wo-limit[hidden] { display: none; }
+.wo-ex-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 10px; border-top: 1px solid var(--k-line); }
+.wo-chip { min-height: 32px; font-size: 14px; cursor: pointer; border: 0; }
+.wo-chip svg.ic { width: 17px; height: 17px; color: #D0D0D2; }
+.wo-chip[disabled] { opacity: .5; }
 
-/* Under the list: the note, Finish early, Done today. */
-.wo-end { display: grid; justify-items: start; gap: 12px; padding: 24px var(--pad) 0; }
+/* Up next: expand rows; the main part brings the exercise up, the chevron opens the details. */
+.wo-rest-of { margin-top: 0; }
+.wo-up { position: relative; }
+.wo-up + .wo-up { margin-top: 0; }
+.wo-up-head { display: flex; align-items: center; }
+.wo-up-main {
+  grid-template-columns: 30px minmax(0, 1fr); gap: 16px; min-height: 70px; padding: 14px 4px 14px 18px; background: none;
+  border-radius: var(--r-lg) 0 0 var(--r-lg); flex: 1; min-width: 0;
+}
+.wo-up-main .k-rank-num { width: 30px; height: 30px; font-size: 14px; border-color: #8E8E93; color: #D4D4D6; }
+.wo-up-main .wo-row-text b { font-weight: 400; font-size: 16px; }
+.wo-up-chev {
+  width: 52px; height: 70px; flex: none; display: grid; place-items: center; padding: 0 8px 0 0;
+  border: 0; background: none; color: #fff; cursor: pointer; border-radius: 0 var(--r-lg) var(--r-lg) 0;
+}
+.wo-up-chev:active { background: var(--fill); }
+.wo-up .k-xrow-body { padding-top: 4px; }
+.wo-up .k-kv-v { overflow-wrap: anywhere; }
+
+/* Under the list: Finish early (or Done today), then the note. */
+.wo-end { display: flex; flex-direction: column; gap: 12px; padding: 26px var(--pad) 0; }
 .wo-end[hidden] { display: none; }
-.wo-end p { margin: 0; font: 400 13px/18px var(--body); color: var(--muted); }
+.wo-end p { order: 2; margin: 0; text-align: center; font: 400 13.5px/18px var(--body); letter-spacing: .02em; color: var(--muted); }
 .wo-end p.is-bad { color: var(--danger-text); }
+.wo-end-btn { width: 100%; min-height: 52px; border: 0; cursor: pointer; }
 .wo-end .k-btn[hidden] { display: none; }
 
-/* ---------- the workout bar (Start, the next set, the rest, Finish) ---------- */
+/* ---------- the workout bar: beside the menu button (Start, the next set, the rest, Finish) ---------- */
 .wo-dock[hidden] { display: none; }
+.wo-dock { transition: opacity 160ms linear; }
 .wo-bar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; max-width: var(--frame); margin: 0 auto;
-  display: flex; align-items: center; gap: 14px; min-height: calc(76px + var(--safe-bottom));
-  padding: 12px 16px calc(var(--safe-bottom) + 12px);
-  background: rgba(10, 10, 12, .94); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-  box-shadow: 0 -1px 0 rgba(243, 241, 236, .08), 0 0 0 1px rgba(243, 241, 236, .06);
-  color: var(--text);
-  transition: background 400ms var(--ease);
+  position: fixed; z-index: 60;
+  left: calc(var(--menu-btn-left) + var(--menu-btn-size) + 10px); right: var(--gutter);
+  bottom: calc(var(--menu-btn-bottom) + var(--safe-bottom));
+  height: var(--menu-btn-size); margin: 0; padding: 6px 6px 6px 12px;
+  display: flex; align-items: center; gap: 8px;
+  border-radius: var(--r-lg); background: var(--k-bar, #0F0F11); color: var(--text);
+  box-shadow: inset 0 0 0 1px #1D1D20, 0 10px 30px rgba(0, 0, 0, .4);
+  isolation: isolate;
+  transition: background 300ms var(--ease);
 }
-button.wo-bar { width: 100%; border: 0; text-align: left; font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }
+button.wo-bar { border: 0; text-align: left; font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }
+button.wo-bar:active { transform: scale(.99); }
 .wo-bar-txt { flex: 1; min-width: 0; display: block; }
-.wo-bar-txt b { display: block; font: 400 26px/28px var(--display); text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wo-bar-txt > span { display: block; font: 600 13px/18px var(--body); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wo-bar-txt > span.is-bad { color: var(--danger-text); white-space: normal; }
-.wo-start-bar .wo-bar-txt b { font-size: 24px; line-height: 26px; }
+.wo-bar-txt b { display: block; font: 700 19px/22px var(--display); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.wo-bar-txt > span { display: block; margin-top: 2px; font: 400 11.5px/14px var(--body); letter-spacing: .02em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wo-bar-txt > span.is-bad { color: var(--danger-text); }
 .wo-first { display: flex !important; white-space: nowrap; }
 .wo-first .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.wo-start-bar .wo-go { color: var(--muted); }
-.wo-start-bar .k-play svg { width: 24px; height: 24px; }
-.wo-bar-btn { min-height: 52px; padding: 0 20px; flex: none; border: 0; cursor: pointer; }
-.wo-bar-btn svg.ic { width: 20px; height: 20px; }
-
-/* The rest: amber, the clock large, the next set where the thumb is, a line draining. */
-.wo-bar.is-rest {
-  display: grid; gap: 12px; align-items: end; padding-top: 16px; padding-bottom: calc(var(--safe-bottom) + 20px);
-  background: var(--you); color: var(--you-ink); -webkit-backdrop-filter: none; backdrop-filter: none;
-  box-shadow: 0 -40px 80px rgba(var(--you-rgb), .3);
+.wo-bar-btn, .wo-bar-cta {
+  flex: none; min-width: 92px; height: 46px; min-height: 0; margin: 0; padding: 0 12px;
+  border: 0; border-radius: 12px; font: 600 14px/18px var(--body); cursor: pointer;
 }
-.rest-next { display: grid; gap: 8px; min-width: 0; }
-.rest-next-label { display: block; font: 700 14px/18px var(--body); color: var(--you-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wo-steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wo-bar-btn svg.ic, .wo-bar-cta svg.ic { width: 18px; height: 18px; }
+.wo-bar-cta { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #fff; color: #111; }
+button.wo-bar:active .wo-bar-cta { background: #E9E9EB; }
+
+/* The rest: the time, "Rest left", the next set, Skip, and the fuse (a thin cord just inside the
+   bar that stops before the button; it burns from the right, a spark on the burning end). */
+.rest-row { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.rest-clock { flex: none; font: 700 19px/1 var(--display) !important; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.rest-label { display: flex; align-items: center; gap: 6px; min-width: 0; font: 400 12px/16px var(--body); letter-spacing: .02em; color: var(--muted); white-space: nowrap; }
+.wo-bar.is-rest .wo-bar-txt > span.rest-next-label { margin-top: 3px; }
+.wo-bar.is-rest .wo-bar-txt { padding-bottom: 6px; }
+.wo-drain {
+  position: absolute; left: 13px; right: calc(6px + 92px + 18px); bottom: 7px; height: 3px;
+  border-radius: 3px; background: var(--fill-2); overflow: visible; pointer-events: none;
+}
+.wo-drain i { position: relative; display: block; height: 100%; width: var(--left, 100%); border-radius: 3px; background: var(--progress-fill, var(--you)); transition: width 250ms linear; }
+/* The forge rest (js/motion/forge-combo.js adds .fc-bar): the bar is the hot ingot, dark ink. */
+.wo-bar.is-rest.fc-bar { background: var(--you); color: var(--you-ink); box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
+.wo-bar.fc-bar .rest-label, .wo-bar.fc-bar .wo-bar-txt > span { color: inherit; opacity: .78; }
+.wo-bar.fc-bar .rest-label .fc-clock { width: 16px; height: 16px; }
+.wo-bar.fc-bar .fc-flash { border-radius: inherit; }
+.wo-bar.fc-bar .fc-tip { visibility: hidden; }
+.wo-bar.fc-bar .wo-drain { background: rgba(90, 24, 6, .13); }
+.wo-bar.fc-bar .wo-drain i { background: linear-gradient(90deg, rgba(64, 18, 5, .62), rgba(64, 18, 5, .8) 85%, #8A2A0C 100%); }
+.wo-bar.fc-bar .wo-drain i::after {
+  content: ''; position: absolute; right: -7px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 0, #FFF3E4 30%, rgba(255, 170, 110, .85) 55%, rgba(255, 120, 50, 0) 100%);
+  box-shadow: 0 0 10px 2px rgba(255, 190, 140, .55);
+  animation: wo-fuse-spark 180ms steps(2) infinite alternate;
+}
+@keyframes wo-fuse-spark { from { transform: scale(.85); opacity: .85; } to { transform: scale(1.12); opacity: 1; } }
+
+/* The next set's minus and plus, just above the bar during a rest. */
+.wo-rest-steps {
+  position: fixed; z-index: 60; left: var(--gutter); right: var(--gutter);
+  bottom: calc(var(--menu-btn-bottom) + var(--safe-bottom) + var(--menu-btn-size) + 10px);
+  padding: 6px; border-radius: var(--r-lg); background: var(--k-bar, #0F0F11);
+  box-shadow: inset 0 0 0 1px #1D1D20, 0 10px 30px rgba(0, 0, 0, .4);
+}
+.wo-steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .wo-steppers.is-one { grid-template-columns: 1fr; }
-.wo-stepper { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; min-height: 52px; border-radius: 12px; background: color-mix(in srgb, var(--you-ink) 12%, transparent); }
-.wo-step { width: 48px; height: 52px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--you-ink); cursor: pointer; }
-.wo-step:active { background: color-mix(in srgb, var(--you-ink) 16%, transparent); }
-.wo-step-val { display: flex; align-items: baseline; justify-content: center; gap: 4px; min-width: 0; font: 400 26px/1 var(--display); color: var(--you-ink); font-variant-numeric: tabular-nums; }
-.wo-step-val small { font: 700 13px/1 var(--body); color: color-mix(in srgb, var(--you-ink) 78%, transparent); }
-.rest-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.rest-top .wo-bar-txt { flex: 1; }
-.rest-label { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font: 600 15px/20px var(--body); color: var(--you-ink); }
-/* .wo-bar-txt > span (muted) is more specific than .rest-label: dark ink on the amber bar. */
-.wo-bar.is-rest .wo-bar-txt > span.rest-label { color: var(--you-ink); }
-.rest-clock { display: block; font: 400 120px/104px var(--display) !important; letter-spacing: .01em; color: var(--you-ink); font-variant-numeric: tabular-nums; overflow: visible !important; }
-.wo-skip.k-btn { min-height: 52px; padding: 0 20px; margin-bottom: 2px; border: 0; background: var(--you-ink); color: var(--you); cursor: pointer; flex: none; }
-/* The draining line rides just above the home indicator, so the amber itself reaches the
-   screen's bottom edge (on a phone without one it is the bar's bottom edge). */
-.wo-drain { position: absolute; left: 0; right: 0; bottom: var(--safe-bottom); height: 8px; background: color-mix(in srgb, var(--you-ink) 20%, transparent); }
-.wo-drain i { display: block; height: 100%; width: var(--left, 100%); background: var(--you-ink); transition: width 250ms linear; }
-.wo-veil { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .72); opacity: 0; pointer-events: none; transition: opacity 500ms var(--ease); }
+.wo-stepper { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; min-height: 44px; border-radius: var(--r-md); background: var(--fill); }
+.wo-step { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-md); background: none; color: #fff; cursor: pointer; }
+.wo-step svg.ic { width: 18px; height: 18px; }
+.wo-step:active { background: var(--fill-2); }
+.wo-step-val { display: flex; align-items: baseline; justify-content: center; gap: 4px; min-width: 0; font: 700 17px/1 var(--display); color: #fff; font-variant-numeric: tabular-nums; }
+.wo-step-val small { font: 400 12px/1 var(--body); color: var(--muted); }
+.wo-veil { position: fixed; inset: 0; z-index: 45; background: rgba(0, 0, 0, .6); opacity: 0; pointer-events: none; transition: opacity 400ms var(--ease); }
 .wo-veil.is-on { opacity: 1; }
 
 @media (max-width: 1080px) {
   html.is-typing #woBar, html.is-typing .wo-veil { display: none; }
 }
-@media (max-height: 700px) {
-  .rest-clock { font-size: 88px !important; line-height: 80px !important; }
-  /* Short phones: a lower scene keeps set 2 and Add a set above the bar. */
-  .wo-ex-scene { min-height: 176px; }
-  .wo-ex-title { padding-top: 12px; padding-bottom: 14px; }
-  .wo-ex-title h2 { font-size: 44px; }
-  .wo-ex-panel { padding-top: 14px; }
+@media (max-width: 360px) {
+  .wo-bar-btn, .wo-bar-cta { min-width: 76px; padding: 0 10px; }
+  .wo-drain { right: calc(6px + 76px + 18px); }
+  .wo-sets-head, .wo-set { grid-template-columns: 18px minmax(0, 1.2fr) minmax(0, 1fr) 36px; gap: 6px; }
+  .wo-set.is-timed { grid-template-columns: 18px 0 minmax(0, 1fr) 36px; }
+  .wo-field { padding-right: 34px; }
+  .wo-field[data-f="w"] { padding-right: 26px; }
+  .wo-tick.tick { width: 34px; height: 34px; }
+  /* narrow phones: the tile words wrap onto two lines instead of being cut short */
+  .wo-tiles .k-tile-label { white-space: normal; overflow: visible; text-wrap: balance; font-size: 12px; line-height: 16px; }
 }
-/* Computers: the bar sits under the page's column, beside the rail. */
+/* Computers: no menu button (the rail is the menu): the bar sits under the page's column. */
 @media (min-width: 1081px) {
-  .wo-bar { left: var(--rail-w, 232px); max-width: 640px; }
-  .wo-log-head { top: 0; padding-top: 12px; }
-  .wo-hero .k-hero-body { padding-top: calc(263px + 24px); }
+  :root { --wo-col-max: 640px; }
+  /* Under the page column: havoc.css:634 centres a 640px .main in the space right of the rail. */
+  .wo-bar, .wo-rest-steps {
+    --wo-col: min(var(--wo-col-max), calc(100vw - var(--rail-w, 232px)));
+    left: calc(var(--rail-w, 232px) + (100vw - var(--rail-w, 232px) - var(--wo-col)) / 2 + var(--gutter));
+    right: auto; width: calc(var(--wo-col) - 2 * var(--gutter));
+  }
+  .wo-bar { bottom: 24px; }
+  .wo-rest-steps { bottom: calc(24px + var(--menu-btn-size) + 10px); }
+  .wo-photo { border-radius: 0 0 var(--r-lg) var(--r-lg); }
+  html.in-workout .shell > .main.k-page.wo { padding-bottom: 120px; }
 }
 
 /* ---------- the finish card ---------- */
-.wo-finish-card {
-  position: relative; padding: calc(var(--safe-top) + 24px) var(--pad) 40px; text-align: center;
-  background: radial-gradient(80% 60% at 50% 0%, rgba(var(--you-rgb), .3), rgba(var(--you-rgb), 0) 70%), #000;
-}
-.wo-finish-card .k-kicker { margin-bottom: 8px; }
-.wo-finish-day {
-  margin: 0; font: 400 120px/104px var(--display); text-transform: uppercase; letter-spacing: .01em;
-  color: var(--text); overflow-wrap: anywhere; text-shadow: 0 0 40px rgba(var(--you-rgb), .3);
-}
-.wo-finish-day.is-long { font-size: 72px; line-height: 68px; }
-.wo-finish-day.is-xlong { font-size: 48px; line-height: 50px; }
-.wo-fin-title { margin: 20px 0 0; font: 600 20px/26px var(--body) !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--text); text-wrap: balance; overflow-wrap: anywhere; }
+.wo-finish-card { position: relative; text-align: center; }
+.wo-finish-card .wo-sheet { padding-bottom: 8px; }
+.wo-finish-card .k-caps { margin-bottom: 8px; }
+.wo-finish-day { margin: 0; font: 700 30px/1.1 var(--display); letter-spacing: -.02em; color: var(--text); overflow-wrap: anywhere; text-wrap: balance; }
+.wo-fin-title { margin: 14px 0 0; font: 600 17px/24px var(--body) !important; text-transform: none !important; letter-spacing: .01em !important; color: var(--text); text-wrap: balance; overflow-wrap: anywhere; }
 .wo-fin-title:focus { outline: none; }
-.wo-fin-lead { margin: 4px 0 0; font: 400 15px/22px var(--body); color: var(--muted); }
+.wo-fin-lead { margin: 4px 0 0; font: 400 13.5px/19px var(--body); letter-spacing: .02em; color: var(--muted); }
 .wo-fin-note { margin: 12px 0 0; font: 400 13px/18px var(--body); color: var(--muted); }
 .wo-goal {
   display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px; max-width: 100%;
-  margin: 16px auto 0; min-height: 36px; padding: 6px 14px; border-radius: 999px;
-  background: rgba(var(--you-rgb), .14); color: var(--you); font: 600 14px/20px var(--body);
+  margin: 14px auto 0; min-height: 34px; padding: 6px 12px; border-radius: var(--r-sm);
+  background: var(--tag-points-bg); color: var(--tag-points-fg); font: 500 14px/20px var(--body);
 }
+.wo-goal svg.ic { width: 16px; height: 16px; color: var(--you); }
 .wo-goal .nm { overflow-wrap: anywhere; }
-.wo-goal b { font: 400 18px/20px var(--display); letter-spacing: .02em; white-space: nowrap; }
-.wo-goal b small { font: 600 12px/1 var(--body); }
-.wo-gains { list-style: none; margin: 16px 0 0; padding: 0; text-align: left; }
-.wo-gains li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; padding: 12px 0; border-top: 1px solid var(--k-line); }
-.wo-gains .nm { font: 600 16px/22px var(--body); overflow-wrap: anywhere; }
-.wo-gains .up { font: 400 24px/26px var(--display); letter-spacing: .02em; color: var(--you); white-space: nowrap; }
-.wo-gains .was { grid-column: 1 / -1; margin-top: 2px; font: 400 13px/18px var(--body); color: var(--muted); font-variant-numeric: tabular-nums; }
+.wo-goal b { font: 700 16px/20px var(--display); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wo-goal b small { font: 500 12px/1 var(--body); }
+.wo-gains { list-style: none; margin: 16px 0 0; padding: 0; text-align: left; display: grid; gap: 8px; }
+.wo-gains li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--card); }
+.wo-gains .nm { font: 600 16px/22px var(--body); letter-spacing: .01em; overflow-wrap: anywhere; }
+.wo-gains .up { font: 700 18px/22px var(--display); color: var(--success); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wo-gains .was { grid-column: 1 / -1; margin-top: 2px; font: 400 13.5px/18px var(--body); color: var(--muted); font-variant-numeric: tabular-nums; }
 
-/* The duel row (drawn by duels.js), the streak block, what was earned. */
-.wo-finish .zd-done.wo-duel {
-  display: flex; align-items: center; gap: 14px; margin: 0; padding: 16px 20px; border: 0; border-radius: 0;
-  background: var(--surface); color: var(--text); text-decoration: none; box-shadow: none;
-}
-.wo-finish .zd-done.wo-duel[hidden] { display: none; }
-.wo-finish .zd-done.wo-duel .zd-done-t b { color: var(--text); font: 600 16px/22px var(--body); }
-.wo-finish .zd-done.wo-duel .zd-done-t small { color: var(--muted); font: 400 14px/20px var(--body); }
-.wo-streak {
-  margin-top: 2px; padding: 24px 20px;
-  background: radial-gradient(60% 100% at 0% 0%, rgba(var(--you-rgb), .2), rgba(0, 0, 0, 0) 70%), #0b0b0d;
-}
+/* The duel row (drawn by duels.js, styled by css/havoc-duel-card.css), the streak card, what was earned. */
+.wo-duel-slot { margin: 16px var(--pad) 0; }
+.wo-duel-slot:has(> [hidden]) { display: none; }
+.wo-streak { margin: 16px var(--pad) 0; }
+.wo-streak .sf-card { overflow: hidden; padding: 18px 16px 16px; border-radius: var(--r-lg); background: var(--card); text-align: left; }
 .wo-streak:empty { display: none; }
-.wo-streak-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.wo-streak-big { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-.wo-streak-flame { color: var(--you); align-self: center; display: grid; }
-.wo-streak-num { font: 400 64px/60px var(--display); color: var(--you); font-variant-numeric: tabular-nums; }
-.wo-streak-word { font: 600 13px/18px var(--body); color: var(--text); }
-.wo-rp { margin: 0; display: flex; align-items: baseline; gap: 6px; color: var(--you); }
-.wo-rp b { font: 400 40px/40px var(--display); letter-spacing: .01em; font-variant-numeric: tabular-nums; }
-.wo-rp > span { font: 600 15px/20px var(--body); }
-.wo-film { margin-top: 16px; }
-/* streak.js's film (as on Home's reel): weekday letter, the mark, the date. */
-.wo-film .filmstrip { position: relative; margin: 0 -4px; padding: 8px 0; border-radius: 8px; background: #050505; }
-.wo-film .filmstrip::before, .wo-film .filmstrip::after {
-  content: ''; position: absolute; left: 0; right: 0; height: 6px;
-  background: repeating-linear-gradient(90deg, rgba(243, 241, 236, .22) 0 6px, rgba(0, 0, 0, 0) 6px 14px);
-}
-.wo-film .filmstrip::before { top: 2px; }
-.wo-film .filmstrip::after { bottom: 2px; }
-.wo-film .film-frames { list-style: none; margin: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; padding: 4px 3px; }
-.wo-film .film-frame {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  min-width: 0; min-height: 52px; padding: 4px 0; background: #121316;
-}
-.wo-film .film-frame small, .wo-film .film-frame i, .wo-film .film-frame .rest-tag {
-  font: 600 12px/14px var(--body); font-style: normal; letter-spacing: 0; color: var(--muted);
-}
-.wo-film .film-frame .rest-tag { font-size: 10px; line-height: 12px; }
-.wo-film .film-frame svg.ic { width: 16px; height: 16px; }
-.wo-film .film-frame.is-trained { background: radial-gradient(100% 80% at 50% 0%, rgba(var(--you-rgb), .55), rgba(var(--you-rgb), .08)); }
-.wo-film .film-frame.is-trained svg.ic { color: var(--you); }
-.wo-film .film-frame.is-trained small { color: var(--you-soft); }
-.wo-film .film-frame.is-saved svg.ic { color: var(--you-soft); }
-.wo-film .film-frame.is-missed svg.ic { color: var(--danger-text); }
-.wo-film .film-frame.is-todo { background: #000; box-shadow: inset 0 0 0 1.5px rgba(var(--you-rgb), .7); }
-.wo-film .film-frame.is-todo small, .wo-film .film-frame .now { color: var(--you); }
-.wo-film .film-frame.is-now.is-trained { box-shadow: inset 0 0 0 1.5px var(--you); }
-.wo-film .film-frame.is-now.is-rest { box-shadow: inset 0 0 0 1.5px rgba(160, 162, 168, .6); }
-.wo-film .film-frame.is-now small { letter-spacing: -.03em; white-space: nowrap; }
-.wo-film .film-frame .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); opacity: .5; }
-.wo-streak-counted { margin: 12px 0 0; font: 600 13px/18px var(--body); color: var(--text); }
-.wo-streak-next, .wo-streak-zero { margin: 12px 0 0; font: 400 13px/18px var(--body); color: var(--muted); }
-.wo-streak-top .wo-streak-zero { margin: 0; font-size: 15px; line-height: 22px; color: var(--text); }
-.wo-earned { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; margin-top: 2px; }
+.wo-rp { margin: 12px 0 0; display: flex; align-items: baseline; justify-content: center; gap: 6px; color: var(--orange-2); }
+.wo-rp b { font: 700 28px/1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.wo-rp > span { font: 500 14px/20px var(--body); }
+.wo-streak-counted { margin: 12px 0 0; font: 500 13.5px/18px var(--body); color: var(--text); text-align: center; }
+.wo-streak-next, .wo-streak-zero { margin: 8px 0 0; font: 400 13.5px/18px var(--body); color: var(--muted); text-align: center; }
+.wo-earned { list-style: none; margin: 12px var(--pad) 0; padding: 0; display: grid; gap: 8px; }
 .wo-earned:empty { display: none; }
-.wo-earned li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: #0b0b0d; }
+.wo-earned li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--card); }
 .wo-earned b { display: block; font: 600 16px/22px var(--body); }
 .wo-earned small { display: block; font: 400 13px/18px var(--body); color: var(--muted); }
-.wo-earned em { font: 400 20px/24px var(--display); font-style: normal; color: var(--you); white-space: nowrap; }
-.wo-stats { margin: 24px var(--pad) 16px; text-align: center; font: 400 13px/18px var(--body); color: var(--muted); }
+.wo-earned em { font: 700 17px/22px var(--display); font-style: normal; color: var(--orange-2); white-space: nowrap; }
+.wo-stats { margin: 20px var(--pad) 16px; text-align: center; font: 400 13.5px/18px var(--body); color: var(--muted); }
 .wo-finish-acts { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; padding: 0 var(--pad); }
 .wo-finish-acts .k-btn { min-height: 52px; border: 0; cursor: pointer; }
 
-@media (max-width: 360px) {
-  .wo-finish-day { font-size: 96px; line-height: 88px; }
-  .wo-sets-head, .wo-set { grid-template-columns: 28px minmax(0, 1.2fr) minmax(0, 1fr) 52px; gap: 6px; }
-  .wo-field { font-size: 24px; padding-right: 38px; }
-  .wo-field[data-f="w"] { padding-right: 30px; }
-  .wo-field.is-long { font-size: 19px; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .wo-segs i, .wo-set, .wo-tick.tick, .wo-bar, .wo-veil, .wo-drain i, .wo-next { transition: none; }
-  .wo-tick.tick:active { transform: none; }
+  .wo-segs i, .wo-tick.tick, .wo-bar, .wo-veil, .wo-drain i, .wo-next, .wo-field, .wo-dock { transition: none; }
+  .wo-tick.tick:active, button.wo-bar:active { transform: none; }
+  .wo-bar.fc-bar .wo-drain i::after { animation: none; }
 }
+html[data-motion="off"] .wo-bar.fc-bar .wo-drain i::after { animation: none; }
 
 /* rail.js's copyright line at the end of the page */
 .wo > .page-copyright { margin-inline: var(--pad); }
 html.wo-message .wo > .page-copyright { margin-top: 48px !important; }
+
+/* Section titles on this page: 19/400 Work Sans (STYLE.md), whatever older rules say. */
+:root[data-look] .wo .k-section-head h2, :root[data-look] .wo .wo-head-row h2 { font: 400 19px/1.2 var(--body); letter-spacing: .01em; text-transform: none; color: var(--text); }
+.wo .k-section-head .wo-filled { font: 400 12.5px/16px var(--body) !important; letter-spacing: .02em; text-transform: none; color: var(--muted); max-width: 55%; }
+:root[data-look] .wo .wo-ex-name { font: 600 17px/1.25 var(--body); letter-spacing: .01em; text-transform: none; }
+:root[data-look] .wo .wo-title { font: 700 24px/1.15 var(--display); letter-spacing: -.012em; text-transform: none; }
+:root[data-look] .wo .wo-finish-day { font: 700 30px/1.1 var(--display); letter-spacing: -.02em; text-transform: none; }
+.wo-ex-top .k-tag { text-transform: capitalize; }
+.wo-bar-txt > .rest-row { display: flex; margin: 0; font: inherit; color: inherit; overflow: hidden; }
+.wo .k-section-head .wo-filled { justify-content: flex-end; }
+
+.wo-up .wo-muscles { text-transform: capitalize; }

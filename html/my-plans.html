@@ -21,26 +21,26 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=128">
     <link rel="stylesheet" href="/css/violet.css?v=6">
-    <link rel="stylesheet" href="/css/havoc.css?v=10">
-    <link rel="stylesheet" href="/css/havoc-kit.css?v=1">
-    <link rel="stylesheet" href="/css/havoc-motion.css?v=3">
+    <link rel="stylesheet" href="/css/havoc.css?v=12">
+    <link rel="stylesheet" href="/css/havoc-kit.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-motion.css?v=5">
     <link rel="stylesheet" href="/css/startup.css?v=2">
     <script src="/js/appearance.js?v=15"></script>
     <script src="/js/no-zoom.js?v=2"></script>
     <script src="/js/orientation-lock.js?v=1"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=33" defer></script>
+    <script src="/js/i18n.js?v=35" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=3"></script>
     <script src="/js/startup.js?v=2"></script>
-    <script src="/js/havoc-icons.js?v=2"></script>
+    <script src="/js/havoc-icons.js?v=3"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=6"></script>
+    <script src="/js/havoc-ui.js?v=7"></script>
     <script src="/js/havoc-dock.js?v=4" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
-    <script src="/js/icons.js?v=2" defer></script>
+    <script src="/js/icons.js?v=3" defer></script>
     <!-- /head -->
-    <link rel="stylesheet" href="/css/havoc-plans.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-plans.css?v=3">
 </head>
 <body data-pdf data-place="tools" data-dock-name="My plans">
     <a class="skip" href="#main">Skip to content</a>
@@ -140,6 +140,7 @@
 
                     <section class="k-section" aria-labelledby="mpWeekTitle">
                         <div class="k-section-head"><h2 id="mpWeekTitle">This week</h2><span class="k-aside" id="mpMade" data-no-translate></span></div>
+                        <div id="mpWeekRow"></div>
                         <ul class="mp-days" id="planSessions"></ul>
                     </section>
 
@@ -149,7 +150,7 @@
                         <div id="planFocus" data-no-translate></div>
                         <div id="planWeekly" data-no-translate></div>
                         <div id="planNutrition" data-no-translate></div>
-                        <ul class="k-list mp-actions" aria-label="Workout plan actions">
+                        <ul class="k-list is-surface mp-actions" aria-label="Workout plan actions">
                             <li><button type="button" class="k-row" id="downloadPlanButton"><span class="k-row-icon" data-mp-icon="download"></span><span class="k-row-text"><b>Download PDF</b><span>The week on paper, for the gym wall</span></span></button></li>
                             <li><a class="k-row" id="editPlanLink" href="/html/workout-builder.html?edit=1"><span class="k-row-icon" data-mp-icon="pencil"></span><span class="k-row-text"><b>Edit exercises</b><span>Swap, add or remove</span></span><span class="k-row-end" data-mp-icon="caretRight"></span></a></li>
                             <li><button type="button" class="k-row is-danger" id="deletePlanButton"><span class="k-row-icon" data-mp-icon="trash"></span><span class="k-row-text"><b>Delete plan</b></span></button></li>
@@ -172,7 +173,7 @@
                         <div class="k-banner is-info mp-food-note" id="foodOldNote" hidden><span data-mp-icon="info"></span><span>This plan was made before the new recipes. Finish your new food plan to get a week of meals.</span></div>
                         <a id="foodFinishLink" href="/html/food-plan.html" class="k-btn is-block" hidden>Finish your new food plan</a>
                         <ul id="foodDays" class="mp-days mp-food-days" data-no-translate></ul>
-                        <ul class="k-list mp-actions" aria-label="Food plan actions">
+                        <ul class="k-list is-surface mp-actions" aria-label="Food plan actions">
                             <li><button type="button" class="k-row" id="downloadFoodButton"><span class="k-row-icon" data-mp-icon="download"></span><span class="k-row-text"><b>Download PDF</b><span>Meals and a shopping list</span></span></button></li>
                             <li><button type="button" class="k-row is-danger" id="deleteFoodButton"><span class="k-row-icon" data-mp-icon="trash"></span><span class="k-row-text"><b>Delete food plan</b></span></button></li>
                         </ul>
@@ -188,7 +189,7 @@
 
                 <section class="k-section" aria-labelledby="mpBodyTitle">
                     <div class="k-section-head"><h2 id="mpBodyTitle">Your body</h2></div>
-                    <ul class="k-list">
+                    <ul class="k-list is-surface">
                         <li><a class="k-row" href="/html/settings.html#account">
                             <span class="k-row-icon" data-mp-icon="user"></span>
                             <span class="k-row-text"><b id="mpBodyLine" data-no-translate>Your body stats</b><span>Feeds every plan and calculator</span></span>
@@ -202,13 +203,14 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
-    <script src="/js/exercise-library.js?v=11"></script>
+    <script src="/js/exercise-library.js?v=13"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/questionnaire.js?v=4"></script>
+    <script src="/js/questionnaire.js?v=5"></script>
     <script src="/js/plan-builder.js?v=5"></script>
     <script src="/js/food-plan-builder.js?v=10"></script>
     <script src="/js/food-plan-engine.js?v=3"></script>
     <script src="/js/plan-engine.js?v=16"></script>
+    <script src="/js/plan-week-row.js?v=1"></script>
     <script>
         // My plans (Floodlight II): your workout plan first and big, then the food plan,
         // favourite gyms and body stats. Reads profiles, workout_plans, food_plans,
@@ -461,6 +463,18 @@
             const week = thisWeek();
             const total = week.filter((entry) => entry.type !== 'rest').length;
             $id('planSessions').innerHTML = week.map((entry) => dayRow(entry, total)).join('');
+            const lang = window.BroteinI18n ? window.BroteinI18n.getLanguage() : 'en';
+            // Number the circles from the schedule when it has day numbers, else count the sessions.
+            const hasNums = week.some((entry) => entry.dayNumber);
+            let session = 0;
+            $id('mpWeekRow').innerHTML = window.BroteinPlanWeek && week.length === 7
+                ? window.BroteinPlanWeek.html(week.map((entry, i) => ({
+                    letter: window.BroteinPlanWeek.letter(i, lang),
+                    date: String(entry.date.getDate()),
+                    session: entry.type === 'rest' ? 0 : (hasNums ? (entry.dayNumber || 0) : (session += 1)),
+                    today: entry.today
+                })))
+                : '';
             return week;
         }
 
@@ -481,6 +495,12 @@
                 start.textContent = say('Open Workout');
             }
             $id('mpLine').innerHTML = `${escapeHtml(line)} <span class="muted">${escapeHtml(todayText)}</span>`;
+        }
+
+        // The plan's numbers as three tiles: days a week, minutes a session, exercises.
+        function tilesHtml(tiles) {
+            return `<div class="k-tiles mp-tiles">${tiles.map(([value, label]) =>
+                `<div class="k-tile is-tall"><span class="k-tile-value">${escapeHtml(value)}</span><span class="k-tile-label">${escapeHtml(say(label))}</span></div>`).join('')}</div>`;
         }
 
         function factsHtml(rows) {
@@ -512,22 +532,22 @@
                 line);
 
             const priorities = answers.priorities || [];
-            $id('planSummary').innerHTML = custom
+            const tiles = tilesHtml([
+                [String(days), 'Days a week'],
+                [say('{m} min', { m: plan.sessionMinutes }), 'Session'],
+                [String(exerciseCount), 'Exercises']
+            ]);
+            $id('planSummary').innerHTML = tiles + (custom
                 ? factsHtml([
-                    ['Plan', say(GOAL_LABELS.custom)],
-                    ['Days', say('{n} a week', { n: days })],
-                    ['Session', say('About {m} min', { m: plan.sessionMinutes })],
-                    ['Exercises', String(exerciseCount)]
+                    ['Plan', say(GOAL_LABELS.custom)]
                 ])
                 : factsHtml([
                     ['Goal', label(GOAL_LABELS, answers.goal)],
                     ['Experience', label(EXPERIENCE_LABELS, answers.experience)],
-                    ['Days', say('{n} a week', { n: days })],
-                    ['Session', say('{m} min', { m: plan.sessionMinutes })],
                     ['Where', label(EQUIPMENT_LABELS, answers.equipment)],
                     ['Focus', priorities.map((key) => label(MUSCLE_LABELS, key)).join(', ')],
                     ['Working around', (answers.injuries || []).map((key) => capital(say(key))).join(', ')]
-                ]);
+                ]));
 
             // A hand-picked plan may have no muscle totals or progression note.
             const weekly = Object.entries(plan.weeklySets || {}).sort((a, b) => b[1] - a[1]);
@@ -697,7 +717,7 @@
                     return;
                 }
                 if (!favs || favs.length === 0) {
-                    favWrap.innerHTML = `<li class="mp-empty"><p>${escapeHtml(say('No favourite gyms yet. Tap the heart on a gym in the gym finder and it shows up here.'))}</p>` +
+                    favWrap.innerHTML = `<li class="mp-empty"><p>${escapeHtml(say('No favourite gyms yet. Tap Save gym on a gym in the gym finder and it shows up here.'))}</p>` +
                         `<a class="k-btn is-block" href="/html/gym-finder.html">${escapeHtml(say('Find a gym'))}</a></li>`;
                     return;
                 }
@@ -1112,7 +1132,7 @@
         syncCurrentUserFromProfile().catch((error) => console.error('Could not refresh your account:', error));
         startLoading();
     </script>
-    <script src="/js/rail.js?v=29"></script>
+    <script src="/js/rail.js?v=30"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

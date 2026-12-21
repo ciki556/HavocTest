@@ -10,7 +10,11 @@
      streak    fires when a multiple of 25 lies in (streakWas, streakNow]; once per number and day
                (HavocUI.once 'ms:streak:<n>:<date>'), so a new streak can reach 25 again.
    Both on one finish: one card, the workouts number with the streak line added.
-   Call it only when the card can play (HavocCrack.load('milestone') was true). */
+   Call it only when the card can play (HavocCrack.load('milestone') was true).
+   HavocMilestones.divisionUp(before, after) -> { title, note, key } for the small moment when a
+   finish moved you up a division inside the same rank (Gold III to Gold II), or null. before and
+   after are my_rank() answers; a whole rank up is the rank crack instead. Once per
+   div:<season>:<rank>:<division> on this device. */
 (function () {
   'use strict';
 
@@ -82,5 +86,17 @@
     return streak ? streakCard(streak) : null;
   }
 
-  window.HavocMilestones = Object.freeze({ STEP: STEP, take: take });
+  function divisionUp(before, after) {
+    var ranks = window.BroteinRanks;
+    if (!ranks || !ranks.status || !before || !after) return null;
+    var was = ranks.status(before);
+    var now = ranks.status(after);
+    if (!was || !now || was.state !== 'placed' || now.state !== 'placed' || was.rank !== now.rank) return null;
+    if (!was.division || !now.division || !(now.division.index > was.division.index)) return null;
+    var season = (after.season && after.season.year) || (before.season && before.season.year) || new Date().getFullYear();
+    if (!once('div:' + season + ':' + now.rank + ':' + now.division.label)) return null;
+    return { title: now.label, note: t('Division up'), key: '' };
+  }
+
+  window.HavocMilestones = Object.freeze({ STEP: STEP, take: take, divisionUp: divisionUp });
 })();

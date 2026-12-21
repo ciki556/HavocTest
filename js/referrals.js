@@ -105,15 +105,15 @@
                 : t('30 friends who join with your code unlock 30 days of Premium.');
     }
 
-    // Thirty notches, one per friend; the ones who joined are lit.
+    // One 5px bar (the kit's k-progress) from 0 to 30 friends.
     function meter(joined) {
-        const cells = Array.from({ length: REWARD_AT }, (x, i) => (i < joined ? '<i class="is-on"></i>' : '<i></i>')).join('');
+        const percent = Math.round(Math.min(Math.max(joined, 0), REWARD_AT) / REWARD_AT * 100);
         const left = REWARD_AT - joined;
         // The claim deadline is said before 30, so nobody learns it once it has passed.
         const note = left > 0
             ? fill('{n} more to 30 days of Premium.', { n: num(left) }) + ' ' + t('Claim it within 14 days of reaching 30.')
             : fill('You reached {n}.', { n: REWARD_AT });
-        return `<div class="ref-meter" role="progressbar" aria-label="${escapeHtml(t('Friends who joined with your code'))}" aria-valuemin="0" aria-valuemax="${REWARD_AT}" aria-valuenow="${joined}" aria-valuetext="${escapeHtml(fill('{n} of {total}', { n: joined, total: REWARD_AT }))}">${cells}</div>
+        return `<div class="ref-meter" role="progressbar" aria-label="${escapeHtml(t('Friends who joined with your code'))}" aria-valuemin="0" aria-valuemax="${REWARD_AT}" aria-valuenow="${joined}" aria-valuetext="${escapeHtml(fill('{n} of {total}', { n: joined, total: REWARD_AT }))}"><span class="k-progress"><i style="width:${percent}%"></i></span></div>
             <p class="ref-meter-note">${escapeHtml(note)}</p>`;
     }
 

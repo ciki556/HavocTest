@@ -21,26 +21,27 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=128">
     <link rel="stylesheet" href="/css/violet.css?v=6">
-    <link rel="stylesheet" href="/css/havoc.css?v=10">
-    <link rel="stylesheet" href="/css/havoc-kit.css?v=1">
-    <link rel="stylesheet" href="/css/havoc-motion.css?v=3">
+    <link rel="stylesheet" href="/css/havoc.css?v=12">
+    <link rel="stylesheet" href="/css/havoc-kit.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-motion.css?v=5">
     <link rel="stylesheet" href="/css/startup.css?v=2">
     <script src="/js/appearance.js?v=15"></script>
     <script src="/js/no-zoom.js?v=2"></script>
     <script src="/js/orientation-lock.js?v=1"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=33" defer></script>
+    <script src="/js/i18n.js?v=35" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=3"></script>
     <script src="/js/startup.js?v=2"></script>
-    <script src="/js/havoc-icons.js?v=2"></script>
+    <script src="/js/havoc-icons.js?v=3"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=6"></script>
+    <script src="/js/havoc-ui.js?v=7"></script>
     <script src="/js/havoc-dock.js?v=4" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
-    <script src="/js/icons.js?v=2" defer></script>
+    <script src="/js/icons.js?v=3" defer></script>
     <!-- /head -->
-    <link rel="stylesheet" href="/css/havoc-achievements.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-card-hero.css?v=1">
+    <link rel="stylesheet" href="/css/havoc-achievements.css?v=3">
 </head>
 <body data-place="profile" data-dock-name="Achievements" data-has-start>
     <a class="skip" href="#main">Skip to content</a>
@@ -91,7 +92,7 @@
             </header>
 
             <!-- Your own list: the one you are closest to, with the way to get it. -->
-            <section class="k-hero is-short ach-hero" aria-labelledby="achNextTitle" id="achHero" hidden>
+            <section class="k-hero is-short is-card ach-hero" aria-labelledby="achNextTitle" id="achHero" hidden>
                 <div class="k-hero-media" data-scene="rack" data-seed="31" data-raised></div>
                 <div class="k-hero-body">
                     <p class="k-kicker">Next up</p>
@@ -121,8 +122,10 @@
 
             <!-- The tally. -->
             <section class="k-section ach-tally" aria-label="Earned so far" id="achTally" hidden>
-                <p class="ach-tally-count"><b id="tallyCount" data-no-translate>0</b><span id="tallyOf"></span><span class="k-small ach-tally-label">Earned so far</span></p>
-                <div class="ach-bar" id="tallyTrack" role="progressbar" aria-label="Achievements earned" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="tallyFill"></i></div>
+                <div class="ach-tally-card">
+                    <p class="ach-tally-count"><b id="tallyCount" data-no-translate>0</b><span id="tallyOf"></span><span class="k-small ach-tally-label">Earned so far</span></p>
+                    <div class="ach-bar k-progress" id="tallyTrack" role="progressbar" aria-label="Achievements earned" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="tallyFill"></i></div>
+                </div>
             </section>
 
             <div id="achLists" hidden></div>
@@ -178,10 +181,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/streak.js?v=25"></script>
-    <script src="/js/achievements.js?v=12"></script>
+    <script src="/js/streak.js?v=27"></script>
+    <script src="/js/achievements.js?v=13"></script>
     <script src="/js/motion/achievement-unlock.js?v=1"></script>
-    <script src="/js/rail.js?v=29"></script>
+    <script src="/js/rail.js?v=30"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

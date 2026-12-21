@@ -1,136 +1,207 @@
-/* HAVOC: the three paying pages (pricing.html, upgrade.html, payment.html), Floodlight II.
-   Mockups: zz-havoc/concept-11/pages/pricing, upgrade, payment. Kit classes and tokens come
-   from css/havoc.css; nothing here types a colour (only the kit's tokens and rgba of them).
-   These are public pages (no rail, so no dock): the kit's own top bar replaces the shared
-   header on screen. The header stays in the markup (the stamp owns it) and the footer stays. */
+/* HAVOC: the three paying pages (pricing.html, upgrade.html, payment.html), the orange look.
+   No page mock: built from zz-havoc/orange-mocks/STYLE.md (cards darker than the page, white
+   buttons, tinted tags, General Sans 700 numbers). Kit classes and tokens come from css/havoc.css
+   and css/havoc-kit.css. These are public pages (no menu bar): the kit's own top bar replaces the
+   shared header on screen; the header stays in the markup (the stamp owns it). The intro's
+   .plan-choice cards are styled in havoc-intro.css (B15), not here. */
 
 /* ---------- the public frame ---------- */
 body.py-public > header.wrap { display: none; }
 body.py-public > footer.foot { width: min(var(--frame), 100%); margin: 0 auto; padding-left: var(--pad); padding-right: var(--pad); }
 body.py-public .k-page { min-height: 0; }
-.py-top-btn { min-height: 44px; padding: 0 16px; margin-right: 4px; }
-/* The amber badge (Save 37%, Your plan). */
-.py-badge { flex: none; }
+.py-top-btn { min-height: 40px; padding: 0 16px; margin-right: 4px; border-radius: var(--r-md); font-size: 15px; }
 
-/* ---------- pricing: the prices are the poster, the rest is ruled rows ---------- */
+/* The ghost under a white button: a grey fill button, not an underlined link. */
+.py-public .k-hero-body .k-ghost,
+.py-public .up-buy .k-ghost {
+  min-height: 48px; margin-top: 8px; border-radius: var(--radius-btn); background: var(--fill);
+  text-decoration: none; font: 600 16px/20px var(--body); letter-spacing: .01em;
+  transition: transform var(--k-press, 120ms) var(--ease-out), background 120ms linear;
+}
+.py-public .k-hero-body .k-ghost:active,
+.py-public .up-buy .k-ghost:active { transform: scale(.97); background: var(--fill-2); }
+
+/* The orange tag (Save 37%, Your plan): the kit's tinted tag. */
+.py-badge { flex: none; }
+.py-badge[hidden], .k-section-head .k-aside[hidden] { display: none; }
+
+/* ---------- the plan cards (pricing .pr-price, upgrade .up-plan) ----------
+   Two outlined cards side by side; the picked (or best) one has a 2 px white ring. The text
+   wrappers are display: contents so name, price and note stack in that order. */
+.pr-prices, .up-plans { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-tile); margin: 0; padding: 0; list-style: none; }
+.pr-price, .up-plan {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0;
+  min-height: 0; margin: 0; padding: 16px 14px 14px; border: 0; border-radius: var(--radius);
+  background: var(--card); color: var(--text); text-align: left; font: inherit;
+  box-shadow: inset 0 0 0 1px var(--k-line-strong);
+}
+.pr-price-text, .up-plan-text { display: contents; }
+.pr-price-text > b, .up-plan-text > b {
+  order: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 52px;
+  font: 600 16px/22px var(--body); letter-spacing: .01em;
+}
+.pr-price-num, .up-plan-price { order: 2; display: flex; flex-direction: column; align-items: flex-start; max-width: 100%; margin-top: 10px; }
+.pr-price-num b, .up-plan-price b {
+  font: 700 30px/1.05 var(--display); letter-spacing: -.02em; color: var(--text); overflow-wrap: anywhere;
+}
+/* A long local estimate ("≈Rp 1.012.345") gets a smaller number instead of a sideways scroll. */
+.pr-price-num b.is-long, .up-plan-price b.is-long { font-size: 20px; letter-spacing: -.01em; }
+.pr-price-num > span, .up-plan-price > span { margin-top: 2px; font: 500 13px/18px var(--body); color: var(--text-meta); }
+.pr-price-text > span, .up-plan-text > small {
+  order: 3; margin-top: 10px; padding-top: 10px; width: 100%; border-top: 1px solid var(--k-line);
+  font: 400 13.5px/18px var(--body); letter-spacing: .02em; color: var(--muted);
+}
+.pr-price.is-best { box-shadow: inset 0 0 0 2px var(--text); }
+
+/* Upgrade: the cards are radios. Selected = white ring + a white tick circle top right. */
+.up-plans[hidden] { display: none; }
+.up-plan-text > b { padding-right: 30px; }
+.up-plan { cursor: pointer; -webkit-appearance: none; appearance: none; transition: box-shadow 160ms linear, transform var(--k-press, 120ms) var(--ease-out); }
+.up-plan:active { transform: scale(.98); }
+.up-plan[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--text); }
+.up-plan:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
+.up-plans[aria-disabled="true"] .up-plan[aria-checked="false"] { opacity: .45; }
+.up-plan-radio {
+  position: absolute; top: 14px; right: 14px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--fill); box-shadow: inset 0 0 0 1.5px var(--k-line-strong);
+}
+.up-plan[aria-checked="true"] .up-plan-radio { background: var(--text); box-shadow: none; }
+.up-plan[aria-checked="true"] .up-plan-radio::after {
+  content: ''; position: absolute; left: 8.5px; top: 5px; width: 5px; height: 10px;
+  border: solid var(--on-white, #111); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) { .up-plan { transition: none; } }
+
+/* Very narrow phones: still two cards, a little tighter. */
+@media (max-width: 359px) {
+  .pr-price, .up-plan { padding: 14px 12px 12px; }
+  .pr-price-num b, .up-plan-price b { font-size: 26px; }
+  .pr-price-num b.is-long, .up-plan-price b.is-long { font-size: 17px; }
+}
+
+/* ---------- pricing ---------- */
 .pr-hero .k-hero-body { padding-top: calc(var(--safe-top) + 190px); }
 @media (max-height: 700px) { .pr-hero .k-hero-body { padding-top: calc(var(--safe-top) + 140px); } }
-.pr-tier + .pr-tier { padding-top: 36px; }
-.pr-sub { margin: -4px 0 14px; font: 400 15px/21px var(--body); color: var(--muted); }
-.pr-zero { margin-left: 6px; font: 400 22px/1 var(--display); color: var(--text); letter-spacing: .01em; }
+.pr-tier + .pr-tier { padding-top: 32px; }
+.pr-sub { margin: -6px 0 14px; font: 400 15px/21px var(--body); color: var(--muted); }
+.pr-after { margin-top: 14px; }
 
-.pr-prices { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--k-line); }
-.pr-price { display: flex; align-items: center; gap: 10px; min-height: 84px; padding: 12px 0; border-bottom: 1px solid var(--k-line); }
-.pr-price-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.pr-price-text b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 600 17px/22px var(--body); }
-.pr-price-text > span { font: 400 14px/19px var(--body); color: var(--muted); }
-.pr-price-num { flex: none; display: flex; flex-direction: column; align-items: flex-end; max-width: 55%; }
-.pr-price-num b { font: 400 40px/1 var(--display); letter-spacing: .01em; color: var(--text); overflow-wrap: anywhere; text-align: right; }
-.pr-price.is-best .pr-price-num b { color: var(--you); text-shadow: 0 0 24px rgba(var(--you-rgb), .35); }
-.pr-price-num > span { margin-top: 4px; font: 400 13px/16px var(--body); color: var(--muted); }
-/* A long local estimate ("≈Rp 1.012.345") gets a smaller number instead of a sideways scroll. */
-.pr-price-num b.is-long { font-size: 28px; }
+.pr-free {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border-radius: var(--radius);
+  background: var(--card);
+}
+.pr-free .pr-sub { margin: 0; }
+.pr-zero { flex: none; font: 700 30px/1 var(--display); letter-spacing: -.02em; color: var(--text); }
+.pr-to-compare { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font: 600 12px/16px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--you); text-decoration: none; }
 
-.pr-after { margin-top: 20px; }
-.pr-to-compare { display: inline-flex; align-items: center; min-height: 44px; }
-.pr-yes { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; color: var(--you); vertical-align: middle; }
-.pr-yes .ic { width: 20px; height: 20px; }
-.pr-no { display: inline-block; width: 12px; height: 2px; border-radius: 1px; background: var(--k-line-strong); vertical-align: middle; }
-
+/* Side by side: a card of check rows. Premium column = white tick circles, Free = grey ones. */
+.pr-card { padding: 4px 16px; border-radius: var(--radius); background: var(--card); }
 .pr-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.pr-table th, .pr-table td { padding: 12px 0; border-bottom: 1px solid var(--k-line); font: 400 15px/20px var(--body); text-align: left; color: var(--text); background: none; }
-.pr-table thead th { padding-top: 0; font: 600 13px/18px var(--body); color: var(--muted); }
-.pr-table th:nth-child(n+2), .pr-table td { width: 76px; text-align: center; }
-.pr-table thead th.is-prem { color: var(--you); }
-.pr-table td.is-prem { background: rgba(var(--you-rgb), .04); }
+.pr-table th, .pr-table td { padding: 13px 0; border-top: 1px solid var(--k-line); font: 400 15px/20px var(--body); text-align: left; color: var(--text); background: none; vertical-align: middle; }
+.pr-table thead th { padding: 12px 0 10px; border-top: 0; font: 500 12px/16px var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.pr-table th:nth-child(n+2), .pr-table td { width: 70px; text-align: center; }
+.pr-table thead th.is-prem { color: var(--text); }
 .pr-table tbody th { padding-right: 12px; font-weight: 400; overflow-wrap: anywhere; }
-.pr-foot { margin: 0; padding: 24px var(--pad) 0; }
-.pr-foot .is-off { color: var(--muted); text-decoration: none; cursor: default; }
+.pr-yes { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--fill); color: var(--text); vertical-align: middle; }
+.pr-yes .ic { width: 15px; height: 15px; }
+.pr-table td.is-prem .pr-yes { background: var(--text); color: var(--on-white, #111); }
+.pr-no { display: inline-block; width: 12px; height: 3px; border-radius: 2px; background: var(--k-line-strong); vertical-align: middle; }
+.pr-foot { margin: 0; padding: 20px var(--pad) 0; font: 400 13px/19px var(--body); color: var(--muted); }
+.pr-foot .is-off { color: var(--muted-2); text-decoration: none; cursor: default; }
 
-/* ---------- upgrade: the plans as big lit choices, one amber button, quiet rows below ---------- */
-.k-hero.up-hero .k-hero-body { padding-top: calc(var(--safe-top) + 160px); }
+/* ---------- upgrade ---------- */
+.k-hero.up-hero .k-hero-body { padding-top: calc(var(--safe-top) + 200px); }
+/* is-short lifts the photo 110 px and dims it; on taller phones keep it in place, as on pricing, so the lifter shows. */
+@media (min-height: 701px) { .k-hero.up-hero .k-hero-media { top: 0; opacity: 1; } }
 @media (max-height: 700px) {
   .k-hero.up-hero .k-hero-body { padding-top: calc(var(--safe-top) + 96px); }
   .up-has-err .up-hero .k-hero-line { display: none; }
-  .up-hero .k-hero-title.is-long { font-size: 44px; }
-  .up-hero .k-hero-line { font-size: 14px; line-height: 20px; margin-top: 8px; }
+  .up-hero .k-hero-line { font-size: 14px; line-height: 20px; margin-top: 6px; }
   .up-buy { padding-top: 14px; }
-  .up-plans { gap: 6px; }
-  .up-plan { min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
 }
 #upTitle:focus { outline: none; }
 
 .up-buy { padding: 20px var(--pad) 0; }
 .up-buy .k-banner { margin: 0 0 14px; }
 .up-buy .k-banner[hidden] { display: none; }
-.up-plans { display: grid; gap: 8px; }
-.up-plans[hidden] { display: none; }
-.up-plan {
-  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 80px; padding: 14px 16px;
-  border: 0; border-radius: var(--radius); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; font: inherit;
-  box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow 160ms linear;
-  -webkit-appearance: none; appearance: none;
-}
-.up-plan[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--you), 0 0 28px rgba(var(--you-rgb), .14); }
-.up-plan:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.up-plans[aria-disabled="true"] .up-plan[aria-checked="false"] { opacity: .45; }
-.up-plan-radio { flex: none; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--k-line-strong); }
-.up-plan[aria-checked="true"] .up-plan-radio { box-shadow: inset 0 0 0 7px var(--you); }
-.up-plan-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.up-plan-text b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 600 17px/22px var(--body); }
-.up-plan-text small { font: 400 13px/18px var(--body); color: var(--muted); }
-.up-plan-price { flex: none; display: flex; flex-direction: column; align-items: flex-end; max-width: 52%; }
-.up-plan-price b { font: 400 32px/1 var(--display); letter-spacing: .01em; text-align: right; overflow-wrap: anywhere; }
-.up-plan-price b.is-long { font-size: 24px; }
-.up-plan[aria-checked="true"] .up-plan-price b { color: var(--you); }
-.up-plan-price > span { margin-top: 4px; font: 400 13px/16px var(--body); color: var(--muted); }
-@media (prefers-reduced-motion: reduce) { .up-plan { transition: none; } }
+.up-buy .k-banner .ic { flex: none; width: 20px; height: 20px; color: var(--tag-cardio-fg); }
 
-.up-mine { border-top: 1px solid var(--k-line); }
+/* "Your plan: Yearly" as a setting card. */
+.up-mine { border-radius: var(--radius); overflow: hidden; background: var(--card); }
 .up-mine[hidden] { display: none; }
-.up-fine { margin: 14px 0 0; font: 400 13px/19px var(--body); color: var(--text); }
+.up-mine > li, .up-mine > li:last-child { border: 0; }
+.up-mine .k-row { padding: 14px 16px; min-height: 68px; }
+.up-mine .k-row-text b { font-weight: 600; }
+.up-mine .k-row-end { flex-direction: column; align-items: flex-end; gap: 0; font-size: 13px; }
+.up-mine .k-row-end b { font: 700 20px/1.1 var(--display); letter-spacing: -.01em; color: var(--text); }
+
+.up-fine { margin: 14px 0 0; font: 400 13px/19px var(--body); color: var(--text-meta); }
 .up-fine .k-muted, .up-fine .muted { color: var(--muted); }
 .up-fine[hidden] { display: none; }
 .up-on {
-  display: flex; align-items: flex-start; gap: 8px; margin: 18px 0 0; padding: 12px 14px; border-radius: var(--radius);
-  background: rgba(61, 220, 151, .1); color: var(--success); font: 600 15px/21px var(--body);
+  display: flex; align-items: center; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border-radius: var(--radius);
+  background: var(--ok-soft); color: var(--success); font: 600 15px/21px var(--body);
 }
 .up-on[hidden] { display: none; }
-.up-on .ic { flex: none; width: 20px; height: 20px; }
+.up-on .ic { flex: none; width: 22px; height: 22px; }
 .up-status { margin: 10px 0 0; font: 400 14px/20px var(--body); color: var(--muted); }
 .up-status:empty { display: none; }
 .up-status.is-ok { color: var(--success); font-weight: 600; }
 .up-buy .k-cta[hidden], .up-buy .k-ghost[hidden], .up-buy .k-btn[hidden] { display: none; }
 .up-manage { margin-top: 16px; }
 
-.up-time { margin: 0; padding: 0 0 0 4px; list-style: none; }
-.up-time li { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 0 0 18px 26px; }
-.up-time li::before { content: ''; position: absolute; left: 0; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--you); box-shadow: 0 0 12px rgba(var(--you-rgb), .7); }
-.up-time li + li::before { background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--muted); }
-.up-time li:first-child::after { content: ''; position: absolute; left: 4.5px; top: 20px; bottom: 2px; width: 1px; background: var(--k-line-strong); }
-.up-time b { font: 600 16px/22px var(--body); }
-.up-time span { font: 400 14px/20px var(--body); color: var(--muted); }
+/* The free week as a timeline: orange dot now, a white ring for the end, a line between. */
 #upWhenWrap[hidden] { display: none; }
+.up-time { margin: 0; padding: 16px 16px 2px; list-style: none; border-radius: var(--radius); background: var(--card); }
+.up-time li { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 0 0 16px 30px; }
+.up-time li::before {
+  content: ''; position: absolute; left: 0; top: 4px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--you); box-shadow: 0 0 0 4px rgba(var(--you-rgb), .18);
+}
+.up-time li + li::before { background: var(--card); box-shadow: inset 0 0 0 2px var(--text); }
+.up-time li:not(:last-child)::after { content: ''; position: absolute; left: 6.5px; top: 24px; bottom: 4px; width: 1px; background: var(--k-line-strong); }
+.up-time b { font: 600 16px/22px var(--body); letter-spacing: .01em; }
+.up-time span { font: 400 13.5px/19px var(--body); letter-spacing: .02em; color: var(--muted); }
 
-.up-compare { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; }
-.up-note { margin: 0; padding: 20px var(--pad) 0; }
+/* What you get: a card of rows; the aside under the title, not an orange caps line. */
+.up-what-head { flex-direction: column; align-items: flex-start; gap: 4px; }
+.up-what-head .k-aside { font: 400 13.5px/18px var(--body); letter-spacing: .02em; text-transform: none; color: var(--muted); white-space: normal; }
+.up-perks .k-row { align-items: flex-start; padding-top: 14px; padding-bottom: 14px; }
+.up-perks .k-row-icon { width: 36px; height: 36px; }
+.up-perks .k-row-icon .ic { width: 20px; height: 20px; }
+.up-perks .k-row-text b { font-weight: 600; }
+.up-perks.k-list.is-surface > li + li::before { left: 66px; }
+.up-compare { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font: 600 12px/16px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--you); text-decoration: none; }
+.up-note { margin: 0; padding: 18px var(--pad) 0; font: 400 13px/19px var(--body); color: var(--muted); }
 .up-note:empty, .up-note[hidden] { display: none; }
 
-/* ---------- payment: one calm poster per outcome, one button back into the app ---------- */
-.py-pay { display: flex; flex-direction: column; min-height: 100svh; }
-.py-pay .pm-view { flex: 1; }
+/* ---------- payment: one screen per outcome, one white button back into the app ----------
+   <html data-screen="one"> + js/screen-lock.js: while it fits there is no scroll at all. The
+   stamped footer stays in the markup but is not shown here; pm-legal carries its two links. */
+body.py-pay-body > footer.foot { display: none; }
+/* The logo over the photo sits in the same dark chip as the Back button on upgrade. */
+body.py-pay-body .k-top-logo { background: var(--k-back-scene); box-shadow: inset 0 0 0 1px var(--k-line-strong); }
+body.py-public .k-page.py-pay { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-bottom: calc(var(--safe-bottom) + 16px); }
+body.k-no-dock .py-pay { padding-bottom: calc(var(--safe-bottom) + 16px); }
+.py-pay .pm-view { flex: none; }
 .py-pay .pm-view[hidden] { display: none; }
-.pm-view .k-hero-body { padding-top: calc(var(--safe-top) + 196px); }
-@media (max-height: 700px) { .pm-view .k-hero-body { padding-top: calc(var(--safe-top) + 150px); } }
-.pm-view .k-hero-media { aspect-ratio: 390 / 380; }
-.pm-mark {
-  display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 18px; border-radius: 50%;
-  background: var(--you); color: var(--you-ink); box-shadow: 0 0 40px rgba(var(--you-rgb), .45);
+.pm-view .k-hero-media { aspect-ratio: 393 / 420; }
+.pm-view .k-hero-body { padding-top: calc(var(--safe-top) + 250px); }
+@media (max-height: 700px) {
+  .pm-view .k-hero-media { aspect-ratio: 393 / 330; }
+  .pm-view .k-hero-body { padding-top: calc(var(--safe-top) + 170px); }
 }
-.pm-mark .ic { width: 28px; height: 28px; }
-.pm-mark.is-back { background: var(--k-line); color: var(--text); box-shadow: none; }
-.pm-open { padding: 0 var(--pad); }
-.pm-foot { margin: 0; padding: 20px var(--pad) 24px; }
+.pm-mark {
+  display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 16px; border-radius: 50%;
+  background: var(--text); color: var(--on-white, #111);
+}
+.pm-mark .ic { width: 26px; height: 26px; }
+.pm-mark.is-back { background: var(--fill); color: var(--text); }
+body.py-pay-body .pm-open.pay-open { margin: auto 0 0; padding: 24px var(--pad) 0; }
+.pm-foot { margin: 0; padding: 14px var(--pad) 0; font: 400 13px/19px var(--body); color: var(--muted); text-align: center; }
+.pm-legal { display: flex; justify-content: center; gap: 4px; margin: 0; padding: 4px var(--pad) 0; }
+body.py-pay-body .pm-legal-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font: 500 13px/18px var(--body); color: var(--text-meta); text-decoration: none; }
 
-/* The kit's display rules would beat [hidden] on these parts. */
-.py-badge[hidden], .k-section-head .k-aside[hidden] { display: none; }
+/* The second "Build my plan" under the prices: one white button per screen, so this one is grey. */
+.pr-after.k-cta { background: var(--fill); color: var(--text); }
+.pr-after.k-cta:active { background: var(--fill-2); }

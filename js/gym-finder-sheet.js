@@ -30,24 +30,43 @@
         return info && info.count ? Number(info.avg).toFixed(1) + ' / 5 (' + info.count + ')' : t('No ratings yet');
     }
 
+    // One line of the hours as key / value: "Mon to Fri" | "06:00–23:00".
+    function hoursRow(line) {
+        const { esc, t } = P();
+        // Split "Mon–Fri 06:00–23:00" into key and value only when the value is a clock time,
+        // so "Open 24/7" or "closed" (and their translations) stay one full-width line.
+        const m = /^(.*?\D)\s+(\d\d:\d\d.*)$/.exec(line.text);
+        const key = m ? m[1] : '';
+        const value = m ? m[2] : line.text;
+        return '<span class="gf-hours-row' + (line.today ? ' is-today' : '') + '">' +
+            (key ? '<span class="gf-hours-k">' + esc(key) + '</span>' : '') +
+            '<span class="gf-hours-v">' + esc(value).replace(/(\d\d:\d\d–\d\d:\d\d)/g, '<span class="gf-nowrap">$1</span>') + '</span>' +
+            (line.today ? '<span class="sr-only"> (' + esc(t('today')) + ')</span>' : '') + '</span>';
+    }
+
+    // Opening hours as an expand row: today in the head, every rule in the body.
     function hoursHtml(g) {
-        const { esc, t, view } = P();
-        if (!g.hours) return esc(t(g.today.text));
-        return D().hoursLines(g.hours, view.now || new Date()).map((line) =>
-            '<span class="gf-hours-line' + (line.today ? ' is-today' : '') + '">' +
-            esc(line.text).replace(/(\d\d:\d\d–\d\d:\d\d)/g, '<span class="gf-nowrap">$1</span>') +
-            (line.today ? '<span class="sr-only"> (' + esc(t('today')) + ')</span>' : '') + '</span>').join('');
+        const { esc, icon, t, view } = P();
+        const lines = g.hours ? D().hoursLines(g.hours, view.now || new Date()) : [];
+        const head = '<span class="k-xrow-main"><span class="k-xrow-title">' + esc(t('Opening hours')) + '</span>' +
+            '<span class="k-xrow-sub">' + esc(t(g.today.text)) + '</span></span>';
+        if (!lines.length) {
+            return '<div class="k-xrow gf-hours"><div class="k-xrow-head">' + icon('clock') + head + '</div></div>';
+        }
+        return '<details class="k-xrow gf-hours"><summary class="k-xrow-head">' + icon('clock') + head +
+            icon('chev-down', 'k-xrow-chev') + '</summary>' +
+            '<div class="gf-hours-body">' + lines.map(hoursRow).join('') + '</div></details>';
     }
 
     function detailsHtml(g) {
         const { esc, icon, t } = P();
         const tel = D().telUrl(g.phone);
         const rows = [
-            { ic: icon('calendar'), label: t('Opening hours'), body: hoursHtml(g) },
             g.address ? { ic: icon('mapPin'), label: t('Address'), body: '<span data-no-translate>' + esc(g.address) + '</span>' } : null,
             g.phone ? { ic: PHONE_ICON, label: t('Call'), body: esc(g.phone), href: tel } : null
         ].filter(Boolean);
-        return '<ul class="k-list gf-facts">' + rows.map((r) => {
+        if (!rows.length) return hoursHtml(g);
+        return hoursHtml(g) + '<ul class="k-list is-surface gf-facts">' + rows.map((r) => {
             const inner = '<span class="k-row-icon">' + r.ic + '</span><span class="k-row-text"><span>' + esc(r.label) + '</span><b>' + r.body + '</b></span>';
             return '<li>' + (r.href ? '<a class="k-row" href="' + esc(r.href) + '">' + inner + '</a>' : '<div class="k-row">' + inner + '</div>') + '</li>';
         }).join('') + '</ul>';
@@ -57,6 +76,11 @@
     const PHONE_ICON = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         '<path d="M6.6 3.5h2.6l1.4 4.1-2 1.5a11 11 0 0 0 6.3 6.3l1.5-2 4.1 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg>';
 
+    // "4 listed": the template goes through t() whole, the number is put in after.
+    function fillCount(n) {
+        return P().t('{n} listed').replace('{n}', String(n));
+    }
+
     function hereHtml(g) {
         const { esc, icon, t } = P();
         const f = g.features;
@@ -64,12 +88,15 @@
         const group = (title, items, cls) => !items.length ? '' :
             '<p class="gf-here-title">' + esc(t(title)) + '</p><ul class="gf-here-chips' + cls + '">' +
             items.map((x) => '<li>' + esc(t(x)) + '</li>').join('') + '</ul>';
-        return '<details class="gf-here"><summary><span>' + esc(t("What's here")) + (total ? ' (' + total + ')' : '') + '</span>' + icon('caretDown') + '</summary>' +
+        return '<details class="k-xrow gf-here"><summary class="k-xrow-head">' + icon('dumbbell') +
+            '<span class="k-xrow-main"><span class="k-xrow-title">' + esc(t("What's here")) + '</span>' +
+            '<span class="k-xrow-sub">' + esc(total ? fillCount(total) : t('Nothing recorded yet')) + '</span></span>' +
+            icon('chev-down', 'k-xrow-chev') + '</summary><div class="gf-here-body">' +
             (total || f.hasNot.length
                 ? group('Training', f.training, '') + group('Services & facilities', f.has, ' is-yes') + group('Not available', f.hasNot, ' is-no')
                 : '<p class="k-small">' + esc(t('No extra services recorded for this gym yet.')) + '</p>') +
             '<p class="k-small gf-osm">' + esc(t('Info comes from OpenStreetMap and may be incomplete. Know this gym?')) + ' ' +
-            '<a class="k-link" href="' + esc(g.osmUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(t('Add details on OpenStreetMap')) + '</a></p></details>';
+            '<a class="k-link" href="' + esc(g.osmUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(t('Add details on OpenStreetMap')) + '</a></p></div></details>';
     }
 
     function rateHtml(g) {

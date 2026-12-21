@@ -132,14 +132,12 @@
     // Results are in at Tuesday 00:00 UTC (lock_at): west of UTC that is still Monday.
     const resultOnMonday = (v) => new Date(v && v.lock_at).getDay() === 1;
     const dueOn = (data) => fill('Duel on. Starts Monday {date}.', { date: ddmm(data && data.week_start) });
-    // The split bar: your share of the points in violet, 50 % at 0 to 0.
-    function splitBar(mine, theirs, extra) {
-        const a = Math.max(0, whole(mine));
-        const b = Math.max(0, whole(theirs));
-        const share = a + b > 0 ? (100 * a) / (a + b) : 50;
-        return `<span class="zd-bar${extra || ''}" style="--me: ${share.toFixed(1)}%" aria-hidden="true"><i></i><s></s></span>`;
-    }
-    const chip = (icon, words, extra) => `<span class="v-chip${extra || ''}"><i class="ph ph-${icon}" aria-hidden="true"></i><span data-no-translate>${escapeHtml(words)}</span></span>`;
+    // An icon from the orange outline set (havoc-icons.js), by the Phosphor name this file used.
+    const ICONS = { lightning: 'bolt', barbell: 'dumbbell', 'calendar-check': 'calendar', scales: 'users', sword: 'swords',
+        'share-fat': 'share', 'wifi-slash': 'warning' };
+    const ic = (name) => (typeof window.FL_ICON === 'function' ? window.FL_ICON(ICONS[name] || name) : '');
+    // A chip; one with RP in it is the points chip (k-points).
+    const chip = (icon, words, extra) => `<span class="v-chip${extra || ''}${/is-xp/.test(extra || '') ? ' k-points' : ''}">${ic(icon)}<span data-no-translate>${escapeHtml(words)}</span></span>`;
     // Rank points paid, "+35 RP" ("+35 pts" in Spanish and French): ranks.js's words.
     const paidRp = (n) => (window.BroteinRanks ? window.BroteinRanks.points(n, { plus: true }) : fill('+{n} RP', { n: num(n, 0, 0) }));
     // "From 10 RP if you both finish": the least a duel pays, and only when you
@@ -151,7 +149,7 @@
     function fromHtml(asChip) {
         const words = fromWords();
         return asChip
-            ? `<span class="v-chip is-xp" data-duel-from${words ? '' : ' hidden'}><i class="ph ph-lightning" aria-hidden="true"></i><span data-no-translate>${escapeHtml(words)}</span></span>`
+            ? `<span class="v-chip is-xp k-points" data-duel-from${words ? '' : ' hidden'}>${ic('lightning')}<span data-no-translate>${escapeHtml(words)}</span></span>`
             : `<span data-duel-from data-no-translate${words ? '' : ' hidden'}>${escapeHtml(words)}</span>`;
     }
     if (window.BroteinRanks) {
@@ -318,19 +316,34 @@
             <p class="status bad zd-err" role="alert" hidden></p>
         </div>`;
     }
-    // The two scores, the split bar and one line under them (Home: live and waiting).
-    function scoreCard(v, foot) {
+    // The two scores, a bar each and one line under them (Home: live and waiting). The card is
+    // .dc-score with b.you / b.them and .dc-bars, so duel-bars (home.js playDuel) fills the
+    // bars and counts the numbers up. Each bar is its side's score against the leader's: the
+    // leader's reaches the middle, the other one stops short (both empty at 0 v 0).
+    function scoreBars(mine, theirs) {
+        const a = Math.max(0, whole(mine));
+        const b = Math.max(0, whole(theirs));
+        const top = Math.max(a, b);
+        const width = (n) => (top > 0 ? Math.round((100 * n) / top) : 0);
+        return `<span class="zd-bar dc-bars du-hc-bars" aria-hidden="true"><span class="du-hc-track"><i class="you" style="width: ${width(a)}%"></i></span>` +
+            `<span class="du-hc-track is-them"><i class="them" style="width: ${width(b)}%"></i></span></span>`;
+    }
+    function scoreCard(v, foot, extra) {
         const mineSide = v.me || {};
         const them = v.them || {};
         const name = firstName(them);
+        const mineScore = whole(mineSide.score);
+        const theirScore = whole(them.score);
         const label = fill('Duel with {name}. You {me}, {name} {them}. {foot}. Open Duels.',
-            { name, me: whole(mineSide.score), them: whole(them.score), foot: foot.replace(/\.$/, '') });
+            { name, me: mineScore, them: theirScore, foot: foot.replace(/\.$/, '') });
+        const lead = (n, other) => (n > other ? ' is-lead' : '');
         // The spaces between the pieces only show in the default look (grid and flex drop them).
-        return `<a class="zd-card" href="${LINK}" aria-label="${escapeHtml(label)}">
-            <span class="zd-side">${face(mineSide, 'zd-face')} <span class="zd-who"><small>${txt('You')}</small> <b>${whole(mineSide.score)}</b></span></span>
-            <span class="zd-side is-them">${face(them, 'zd-face')} <span class="zd-who"><small data-no-translate>${escapeHtml(name)}</small> <b>${whole(them.score)}</b></span></span>
-            ${splitBar(mineSide.score, them.score)}
-            <span class="zd-foot"><b data-no-translate>${escapeHtml(foot)}</b><span class="v-chev" aria-hidden="true"></span></span></a>`;
+        return `<a class="zd-card dc-score du-hc" href="${LINK}" aria-label="${escapeHtml(label)}">
+            <span class="zd-side">${face(mineSide, 'zd-face')} <span class="zd-who"><small>${txt('You')}</small> <b class="you${lead(mineScore, theirScore)}">${mineScore}</b></span></span>
+            <span class="du-hc-vs" aria-hidden="true">VS</span>
+            <span class="zd-side is-them">${face(them, 'zd-face')} <span class="zd-who"><small data-no-translate>${escapeHtml(name)}</small> <b class="them${lead(theirScore, mineScore)}">${theirScore}</b></span></span>
+            ${scoreBars(mineScore, theirScore)}
+            <span class="zd-foot"><b data-no-translate>${escapeHtml(foot)}</b>${extra || ''}</span></a>`;
     }
     // A row card: a pair of faces, two lines, maybe a chip (Home: the result and next week).
     function rowCard(href, people, title, sub, extra) {
@@ -352,7 +365,7 @@
         if (o.live) {
             const v = o.live;
             const foot = whole(v.me && v.me.workouts) < 2 ? trainText(v.me && v.me.workouts) : leadText(v.lead, v.them);
-            return section(t(whole(v.days_left) === 0 ? 'Ends today' : 'Ends Sunday'), scoreCard(v, foot));
+            return section(t(whole(v.days_left) === 0 ? 'Ends today' : 'Ends Sunday'), scoreCard(v, foot, fromHtml(true)));
         }
         if (o.waiting) {
             // The head says when the result is in; the line says who leads.
@@ -369,9 +382,9 @@
     function drawHome(mount, o, mePerson) {
         const incoming = Array.isArray(o.incoming) ? o.incoming : [];
         const more = incoming.length - HOME_CARDS;
-        const html = incoming.slice(0, HOME_CARDS).map((c, i) => receivedCard(c, false, i)).join('') +
-            (more > 0 ? `<a class="zd-more" href="${LINK}" data-no-translate>${txt('{n} more on Duels', { n: more })}</a>` : '') +
-            homeCard(o, mePerson);
+        // The duel card heads the section, friends' challenges follow it.
+        const html = homeCard(o, mePerson) + incoming.slice(0, HOME_CARDS).map((c, i) => receivedCard(c, false, i)).join('') +
+            (more > 0 ? `<a class="zd-more" href="${LINK}" data-no-translate>${txt('{n} more on Duels', { n: more })}</a>` : '');
         repaint(mount, () => {
             mount.innerHTML = html;
             mount.hidden = !html;
@@ -451,7 +464,7 @@
     const skeleton = () => `<div class="zd-skel" role="status"><p class="sub">${txt('Loading your duels')}</p>
         <span class="v-skel is-card" aria-hidden="true"></span><span class="v-skel is-row" aria-hidden="true"></span><span class="v-skel is-row" aria-hidden="true"></span></div>`;
     // A quiet card with one line; a failure's line is an alert (role), so it is heard.
-    const notice = (icon, words, action, role) => `<div class="v-empty empty-card zd-state">${icon ? `<i class="ph ph-${icon}" aria-hidden="true"></i>` : ''}<p${role ? ` role="${role}"` : ''}>${escapeHtml(words)}</p>${action || ''}</div>`;
+    const notice = (icon, words, action, role) => `<div class="v-empty empty-card zd-state">${icon ? ic(icon) : ''}<p${role ? ` role="${role}"` : ''}>${escapeHtml(words)}</p>${action || ''}</div>`;
     // A section heading; one with an id is where focus lands when an action changes its section.
     const heading = (title, right, id) => `<div class="v-sec"><h2${id ? ` id="${id}" tabindex="-1"` : ''}>${escapeHtml(title)}</h2>${right ? `<span data-no-translate>${escapeHtml(right)}</span>` : ''}</div>`;
 
@@ -497,7 +510,7 @@
                         ${posterBars(mineSide.score, them.score)}
                     </div>
                     <div class="poster-foot"><div class="txt">
-                        <div class="poster-status"><span class="du-chip"><i class="ph ph-hourglass" aria-hidden="true"></i><span data-no-translate>${escapeHtml(left)}</span></span><span class="du-chip${lead > 0 ? ' is-you' : lead < 0 ? ' is-them' : ''}" data-lead data-no-translate>${escapeHtml(leadText(v.lead, them))}</span></div>
+                        <div class="poster-status"><span class="du-chip">${ic('hourglass')}<span data-no-translate>${escapeHtml(left)}</span></span><span class="du-chip${lead > 0 ? ' is-you' : lead < 0 ? ' is-them' : ''}" data-lead data-no-translate>${escapeHtml(leadText(v.lead, them))}</span></div>
                         <h2 class="du-title" id="duelLiveTitle" data-no-translate>${txt('You v {name}', { name })}</h2>
                         <p class="du-range" data-no-translate>${escapeHtml(weekText(v.week_start, v.week_end))}</p>
                     </div></div>
@@ -520,8 +533,8 @@
         const open = page.why.has(key);
         return `<li class="zd-flag"><button type="button" class="v-row du-credit" data-duel-act="why" data-lift="${escapeHtml(key)}" aria-expanded="${open}" aria-controls="${id}">
             <span class="v-row-t"><b>${escapeHtml(liftName(l.exercise))}</b><small data-no-translate><em class="zd-gain">${gainText(l.gain)}</em>, ${escapeHtml('0 ' + pointWord(0))}</small><small class="du-flag-why">${txt(jump ? 'Big jump: kept out this week' : 'Too fast to count this week')}</small></span>
-            <i class="ph ph-info" aria-hidden="true"></i></button>
-            <p class="v-caption zd-why" id="${id}"${open ? '' : ' hidden'}><i class="ph ph-info" aria-hidden="true"></i><span data-no-translate>${why}</span></p></li>`;
+            ${ic('info')}</button>
+            <p class="v-caption zd-why" id="${id}"${open ? '' : ' hidden'}>${ic('info')}<span data-no-translate>${why}</span></p></li>`;
     }
     // Their counted lifts on the page's second tab: % and points, never their kilos.
     function theirRow(l) {
@@ -545,7 +558,7 @@
         // Not counting yet (under 2 days): the 3 that would count.
         const best = mineSide.qualified ? clean.filter((l) => l.counted).sort(byPoints) : clean.slice().sort(byPoints).slice(0, 3);
         const rows = best.map(liftRow).join('') + lifts.filter((l) => l.flag).map((l, i) => flagRow(l, mineSide.bar, i)).join('');
-        const note = (icon, html) => `<p class="v-caption zd-note"><i class="ph ph-${icon}" aria-hidden="true"></i><span data-no-translate>${html}</span></p>`;
+        const note = (icon, html) => `<p class="v-caption zd-note">${ic(icon)}<span data-no-translate>${html}</span></p>`;
         const empty = rows ? '' : note('barbell', txt(firstWeeks ? 'Your first weeks set your averages. Lifts start scoring once they have one.' : 'Your lifts show here once you beat your 4-week average.'));
         const train = mineSide.qualified ? '' : note('calendar-check', escapeHtml(trainText(mineSide.workouts)));
         const bars = barNum(mineSide.bar) && barNum(them.bar) ? note('info', marked('Lifters who are stronger for their size gain slower, so they need smaller jumps. You need +{me}% for 100 points. {name} needs +{them}%.',
@@ -607,7 +620,7 @@
     // a challenge is sent or a duel is set), so every other friend can be challenged.
     // The button carries the friend's name for a screen reader.
     function friendRow(f) {
-        const action = STATES[f.status] ? `<em>${txt(STATES[f.status])}</em>`
+        const action = STATES[f.status] ? `<em class="du-state is-${escapeHtml(f.status)}">${txt(STATES[f.status])}</em>`
             : `<button type="button" class="btn quiet sm" data-duel-act="challenge" data-user="${escapeHtml(f.username)}" aria-haspopup="dialog" aria-label="${txt('Challenge {name}', { name: firstName(f) })}">${txt('Challenge')}</button>`;
         return `<li class="v-row">${face(f)}<span class="v-row-t"><b data-no-translate>${escapeHtml(firstName(f))}</b><small>${txt(f.label || '')}</small></span>${action}</li>`;
     }
@@ -645,7 +658,7 @@
         if (o.live) {
             if (s.detail) parts.push(liftsSection(s.detail, s.firstWeeks));
         } else if (!o.next && !incoming.length) {
-            parts.push(`<div class="v-empty empty-card zd-state zd-none"><i class="ph ph-sword" aria-hidden="true"></i><b>${txt('No duel this week.')}</b><p>${txt('Challenge a friend for next week.')}</p></div>`);
+            parts.push(`<div class="v-empty empty-card zd-state zd-none">${ic('sword')}<b>${txt('No duel this week.')}</b><p>${txt('Challenge a friend for next week.')}</p></div>`);
         }
         if (o.waiting) parts.push(waitingRow(o.waiting));
         if (o.next) parts.push(nextSection(o.next));
@@ -943,7 +956,7 @@
     const backTo = (opener) => (opener && opener.isConnected ? opener : findKey(document.body, focusKey(opener)));
     function openSheet(id, html, opener) {
         const s = sheetFor(id);
-        s.card.innerHTML = `<div class="sheet-top"><span class="sheet-handle" aria-hidden="true"></span><button type="button" class="sheet-x" data-duel-act="close-sheet" aria-label="${escapeHtml(t('Close'))}"><i class="ph ph-x" aria-hidden="true"></i></button></div>` + html;
+        s.card.innerHTML = `<div class="sheet-top"><span class="sheet-handle" aria-hidden="true"></span><button type="button" class="sheet-x" data-duel-act="close-sheet" aria-label="${escapeHtml(t('Close'))}">${ic('x')}</button></div>` + html;
         s.opener = opener || null;
         s.host.classList.add('is-open');
         shutBehind();
@@ -972,7 +985,7 @@
         openSheet('duelChallenge', `<div class="zd-pair" aria-hidden="true">${face(page.state.me)}${face(friend)}</div>
             <h3 id="duelChallengeTitle" data-no-translate>${txt('Challenge {name}', { name })}</h3>
             <p class="sheet-lead" data-no-translate>${escapeHtml(weekText(f.week_start, f.week_end))}</p>
-            <p class="v-caption"><i class="ph ph-scales" aria-hidden="true"></i><span data-no-translate>${escapeHtml(compare + ' ' + needs)}</span></p>
+            <p class="v-caption zd-compare">${ic('scales')}<span data-no-translate>${escapeHtml(compare + ' ' + needs)}</span></p>
             ${fromHtml(true)}
             <p class="status bad zd-err" role="alert" hidden></p>
             <div class="sheet-actions is-stacked"><button type="button" class="btn accent" data-duel-act="send" data-user="${escapeHtml(friend.username)}">${txt('Send challenge')}</button></div>`, opener);
@@ -1032,10 +1045,10 @@
         const xp = whole(v.xp);
         const unpaid = unpaidText(v);
         const html = `<div class="zd-share">
-            <div class="zd-share-top"><button type="button" class="v-back zd-close" data-duel-act="close-result" aria-label="${escapeHtml(t('Close'))}"><i class="ph ph-x" aria-hidden="true"></i></button>${xp > 0 ? chip('lightning', paidRp(xp), ' is-xp') : ''}</div>
+            <div class="zd-share-top"><button type="button" class="icon-btn zd-close" data-duel-act="close-result" aria-label="${escapeHtml(t('Close'))}">${ic('x')}</button>${xp > 0 ? chip('lightning', paidRp(xp), ' is-xp') : ''}</div>
             ${storyHtml(v)}
-            ${unpaid ? `<p class="v-caption zd-unpaid"><i class="ph ph-info" aria-hidden="true"></i><span data-no-translate>${escapeHtml(unpaid)}</span></p>` : ''}
-            <div class="zd-share-acts"><button class="btn accent v-block" type="button" data-duel-act="share"><i class="ph ph-share-fat" aria-hidden="true"></i>${txt('Share to your story')}</button>
+            ${unpaid ? `<p class="v-caption zd-unpaid">${ic('info')}<span data-no-translate>${escapeHtml(unpaid)}</span></p>` : ''}
+            <div class="zd-share-acts"><button class="btn accent v-block" type="button" data-duel-act="share">${ic('share-fat')}${txt('Share to your story')}</button>
                 <button class="btn quiet v-block" type="button" data-duel-act="rematch" aria-haspopup="dialog" hidden>${txt('Rematch next week')}</button></div>
         </div>`;
         // Rematch is shown before focus comes back to it (a language change while it has focus).
@@ -1122,7 +1135,8 @@
     // Laid out as the approved card (zz-duels-won.html at 354 px, x 3.05), in
     // HAVOC's colours: black, your amber light from the left, the rival's blue
     // from the right (read from the page's --you-rgb / --them-rgb, so a later
-    // colorway follows), Anton and Hanken Grotesk. Never kilos or reps.
+    // colorway follows), General Sans for the title and numbers, Work Sans for the rest
+    // (css/fonts/, loaded with document.fonts.load before drawing). Never kilos or reps.
     const STORY = {
         width: 1080, height: 1920, logo: [450, 70, 180, 180],
         title: { y: 840, size: 129, max: 946, min: 64 },
@@ -1132,9 +1146,9 @@
         week: { y: 1596, size: 49 }, margin: { y: 1679, size: 42 }, site: { y: 1816, size: 40 },
         ink: '#ffffff', ink2: 'rgba(255, 255, 255, 0.9)', base: '#000000', tile: '#16171b'
     };
-    const DISPLAY = 'Anton';
-    const BODY = '"Hanken Grotesk"';
-    const FONTS = [`400 129px ${DISPLAY}`, `600 45px ${BODY}`, `500 42px ${BODY}`];
+    const DISPLAY = '"General Sans"';
+    const BODY = '"Work Sans"';
+    const FONTS = [`700 129px ${DISPLAY}`, `600 45px ${BODY}`, `500 42px ${BODY}`];
     // "255, 181, 71" from a --*-rgb variable, or the fallback.
     function tokenRgb(name, fallback) {
         const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -1220,7 +1234,7 @@
             const sy = ((img.naturalHeight || img.height) - side) / 2;
             ctx.drawImage(img, sx, sy, side, side, cx - r, cy - r, 2 * r, 2 * r);
         } else {
-            write(ctx, firstName(person).charAt(0).toUpperCase() || '?', cx, cy + r * 0.04, `400 ${Math.round(r * 0.9)}px ${DISPLAY}`, STORY.ink);
+            write(ctx, firstName(person).charAt(0).toUpperCase() || '?', cx, cy + r * 0.04, `700 ${Math.round(r * 0.9)}px ${DISPLAY}`, STORY.ink);
         }
         ctx.restore();
     }
@@ -1246,21 +1260,21 @@
             ctx.globalAlpha = 1;
         }
         // The title, made smaller until it fits.
-        const title = storyTitle(view);
+        const title = storyTitle(view).toUpperCase();   // measured as it is drawn
         let size = S.title.size;
-        setFont(ctx, `400 ${size}px ${DISPLAY}`, false);
+        setFont(ctx, `700 ${size}px ${DISPLAY}`, false);
         while (size > S.title.min && ctx.measureText(title).width > S.title.max) {
             size -= 4;
-            setFont(ctx, `400 ${size}px ${DISPLAY}`, false);
+            setFont(ctx, `700 ${size}px ${DISPLAY}`, false);
         }
-        write(ctx, title.toUpperCase(), S.width / 2, S.title.y, `400 ${size}px ${DISPLAY}`, S.ink, 0, false);
+        write(ctx, title, S.width / 2, S.title.y, `700 ${size}px ${DISPLAY}`, S.ink, 0, false);
         // The winner's face and number are the larger; level, both are.
         const sizes = view.result === 'won' ? [S.big, S.small] : view.result === 'lost' ? [S.small, S.big] : [S.big, S.big];
         [[mineSide, mineImg], [them, theirImg]].forEach(([p, img], i) => {
             const x = S.columns[i];
             const look = sizes[i];
             drawFace(ctx, img, p, x, look.y, look.r);
-            write(ctx, String(whole(p.score)), x, look.scoreY, `400 ${look.size}px ${DISPLAY}`, i ? `rgb(${rival})` : `rgb(${you})`, 0, false);
+            write(ctx, String(whole(p.score)), x, look.scoreY, `700 ${look.size}px ${DISPLAY}`, i ? `rgb(${rival})` : `rgb(${you})`, 0, false);
             write(ctx, firstName(p), x, S.name.y, `600 ${S.name.size}px ${BODY}`, S.ink2, S.name.max);
         });
         write(ctx, 'v', S.width / 2, S.v.y, `600 ${S.v.size}px ${BODY}`, S.ink2, 0, false);

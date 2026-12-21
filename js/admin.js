@@ -196,7 +196,9 @@
         const days = view.days;
         const start = daysAgo(days - 1);
         const buckets = signupBuckets(days, start);
-        const peak = Math.max(1, ...buckets);
+        const top = Math.max(0, ...buckets);
+        const peak = Math.max(1, top); // bar scale only: never divide by zero
+        const peakText = top ? `Peak ${top} in a day` : 'None in this range';
         const gap = days > 120 ? 0 : 2;
         const barWidth = CHART_W / days;
 
@@ -208,10 +210,10 @@
 
         const svg = $('signupChart');
         svg.setAttribute('viewBox', `0 0 ${CHART_W} ${CHART_H}`);
-        svg.setAttribute('aria-label', `Signups per day over the last ${days} days, peak ${peak} in a day`);
+        svg.setAttribute('aria-label', `Signups per day over the last ${days} days, ${peakText.toLowerCase()}`);
         svg.innerHTML = bars + `<line x1="0" y1="${CHART_H}" x2="${CHART_W}" y2="${CHART_H}" />`;
         $('chartFrom').textContent = dayMonth(start, days > 90);
-        $('chartPeak').textContent = `Peak ${peak} in a day`;
+        $('chartPeak').textContent = peakText;
     }
 
     // ---- users --------------------------------------------------------------

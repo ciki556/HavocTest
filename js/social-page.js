@@ -1,4 +1,4 @@
-// HAVOC Chats page (html/social.html): the parts the Floodlight II design adds
+// HAVOC Chats page (html/social.html): the parts the orange look adds
 // around social-feed.js. The hero (the chat waiting for you, or all caught up),
 // the list's heading and count, the friend-requests row, the New chat sheet,
 // the People hero's line and pull to refresh. Everything real (friends, unread

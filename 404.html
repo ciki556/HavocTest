@@ -12,33 +12,31 @@
     <script src="/js/appearance.js?v=15"></script>
     <script src="/js/no-zoom.js?v=2"></script>
     <script src="/js/orientation-lock.js?v=1"></script>
-    <script src="/js/screen-lock.js?v=2" defer></script>
+    <script src="/js/screen-lock.js?v=3" defer></script>
     <link rel="preload" href="/css/fonts/work-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/css/fonts/general-sans-700.woff2?v=1" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/photos/orange-legs.jpg?v=1" as="image">
     <link rel="stylesheet" href="/css/violet.css?v=6">
-    <link rel="stylesheet" href="/css/havoc.css?v=10">
-    <link rel="stylesheet" href="/css/havoc-kit.css?v=1">
-    <link rel="stylesheet" href="/css/havoc-legal.css?v=3">
-    <script src="/js/scenes.js?v=1"></script>
+    <link rel="stylesheet" href="/css/havoc.css?v=12">
+    <link rel="stylesheet" href="/css/havoc-kit.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-legal.css?v=6">
 </head>
 <body class="sys-body k-no-dock">
     <main class="k-page sys-page" id="main">
-        <header class="k-top is-over">
-            <a class="k-top-logo" href="/html/home.html"><img src="/photos/havoc-logo.png?v=1" alt="HAVOC" width="44" height="44"></a>
+        <header class="k-top is-over sys-top">
+            <a class="k-top-logo" href="/html/home.html"><img src="/photos/havoc-logo.png?v=1" alt="HAVOC" width="40" height="40"></a>
         </header>
 
-        <section class="k-hero sys-hero" aria-labelledby="nf-title">
-            <div class="k-hero-media" data-scene="floorbar" data-tone="amber" data-seed="4" data-dim=".35"></div>
-            <div class="k-hero-body">
+        <!-- One screen: a photo that fades into the page, then the big number, the title, one white button. -->
+        <section class="sys-hero" aria-labelledby="nf-title">
+            <div class="sys-photo" aria-hidden="true"><img class="k-pc-img" src="/photos/orange-legs.jpg?v=1" alt="" decoding="async"></div>
+            <div class="sys-body-text">
                 <p class="sys-code" aria-hidden="true">404</p>
-                <h1 class="k-hero-title is-long" id="nf-title">Page not found</h1>
-                <p class="k-hero-line">This page does not exist, or it has moved.</p>
+                <h1 class="sys-title" id="nf-title">Page not found</h1>
+                <p class="sys-line">This page does not exist, or it has moved.</p>
                 <a class="k-cta" href="/html/home.html">Go to HAVOC</a>
             </div>
         </section>
     </main>
-    <script>
-        // The lit scene (js/scenes.js); the page reads fine without it.
-        if (window.HavocScenes) window.HavocScenes.paint(document);
-    </script>
 </body>
 </html>

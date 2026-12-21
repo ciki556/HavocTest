@@ -1,82 +1,105 @@
-/* Calculators (html/calculators.html): page-only styles, prefix .calc-.
-   Floodlight II, from zz-havoc/concept-11/pages/calculators.css. Everything else is the kit
-   (css/havoc.css). Colours only from the variables. */
+/* Calculators (html/calculators.html): page-only styles, prefix .calc-. HAVOC orange.
+   Input cards (the kit's k-input), result tiles for the three goals (picked = white), the BMI as
+   the orange progress bar with a white marker, the ranges as a grouped card.
+   Everything else is the kit (css/havoc.css, css/havoc-kit.css). Colours only from the variables. */
 
 .calc-kcal { font-variant-numeric: tabular-nums; }
 .calc-hero .k-hero-line .muted { color: var(--muted); }
-@media (max-height: 700px) {
-  .k-hero.is-short.calc-hero .k-hero-body { padding-top: calc(var(--safe-top) + 56px); }
-}
 
-/* ---------- goal picker: three ruled rows, the chosen one lit amber ---------- */
-.calc-goals { display: grid; }
+/* ---------- goal picker: three result tiles, the picked one white ---------- */
+.calc-goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-tile, 8px); }
 .calc-goal {
-  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 0;
-  border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; color: var(--text);
-  cursor: pointer;
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 10px;
+  min-width: 0; min-height: 108px; padding: 12px 12px 14px; border: 0; border-radius: var(--r-lg);
+  background: var(--card); text-align: left; color: var(--text); cursor: pointer; font: inherit;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms var(--ease-out), background 160ms linear, color 160ms linear;
 }
-.calc-goal:first-child { border-top: 1px solid var(--line); }
-.calc-goal-dot {
-  flex: none; width: 22px; height: 22px; border-radius: 50%;
-  box-shadow: inset 0 0 0 2px var(--line-2);
-  transition: box-shadow 200ms var(--ease);
+.calc-goal:active { transform: scale(.97); }
+.calc-goal-dot { display: none; }
+.calc-goal-pct {
+  order: -1; display: inline-flex; align-items: center; height: 22px; padding: 0 6px; border-radius: var(--r-xs);
+  background: var(--fill); color: var(--text-meta); font: 500 12.5px/1 var(--body); font-variant-numeric: tabular-nums;
 }
-.calc-goal-text { flex: 1; min-width: 0; }
-.calc-goal-text b { display: block; font: 600 17px/22px var(--body); }
-.calc-goal-text span { display: block; font: 400 14px/20px var(--body); color: var(--muted); }
-.calc-goal-num { flex: none; font: 400 30px/1 var(--display); letter-spacing: .01em; color: var(--muted); font-variant-numeric: tabular-nums; }
-.calc-goal[aria-checked="true"] .calc-goal-dot { box-shadow: inset 0 0 0 7px var(--you), 0 0 12px rgba(var(--you-rgb), .45); }
-.calc-goal[aria-checked="true"] .calc-goal-num { color: var(--you); }
-.calc-goals.is-blank .calc-goal-num { display: none; }
-.calc-goal:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; border-radius: 4px; }
-.calc-goal:active .calc-goal-text { opacity: .8; }
+.calc-goal-text { min-width: 0; width: 100%; }
+.calc-goal-text b { display: block; font: 500 13px/16px var(--body); letter-spacing: .02em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The longer line stays for screen readers; the tile has no room for it. */
+.calc-goal-text span {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.calc-goal-num { order: 2; font: 700 24px/1 var(--display); letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+.calc-goal[aria-checked="true"] { background: #fff; color: #111; }
+.calc-goal[aria-checked="true"] .calc-goal-text b { color: #4A4A4E; }
+.calc-goal[aria-checked="true"] .calc-goal-num { color: #111; }
+.calc-goal[aria-checked="true"] .calc-goal-pct { background: var(--tag-points-bg); color: var(--tag-points-fg); }
+.calc-goals.is-blank .calc-goal-num { color: var(--muted-2); }
+.calc-goals.is-blank .calc-goal[aria-checked="true"] .calc-goal-num { color: #8E8E93; }
+.calc-goal:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 360px) {
+  .calc-goal-text b { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 340px) {
+  .calc-goal { padding: 10px 8px 12px; }
+  .calc-goal-num { font-size: 20px; }
+}
 
-/* ---------- BMI: the number, a straight ruler, the four ranges ---------- */
+/* ---------- BMI: the number, the bar with a marker, the four ranges ---------- */
+.calc-bmi { padding: 18px 16px 16px; background: var(--card); border-radius: var(--r-lg); }
 .calc-bmi-read { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0; }
-.calc-bmi-read b { font: 400 64px/1 var(--display); letter-spacing: .01em; color: var(--text); font-variant-numeric: tabular-nums; }
-.calc-bmi-read span { font: 600 17px/22px var(--body); color: var(--you); }
-.calc-bmi-read.is-blank span { color: var(--muted); font-weight: 400; }
+.calc-bmi-read b { font: 700 56px/1 var(--display); letter-spacing: -.03em; color: var(--text); font-variant-numeric: tabular-nums; }
+.calc-bmi-read span {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: var(--r-xs);
+  background: var(--tag-points-bg); color: var(--tag-points-fg); font: 500 13.5px/1 var(--body); letter-spacing: .01em;
+}
+.calc-bmi-read.is-blank span { background: var(--fill); color: var(--muted); }
 
 .calc-scale { position: relative; margin: 22px 0 0; padding-bottom: 26px; container-type: inline-size; }
-.calc-bands { display: flex; gap: 3px; height: 10px; }
-.calc-bands i { display: block; height: 100%; background: var(--line-2); border-radius: 2px; transition: background 250ms var(--ease); }
-.calc-bands i.is-on { background: rgba(var(--you-rgb), .55); }
+.calc-bands { display: flex; gap: 3px; height: 5px; }
+.calc-bands i { display: block; height: 100%; background: var(--progress-track); border-radius: 999px; transition: background 250ms var(--ease-out); }
+.calc-bands i.is-on { background: var(--progress-fill); }
 .calc-ticks span {
   position: absolute; bottom: 0; transform: translateX(-50%);
-  font: 600 13px/18px var(--body); color: var(--muted); font-variant-numeric: tabular-nums;
+  font: 500 12px/16px var(--body); color: var(--muted); font-variant-numeric: tabular-nums;
 }
 .calc-marker {
-  position: absolute; top: -8px; left: 0; width: 4px; height: 26px; margin-left: -2px; border-radius: 2px;
-  background: var(--you); box-shadow: 0 0 14px rgba(var(--you-rgb), .8);
+  position: absolute; top: -6px; left: 0; width: 4px; height: 17px; margin-left: -2px; border-radius: 2px;
+  background: #fff; box-shadow: 0 0 0 2px var(--card);
   /* --at is 0-100 along the scale; 1cqw is 1% of the scale's width, so only transform moves. */
   transform: translateX(calc(var(--at, 0) * 1cqw));
-  transition: transform 420ms var(--ease);
+  transition: transform 420ms var(--ease-out);
 }
 .calc-marker[hidden] { display: none; }
-.calc-bmi-sum { margin: 14px 0 0; font: 400 15px/22px var(--body); color: var(--muted); max-width: 40ch; }
+.calc-bmi-sum { margin: 10px 0 0; font: 400 14px/20px var(--body); color: var(--muted); max-width: 40ch; letter-spacing: .01em; }
 
-.calc-cats { list-style: none; margin: 18px 0 0; padding: 0; }
+.calc-cats { list-style: none; margin: 10px 0 0; padding: 4px 16px; background: var(--card); border-radius: var(--r-lg); }
 .calc-cats li {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px;
-  border-bottom: 1px solid var(--line); font: 400 15px/20px var(--body); color: var(--muted);
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px;
+  border-top: 1px solid var(--k-line); font: 400 15px/20px var(--body); color: var(--muted); letter-spacing: .01em;
 }
-.calc-cats li:first-child { border-top: 1px solid var(--line); }
+.calc-cats li:first-child { border-top: 0; }
 .calc-cats li span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.calc-cats li.is-on { color: var(--text); font-weight: 600; }
-.calc-you { display: none; margin-left: 10px; font: 600 12px/16px var(--body); color: var(--you-ink); background: var(--you); padding: 2px 8px; border-radius: 999px; vertical-align: 1px; }
+.calc-cats li.is-on { color: var(--text); font-weight: 500; }
+.calc-you {
+  display: none; margin-left: 10px; padding: 3px 7px; border-radius: var(--r-xs); vertical-align: 1px;
+  background: var(--tag-weight-bg); color: var(--tag-weight-fg); font: 500 12px/1 var(--body);
+}
 .calc-cats li.is-on .calc-you { display: inline-block; }
 
 /* ---------- your numbers ---------- */
 .calc-reset {
-  background: none; border: 0; min-height: 44px; padding: 0; color: var(--muted); font: inherit;
-  text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-2); cursor: pointer;
+  background: none; border: 0; min-height: 44px; padding: 0; color: var(--you); font: 600 12px/16px var(--body);
+  letter-spacing: .12em; text-transform: uppercase; cursor: pointer;
 }
-.calc-reset:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
+.calc-reset:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .calc-reset[hidden] { display: none; }
-.calc-weight { display: grid; grid-template-columns: minmax(0, 1fr) 124px; gap: 10px; align-items: center; }
-.calc-work button { padding: 0 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Long translations (de, fr) wrap instead of running off a 320px screen; the kit keeps asides on one line. */
+.k-section-head .calc-reset { white-space: normal; text-align: right; flex: 0 1 auto; min-width: 0; max-width: 60%; }
+.calc-weight { display: grid; grid-template-columns: minmax(0, 1fr) 124px; gap: 10px; align-items: stretch; }
+.calc-weight .k-seg button { min-height: 52px; }
+.calc-work button { min-height: 44px; padding: 0 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .calc-form > .k-field + .k-field, .calc-form > .k-pair + .k-field, .calc-form > .k-field + .k-pair { margin-top: 18px; }
 .calc-form .k-pair { align-items: start; }
+.calc-form .k-seg button { min-height: 44px; }
 
 /* rail.js's (c) line sits on the page edge in the kit page; give it the page padding. */
 .calc .page-copyright { margin-left: var(--pad); margin-right: var(--pad); }
@@ -84,5 +107,5 @@
 .calc-foot { margin: 0; padding: 28px var(--pad) 0; max-width: 46ch; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {
-  .calc-marker, .calc-bands i, .calc-goal-dot { transition: none; }
+  .calc-marker, .calc-bands i, .calc-goal { transition: none; }
 }

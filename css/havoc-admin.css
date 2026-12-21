@@ -1,7 +1,9 @@
 /* Admin console (html/admin.html): page-only styles, prefix .adm-.
-   Floodlight II, from zz-havoc/concept-11/pages/admin.css. Everything else is the kit
-   (css/havoc.css). Colours only from the variables. */
+   The orange look (zz-havoc/orange-mocks/STYLE.md): segmented tabs, stat tiles, cards darker than
+   the page, white main buttons. Everything else is the kit (css/havoc.css, css/havoc-kit.css).
+   Colours only from the variables. */
 
+.adm-hero .k-hero-media { -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent); mask-image: linear-gradient(180deg, #000 50%, transparent); }
 .adm-hero .k-hero-body { padding-top: calc(var(--safe-top) + 64px); }
 .adm-hero .k-kicker { text-shadow: 0 1px 10px #000, 0 0 3px #000, 0 0 2px #000; }
 .adm-hero .k-hero-line { text-wrap: balance; }
@@ -27,33 +29,45 @@
 .adm-tabs-back { flex: none; }
 /* One Back at a time (js/admin.js watchTabsBack): the strip's Back shows only once the tab row
    would cover the top bar's Back, and the bar's Back steps aside from then. */
-.adm-tabs:not(.is-up) .adm-tabs-back, .k-top .adm-back.is-tucked { visibility: hidden; }
+.k-top .adm-back.is-tucked { visibility: hidden; }
+/* Until then the strip's Back takes no room, so the track starts at the page gutter (8 + 8 = 16).
+   :not(#k-id) lifts these over havoc.css's .k-back size rule, which holds an id. */
+.adm-tabs .adm-tabs-back:not(#k-id) { transition: opacity 160ms linear, width 200ms var(--ease-out), min-width 200ms var(--ease-out); }
+.adm-tabs:not(.is-up) .adm-tabs-back:not(#k-id) { width: 0; min-width: 0; margin: 0; padding: 0; border: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+.adm-tabs-track { transition: margin-left 200ms var(--ease-out); }
+.adm-tabs:not(.is-up) .adm-tabs-track { margin-left: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .adm-tabs .adm-tabs-back:not(#k-id), .adm-tabs-track { transition: none; }
+}
+/* The segmented control (STYLE.md "Segmented tabs"): a #0F0F11 track, radius 10, 2 inset; the
+   selected tab is a white pill with black text. Five tabs do not fit a phone, so the track
+   scrolls sideways inside the strip (never the page). */
 .adm-tabs-track {
-  display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
-  flex: 1; min-width: 0; padding: 0 var(--pad) 0 4px; scroll-padding: 0 var(--pad);
+  display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none;
+  flex: 1; min-width: 0; margin: 8px var(--pad) 8px 4px; padding: 2px; scroll-padding: 0 2px;
+  border-radius: var(--r-md); background: var(--card-deep);
 }
 .adm-tabs-track::-webkit-scrollbar { display: none; }
 .adm-tabs-track button {
-  flex: none; min-height: 56px; padding: 0 12px; border: 0; background: none; cursor: pointer;
-  font: 600 15px/20px var(--body); color: var(--muted); white-space: nowrap;
-  box-shadow: inset 0 -2px 0 transparent; transition: color .15s, box-shadow .15s;
+  flex: 1 0 auto; min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-sm); background: none; cursor: pointer;
+  font: 600 15px/20px var(--body); color: var(--text); white-space: nowrap;
+  transition: background 120ms linear, color 120ms linear, transform 120ms var(--ease-out);
 }
-.adm-tabs-track button[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--amber); }
-.adm-tabs-track button:focus-visible { outline: 2px solid var(--amber); outline-offset: -4px; border-radius: 8px; }
-.adm-tabs em { font-style: normal; font-weight: 400; color: var(--muted); margin-left: 2px; }
-.adm-tabs button[aria-selected="true"] em { color: var(--amber); }
+.adm-tabs-track button:active { transform: scale(.97); }
+.adm-tabs-track button[aria-selected="true"] { background: #fff; color: #111; }
+.adm-tabs-track button:focus-visible { outline: 2px solid var(--you); outline-offset: -2px; }
+.adm-tabs em { font-style: normal; font-weight: 500; color: var(--muted); margin-left: 2px; }
+.adm-tabs button[aria-selected="true"] em { color: #6E6E73; }
 
 /* Each section fills the screen, so a tab always lands at the top. */
 .adm-panel { min-height: calc(100dvh - 61px - var(--safe-top)); }
 
-/* Numbers: a ruled grid, Anton figures, no cards. */
-.adm-stats { display: grid; grid-template-columns: 1fr 1fr; margin: 0; border-top: 1px solid var(--k-line); }
-.adm-stat { display: flex; flex-direction: column; padding: 16px 0 14px; border-bottom: 1px solid var(--k-line); min-width: 0; }
-.adm-stat:nth-child(odd) { padding-right: 12px; border-right: 1px solid var(--k-line); }
-.adm-stat:nth-child(even) { padding-left: 16px; }
-.adm-stat dt { font: 400 14px/20px var(--body); color: var(--muted); }
+/* Numbers: stat tiles (STYLE.md "Stat tiles", tall variant), 2 across, General Sans values. */
+.adm-stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-tile, 8px); margin: 0; }
+.adm-stat { display: flex; flex-direction: column; padding: 14px 14px 12px; border-radius: var(--r-md); background: var(--card); min-width: 0; }
+.adm-stat dt { font: 500 13px/18px var(--body); color: var(--muted); letter-spacing: .01em; }
 .adm-stat dd {
-  order: -1; margin: 0 0 4px; font: 400 40px/1 var(--display); letter-spacing: .01em; color: var(--text);
+  order: -1; margin: 0 0 6px; font: 700 28px/1 var(--display); letter-spacing: -.02em; color: var(--text);
   overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
 }
 .adm-foot { margin-top: 12px; max-width: 40ch; }
@@ -61,7 +75,7 @@
 .adm-range { margin: 4px 0 16px; }
 .adm-chart { display: block; width: 100%; height: 150px; }
 .adm-chart rect { fill: color-mix(in srgb, var(--text) 55%, transparent); }
-.adm-chart rect:hover { fill: var(--amber); }
+.adm-chart rect:hover { fill: var(--you); }
 .adm-chart line { stroke: var(--k-line-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .adm-chart-legend { display: flex; justify-content: space-between; margin-top: 8px; font: 400 13px/18px var(--body); color: var(--muted); }
 
@@ -71,7 +85,7 @@
   color: var(--text) !important; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent); text-underline-offset: 4px;
 }
 .adm-aside-btn:disabled { opacity: .5; cursor: default; }
-.adm-aside-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 6px; }
+.adm-aside-btn:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; border-radius: 6px; }
 .adm-filter-row { margin-top: 12px; }
 .adm-sort { margin-top: 16px; }
 .adm-users { margin-top: 16px; }
@@ -113,7 +127,7 @@
 
 /* Reported photos */
 .adm-photos { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 2px; }
-.adm-photo { background: var(--surface); padding: 16px; }
+.adm-photo { background: var(--card); padding: 16px; }
 .adm-photo:first-child { border-radius: var(--radius) var(--radius) 0 0; }
 .adm-photo:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 .adm-photo:only-child { border-radius: var(--radius); }
@@ -121,7 +135,7 @@
 .adm-photo-top .k-row-text b, .adm-photo-top .k-row-text span { overflow-wrap: anywhere; }
 .adm-pic {
   flex: none; width: 72px; height: 72px; border-radius: 12px; display: grid; place-items: center; object-fit: cover;
-  background: var(--surface-2); font: 400 32px/1 var(--display); color: var(--muted); text-transform: uppercase;
+  background: var(--fill); font: 700 28px/1 var(--display); color: var(--muted); text-transform: uppercase;
 }
 .adm-why { color: var(--text) !important; margin-top: 4px; }
 .adm-hidden {
@@ -131,10 +145,10 @@
 .adm-hidden .ic { width: 14px; height: 14px; }
 .adm-block { margin: 12px 0 4px; padding: 0; width: 100%; }
 .adm-photo .k-btn-row { margin-top: 8px; }
-.adm-photo .k-btn:not(.is-danger) { background: var(--surface-2); }
+.adm-photo .k-btn:not(.is-danger):not(.is-primary) { background: var(--fill); }
 
 .adm-empty { padding-left: 0; padding-right: 0; }
-.adm-empty h3 { margin: 0; font: 400 28px/32px var(--display); text-transform: uppercase; }
+.adm-empty h3 { margin: 0; font: 700 22px/1.2 var(--display); text-transform: none; letter-spacing: var(--display-track); }
 .adm-gap.k-banner { margin-bottom: 4px; }
 
 /* Checking, could not load, locked out */
@@ -144,7 +158,7 @@
 .adm-skel-gap { margin-top: 32px; }
 .adm-skel-chart { height: 150px; margin-top: 12px; }
 .adm-denied { min-height: 70dvh; display: flex; flex-direction: column; justify-content: center; }
-.adm-denied-title { margin: 0; font: 400 48px/1 var(--display); text-transform: uppercase; }
+.adm-denied-title { margin: 0; font: 700 26px/1.15 var(--display); text-transform: none; letter-spacing: var(--display-track); }
 .adm-denied p { overflow-wrap: anywhere; }
 .adm-denied-acts { display: grid; gap: 8px; margin-top: 16px; }
 body[data-adm-state="wait"] .k-top-title,

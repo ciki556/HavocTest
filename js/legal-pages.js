@@ -12,7 +12,8 @@
   var UI = window.HavocUI;
   if (!UI) return;
   var EMAIL = 'contact@brotein.net';
-  var MENU_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h12v2H3z"/></svg>';
+  // The 1.6 px outline set (havoc-icons.js has no list glyph, so it is drawn here).
+  var MENU_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>';
 
   function pageName() {
     var nav = window.BroteinTransition;

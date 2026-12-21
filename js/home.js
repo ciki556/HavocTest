@@ -1,9 +1,11 @@
-// The logged-in home (HAVOC, Home B): the top bar (your rank and RP, the bell,
-// your face) over today's lit hero (today's training, drawn by tasks.js), the
-// streak reel, the duel (duels.js), the events (events.js), then friends.
-// Social interactions come from social-feed.js, the rail from rail.js; this
-// file draws the top bar, works out today's training and the streak, and asks
-// for your rank, the events and the duel.
+// The logged-in home (HAVOC orange): the greeting (your face, the date, the
+// bell), the rank card, today's training (tasks.js), the duel (duels.js), the
+// events (events.js), the streak card (this week's chain), the private "Your
+// month" (month-calendar.js), then friends. The cards are drawn by
+// home-cards.js; the bell and the friends who trained today are home-social.js's;
+// social interactions come from social-feed.js, the menu from
+// havoc-dock.js. This file asks for the data: your rank, today's training,
+// the streak, the month, the events and the duel.
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
@@ -52,15 +54,14 @@
     });
     let lastTraining = null;
     let lastStreak;
+    let firePending = false;   // the streak fire is still to play: the chip stays gray until it does
     // i18n.js is deferred, so its own languagechange listener (the one that
     // switches the translations) runs after this one: redraw once it has.
     document.addEventListener('languagechange', () => setTimeout(() => {
         if (lastTraining) renderTraining(...lastTraining);
-        if (lastStreak !== undefined) drawStreakBadge();
+        if (lastStreak !== undefined) { drawStreakBadge(); reelKey = ''; drawReel(); }
         drawHello();
-        drawCrew();
-        dotShown = -1;   // the bell's "N new" in the new language
-        drawDot();
+        if (window.HomeSocial) window.HomeSocial.redraw();
     }));
 
     // This week, Monday to Sunday, as the plan lays it out after any moves in
@@ -151,7 +152,7 @@
         const session = today.session;
         const lines = (session.exercises || []).map((line) => {
             const parsed = parseExerciseLine(line);
-            return { name: parsed.name, scheme: parsed.target ? `${parsed.sets} × ${parsed.target}` : '' };
+            return { name: parsed.name, sets: Number(parsed.sets) || 0, scheme: parsed.target ? `${parsed.sets} × ${parsed.target}` : '' };
         });
         setTraining({
             kind: 'training',
@@ -161,6 +162,7 @@
             noTranslate: true,
             kicker: today.moved ? t('Moved here') : fill('Day {n} of {total}', { n: today.number, total: planRow.days }),
             detail: today.done ? 'Workout done' : sizeText(session),
+            minutes: Number(session.minutes) || 0,
             href: '/html/workout.html',
             done: today.done,
             week,
@@ -248,90 +250,50 @@
     }
 
     // ---- the top of Home ---------------------------------------------------
-    // Your rank and RP on a pill at the top left (it opens Ranked), the bell
-    // and your face. Once that row has gone under the top edge a compact bar
-    // drops in: the same pill, your streak, the bell and a small face.
+    // The greeting (your face, the date, "Hi, name", friends who trained today
+    // and the bell), then the rank card. Once the rank card has gone under the
+    // top edge a compact bar drops in: your face, your streak, your rank and
+    // the bell.
     const bar = $('helloBar');
-    const topBell = document.querySelector('#hello .hello-bell');
+    const lang = () => (window.BroteinI18n ? window.BroteinI18n.getLanguage() : undefined);
+    let greetName = '';
 
-    // ---- your rank (ranks.js) ----
-    // One pill, drawn twice (the top and the compact bar): your rank's badge,
-    // its name and your RP; a lock and the time left while Ranked is locked;
-    // what is still needed before your first rank. Which of the three it is,
-    // every word and every number come from BroteinRanks.status(): this file
-    // holds no rule of the ranks. Hidden until the rank has answered, and for
-    // good when it does not (no ranks yet, offline, an error).
-    const RANK_STATES = ['placed', 'locked', 'unplaced'];
-    const RANK_ICONS = { locked: 'ph-lock-simple', unplaced: 'ph-ranking' };
+    // "MONDAY, 26/10" (the caps come from CSS) and "Hi, Andrija".
+    function drawGreeting() {
+        const now = new Date();
+        const date = `${now.toLocaleDateString(lang(), { weekday: 'long' })}, ${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}`;
+        $('hbDate').textContent = date;
+        $('hbHi').textContent = greetName ? fill('Hi, {name}', { name: greetName }) : t('Hi');
+    }
+
+    // ---- your rank (ranks.js, drawn by home-cards.js) ----
+    // The rank card and the compact bar's chip: your rank with its division,
+    // your RP and the climb to the next division; a lock and the time left
+    // while Ranked is locked; the placement workouts before your first rank.
+    // Every word and number come from BroteinRanks.status(). Hidden until the
+    // rank has answered, and for good when it does not.
     const RANK_STALE_MS = 60000;   // shown again after this long, the rank is asked for again
     let rank = null;      // the newest my_rank() answer
     let rankAt = 0;       // when it came
-    let rankDrawn = '';   // what the pills show, so the same words are not drawn twice
 
-    // What the pills show for the newest answer, or null for nothing.
-    function rankView() {
-        const ranks = window.BroteinRanks;
-        const status = rank && ranks && typeof ranks.status === 'function' ? ranks.status(rank) : null;
-        if (!status || !RANK_STATES.includes(status.state)) return null;
-        const placed = status.state === 'placed';
-        const title = String(status.title || '');
-        const value = String(status.value || '');
-        const mark = placed ? ranks.badgeHtml(status.rank) : `<i class="ph ${RANK_ICONS[status.state]}" aria-hidden="true"></i>`;
-        // Your RP comes as markup, its unit apart, so the smallest bar can show the number alone.
-        const second = placed && status.valueHtml ? String(status.valueHtml) : escapeHtml(value);
-        return {
-            state: status.state,
-            html: `${mark}<span class="hello-rank-t"><b>${escapeHtml(title)}</b>${value ? `<span>${second}</span>` : ''}</span>`,
-            label: `${[title, value].filter(Boolean).join(' ')}. ${t('Open Ranked')}`
-        };
-    }
-
-    // The rank and the RP side by side where they fit. Where a line would be
-    // cut, the RP goes under the rank (.is-stacked) and the pill hugs its
-    // longer line. The bar's pill is always one line.
-    // A line is cut as soon as the pill is narrower than its words ask for,
-    // by any part of a pixel (the browser then ends it on an ellipsis), so
-    // the pill is measured twice: as its column holds it, and free of it
-    // (.is-sizing). Whole-pixel measures such as scrollWidth miss a cut
-    // smaller than one.
-    const FIT_SLACK = 0.01;   // px: under this the two widths are the same
-    function fitRank() {
-        const pill = $('helloRank');
-        pill.classList.remove('is-stacked');
-        if (pill.hidden) return;
-        const held = pill.getBoundingClientRect().width;
-        pill.classList.add('is-sizing');
-        const free = pill.getBoundingClientRect().width;
-        pill.classList.remove('is-sizing');
-        pill.classList.toggle('is-stacked', free - held > FIT_SLACK);
-    }
+    const rankStatus = () => (rank && window.BroteinRanks && typeof window.BroteinRanks.status === 'function' ? window.BroteinRanks.status(rank) : null);
 
     function drawRank() {
-        const view = rankView();
         drawRankExtras();
-        const key = view ? [view.state, view.label, view.html].join('\n') : '';
-        if (key === rankDrawn) return;
-        rankDrawn = key;
-        [$('helloRank'), $('barRank')].forEach((pill) => {
-            pill.hidden = !view;
-            if (!view) return;
-            pill.className = `hello-rank is-${view.state}`;
-            pill.innerHTML = view.html;
-            pill.setAttribute('aria-label', view.label);
-        });
-        fitRank();
-        countRpUp();
+        if (!window.HomeCards) return;
+        const drawn = window.HomeCards.rank($('helloRank'), $('barRank'), rankStatus(), rank);
+        if (drawn) countRpUp();
+        compact();
     }
 
-    // ---- what the rank adds to Home B ------------------------------------------
-    // The "+8 RP" badge on the hero (not while Ranked is locked) and the RP line
-    // under the streak reel: how far the next rank is, when Ranked opens, or
-    // the placement workouts still to do. All numbers come from my_rank().
-    // In the reader's language, like the rank pill (ranks.js).
-    const fmtNum = (n) => Math.max(0, Math.round(Number(n) || 0)).toLocaleString(window.BroteinI18n ? window.BroteinI18n.getLanguage() : undefined);
+    // ---- what the rank adds to Home ------------------------------------------
+    // The "+8 RP" tile on today's training (not while Ranked is locked) and
+    // the RP line under the streak card. All numbers come from my_rank().
+    const fmtNum = (n) => Math.max(0, Math.round(Number(n) || 0)).toLocaleString(lang());
+    // "8 RP" never breaks between the number and RP (no lone "RP." on a line).
+    const keepRp = (text) => text.replace(/(\d) RP\b/g, '$1\u00A0RP');
     function rankLine() {
-        const ranks = window.BroteinRanks;
-        const status = rank && ranks ? ranks.status(rank) : null;
+        const status = rankStatus();
         if (!status) return null;
         const perWorkout = Math.round(Number(rank.rules && rank.rules.workout_sets)) || 0;
         if (status.state === 'locked') {
@@ -344,17 +306,14 @@
                 rest: needed ? fill('After {n} workouts your first rank is set from your lifts.', { n: needed }) : ''
             };
         }
-        const next = rank.next;
-        const nextName = next && next.rank && ranks.name ? t(ranks.name(next.rank)) : '';
-        const gap = next && Number.isFinite(Number(next.at)) ? Number(next.at) - Number(rank.rp) : null;
         return {
             icon: 'lightning',
-            lead: nextName && gap > 0 ? fill('{n} RP to {rank}', { n: fmtNum(gap), rank: nextName }) : status.title,
-            rest: perWorkout ? fill('Every logged workout adds {n} RP.', { n: perWorkout }) : ''
+            lead: status.need > 0 && status.nextLabel ? keepRp(fill('{n} RP to {next}', { n: fmtNum(status.need), next: status.nextLabel })) : status.label || status.title,
+            rest: perWorkout ? keepRp(fill('Every logged workout adds {n} RP.', { n: perWorkout })) : ''
         };
     }
     function drawRankExtras() {
-        const status = rank && window.BroteinRanks ? window.BroteinRanks.status(rank) : null;
+        const status = rankStatus();
         const perWorkout = Math.round(Number(rank && rank.rules && rank.rules.workout_sets)) || 0;
         if (window.BroteinTasks && window.BroteinTasks.setRp) {
             window.BroteinTasks.setRp(status && status.state !== 'locked' && perWorkout > 0 ? perWorkout : null);
@@ -362,7 +321,7 @@
         drawReel();
     }
 
-    // ---- after a finished workout: the RP counts up on the pill, once ----------
+    // ---- after a finished workout: the RP counts up on the card, once ----------
     // workout.html leaves sessionStorage['brotein_workout_finished'] = JSON
     // { date, at, streak, xp } (xp = the RP that workout added). Home plays the
     // count the first time it shows after that finish, from rank.rp - xp (or the
@@ -389,7 +348,7 @@
     }
     function countRpUp() {
         if (!rank || !currentUser || !window.BroteinRanks) return;
-        const status = window.BroteinRanks.status(rank);
+        const status = rankStatus();
         if (!status || status.state !== 'placed') return;
         const now = Math.max(0, Math.round(Number(rank.rp) || 0));
         const key = `${RP_SEEN_KEY}:${currentUser.id}`;
@@ -402,10 +361,7 @@
         const from = gained !== null ? now - gained : Number.isFinite(Number(done.rpFrom)) ? Number(done.rpFrom) : before;
         if (!Number.isFinite(from) || from <= 0 || from >= now || !window.HM) return;
         writeStore(sessionStorage, litKey, '1');
-        const pill = $('helloRank');
-        const num = pill.querySelector('.hello-rank-t > span > b') || pill.querySelector('.hello-rank-t span');
-        const next = rank.next && Number.isFinite(Number(rank.next.at)) ? Number(rank.next.at) : now;
-        window.HM.play('rp-countup', pill, { from, to: now, floor: Number(rank.line) || 0, ceil: Math.max(next, now), num, step: 0 });
+        window.HomeCards.rankCountUp($('helloRank'), from, now, status);
     }
 
     // Keeps an answer and when it came. True when it is a new one.
@@ -442,22 +398,22 @@
         if (Date.now() - rankAt > RANK_STALE_MS) askRank(true);
     });
 
-    // Your streak in the compact bar, the flame and the count, from the same
-    // answer as the streak card. Tapping it opens the card's sheet.
-    function drawStreakChip() {
-        const chip = $('barStreak');
-        const current = Number(lastStreak && lastStreak.current) || 0;
-        chip.hidden = !current;
-        if (!current) return;
-        $('barFlame').innerHTML = window.BroteinStreak.tierIcon(current);
-        $('barCount').textContent = String(current);
-        chip.setAttribute('aria-label', fill('{n}-day streak. What each day means', { n: current }));
+    // Your streak in the compact bar, the flame and the count, gray until
+    // today is done, from the same answer as the streak card. Tapping it
+    // opens the streak sheet.
+    function drawStreakChip(n) {
+        if (!window.HomeCards) return;
+        const s = lastStreak;
+        // While the fire is still to play the chip shows the morning count.
+        const count = n != null ? n : firePending && s ? Math.max(0, (Number(s.current) || 0) - 1) : undefined;
+        window.HomeCards.streakChip($('barStreak'), s, Boolean(s && s.today === 'done' && !firePending), count);
     }
     $('barStreak').addEventListener('click', (event) => {
         if (lastStreak) window.BroteinStreak.openSheet(lastStreak, event.currentTarget);
     });
 
     function drawHello() {
+        drawGreeting();
         drawStreakChip();
         // rail.js puts data-avatar on the face, and i18n.js leaves those
         // alone, so its label is translated here.
@@ -477,140 +433,33 @@
     }
     new MutationObserver(copyFace).observe($('topAvatar'), { attributes: true, attributeFilter: ['data-avatar'] });
 
-    // The compact bar is in once the top row has gone under it, measured at
-    // the bell: it is always there, while the pill is hidden until the rank
-    // has answered. While the page is still opening the bar comes in without
-    // the slide, so a page that opens scrolled has it there on the first frame.
-    const BAR_SHOWS_AT = 40;   // px below the bar's top: the bell's lower edge is above this
+    // The compact bar is in once the rank card's bottom (the greeting's,
+    // while the rank is hidden) has gone under the bar's top edge. While the
+    // page is still opening the bar comes in without the slide, so a page
+    // that opens scrolled has it there on the first frame.
     let barInset = 0;   // the bar's own padding for the notch
     function measureBar() {
         barInset = parseFloat(getComputedStyle(bar).paddingTop) || 0;
     }
     function compact() {
-        const on = topBell.getBoundingClientRect().bottom < barInset + BAR_SHOWS_AT;
+        const card = $('helloRank');
+        const mark = card && !card.hidden ? card : $('hello');
+        const on = mark.getBoundingClientRect().bottom < barInset;
         if (on === bar.classList.contains('is-on')) return;
         bar.classList.toggle('is-on', on);
         bar.setAttribute('aria-hidden', String(!on));
+        bar.querySelectorAll('a, button').forEach((el) => { el.tabIndex = on ? 0 : -1; });
     }
     // Scroll events come once a frame, so the bar is right in the frame that
     // first shows the new position.
-    window.addEventListener('scroll', () => {
-        compact();
-        if (isBellOpen()) placeBell();
-    }, { passive: true });
+    window.addEventListener('scroll', compact, { passive: true });
     window.addEventListener('resize', () => {
         measureBar();
-        fitRank();
         compact();
-        if (isBellOpen()) placeBell();
     });
     // A moment after load, once the browser has put back where you were.
     window.addEventListener('load', () => setTimeout(() => bar.classList.remove('is-instant'), 250));
-    if (document.fonts) document.fonts.ready.then(() => { fitRank(); compact(); });
-
-    // ---- the bell -----------------------------------------------------------
-    // social-feed.js fills #notificationsList and keeps polling it; the bell
-    // shows it in a panel that drops from whichever top bar is showing. The
-    // dot is on while the newest notification is newer than the newest one
-    // there was when you last opened the panel. That is kept per member in
-    // this browser only; the server knows nothing about it.
-    const pop = $('bellPop');
-    const list = $('notificationsList');
-    const bells = Array.from(document.querySelectorAll('.hello-bell'));
-    let seenKey = '';    // set once the session is known
-    let seenBefore = 0;  // the newest you had seen when the panel last opened
-    let dotShown = 0;   // how many the bell's pill says (0: hidden)
-    let opener = null;
-
-    const isBellOpen = () => pop.classList.contains('is-open');
-    function readSeen() {
-        try { return Number(localStorage.getItem(seenKey)) || 0; } catch (error) { return 0; }
-    }
-    function writeSeen(at) {
-        try { localStorage.setItem(seenKey, String(at)); } catch (error) { /* private mode: the dot comes back next visit */ }
-    }
-    function sentAt(row) {
-        const time = row.querySelector('time[datetime]');
-        return time ? Date.parse(time.getAttribute('datetime')) || 0 : 0;
-    }
-
-    function drawDot() {
-        if (!seenKey) return;
-        const rows = Array.from(list.querySelectorAll('.notification-item'));
-        const newest = rows.reduce((max, row) => Math.max(max, sentAt(row)), 0);
-        // Open, you are looking at them: they count as seen as they arrive.
-        if (isBellOpen() && newest > readSeen()) writeSeen(newest);
-        // In the panel, a dot on each one that came since you last looked.
-        rows.forEach((row) => row.classList.toggle('is-new', sentAt(row) > seenBefore));
-        // On the bell, "N new" for the ones since you last opened the panel (the mockup's pill).
-        const seen = readSeen();
-        const count = isBellOpen() ? 0 : rows.filter((row) => sentAt(row) > seen).length;
-        if (count === dotShown) return;
-        dotShown = count;
-        bells.forEach((bell) => {
-            const dot = bell.querySelector('.bell-dot');
-            dot.hidden = !count;
-            dot.textContent = count ? fill('{n} new', { n: count }) : '';
-            bell.setAttribute('aria-label', count ? fill('Notifications, {n} new', { n: count }) : t('Notifications'));
-        });
-    }
-    new MutationObserver(drawDot).observe(list, { childList: true });
-
-    // The panel hangs from the bottom of the top bar (a little below it while
-    // the top of the page shows) and stops above the phone's bottom bar, when
-    // there is one.
-    function placeBell() {
-        const compactOn = bar.classList.contains('is-on');
-        // (Under the compact bar it tucks 1 px up, so the two hairlines are one.)
-        const edge = (compactOn ? bar : $('hello')).getBoundingClientRect().bottom + (compactOn ? -1 : 12);
-        const nav = document.querySelector('.shell > nav');
-        const box = nav ? nav.getBoundingClientRect() : null;
-        pop.style.setProperty('--bell-top', `${Math.max(0, Math.round(edge))}px`);
-        pop.style.setProperty('--bell-below', `${box && box.height ? Math.max(0, Math.round(window.innerHeight - box.top)) : 0}px`);
-    }
-
-    function setBell(open) {
-        if (open === isBellOpen()) return;
-        if (open) {
-            placeBell();
-            seenBefore = seenKey ? readSeen() : 0;
-        }
-        pop.classList.toggle('is-open', open);
-        document.documentElement.classList.toggle('bell-open', open);
-        bells.forEach((bell) => bell.setAttribute('aria-expanded', String(open)));
-        drawDot();
-        if (open) $('notificationPanel').focus({ preventScroll: true });
-    }
-
-    bells.forEach((bell) => bell.addEventListener('click', () => {
-        opener = bell;
-        setBell(!isBellOpen());
-    }));
-    // A tap outside the panel closes it, and so does following a link in it.
-    // It listens on the way down: on a computer page-transition.js stops a
-    // click on a link to another page before it gets back up to the document.
-    document.addEventListener('click', (event) => {
-        if (!isBellOpen() || event.target.closest('.hello-bell')) return;
-        if (!event.target.closest('.bell-card') || event.target.closest('a')) setBell(false);
-    }, { capture: true });
-    // An iPhone only sends a tap's click to something that listens for it
-    // itself, so the dimmed page gets its own, as rail.js does for Tools.
-    pop.addEventListener('click', (event) => {
-        if (event.target === pop) setBell(false);
-    });
-    // Coming back with the Back button: the panel is shut.
-    window.addEventListener('pageshow', () => setBell(false));
-    // Mark all read: the dots on the rows go too. (Opening the panel already
-    // counted them as seen, so the bell's own dot is off by now.)
-    $('bellMark').addEventListener('click', () => {
-        seenBefore = readSeen();
-        drawDot();
-    });
-    document.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || !isBellOpen()) return;
-        setBell(false);
-        if (opener) opener.focus({ preventScroll: true });
-    });
+    if (document.fonts) document.fonts.ready.then(compact);
 
     drawHello();
     copyFace();
@@ -618,78 +467,6 @@
     compact();
     // i18n.js is deferred: once it has run, the bits drawn with t() again.
     ready.then(drawHello);
-
-    // ---- friends who trained today (top bar) --------------------------------
-    // Their faces and a count beside the bell, from friends_trained_today
-    // (supabase/friends-trained-migration.sql). Nothing shows until one has
-    // trained, or before that update. Tapping it opens a sheet naming them.
-    const firstName = (person) => String(person.name || '').trim().split(/\s+/)[0] || person.username;
-    const initialsOf = (person) => {
-        const parts = String(person.name || person.username || '').trim().split(/\s+/).filter(Boolean);
-        return parts.length ? (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase() : '?';
-    };
-    const crewFace = (person) => `<span class="av" data-avatar="${escapeHtml(person.username)}" data-avatar-url="${escapeHtml(person.avatar_url || '')}" aria-hidden="true">${escapeHtml(initialsOf(person))}</span>`;
-    let crew = [];
-
-    async function loadCrew() {
-        const { data, error } = await db.rpc('friends_trained_today', { p_today: dayKey(new Date()) });
-        if (error) {
-            if (error.code !== 'PGRST202') console.warn('Could not load who trained today:', error.message);
-            return;
-        }
-        crew = Array.isArray(data) ? data : [];
-        drawCrew();
-    }
-
-    function drawCrew() {
-        const chip = $('helloCrew');
-        if (!chip) return;
-        chip.hidden = !crew.length;
-        $('hello').classList.toggle('has-crew', crew.length > 0);
-        if (!crew.length) return;
-        const said = crew.length === 1
-            ? fill('{name} trained today', { name: firstName(crew[0]) })
-            : fill('{n} friends trained today', { n: crew.length });
-        const [lead, ...rest] = said.split(' ');
-        chip.innerHTML = `<span class="crew-faces">${crew.slice(0, 3).map(crewFace).join('')}</span><span data-no-translate><b>${escapeHtml(lead)}${crew.length > 1 ? ' ' + escapeHtml(rest.shift()) : ''}</b> ${escapeHtml(rest.join(' '))}</span>`;
-        chip.setAttribute('aria-label', said);
-        // On a computer the chip stands in the pill's row and takes room from it.
-        fitRank();
-    }
-
-    let crewSheet = null;
-    let crewOpener = null;
-    function closeCrew() {
-        if (!crewSheet || !crewSheet.classList.contains('is-open')) return;
-        crewSheet.classList.remove('is-open');
-        if (crewOpener && crewOpener.isConnected) crewOpener.focus();
-        crewOpener = null;
-    }
-    function openCrew(opener) {
-        if (!crewSheet) {
-            crewSheet = document.createElement('div');
-            crewSheet.className = 'sheet crew-sheet';
-            crewSheet.setAttribute('role', 'dialog');
-            crewSheet.setAttribute('aria-modal', 'true');
-            crewSheet.setAttribute('aria-labelledby', 'crewTitle');
-            crewSheet.innerHTML = '<div class="sheet-card" tabindex="-1"></div>';
-            document.body.appendChild(crewSheet);
-            // ui.js's drag down closes it the same way.
-            crewSheet.querySelector('.sheet-card')._sheetDismiss = closeCrew;
-            crewSheet.addEventListener('click', (event) => {
-                if (event.target === crewSheet || event.target.closest('[data-sheet="close"]')) closeCrew();
-            });
-            document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeCrew(); });
-        }
-        const rows = crew.map((person) => `<li><a href="/html/profile.html?u=${encodeURIComponent(person.username)}">${crewFace(person)}<span><b data-no-translate>${escapeHtml(person.name || person.username)}</b><small data-no-translate>@${escapeHtml(person.username)}</small></span><i class="ph ph-caret-right" aria-hidden="true"></i></a></li>`).join('');
-        const card = crewSheet.querySelector('.sheet-card');
-        card.innerHTML = `<h2 id="crewTitle">Trained today</h2><p class="sub">Friends with a workout logged today.</p><ul class="crew-list">${rows}</ul><button type="button" class="btn quiet wide" data-sheet="close">Close</button>`;
-        crewOpener = opener;
-        crewSheet.classList.add('is-open');
-        card.scrollTop = 0;
-        card.focus({ preventScroll: true });
-    }
-    $('helloCrew').addEventListener('click', (event) => openCrew(event.currentTarget));
 
     let currentUser = null;
 
@@ -699,48 +476,77 @@
         if (!session) return;   // gate.js is already sending them to log in
         const user = session.user;
         currentUser = user;
-        seenKey = `brotein-bell-seen:${user.id}`;
-        drawDot();
+        if (window.HomeSocial) window.HomeSocial.start(user);   // the bell's dot and, once i18n.js is in, the crew
+        if (!greetName) greetName = String((user.user_metadata && user.user_metadata.name) || '').trim().split(/\s+/)[0] || '';
+        drawGreeting();
         renderStreak();   // needs nothing below; asked for alongside it
         // A rank that arrived before the session was known was drawn without
         // the after-workout count (it needs the user): give it its chance now.
         if (rank) ready.then(countRpUp);
         askRank(false);
         loadEvents();
-        ready.then(loadCrew);   // the words need i18n.js
         attachPull();
         await loadTraining(user);
     }
 
-    // Today's training: the plan, the moves, this week's logs. The duel is
-    // asked for once the hero is drawn, so it never pushes the page about.
+    // Today's training: the plan, the moves and the logs since 1 January last
+    // year (this week's for the training card, all of them for "Your month").
+    // The duel is asked for once the card is drawn, so it never pushes the
+    // page about.
+    let monthData = null;   // { logs, plan, overrides, moves } for "Your month" and the streak chain
     async function loadTraining(user) {
         const monday = mondayOf(new Date());
         const sunday = new Date(monday);
         sunday.setDate(monday.getDate() + 6);
+        const since = new Date(new Date().getFullYear() - 1, 0, 1);
         const [profileRes, planRes, logsRes, movesRes] = await Promise.all([
-            db.from('profiles').select('training_day_overrides').eq('id', user.id).maybeSingle(),
+            db.from('profiles').select('name, created_at, training_day_overrides').eq('id', user.id).maybeSingle(),
             db.from('workout_plans').select('*').eq('user_id', user.id).maybeSingle(),
-            // This week's workouts, for the row of days on the training card.
             db.from('calendar_logs').select('log_date, workout_done').eq('user_id', user.id)
-                .gte('log_date', dayKey(monday)).lte('log_date', dayKey(sunday)),
+                .gte('log_date', dayKey(since)).lte('log_date', dayKey(sunday)),
             // Moves that land this week or later; one that left a day of this
             // week is among them.
             db.from('calendar_reschedules').select('original_date, rescheduled_date, session_data')
                 .eq('user_id', user.id).gte('rescheduled_date', dayKey(monday))
         ]);
+        if (logsRes.error) console.warn('Could not load your workouts:', logsRes.error.message);
 
         const profile = profileRes.data || {};
-        const doneDays = new Set((logsRes.data || []).filter((l) => l.workout_done).map((l) => l.log_date));
+        const logs = logsRes.data || [];
+        const weekFrom = dayKey(monday);
+        const doneDays = new Set(logs.filter((l) => l.workout_done && l.log_date >= weekFrom).map((l) => l.log_date));
         const planRow = planRes.data || null;
         const overrides = Array.isArray(profile.training_day_overrides) ? profile.training_day_overrides : null;
+        const moves = movesRes.data || [];
+        const meta = user.user_metadata || {};
+        greetName = String(profile.name && profile.name !== 'Unknown' ? profile.name : meta.name || '').trim().split(/\s+/)[0] || '';
+        monthData = { logs, plan: planRow, overrides, moves, joined: profile.created_at || user.created_at || null };
         await ready;
         try {
-            renderTraining(planRow, overrides, doneDays, movesRes.data || []);
+            drawGreeting();
+            renderTraining(planRow, overrides, doneDays, moves);
+            drawMonth();
+            reelKey = '';
+            drawReel();
         } finally {
-            await loadDuel();   // under the hero, once it has today's training
+            await loadDuel();   // under the training card, once it is drawn
         }
     }
+
+    // ---- your month (month-calendar.js, private) ----------------------------
+    // Only you see it: the days you trained, a month at a time, the saved days
+    // from the streak, and a day's sets in a sheet.
+    function drawMonth() {
+        const el = $('hbMonth');
+        if (!el || !monthData || !window.HomeCards || !currentUser) return;
+        window.HomeCards.month(el, {
+            logs: monthData.logs, plan: monthData.plan, overrides: monthData.overrides, moves: monthData.moves,
+            history: lastStreak && lastStreak.history ? lastStreak.history : [],
+            userId: currentUser.id, joined: monthData.joined, today: new Date()
+        });
+        $('hbMonthSection').hidden = false;
+    }
+    const plannedDays = () => (monthData && monthData.plan && window.BroteinMonth ? window.BroteinMonth.planner(monthData) : null);
 
     // ---- pull to refresh -----------------------------------------------------
     // Pulling the top of Home down asks again for what Home draws itself: the
@@ -750,7 +556,7 @@
         if (!currentUser) return Promise.resolve();
         askRank(true);
         loadEvents();
-        loadCrew();
+        if (window.HomeSocial) window.HomeSocial.loadCrew();
         historyAsked = '';
         return Promise.all([renderStreak(), loadTraining(currentUser)]);
     }
@@ -759,10 +565,10 @@
         if (!window.HM) return;
         window.HM.play('pull-refresh', $('main'), {
             load: refresh,
-            rows: '.hb-reel, .hb-duel, .events',
+            rows: '.hb-duel, .events, .hb-streak, .hb-month',
             // Not while the bell, a sheet (the crew sheet too), a dialog, the
             // dock's fan or the crack is open.
-            when: () => !isBellOpen() && !document.querySelector(PULL_BLOCKERS)
+            when: () => !(window.HomeSocial && window.HomeSocial.isBellOpen()) && !document.querySelector(PULL_BLOCKERS)
         });
     }
 
@@ -843,9 +649,9 @@
     // on Duels meanwhile is drawn as it is now.
     window.addEventListener('pageshow', (event) => { if (event.persisted) loadDuel(); });
 
-    // The streak, worked out on the server: the reel, the "Streak N" chip on
-    // the done hero (tasks.js draws it) and the compact bar's chip. Tapping
-    // any of them opens the sheet that says what each day was.
+    // The streak, worked out on the server: the streak card, the "Streak N"
+    // chip on the done card (tasks.js draws it) and the compact bar's chip.
+    // Tapping any of them opens the sheet that says what each day was.
     async function renderStreak() {
         if (!window.BroteinStreak) return;
         const streak = await window.BroteinStreak.mine();
@@ -853,55 +659,71 @@
         await ready;
         lastStreak = streak;
         drawStreakBadge();
-        drawStreakChip();
         drawReel();
+        drawStreakChip();
+        drawMonth();   // the saved days come from the streak
     }
 
-    // ---- the streak reel (Home B) ------------------------------------------------
-    // The count (the morning count: the server counts today only once today's
-    // workout is done), the savers with a "?" that says what they are, the last
-    // ten days on film (streak.js) and the RP line from your rank. Tapping the
-    // count opens the streak sheet. Hidden until the streak has answered.
+    // ---- the streak card (orange) -------------------------------------------------
+    // Gray until today's workout is done, then (once, the first time Home shows
+    // after that finish) it catches fire and settles orange. The chain is this
+    // week, Monday to Sunday, with the days still to come from the plan, and a
+    // perfect week banded. Under the card: what today asks for, how a streak
+    // starts, and the RP line from your rank. No saver counts (the shop has them).
     const icon = (name, cls) => (window.FL_ICON ? window.FL_ICON(name, cls) : '');
+    const FIRE_KEY = 'brotein_fire_lit_';
+    const FIRE_SEEN = 0.6;   // share of the card on screen before the fire starts
     let reelKey = '';
+    function streakLines(s) {
+        const current = Number(s.current) || 0;
+        const line = rankLine();
+        const risk = s.today === 'pending' && s.at_risk ? window.BroteinStreak.riskText(s) : '';
+        const lead = current ? '' : !s.has_plan ? t(window.BroteinStreak.riskText(s)) : (Number(s.best) > 0 ? t('Today’s session starts a new streak.') : t('Your streak starts once today’s workout is done.'));
+        return [
+            risk ? { icon: 'warning', text: t(risk) } : null,
+            lead ? { icon: 'flame', text: lead, quiet: true } : null,
+            line ? { icon: line.icon, lead: line.lead, text: line.rest || line.lead, href: '/html/ranked.html', quiet: true } : null
+        ];
+    }
     function drawReel() {
         const reel = $('hbReel');
         const s = lastStreak;
-        if (!reel || !s || !window.BroteinStreak || !window.BroteinStreak.filmHtml) {
-            if (reel && lastStreak === null) reel.hidden = true;
+        if (!reel || !s || !window.HomeCards) {
+            if (reel && lastStreak === null) {
+                reel.hidden = false;
+                reel.innerHTML = `<p class="hb-streak-none">${escapeHtml(t('Your streak is not available right now.'))}</p>`;
+            }
             return;
         }
-        const current = Number(s.current) || 0;
-        const savers = (Number(s.shields) || 0) + (Number(s.savers) || 0);
-        const line = rankLine();
-        const risk = s.today === 'pending' && s.at_risk ? window.BroteinStreak.riskText(s) : '';
-        const label = fill('{n} day streak', { n: current }) + (savers ? '. ' + fill(savers === 1 ? '{n} saver' : '{n} savers', { n: savers }) : '') + '. ' + t('What each day means');
-        const lead = current ? '' : !s.has_plan ? t(window.BroteinStreak.riskText(s)) : (Number(s.best) > 0 ? t('Today’s session starts a new streak.') : t('Your streak starts once today’s workout is done.'));
-        const html = '<div class="reel-top">'
-            + `<button type="button" class="reel-count" data-streak-open aria-haspopup="dialog" aria-label="${escapeHtml(label)}">${icon('flame')}<span class="reel-figure"><b class="num" data-streak-num>${current}</b><span>${escapeHtml(t('day streak'))}</span></span></button>`
-            + (savers ? `<span class="reel-savers"><span class="k-badge">${icon('shield')}<span data-no-translate>${escapeHtml(fill(savers === 1 ? '{n} saver' : '{n} savers', { n: savers }))}</span></span>`
-                + `<button type="button" class="hb-help" data-hb-toast="A saver keeps your streak on a missed day." aria-label="${escapeHtml(t('What is a saver?'))}">${icon('question')}</button></span>` : '')
-            + '</div>'
-            + window.BroteinStreak.filmHtml(s.history)
-            + (risk ? `<p class="reel-risk" data-no-translate>${icon('warning', 'ic-sm')}<span>${escapeHtml(t(risk))}</span></p>` : '')
-            + (lead ? `<p class="reel-risk is-quiet" data-no-translate>${icon('flame', 'ic-sm')}<span>${escapeHtml(lead)}</span></p>` : '')
-            + (line ? `<a class="reel-line" href="/html/ranked.html" data-no-translate>${icon(line.icon, 'ic-sm')}<span><b>${escapeHtml(line.lead)}</b>${line.rest ? '. ' + escapeHtml(line.rest) : ''}</span></a>` : '');
-        if (html === reelKey) return;
-        reelKey = html;
-        reel.innerHTML = html;
-        reel.hidden = false;
-        igniteStreak(reel, s);
+        const lines = streakLines(s);
+        const key = JSON.stringify([s, lines, Boolean(monthData && monthData.plan)]);
+        if (key === reelKey) return;
+        reelKey = key;
+        const card = window.HomeCards.streak(reel, s, { planned: plannedDays(), lines });
+        if (card) fireStreak(card, s);
     }
 
-    // After a finished workout the reel lights today's frame and rolls the
-    // count from N - 1 to N, the first time Home shows after that finish
-    // (flag brotein_streak_lit_<date>). Never on a plain visit.
-    function igniteStreak(reel, s) {
+    // After a finished workout the card burns from gray to orange and the
+    // count rolls from N - 1 to N, once (flag brotein_fire_lit_<date>), when
+    // it comes on screen. Never on a plain visit.
+    function fireStreak(card, s) {
         const current = Number(s.current) || 0;
-        const litKey = `brotein_streak_lit_${dayKey(new Date())}`;
-        if (s.today !== 'done' || current < 1 || !justFinished() || readStore(sessionStorage, litKey) || !window.HM) return;
-        writeStore(sessionStorage, litKey, '1');
-        window.HM.play('streak-ignite', reel, { from: current - 1, to: current });
+        const litKey = FIRE_KEY + dayKey(new Date());
+        firePending = false;
+        if (s.today !== 'done' || current < 1 || !justFinished() || readStore(sessionStorage, litKey) || !window.HM || !window.StreakFire) return;
+        firePending = true;
+        // A week this workout made perfect sweeps in as the fire's last beat, not before it.
+        card.querySelectorAll('[data-pw-now]').forEach((el) => { el.removeAttribute('data-pw-now'); el.classList.remove('pw-on'); });
+        window.StreakFire.gray(card, { num: current - 1 });
+        drawStreakChip(current - 1);
+        window.HM.onVisible(card, () => {
+            if (!card.isConnected) return;
+            writeStore(sessionStorage, litKey, '1');
+            window.HM.play('streak-fire', card, {
+                from: current - 1, to: current,
+                onNumber: (n) => { firePending = false; drawStreakChip(n); }
+            }).then(() => { firePending = false; drawStreakChip(); });
+        }, FIRE_SEEN);
     }
     $('hbReel').addEventListener('click', (event) => {
         const help = event.target.closest('[data-hb-toast]');
@@ -914,7 +736,6 @@
         const open = s && (s.today === 'pending' || s.today === 'holiday');
         window.BroteinTasks.setStreak(s ? {
             current: Number(s.current) || 0,
-            savers: (Number(s.shields) || 0) + (Number(s.savers) || 0),
             atRisk: s.today === 'pending' && Boolean(s.at_risk),
             risk: open ? window.BroteinStreak.riskText(s) : ''
         } : null);
@@ -925,7 +746,7 @@
     // page-transition.js adds its own there (on DOMContentLoaded), so it runs
     // first and that one never starts the move to the workout.
     document.addEventListener('click', (event) => {
-        const mark = event.target.closest('#tasks [data-streak-open], #hbReel [data-streak-open]');
+        const mark = event.target.closest('#tasks [data-streak-open], #hbReel [data-streak-open], #hbStreakOpen');
         if (!mark) return;
         event.preventDefault();
         event.stopImmediatePropagation();

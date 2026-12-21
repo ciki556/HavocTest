@@ -238,7 +238,7 @@
         const opener = (event && event.currentTarget) || $('logoutBtn');
         if (!isUnsaved()) {
             confirmSheet('logoutConfirm', `<div class="sheet-card">
-                <h3 id="logoutConfirmTitle">Are you sure you want to log-out?</h3>
+                <h3 id="logoutConfirmTitle">Are you sure you want to log out?</h3>
                 <div class="sheet-actions">
                     <button type="button" class="btn quiet" data-action="cancel">Cancel</button>
                     <button type="button" class="btn danger" data-action="logout">Log out</button>

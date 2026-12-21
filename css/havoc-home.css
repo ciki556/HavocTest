@@ -1,276 +1,206 @@
-/* HAVOC Home (Floodlight II, Home B "take"): the top bar over today's lit hero,
-   the day's exercises, the streak reel, the duel, the events and friends.
-   Only for html/home.html. Colours only from the HAVOC variables (css/havoc.css). */
+/* HAVOC Home (orange, zz-havoc/orange-mocks/home.html): the greeting, the rank card, today's
+   training (a photo card, three tiles and one white Start), the duel, the events as photo
+   cards, the streak card (this week's chain), the private "Your month" and friends.
+   Only for html/home.html. Colours only from the HAVOC variables (css/havoc.css). No blur,
+   no `contain`, no Anton / Hanken: titles General Sans 700 sentence case, the rest Work Sans. */
 
 /* ---------- page ---------- */
 :root .shell > .main.k-page.hb { padding-top: 0; }
 .hb { --hb-pad: var(--pad); }
+.hb-pad { padding: 0 var(--hb-pad); }
 .hb-section { padding: var(--gap-title) var(--hb-pad) 0; }
-.hb-section .k-section-head { margin-bottom: 12px; }
-.hb-section .k-section-head h2 { font: 400 28px/32px var(--display); }
+.hb-section[hidden] { display: none; }
+.hb-section .k-section-head { margin-bottom: 14px; }
+.hb .hb-section .k-section-head h2 { margin: 0; font: 400 19px/1.2 var(--body); letter-spacing: .01em; text-transform: none; color: var(--text); }
+.hb .k-aside.hb-aside-btn {
+  min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+  display: inline-flex; align-items: center;
+}
 
-/* ---------- top bar (over the scene) ---------- */
-.hb-top { position: relative; isolation: isolate; }
-.hb-top::before {
-  content: ''; position: absolute; left: 0; right: 0; top: 0; z-index: 2; pointer-events: none;
-  /* Solid black under the clock only: no fade band over the scene or the bar's buttons. */
-  height: var(--safe-top);
-  background: #000;
+/* ---------- the greeting ---------- */
+.hb .hello.hb-greet {
+  display: flex; align-items: center; gap: 14px; margin: 0;
+  padding: calc(var(--safe-top) + 14px) var(--hb-pad) 0;
 }
-.hb .hello.hb-bar {
-  position: absolute; left: 0; right: 0; top: 0; z-index: 3;
-  display: flex; align-items: center; gap: 8px; margin: 0;
-  padding: calc(var(--safe-top) + 8px) 12px 0 var(--hb-pad);
+.hb .hb-greet > * { grid-column: auto; grid-row: auto; }
+.hb .hb-greet .avatar.hello-face {
+  flex: none; width: 62px; height: 62px; border-radius: 50%; font-size: 20px; text-decoration: none;
 }
-.hb .hb-bar > * { grid-column: auto; grid-row: auto; }
-.hb-logo { flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
-.hb-logo img { width: 44px; height: 44px; display: block; border-radius: 0; }
-.hb-spacer { flex: 1 1 0; min-width: 0; }
-.hb .hb-bar .hello-rank {
-  flex: 0 1 auto; min-height: 44px; padding: 4px 14px 4px 6px; border: 0; border-radius: 999px;
-  background: #16171B; color: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--k-line);
+.hb-greet-text { flex: 1; min-width: 0; }
+.hb-date { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hb .hb-hi {
+  margin: 4px 0 0; font: 700 26px/1.1 var(--display); letter-spacing: var(--display-track);
+  text-transform: none; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.hb .hb-bar .hello-rank.is-sizing { flex: none; }
-.hb .hello-rank-t > b { font: 600 15px/18px var(--body); color: var(--text); letter-spacing: 0; }
-.hb .hello-rank-t > span { font: 600 13px/18px var(--body); color: var(--muted); }
-.hb .hello-rank-t > span b { color: var(--muted); font-weight: 600; }
-.hb .hello-rank.is-locked > i, .hb .hello-rank.is-unplaced > i { color: var(--muted); }
-.hb .hb-bar .hello-crew {
-  flex: none; height: 44px; margin: 0; padding: 0 12px 0 6px; border: 0; border-radius: 999px;
-  background: rgba(22, 23, 27, .86); color: var(--muted); font: 600 13px/18px var(--body);
+.hb .hb-greet .hello-bell { width: 52px; height: 52px; border-radius: var(--radius-btn); }
+.hb .hb-greet .hello-bell svg.ic { width: 24px; height: 24px; }
+/* The bell's dot: a small orange dot for unread (its text, "3 new", stays for screen readers). */
+.hb .hello-bell .bell-dot, .hello-bar .hello-bell .bell-dot {
+  position: absolute; top: 11px; right: 12px; width: 8px; height: 8px; min-width: 0; padding: 0; overflow: hidden;
+  border-radius: 50%; background: var(--you); color: transparent; font-size: 0; line-height: 0;
+  box-shadow: 0 0 0 2px var(--card); pointer-events: none;
 }
-.hb .hb-bar .hello-crew b { color: var(--text); }
-@media (max-width: 480px) {
-  .hb .hb-bar .hello-crew > span:last-child { display: none; }
-  .hb .hb-bar .hello-crew { padding-right: 6px; }
+.hello-bar .hello-bell .bell-dot { top: 8px; right: 9px; }
+/* Friends who trained today: a small chip of faces beside the bell. */
+.hb .hb-greet .hello-crew {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; margin: 0; padding: 0 10px 0 4px;
+  border: 0; border-radius: 999px; background: var(--card); color: var(--muted); font: 500 13px/18px var(--body);
 }
-.hb .hb-bar .hello-bell {
-  position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px;
-  border: 0; border-radius: 50%; background: transparent; color: var(--text);
-}
-.hb .hb-bar .hello-bell svg.ic { width: 24px; height: 24px; }
-/* The bell's "N new" pill (the mockup's .bell-badge). */
-.hb .hb-bar .hello-bell .bell-dot, .hello-bar .hello-bell .bell-dot {
-  position: absolute; top: 2px; right: -6px; width: auto; min-width: 20px; height: 18px; outline: 0; padding: 0 5px; border-radius: 999px;
-  background: var(--danger); color: #fff; font: 700 12px/18px var(--body); white-space: nowrap; box-shadow: 0 0 0 2px #000;
-  pointer-events: none;
-}
-.hb .hb-bar .avatar.hello-face { flex: none; width: 44px; height: 44px; border-radius: 50%; }
+.hb .hb-greet .hello-crew b { color: var(--text); font-weight: 600; }
+.hb .hb-greet .hello-crew > span:last-child { display: none; }
+.hb .hb-greet .hello-crew .crew-faces > :nth-child(n+3) { display: none; }
 
-/* ---------- the hero ---------- */
-.hb-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
-.hb-media { position: absolute; left: 0; right: 0; top: calc(var(--safe-top) + 40px); aspect-ratio: 390 / 260; z-index: -2; }
-.hb-media .scene-svg { width: 100%; height: 100%; display: block; }
-.hb-hero::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, .92) 78%, #000 100%);
-}
-/* The body starts 78px above the scene's floor, whatever the column's width
-   (a percentage padding is a share of the width, as the scene's height is). */
-.hb-body { padding: calc(var(--safe-top) + 40px + 66.667% - 78px) var(--hb-pad) 8px; }
-.hb-hero.is-loading .hb-body { min-height: 240px; }
-.hb-skel-week { display: block; height: 28px; margin-bottom: 14px; }
-.hb-skel-title { display: block; width: 60%; height: 84px; margin-bottom: 12px; }
+/* ---------- the rank card ---------- */
+.hb .hb-rank { margin-top: 22px; }
+.hb .hb-rank[hidden] { display: none; }
+.hb .hb-rank .k-rank-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb .hb-rank .k-rank-name .rank-div { color: inherit; }
+.hb .hb-rank .k-points b { font-weight: 500; }
+.hb .hb-rank .k-points small { font-size: inherit; }
+.hb .hb-rank .k-progress { display: block; }
+.hb .hb-rank .k-rank-sub { display: block; }
+.hb .hb-rank .k-rank-top { display: flex; }
+.hb-rank-mark { width: 46px; height: 46px; }
+.hb-rank-mark svg.ic { width: 22px; height: 22px; }
+.hb .hb-rank .m-rp-countup-track { margin-top: 10px; }
+.hb .hb-rank .m-rp-countup-track > .k-progress { margin-top: 0; }
 
-/* the week row: ticks on trained days, today ringed, a moon on rest days */
-.wr-label { margin: 0 0 6px; font: 600 12px/16px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-shadow: 0 1px 6px #000; }
-.week-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
-.wr-day {
-  display: flex; align-items: center; justify-content: center; gap: 2px; height: 28px; min-width: 0;
-  border-radius: 999px; background: rgba(0, 0, 0, .74); color: var(--text);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-  font: 600 12px/16px var(--body);
+/* ---------- today's training ---------- */
+.hb-hero { display: block; }
+.hb-body { display: block; }
+.hb-skel-card { display: block; height: 118px; border-radius: var(--r-lg); }
+.hb-skel-tiles { height: 63px; margin-top: 10px; border-radius: var(--r-md); }
+.hb .hb-card { min-height: 128px; }
+.hb .hb-card .k-pc-photo { background: var(--card-deep); }
+.hb .hb-card .hb-title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  overflow-wrap: anywhere; color: var(--text); max-width: 70%;
 }
-.wr-day svg.ic { width: 12px; height: 12px; color: var(--you); flex: none; }
-.wr-day.is-rest { color: #A7A9AF; }
-.wr-day.is-rest svg.ic { color: #A7A9AF; }
-.wr-day.is-trained { color: var(--you-soft); }
-.wr-day.is-past { color: var(--muted); opacity: .7; }
-.wr-day.is-today { background: rgba(var(--you-rgb), .16); box-shadow: inset 0 0 0 1.5px var(--you); color: var(--you); opacity: 1; }
-
-.hb-kicker { margin: 12px 0 0; font: 600 13px/18px var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--you); text-shadow: 0 1px 8px #000; }
-.hb .hb-title {
-  margin: 4px 0 0; color: var(--text); min-width: 0; max-width: 100%;
-  font: 400 clamp(84px, calc(84px + (100vw - 375px) * .8), 100px)/.88 var(--display);
-  text-transform: uppercase; letter-spacing: .01em; overflow-wrap: normal; word-break: normal;
-  text-shadow: 0 0 40px rgba(var(--you-rgb), .35);
-}
-.hb .hb-title.is-long { font-size: clamp(56px, calc(56px + (100vw - 375px) * .5), 68px); }
-.hb .hb-title.is-done { display: flex; align-items: center; gap: 16px; }
-.hb-tick {
-  display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%;
-  background: var(--you); color: var(--you-ink); box-shadow: 0 0 32px rgba(var(--you-rgb), .45);
-}
-.hb-tick svg.ic { width: 28px; height: 28px; }
-.hb .hb-title.is-rest { color: rgba(207, 203, 195, .6); text-shadow: none; font-size: clamp(64px, calc(64px + (100vw - 375px) * .5), 76px); }
-.hb-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font: 600 15px/20px var(--body); color: var(--text); }
-.hb-rp { display: inline-flex; align-items: center; gap: 2px; }
-.hb-meta .k-badge svg.ic, .reel-savers .k-badge svg.ic { width: 16px; height: 16px; }
-button.hb-streak-chip { border: 0; font: inherit; cursor: pointer; min-height: 32px; }
-.hb-help {
-  position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none;
-  padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer;
-}
-.hb-help::before { content: ''; position: absolute; inset: -8px; }
-.hb-help svg.ic { width: 18px; height: 18px; }
-.hb-help:active { color: var(--text); }
-.hb-goal { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 8px 0 0; font: 600 15px/20px var(--body); color: var(--text); }
+.hb .hb-card .hb-title.is-long { max-width: 80%; }
+.hb .hb-card .hb-meta { flex-wrap: wrap; row-gap: 6px; }
+.hb-tiles { margin-top: 10px; }
+.hb .hb-tiles .k-tile { min-width: 0; color: var(--text); }
+button.k-tile.hb-rp { position: relative; border: 0; font: inherit; cursor: pointer; transition: transform var(--k-press, 120ms) var(--ease-out); }
+button.k-tile.hb-rp:active { transform: scale(.97); }
+.hb-rp .hb-help { position: absolute; top: 4px; right: 4px; color: var(--muted-2); line-height: 0; }
+.hb-rp .hb-help svg.ic { width: 14px; height: 14px; color: var(--muted-2); }
+.k-tile.is-empty { visibility: hidden; }
+.hb .hb-start { margin-top: 10px; }
+.hb .hb-start span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hb .hb-see { gap: 6px; margin-top: 2px; text-decoration: none; color: var(--muted); }
+.hb .hb-see svg.ic { width: 16px; height: 16px; transition: transform 220ms var(--ease-out); }
+.hb .hb-see[aria-expanded="true"] svg.ic { transform: rotate(180deg); }
+.hb-goal { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 12px 0 0; font: 500 14px/20px var(--body); color: var(--text); }
 .hb-goal svg.ic { width: 16px; height: 16px; color: var(--you); }
 .hb-goal-main { min-width: 0; overflow-wrap: anywhere; }
-.hb-goal-last { white-space: nowrap; font-weight: 400; }
+.hb-goal-last { white-space: nowrap; font-weight: 400; color: var(--muted); }
 .hb-line { font-weight: 400; color: var(--muted); }
 .hb-line svg.ic { color: var(--muted); }
-.hb-day { margin: 8px 0 0; font: 600 15px/20px var(--body); color: var(--text); }
-.hb .hb-start { margin-top: 14px; }
-.hb .hb-start svg.ic { width: 20px; height: 20px; }
-/* One line for "Start {session}", however long the plan's name. */
-.hb .hb-start span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* A title still over two lines at the smallest fit size: two lines and an ellipsis (tasks.js fitTitle). */
-/* .hb-title.is-clamped: a long name cut to two lines with an ellipsis by tasks.js (fitTitle). */
-.hb .hb-title.is-clamped { overflow-wrap: anywhere; }
-.hb .hb-see { margin-top: 0; }
-.hb-again { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font: 600 15px/20px var(--body); }
+.hb-day { margin: 12px 0 0; font: 400 14px/20px var(--body); color: var(--muted); }
+.hb-done-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+button.hb-streak-chip { border: 0; height: 32px; padding: 0 10px; font: 500 13.5px/1 var(--body); cursor: pointer; }
+.hb-again { display: inline-flex; align-items: center; min-height: 44px; font: 600 15px/20px var(--body); color: var(--text); }
 .hb-next {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin: 12px 0 4px; padding: 8px 8px 8px 12px;
-  text-align: left; color: var(--text); text-decoration: none; background: rgba(22, 23, 27, .88); border-radius: var(--radius);
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin: 10px 0 0; padding: 12px 14px;
+  text-align: left; color: var(--text); text-decoration: none; background: var(--card); border-radius: var(--r-lg);
+  transition: transform var(--k-press, 120ms) var(--ease-out);
 }
-.hb-next > svg.ic { color: var(--muted); }
-.hb-next > svg.ic:first-child { color: var(--you); }
+.hb-next:active { transform: scale(.99); }
+.hb-next > svg.ic { color: var(--muted); flex: none; }
+.hb-next .k-bubble svg.ic { color: var(--text); }
 .hb-next-text { flex: 1; min-width: 0; }
 .hb-next-text b { display: block; font: 600 15px/20px var(--body); }
-.hb-next-text span { display: block; font: 400 13px/18px var(--body); color: var(--muted); }
-.hb-next:active { background: var(--surface-2); }
+.hb-next-text span { display: block; font: 400 13.5px/18px var(--body); color: var(--muted); }
+
+/* the week row: this week's sessions, ticks on trained days, today ringed */
+.wr-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.week-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0 0 10px; padding: 0; list-style: none; }
+.wr-day {
+  display: flex; align-items: center; justify-content: center; gap: 2px; height: 30px; min-width: 0;
+  border-radius: var(--r-sm); background: var(--card); color: var(--muted); font: 500 12px/16px var(--body);
+}
+.wr-day svg.ic { width: 12px; height: 12px; flex: none; }
+.wr-day.is-rest { color: var(--muted-2); }
+.wr-day.is-trained { background: #fff; color: #111; }
+.wr-day.is-past { color: var(--muted-2); }
+.wr-day.is-today { box-shadow: inset 0 0 0 1.5px #fff; color: #fff; font-weight: 600; }
+.wr-day.is-trained.is-today { box-shadow: 0 0 0 2px var(--hv-bg), 0 0 0 3.5px #fff; }
 
 /* ---------- the day's exercises ---------- */
-.hb-list { margin: 12px var(--hb-pad) 0; }
-.hb-ex-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; border-radius: var(--radius); overflow: hidden; }
-.hb-ex { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 16px; background: var(--surface); }
+.hb-list { margin: 10px 0 0; }
+.hb-ex-list { list-style: none; margin: 0; padding: 0; border-radius: var(--r-lg); overflow: hidden; background: var(--card); }
+.hb-ex { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 16px; }
+.hb-ex + .hb-ex { box-shadow: inset 0 1px 0 var(--k-line); }
 .hb-ex-text { min-width: 0; }
 .hb-ex-text b { display: block; font: 600 15px/20px var(--body); overflow-wrap: anywhere; }
 .hb-ex-text span, .hb-ex-kg span { display: block; font: 400 13px/18px var(--body); color: var(--muted); }
 .hb-ex-kg { flex: none; text-align: right; }
 .hb-ex-kg b { font: 600 15px/20px var(--body); font-variant-numeric: tabular-nums; }
 
-/* ---------- the streak reel ---------- */
-.reel-card { margin: 16px var(--hb-pad) 0; padding: 4px 16px; background: var(--surface); border-radius: var(--radius); }
-.reel-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
-/* The number and "day streak" share one baseline (.reel-figure, a wrapping flex line). When the
-   row is too narrow for them beside the savers (320 px, long words) "day streak" moves whole onto
-   a second line that starts under the number, never under the flame. The flame is centred on the
-   number's 40px line. The number's line box is taller than Anton's digits, so they never reach
-   the card's top edge, whatever the number of digits. */
-.reel-count {
-  display: flex; align-items: flex-start; align-self: center; gap: 8px; min-width: 0;
-  min-height: 56px; padding: 8px 0; border: 0; background: none;
-  color: var(--text); text-align: left; cursor: pointer; font: inherit;
+/* ---------- the streak card (css/havoc-motion.css draws .sf-card and this week's chain) ---------- */
+.hb .reel-card.hb-reel { margin: 0; padding: 0; background: none; border-radius: 0; }
+.hb .hb-reel[hidden] { display: none; }
+/* One button over the whole card opens the streak sheet. */
+.hb .sf-card > .hb-streak-open {
+  position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit;
+  background: none; cursor: pointer;
 }
-.reel-count > svg.ic { color: var(--you); flex: none; margin-top: 10px; }
-.reel-figure { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 0; min-width: 0; }
-.reel-count b { font: 400 32px/40px var(--display); color: var(--you); text-shadow: 0 0 20px rgba(var(--you-rgb), .45); font-variant-numeric: tabular-nums; }
-.reel-figure > span { font: 600 15px/20px var(--body); white-space: nowrap; }
-.reel-savers { display: inline-flex; align-items: center; gap: 2px; flex: none; }
-.reel-savers .k-badge { background: rgba(243, 241, 236, .08); color: var(--text); }
-.reel-card .filmstrip { position: relative; margin: 0 -4px; padding: 8px 0; border-radius: 8px; background: #050505; }
-.reel-card .filmstrip::before, .reel-card .filmstrip::after {
-  content: ''; position: absolute; left: 0; right: 0; height: 6px;
-  background: repeating-linear-gradient(90deg, rgba(243, 241, 236, .22) 0 6px, rgba(0, 0, 0, 0) 6px 14px);
+.hb .sf-card > .hb-streak-open:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.hb-streak-lines { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
+.hb-streak-line {
+  display: flex; align-items: flex-start; gap: 8px; min-height: 44px; margin: 0; padding: 12px 2px;
+  font: 400 14px/20px var(--body); color: var(--text); text-decoration: none;
 }
-.reel-card .filmstrip::before { top: 2px; }
-.reel-card .filmstrip::after { bottom: 2px; }
-.reel-card .film-frames { list-style: none; margin: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; padding: 4px 3px; }
-.reel-card .film-frame {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  min-width: 0; min-height: 52px; padding: 4px 0; background: #121316;
-}
-.reel-card .film-frame small, .reel-card .film-frame i, .reel-card .film-frame .rest-tag {
-  font: 600 12px/14px var(--body); font-style: normal; letter-spacing: 0; color: var(--muted);
-}
-.reel-card .film-frame .rest-tag { font-size: 10px; line-height: 12px; }
-.reel-card .film-frame svg.ic { width: 16px; height: 16px; }
-.reel-card .film-frame.is-trained { background: radial-gradient(100% 80% at 50% 0%, rgba(var(--you-rgb), .55), rgba(var(--you-rgb), .08)); }
-.reel-card .film-frame.is-trained svg.ic { color: var(--you); }
-.reel-card .film-frame.is-trained small { color: var(--you-soft); }
-.reel-card .film-frame.is-saved svg.ic { color: var(--you-soft); }
-.reel-card .film-frame.is-missed svg.ic { color: var(--danger-text); }
-.reel-card .film-frame.is-todo { background: #000; box-shadow: inset 0 0 0 1.5px rgba(var(--you-rgb), .7); }
-.reel-card .film-frame.is-todo small, .reel-card .film-frame .now { color: var(--you); }
-.reel-card .film-frame.is-now.is-trained { box-shadow: inset 0 0 0 1.5px var(--you); }
-.reel-card .film-frame.is-now.is-rest { box-shadow: inset 0 0 0 1.5px rgba(160, 162, 168, .6); }
-.reel-card .film-frame .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); opacity: .5; }
-.reel-risk { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0; font: 600 14px/20px var(--body); color: var(--text); }
-.reel-risk svg.ic { margin-top: 2px; width: 16px; height: 16px; color: var(--you); }
-.reel-risk.is-quiet { font-weight: 400; color: var(--muted); }
-.reel-line {
-  display: flex; align-items: flex-start; gap: 8px; width: 100%; min-height: 44px; padding: 12px 0;
-  text-align: left; text-decoration: none; font: 400 14px/20px var(--body); color: var(--muted);
-}
-.reel-line svg.ic { margin-top: 2px; width: 16px; height: 16px; color: var(--you); }
-.reel-line b { color: var(--you); font-weight: 600; }
+.hb-streak-line svg.ic { flex: none; margin-top: 2px; width: 16px; height: 16px; color: var(--you); }
+.hb-streak-line.is-quiet { color: var(--muted); }
+.hb-streak-line b { color: var(--text); font-weight: 600; }
+.hb-streak-none { margin: 0; padding: 16px; border-radius: var(--r-lg); background: var(--card); font: 400 14px/20px var(--body); color: var(--muted); }
 
-/* ---------- the duel (duels.js's cards, Floodlight style) ---------- */
-.hb-duel-group { display: flex; flex-direction: column; gap: 2px; border-radius: var(--radius); overflow: hidden; }
+/* ---------- your month (month-calendar.js) ---------- */
+.hb-private { display: flex; align-items: center; gap: 6px; margin: -4px 0 10px; font: 400 12.5px/16px var(--body); letter-spacing: .02em; color: var(--muted); }
+.hb-private > [data-hv-icon] { display: inline-grid; line-height: 0; }
+.hb-private svg.ic { width: 14px; height: 14px; }
+.hb-month-card { padding: 18px 16px 16px; border-radius: var(--r-lg); background: var(--card); }
+/* The month's head, nav, legend and day sheet are kit styles (css/havoc-kit.css). */
+
+/* ---------- the duel (duels.js's cards: css/havoc-duel-card.css draws them) ---------- */
+.hb-duel-group { display: flex; flex-direction: column; gap: 10px; }
 .hb-duel-group[hidden] { display: none; }
-/* duels.js's own heading stays for screen readers; the section head shows it. */
-.hb #duelHome .zd-home > .todo-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.hb #duelHome .zd-home > .todo-head { margin: 0; }
-.hb #duelHome .zd-home > .todo-head .todo-count { display: none; }
-.hb #duelHome .zd-home { order: 1; margin: 0; }
+.hb #duelHome .zd-home { order: 1; }
 .hb #duelHome .zd-ask, .hb #duelHome .zd-more { order: 2; }
-.hb #duelHome > * + * { margin-top: 0; }
-.hb #duelHome .zd-card {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px 12px;
-  min-height: 72px; padding: 14px 16px; border: 0; border-radius: 0; background: var(--surface);
-  color: var(--text); text-decoration: none; box-shadow: none;
-}
-.hb #duelHome .zd-card:active { background: var(--surface-2); }
-.hb #duelHome .zd-card.is-row { display: flex; align-items: center; gap: 12px; }
-.hb #duelHome .zd-side { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.hb #duelHome .zd-side.is-them { flex-direction: row-reverse; text-align: right; }
-.hb #duelHome .zd-who { display: grid; min-width: 0; }
-.hb #duelHome .zd-who small { font: 600 13px/18px var(--body); color: var(--muted); }
-.hb #duelHome .zd-who b { font: 400 32px/1 var(--display); letter-spacing: .01em; color: var(--you-soft); text-shadow: 0 0 18px rgba(var(--you-rgb), .5); }
-.hb #duelHome .zd-side.is-them .zd-who b { color: var(--them-pale); text-shadow: 0 0 18px rgba(var(--them-rgb), .5); }
-.hb #duelHome .zd-bar { grid-column: 1 / -1; display: flex; gap: 4px; height: 6px; background: none; }
-.hb #duelHome .zd-bar > i { flex: 0 0 calc(var(--me, 50%) - 2px); min-width: 4px; border-radius: 3px; background: var(--you); box-shadow: 0 0 10px rgba(var(--you-rgb), .35); }
-.hb #duelHome .zd-bar > s { flex: 1 1 0; min-width: 4px; border-radius: 3px; background: var(--them); box-shadow: 0 0 10px rgba(var(--them-rgb), .3); text-decoration: none; }
-.hb #duelHome .zd-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 600 13px/18px var(--body); color: var(--muted); }
-.hb #duelHome .zd-foot b { font-weight: 600; color: var(--muted); }
-.hb #duelHome .zd-row-t { display: grid; flex: 1; min-width: 0; }
-.hb #duelHome .zd-row-t b { font: 600 15px/20px var(--body); }
-.hb #duelHome .zd-row-t small { font: 400 13px/18px var(--body); color: var(--muted); }
-.hb #duelHome .zd-ask {
-  margin: 0; padding: 16px; border: 0; border-radius: 0;
-  background: linear-gradient(180deg, rgba(var(--them-rgb), .14), rgba(var(--them-rgb), .04)), var(--surface);
-}
-.hb #duelHome .zd-ask h3 { margin: 0 0 8px; font: 600 16px/22px var(--body); text-transform: none; letter-spacing: 0; }
-.hb #duelHome .zd-ask .req-who b { font: 600 15px/20px var(--body); }
-.hb #duelHome .zd-ask .req-who small, .hb #duelHome .zd-ask .req-who span { font: 400 13px/18px var(--body); color: var(--muted); }
-.hb #duelHome .zd-ask-acts { display: flex; gap: 8px; margin-top: 12px; }
-.hb #duelHome .zd-ask-acts > .btn { flex: 1; min-height: 48px; border-radius: var(--radius-btn); font: 600 16px/20px var(--body); }
-.hb #duelHome .zd-more { display: flex; align-items: center; min-height: 48px; padding: 0 16px; background: var(--surface); color: var(--text); font: 600 15px/20px var(--body); text-decoration: none; }
 .hb-rival .k-row-icon svg.ic { color: var(--you); }
 .hb-chev { flex: none; color: var(--muted); display: grid; place-items: center; }
 
-/* ---------- events ---------- */
-.hb .events .events-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; border-radius: var(--radius); overflow: hidden; }
+/* ---------- events: photo cards ---------- */
+.hb .events .events-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap-block); }
 .hb .events .events-list > li[hidden] { display: none; }
-.hb .events .events-row {
-  display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; border: 0; border-radius: 0;
-  background: var(--surface); color: var(--text); text-decoration: none; box-shadow: none;
+.hb .events .events-row.k-photo-card {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 14px;
+  min-height: 132px; padding: 16px 40px 16px 16px; border: 0; border-radius: var(--r-lg); background: var(--card); color: var(--text);
 }
-.hb .events a.events-row:active { background: var(--surface-2); }
-.hb .events .events-art {
-  display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px;
-  background: rgba(243, 241, 236, .06); color: var(--muted);
+/* The kit's photo (brotein.css / violet.css drew .events-art as a 42px square). */
+.hb .events .events-row .k-pc-photo.events-art {
+  position: absolute; inset: 0 0 0 30%; z-index: -1; display: block; width: auto; height: auto;
+  border-radius: 0; background: var(--card-deep); overflow: hidden;
 }
-.hb .events .events-art svg.ic { width: 22px; height: 22px; }
-.hb .events .events-art img { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; }
-.hb .events .events-t { display: grid; flex: 1; min-width: 0; }
-.hb .events .events-t b { font: 600 16px/22px var(--body); }
-.hb .events .events-t small { font: 400 14px/20px var(--body); color: var(--muted); }
-.hb .events .events-t small b { font: inherit; color: var(--text); }
-.hb .events .events-chev { color: var(--muted); }
+.hb .events .events-kind svg.ic { width: 15px; height: 15px; }
+.hb .events .events-t { display: grid; flex: none; gap: 6px; min-width: 0; max-width: 78%; }
+.hb .events .events-t .k-pc-title { margin: 0; font: 600 16px/1.25 var(--body); }
+.hb .events .events-when svg.ic { width: 16px; height: 16px; }
+.hb .events .events-t small { font: 400 13.5px/18px var(--body); color: var(--text-meta); letter-spacing: .02em; }
+.hb .events .events-chev { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text); line-height: 0; }
+.hb .events .events-chev svg.ic { width: 20px; height: 20px; }
+/* The "nothing on" row: a plain card. */
+.hb .events .events-row.is-none {
+  display: flex; flex-direction: row; align-items: center; gap: 14px; min-height: 72px; padding: 14px 16px;
+  border: 0; border-radius: var(--r-lg); background: var(--card); color: var(--text);
+}
+.hb .events .events-row.is-none .events-art {
+  position: static; z-index: auto; display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--fill); color: #BDBDC0;
+}
+.hb .events .events-row.is-none .events-art svg.ic { width: 20px; height: 20px; }
+.hb .events .events-row.is-none .events-t { flex: 1 1 auto; max-width: none; gap: 2px; }
+.hb .events .events-row.is-none .events-t b { font: 600 16px/1.25 var(--body); }
 
 /* ---------- friends (social-feed.js's markup) ---------- */
 .hb .social.hub.hb-hub { display: block; max-width: none; margin: 0; padding: 0; gap: 0; }
@@ -279,60 +209,89 @@ button.hb-streak-chip { border: 0; font: inherit; cursor: pointer; min-height: 3
 .hb .hb-hub .col-feed > [hidden] { display: none; }
 .hb .hb-hub .storyrow { margin: 0 calc(-1 * var(--hb-pad)); padding: 0; background: none; border: 0; box-shadow: none; }
 .hb .hb-hub .storyrow .friends-row { padding: 4px var(--hb-pad) 8px; scroll-padding-inline: var(--hb-pad); }
-.hb .hb-hub .compose { padding: 12px; border: 0; border-radius: var(--radius); background: var(--surface); }
-.hb .hb-hub .compose textarea.inp { min-height: 48px; padding: 12px 14px; border-radius: 10px; background: rgba(0, 0, 0, .5); font: 400 16px/24px var(--body); text-transform: none; letter-spacing: 0; }
-.hb .hb-hub .compose textarea.inp::placeholder { font: 400 16px/24px var(--body); text-transform: none; color: #9A9CA2; }
-.hb .hb-hub .compose #postBtn:not([disabled]) { background: var(--you); color: var(--you-ink); }
+.hb .hb-hub .compose { padding: 14px; border: 0; border-radius: var(--r-lg); background: var(--card); }
+.hb .hb-hub .compose textarea.inp {
+  min-height: 48px; padding: 12px 14px; border: 0; border-radius: var(--r-md); background: var(--fill);
+  font: 400 16px/24px var(--body); text-transform: none; letter-spacing: .01em;
+}
+.hb .hb-hub .compose textarea.inp::placeholder { font: 400 16px/24px var(--body); text-transform: none; color: var(--muted); }
+.hb .hb-hub .compose #postBtn:not([disabled]) { background: #fff; color: #111; }
 .hb .hb-hub .feed-head { display: grid; gap: 8px; }
-.hb .hb-hub .feed-head .sub { font: 600 13px/18px var(--body); color: var(--muted); }
-.hb .hb-hub .find-card { padding: 16px; border: 0; border-radius: var(--radius); background: var(--surface); }
-.hb .hb-hub .find-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font: 400 22px/26px var(--display); text-transform: uppercase; }
+.hb .hb-hub .feed-head .sub { font: 400 13.5px/18px var(--body); color: var(--muted); }
+.hb .hb-hub .find-card { padding: 16px; border: 0; border-radius: var(--r-lg); background: var(--card); }
+.hb .hb-hub .find-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font: 700 19px/1.2 var(--display); letter-spacing: var(--display-track); text-transform: none; }
+.hb .hb-hub .find-card #search { font-size: 16px; }
+.hb .hb-hub .requests { padding: 16px; border-radius: var(--r-lg); background: var(--card); }
+.hb .hb-hub .requests h3 { margin: 0 0 10px; font: 600 16px/22px var(--body); text-transform: none; letter-spacing: .01em; }
 
-/* The feed: one rounded group, posts 2px apart (the mockup's frames). */
-.hb .hb-hub #feedList { display: grid; gap: 2px; border-radius: var(--radius); overflow: hidden; }
+/* The feed: one rounded group, posts with hairlines between them. */
+.hb .hb-hub #feedList { display: grid; gap: 0; border-radius: var(--r-lg); overflow: hidden; background: var(--card); }
 .hb .hb-hub #feedList > * { margin: 0; }
-.hb .hb-hub #feedList > .post { border: 0; border-radius: 0; background: var(--surface); box-shadow: none; }
-.hb .hb-hub #feedList > .post.achievement-post { background: #0b0b0d; box-shadow: none; }
-.hb .hb-hub #feedList > p.sub { padding: 16px; background: var(--surface); }
-/* Friends or Everyone: the whole width, the chosen one lit, not amber (one amber button a screen). */
-.hb .hb-hub .feed-head .scope { display: grid; grid-template-columns: 1fr 1fr; width: 100%; padding: 4px; border-radius: 999px; background: var(--surface); }
-.hb .hb-hub .feed-head .scope > button { min-height: 44px; border-radius: 999px; font: 600 15px/20px var(--body); }
-.hb .hb-hub .feed-head .scope > button.on { background: #2b2c33; color: var(--text); box-shadow: inset 0 1px 0 rgba(var(--you-rgb), .35); }
+.hb .hb-hub #feedList > .post { border: 0; border-radius: 0; background: var(--card); box-shadow: none; }
+.hb .hb-hub #feedList > .post + .post { box-shadow: inset 0 1px 0 var(--k-line); }
+.hb .hb-hub #feedList > .post.achievement-post { background: var(--card); }
+.hb .hb-hub #feedList > p.sub { padding: 16px; background: var(--card); }
+/* Friends or Everyone: the segmented control (white pill on a deep track). */
+.hb .hb-hub .feed-head .scope { display: grid; grid-template-columns: 1fr 1fr; width: 100%; padding: 2px; border-radius: var(--r-md); background: var(--card-deep); }
+.hb .hb-hub .feed-head .scope > button { min-height: 40px; border-radius: var(--r-sm); font: 600 15px/20px var(--body); color: var(--text); background: none; box-shadow: none; }
+.hb .hb-hub .feed-head .scope > button.on { background: #fff; color: #111; box-shadow: none; }
 .hb .page-copyright { margin: var(--gap-title) var(--hb-pad) 0; padding-top: 16px; }
 
-/* ---------- the compact bar and the bell panel ---------- */
+/* ---------- the compact bar (solid, no blur) and the bell panel ---------- */
+.hello-bar { border-bottom: 0; background: var(--hv-bg, #1C1C1E); box-shadow: 0 1px 0 var(--k-line); }
+.hello-bar .hello-bar-in { justify-content: space-between; gap: 10px; padding: 0 var(--pad); }
+.hello-bar .hello-bar-face { width: 44px; height: 44px; }
+.hello-bar .hello-bar-face .avatar { width: 38px; height: 38px; border-radius: 50%; }
+.hb-bar-chips { flex: 1; min-width: 0; display: flex; justify-content: center; gap: 8px; }
+.hello-bar .hello-streak, .hello-bar .hello-rank.hb-bar-rank {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; min-height: 34px; margin: 0; padding: 0 12px;
+  border: 0; border-radius: 999px; background: var(--card); box-shadow: none;
+  font: 700 15px/1 var(--display); letter-spacing: 0; font-variant-numeric: tabular-nums; text-decoration: none;
+  transition: background-color 320ms ease-out, color 320ms ease-out;
+}
+.hello-bar .hello-streak[hidden], .hello-bar .hello-rank.hb-bar-rank[hidden] { display: none; }
+.hello-bar .hello-streak::after { inset: -5px -3px; }
+.hello-bar .hello-streak b { font: inherit; }
+.hello-bar .hello-streak .hello-flame { display: inline-grid; line-height: 0; }
+.hello-bar .hello-streak svg.ic { width: 17px; height: 17px; transition: color 320ms ease-out; }
+.hello-bar .hello-streak.is-gray { color: #d1d1d6; }
+.hello-bar .hello-streak.is-gray svg.ic { color: #8e8e93; }
+.hello-bar .hello-streak.is-lit { background: var(--tag-points-bg); color: var(--orange-2); }
+.hello-bar .hello-streak.is-lit svg.ic { color: var(--you); }
+.hello-bar .hello-rank.hb-bar-rank { min-width: 0; color: var(--gold, #F6B521); }
+.hello-bar .hello-rank.hb-bar-rank > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hello-bar .hello-rank.hb-bar-rank:not(.is-placed) { color: var(--muted); }
+.hello-bar .hb-chip-badge { width: 22px; height: 22px; object-fit: contain; }
+.hello-bar .hello-rank.hb-bar-rank svg.ic { width: 17px; height: 17px; }
+.hello-bar .hello-bell.icon-btn { width: 38px; height: 38px; }
 .hello-bar .hello-bell svg.ic { width: 22px; height: 22px; }
-.hello-bar .hello-bell { position: relative; display: grid; place-items: center; }
+.bell-card { border: 0; border-radius: 0 0 var(--r-sheet) var(--r-sheet); background: var(--k-sheet); box-shadow: none; }
+.bell-card h2 { font: 700 19px/1.2 var(--display); letter-spacing: var(--display-track); text-transform: none; }
+.bell-card .bell-mark { font: 600 12px/16px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--you); background: none; border: 0; min-height: 44px; }
+/* violet.css still styles the bell's panel (peach link, brown icon tiles, peach dots, a brown
+   open bell): these beat its :root[data-look="violet"] rules with one more class each. */
+:root .bell-card .bell-mark.bell-mark { color: var(--you); }
+:root .bell-card .notification-icon.notification-icon { border-radius: 50%; background: var(--fill-raised); color: var(--text); --ico-accent: var(--text); --ico-dark: var(--fill-raised); }
+:root .bell-card .notification-icon.notification-icon .ico { --ico-accent: var(--text); --ico-dark: var(--fill-raised); }
+:root .bell-card .notification-item.is-new::after { background: var(--you); }
+.hb .hello-bell:is(:active, [aria-expanded="true"]), .hello-bar .hello-bell:is(:active, [aria-expanded="true"]) { background: var(--fill-2); }
 
 /* ---------- computers: one column beside the rail ---------- */
 @media (min-width: 1081px) {
-  .hb .hello.hb-bar { padding-left: var(--hb-pad); }
-  .hb-logo { display: none; }   /* the rail has the logo */
-  /* The scene keeps a phone's proportions in the wider column, so the reel stays in view. */
-  .hb-media { left: 50%; right: auto; width: min(100%, 520px); top: 24px; transform: translateX(-50%); }
-  .hb-body { padding-top: calc(24px + min(100%, 520px) * .6667 - 78px); }
+  .hb .hello.hb-greet { padding-top: 24px; }
+  .bell-card { border-radius: var(--r-xl); }
+  .hb .hb-hub .feed-head .sub, .hb .hb-hub .find-card #search, .hb .hb-hub .compose textarea.inp { font-size: 16px; }
 }
 
-/* ---------- short phones (375 x 667): the hero gives up height so the reel shows ---------- */
-@media (max-height: 700px) {
-  .hb-media { top: calc(var(--safe-top) + 8px); }
-  .hb-body { padding-top: calc(var(--safe-top) + 8px + 66.667% - 110px); }
-  .hb .hb-title { font-size: 64px; }
-  .hb .hb-title.is-rest { font-size: 56px; }
-  .hb .hb-start { min-height: 48px; margin-top: 10px; }
-  .hb .hb-see { min-height: 40px; }
-  .reel-card { margin-top: 8px; }
-}
-@media (max-width: 380px) {
-  .hb-goal { font-size: 14px; gap: 4px 6px; }
+/* ---------- small phones ---------- */
+@media (max-width: 360px) {
+  .hb .hb-greet { gap: 10px; }
+  .hb .hb-greet .avatar.hello-face { width: 52px; height: 52px; font-size: 17px; }
+  .hb .hb-hi { font-size: 23px; }
+  .hb .hb-greet .hello-bell { width: 44px; height: 44px; }
+  .hb .hb-tiles .k-tile-label { font-size: 12px; letter-spacing: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hb .hb-next:active, .hb #duelHome .zd-card:active { transition: none; }
+  .hb .hb-next, button.k-tile.hb-rp, .hb .hb-see svg.ic,
+  .hello-bar .hello-streak, .hello-bar .hello-streak svg.ic { transition: none; }
 }
-
-/* Small phones with friends who trained today: two faces on the chip, so the rank pill keeps room. */
-@media (max-width: 400px) {
-  .hb .hb-bar .hello-crew .crew-faces > :nth-child(n+3) { display: none; }
-}
-/* "Now" in longer languages ("Jetzt", "Maint.") still fits its frame. */
-.reel-card .film-frame.is-now small { letter-spacing: -.03em; white-space: nowrap; }

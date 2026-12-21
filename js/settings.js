@@ -1,6 +1,7 @@
 // Settings: saving an account the intro made, account details, body stats,
 // the subscription (with the free trial), the language and deleting the
-// account. Drawn in the HAVOC kit (css/havoc-settings.css): rows, a short
+// account, linked accounts (Instagram, YouTube, TikTok) and "Show my year
+// on my profile" (js/profile-extras.js). Drawn in the HAVOC kit (css/havoc-settings.css): rows, a short
 // hero for an account that is not saved yet, and sheets for the username and
 // deleting. Light mode and accent colours are "coming soon": nothing here
 // writes the saved theme or accent, so they are kept for later.
@@ -31,9 +32,10 @@
         return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    // One icon the shared set does not have.
+    // Icons the shared set does not have.
     const LOCAL_ICONS = {
-        at: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.4a2.6 2.6 0 0 0 5.2 0V12a8.8 8.8 0 1 0-3.6 7.1"/></g></svg>'
+        at: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.4a2.6 2.6 0 0 0 5.2 0V12a8.8 8.8 0 1 0-3.6 7.1"/></g></svg>',
+        globe: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5s1.1-6.1 3.5-8.5z"/></g></svg>'
     };
     function icon(name) {
         if (LOCAL_ICONS[name]) return LOCAL_ICONS[name];
@@ -83,6 +85,7 @@
         if (input) input.setAttribute('aria-invalid', 'true');
     }
 
+    // HavocUI.toast runs t() itself; the fallback needs it done here.
     function toast(text) {
         if (UI) UI.toast(text);
         else if (window.BroteinToast) window.BroteinToast.show(t(text));
@@ -163,6 +166,7 @@
         $('accountSince').textContent = profile.created_at ? dayMonth(new Date(profile.created_at), true) : 'Unknown';
         renderMe();
         fillStats();
+        renderExtras();
     }
 
     $('saveIt').addEventListener('click', (event) => {
@@ -434,6 +438,147 @@
             : trial ? 'Your trial has ended. Your plan stays.' : 'Premium is off. Thanks for trying it.', 'ok');
     });
 
+    // ---- linked accounts and "Show my year" (js/profile-extras.js) ---------
+    // Both need supabase/orange-migration.sql: before it the profile row has
+    // no show_year, BroteinExtras.mine() says ready: false, and the rows say
+    // "Coming soon" with their buttons off. An account that is not saved yet
+    // cannot link (set_my_link refuses it), so it is told to save first.
+    const Extras = window.BroteinExtras;
+    let extras = { ready: false, links: {}, showYear: true };
+    let linkSite = null;
+
+    function siteName(site) {
+        return (Extras && Extras.NAMES[site]) || site;
+    }
+
+    function accountUnsaved() {
+        const account = window.BroteinAccount;
+        return account ? account.state(user) !== 'saved' : Boolean(user && user.is_anonymous);
+    }
+
+    function renderLinkRow(row) {
+        const site = row.dataset.site;
+        const handle = extras.links[site] || '';
+        const sub = row.querySelector('.set-link-sub');
+        const button = row.querySelector('.set-link-btn');
+        const unsaved = accountUnsaved();
+        sub.textContent = !extras.ready ? t('Coming soon')
+            : handle ? '@' + handle
+                : unsaved ? t('Save your account first') : t('Not linked');
+        sub.classList.toggle('is-linked', extras.ready && Boolean(handle));
+        row.classList.toggle('is-soon', !extras.ready);
+        button.disabled = !extras.ready || (!handle && unsaved);
+        button.textContent = handle ? t('Unlink') : t('Link');
+        button.classList.toggle('is-primary', !handle && !button.disabled);
+        button.setAttribute('aria-label', t(handle ? 'Unlink {site}' : 'Link {site}').replace('{site}', siteName(site)));
+    }
+
+    function renderShowYear() {
+        const toggle = $('showYear');
+        toggle.disabled = !extras.ready;
+        toggle.setAttribute('aria-checked', String(extras.ready ? extras.showYear : true));
+        $('showYearSub').textContent = extras.ready
+            ? t('Others see workouts per month, never your days or times.')
+            : t('Coming soon');
+        toggle.closest('.k-row').classList.toggle('is-soon', !extras.ready);
+    }
+
+    function renderExtras() {
+        extras = Extras ? Extras.mine(profile) : { ready: false, links: {}, showYear: true };
+        document.querySelectorAll('#linkList [data-site]').forEach(renderLinkRow);
+        renderShowYear();
+    }
+
+    function openLinkSheet(site) {
+        linkSite = site;
+        $('sheet-link-title').textContent = t('Link {site}').replace('{site}', siteName(site));
+        $('linkLabel').textContent = t('Your {site} handle').replace('{site}', siteName(site));
+        $('linkInput').value = '';
+        fieldError('linkStatus', '');
+        openSheet('sheet-link');
+        setTimeout(() => $('linkInput').focus(), 60);
+    }
+
+    async function saveLink(site, handle) {
+        const result = await Extras.setLink(site, handle);
+        if (!result.ok) {
+            if (result.code === 'missing') { profile = withoutExtras(profile); renderExtras(); }
+            return result;
+        }
+        profile = { ...profile, ['link_' + site]: result.handle };
+        renderExtras();
+        return result;
+    }
+
+    // The SQL was there at load but is gone now (rolled back): back to "Coming soon".
+    function withoutExtras(row) {
+        const copy = { ...row };
+        ['show_year', 'link_instagram', 'link_youtube', 'link_tiktok'].forEach((key) => { delete copy[key]; });
+        return copy;
+    }
+
+    async function unlink(site, button) {
+        button.disabled = true;
+        const result = await saveLink(site, '');
+        if (!result.ok) {
+            renderExtras();
+            toast(result.code === 'missing' ? 'Coming soon' : result.message);
+            return;
+        }
+        toast(t('{site} unlinked.').replace('{site}', siteName(site)));
+    }
+
+    $('linkList').addEventListener('click', (event) => {
+        const button = event.target.closest('.set-link-btn');
+        if (!button || button.disabled || !Extras || !profile) return;
+        const site = button.closest('[data-site]').dataset.site;
+        if (extras.links[site]) unlink(site, button);
+        else openLinkSheet(site);
+    });
+
+    $('linkInput').addEventListener('input', () => {
+        if (!$('linkStatus').hidden) fieldError('linkStatus', '');
+    });
+
+    $('linkForm').addEventListener('submit', async function (event) {
+        event.preventDefault();
+        if (!linkSite || !Extras) return;
+        const value = $('linkInput').value;
+        const early = Extras.check(linkSite, value);
+        const problem = early.message || (early.handle ? '' : 'Enter your handle');
+        fieldError('linkStatus', problem);
+        if (problem) { $('linkInput').focus(); return; }
+        const button = $('linkSave');
+        button.disabled = true;
+        const site = linkSite;
+        const result = await saveLink(site, early.handle);
+        button.disabled = false;
+        if (!result.ok) {
+            fieldError('linkStatus', result.message);
+            return;
+        }
+        closeSheet('sheet-link');
+        toast(t('{site} linked.').replace('{site}', siteName(site)));
+    });
+
+    // havoc-ui.js flips the switch and sends k:change; this saves it, and puts it back on a failure.
+    $('showYear').addEventListener('k:change', async function (event) {
+        if (!extras.ready || !Extras) { renderShowYear(); return; }
+        const on = Boolean(event.detail && event.detail.on);
+        this.disabled = true;
+        const result = await Extras.setShowYear(on);
+        this.disabled = false;
+        if (!result.ok) {
+            if (result.code === 'missing') profile = withoutExtras(profile);
+            renderExtras();
+            toast(result.code === 'missing' ? 'Coming soon' : 'Couldn’t save. Check your signal and try again.');
+            return;
+        }
+        profile = { ...profile, show_year: on };
+        extras = Extras.mine(profile);
+        toast(on ? 'Your year shows on your profile.' : 'Your year is hidden from others.');
+    });
+
     // ---- language ----------------------------------------------------------
     const languagePreference = $('languagePreference');
     if (window.BroteinAppearance) {
@@ -550,6 +695,7 @@
         if (!profile) return;
         renderPlan();
         renderUsername();
+        renderExtras();
     }));
 
     async function loadProfile() {

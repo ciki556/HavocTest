@@ -53,6 +53,8 @@
     var root = document.documentElement;
 
     function symbolFor(el) {
+        // The rail keeps the Phosphor outline glyphs, so every rail row matches the orange outline look.
+        if (el.closest('.rail')) return null;
         var name = null;
         for (var i = 0; i < el.classList.length; i++) {
             var c = el.classList[i];

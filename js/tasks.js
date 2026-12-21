@@ -1,13 +1,13 @@
-// Today's training on Home, drawn as Home B's lit hero (HAVOC, Floodlight II):
-// the week row, the session's name at poster size, what it is, the goal from
-// last time and one amber Start, with the day's exercises under it. home.js
-// says what today is through BroteinTasks.setTraining, your streak through
-// setStreak and what you lifted last time through setHistory. A rest day keeps
-// the lights low and names the next session; a finished day shows the tick.
+// Today's training on Home (HAVOC orange): this week's row of days, then a
+// photo card (the session's photo, a tag, its name, the day of the plan and
+// the minutes), three tiles (exercises, sets, the RP it pays) and one white
+// Start, with the day's exercises under it. home.js says what today is
+// through BroteinTasks.setTraining, your streak through setStreak and what you
+// lifted last time through setHistory. A rest day dims the photo and names the
+// next session; a finished day shows "Done".
 (function () {
     const root = document.getElementById('tasks');
     const body = document.getElementById('tasksBody');
-    const media = root ? root.querySelector('.hb-media') : null;
     const listBox = document.getElementById('hbList');
     if (!root || !body) return;
 
@@ -23,46 +23,45 @@
 
     const day = dayKey(new Date());
     let training = { kind: 'loading' };
-    let streak = null;         // from home.js: { current, savers, atRisk, risk }
+    let streak = null;         // from home.js: { current, atRisk, risk }
     let history = null;        // from home.js: { [exercise]: { kg, reps, date } }
     let listOpen = false;
     let rpValue = null;        // RP a workout pays (my_rank().rules.workout_sets), null while locked
     let goalHit = null;        // from home.js on a done day: { exercise, kg, reps } that beat last time
 
-    // ---- the scene: one prop per kind of session, lights low on a rest day ----
-    const PROPS = [
-        [/leg|squat|lower|glute/i, 'rack'],
-        [/pull|back|row/i, 'pullup'],
-        [/push|chest|bench|press/i, 'benchpress'],
-        [/arm|bicep|tricep|curl/i, 'curls'],
-        [/core|abs|mobility|stretch/i, 'mat'],
-        [/full|total|body/i, 'floorbar'],
-        [/upper/i, 'benchpress']
+    // ---- the photo: one per kind of session, dimmed on a rest day ----
+    // HavocUI.paintScenes puts /photos/orange-<photo>.jpg into [data-scene]
+    // (the scene drawing stays as the fallback when the photo cannot load).
+    const PHOTOS = [
+        [/leg|squat|glute/i, 'legs', 'rack'],
+        [/lower/i, 'lower', 'rack'],
+        [/pull|back|row/i, 'pull', 'pullup'],
+        [/push|chest|bench|press/i, 'push', 'benchpress'],
+        [/upper|arm|bicep|tricep|curl|shoulder/i, 'upper', 'curls'],
+        [/core|abs|mobility|stretch/i, 'lower', 'mat']
     ];
-    const REST_PROPS = ['bench', 'plates', 'mat'];
-    const SCENE_SEED = 11;
-    const SCENE_X = 195;
-    function propFor(title) {
-        const hit = PROPS.find(([pattern]) => pattern.test(String(title || '')));
-        return hit ? hit[1] : 'dumbbells';
+    function photoFor(title) {
+        const hit = PHOTOS.find(([pattern]) => pattern.test(String(title || '')));
+        return hit ? { photo: hit[1], scene: hit[2] } : { photo: 'upper', scene: 'dumbbells' };
     }
-    function sceneHtml() {
-        const ui = window.HavocUI;
-        if (!ui || typeof ui.scene !== 'function') return '';
-        if (training.kind === 'rest' || training.kind === 'none') {
-            const prop = training.kind === 'none' ? 'floorbar' : REST_PROPS[new Date().getDay() % REST_PROPS.length];
-            return ui.scene({ prop, lx: SCENE_X, seed: 23, dim: 0.55, low: true, raised: true });
-        }
-        return ui.scene({ prop: propFor(training.title), lx: SCENE_X, seed: SCENE_SEED, raised: true, dim: training.done ? 0.12 : 0 });
+    function photoHtml() {
+        const kind = training.kind;
+        const pick = kind === 'rest' ? { photo: 'bench', scene: 'bench' }
+            : kind === 'none' ? { photo: 'lower', scene: 'floorbar' }
+            : photoFor(training.title);
+        const dim = kind === 'rest' || kind === 'none' ? ' data-dim="0.45"' : training.done ? ' data-dim="0.35"' : '';
+        return `<div class="k-pc-photo hb-media" aria-hidden="true" data-scene="${pick.scene}" data-photo="${pick.photo}"${dim}></div>`;
     }
-    let drawnScene = '';
-    function drawScene() {
-        if (!media) return;
-        const key = training.kind === 'loading' ? '' : [training.kind, training.done, propFor(training.title)].join('|');
-        if (key === drawnScene) return;
-        drawnScene = key;
-        media.innerHTML = key ? sceneHtml() : '';
+    // The photo card: a tag, the title and one meta line over the photo.
+    function cardHtml({ tag, tagIcon, tagCls, title, meta, titleCls }) {
+        return `<div class="k-photo-card hb-card">${photoHtml()}`
+            + `<span class="k-tag ${tagCls || ''}" data-no-translate>${icon(tagIcon)}${escapeHtml(tag)}</span>`
+            + `<div><h3 class="k-pc-title hb-title${titleCls ? ' ' + titleCls : ''}" id="hbTitle"${training.noTranslate ? ' data-no-translate' : ''}>${escapeHtml(title)}</h3>`
+            + (meta ? `<div class="k-pc-meta hb-meta">${meta}</div>` : '')
+            + '</div></div>';
     }
+    const metaHtml = (name, text) => (text ? `<span class="k-meta" data-no-translate>${icon(name)}${escapeHtml(text)}</span>` : '');
+    const tileHtml = (name, text, cls) => `<div class="k-tile${cls ? ' ' + cls : ''}">${icon(name)}<span class="k-tile-label" data-no-translate>${escapeHtml(text)}</span></div>`;
 
     // ---- this week: a pill a day, ticks on trained days, today ringed ----
     const NARROW_WEEK_PX = 360;   // under this width the days are one letter
@@ -97,79 +96,79 @@
             + `<span class="k-muted hb-goal-last" data-no-translate>${escapeHtml(fill('{kg} kg × {reps}', { kg: kg(last.kg), reps: last.reps }))}</span></p>`;
     }
 
+    // The third tile: the RP this session pays, with a "?" that says what RP
+    // is (a button), or the minutes while Ranked is locked.
     function rpHtml() {
         const n = Number(rpValue) || 0;
-        if (!n || training.done) return '';
-        return `<span class="hb-rp"><span class="k-badge is-you">${icon('lightning')}<span data-no-translate>+${n} RP</span></span>`
-            + `<button type="button" class="hb-help" data-hb-toast="RP = rank points for this session." aria-label="${escapeHtml(t('What is RP?'))}">${icon('question')}</button></span>`;
+        if (n && !training.done) {
+            return `<button type="button" class="k-tile hb-rp" data-hb-toast="RP = rank points for this session." aria-label="${escapeHtml(fill('+{n} RP. What is RP?', { n }))}">`
+                + `${icon('star')}<span class="k-tile-label" data-no-translate>+${n} RP</span><span class="hb-help" aria-hidden="true">${icon('question')}</span></button>`;
+        }
+        return training.minutes ? tileHtml('clock', fill('{m} min', { m: training.minutes }), 'hb-rp') : '<div class="k-tile hb-rp is-empty" aria-hidden="true"></div>';
     }
 
     function nextHtml(tomorrowWord) {
         const next = training.next;
         if (!next) return '';
         const head = tomorrowWord && next.tomorrow ? fill('Tomorrow: {session}', { session: next.title }) : fill('Next: {day}, {session}', { day: next.weekday, session: next.title });
-        return `<a class="hb-next" href="/html/calendar.html">${icon('calendar')}<span class="hb-next-text"><b data-no-translate>${escapeHtml(head)}</b>`
+        return `<a class="hb-next" href="/html/calendar.html"><span class="k-bubble">${icon('calendar')}</span><span class="hb-next-text"><b data-no-translate>${escapeHtml(head)}</b>`
             + `${next.detail ? `<span data-no-translate>${escapeHtml(next.detail)}</span>` : ''}</span>${icon('caretRight')}</a>`;
     }
 
-    const titleHtml = (extra, cls) => `<h2 class="hb-title${cls ? ' ' + cls : ''}" id="hbTitle" data-fit="2"${training.noTranslate ? ' data-no-translate' : ''}>${escapeHtml(training.title)}${extra || ''}</h2>`;
-
     function trainingBody() {
         const count = Array.isArray(training.lines) ? training.lines.length : 0;
-        const kicker = [t('Today'), training.kicker].filter(Boolean).join(' · ');
-        return `<p class="hb-kicker" data-no-translate>${escapeHtml(kicker)}</p>${titleHtml()}`
-            + `<div class="hb-meta"><span data-no-translate>${escapeHtml(training.detail || '')}</span>${rpHtml()}</div>`
+        const sets = Array.isArray(training.lines) ? training.lines.reduce((sum, line) => sum + (Number(line.sets) || 0), 0) : 0;
+        const meta = metaHtml('level', training.kicker) + metaHtml('clock', training.minutes ? fill('{m} min', { m: training.minutes }) : '');
+        return cardHtml({ tag: t('Today'), tagIcon: 'weight', tagCls: 'is-weight', title: training.title, meta })
+            + `<div class="k-tiles hb-tiles">${tileHtml('dumbbell', fill(count === 1 ? '1 exercise' : '{n} exercises', { n: count }))}`
+            + (sets ? tileHtml('weight', fill(sets === 1 ? '1 set' : '{n} sets', { n: sets })) : tileHtml('barbell', training.detail || ''))
+            + rpHtml() + '</div>'
             + goalHtml()
-            + `<a class="k-cta hb-start" href="${escapeHtml(training.href)}">${icon('play')}<span data-no-translate>${escapeHtml(fill('Start {session}', { session: training.title }))}</span></a>`
-            + (count ? `<button type="button" class="k-ghost hb-see" aria-expanded="${listOpen}" aria-controls="hbList"><span data-no-translate>${escapeHtml(fill(count === 1 ? 'See the exercise' : 'See the {n} exercises', { n: count }))}</span></button>` : '');
+            + `<a class="k-cta hb-start" href="${escapeHtml(training.href)}"><span data-no-translate>${escapeHtml(fill('Start {session}', { session: training.title }))}</span></a>`
+            + (count ? `<button type="button" class="k-ghost hb-see" aria-expanded="${listOpen}" aria-controls="hbList"><span data-no-translate>${escapeHtml(fill(count === 1 ? 'See the exercise' : 'See the {n} exercises', { n: count }))}</span>${icon('caretDown')}</button>` : '');
     }
 
     function doneBody() {
         const n = Number(streak && streak.current) || 0;
-        return `<p class="hb-kicker" data-no-translate>${escapeHtml([t('Today'), training.kicker].filter(Boolean).join(' · '))}</p>`
-            + titleHtml(`<span class="hb-tick" aria-hidden="true">${icon('check')}</span>`, 'is-done')
+        const meta = metaHtml('check', t('Workout done')) + metaHtml('level', training.kicker);
+        return cardHtml({ tag: t('Done'), tagIcon: 'check', tagCls: 'is-gold', title: training.title, meta, titleCls: 'is-done' })
             + `<p class="sr-only" data-no-translate>${escapeHtml(fill('{session} done.', { session: training.title }))}</p>`
-            + `<div class="hb-meta"><span>${escapeHtml(t('Workout done'))}</span>`
-            + (n ? `<button type="button" class="k-badge is-you hb-streak-chip" data-streak-open>${icon('flame')}<span data-no-translate>${escapeHtml(fill('Streak {n}', { n }))}</span></button>` : '')
-            + '</div>'
+            + '<div class="hb-done-row">'
+            + (n ? `<button type="button" class="k-points hb-streak-chip" data-streak-open>${icon('flame')}<span data-no-translate>${escapeHtml(fill('Streak {n}', { n }))}</span></button>` : '')
+            + `<a class="hb-again" href="${escapeHtml(training.href)}">${escapeHtml(t('Open the session'))}</a></div>`
             + (goalHit ? `<p class="hb-goal hb-line">${icon('trendUp', 'ic-sm')}<span data-no-translate>${escapeHtml(fill('Goal hit: {exercise} {kg} kg × {reps}', { exercise: goalHit.exercise, kg: kg(goalHit.kg), reps: goalHit.reps }))}</span></p>` : '')
-            + `<a class="hb-again k-link" href="${escapeHtml(training.href)}">${escapeHtml(t('Open the session'))}</a>`
             + nextHtml(true);
     }
 
     // "Halfway. 2 of 4 done." under "Rest": how far through the week's sessions you are.
-    function progressHtml() {
+    function progressText() {
         const p = training.progress;
         const total = Number(p && p.total) || 0;
         if (!total) return '';
         const done = Math.min(total, Number(p.done) || 0);
         const lead = done >= total ? t('Week kept.') : done * 2 === total ? t('Halfway.') : '';
         const count = fill('{done} of {total} done.', { done, total });
-        return `<p class="hb-day" data-no-translate>${escapeHtml(lead ? `${lead} ${count}` : count)}</p>`;
+        return lead ? `${lead} ${count}` : count;
     }
 
     function restBody() {
         // With no session left this week the line still links to the calendar, as the old rest card did.
         const after = training.next ? nextHtml(false)
-            : `<a class="hb-next" href="/html/calendar.html">${icon('calendar')}<span class="hb-next-text"><b>${escapeHtml(t('Recovery is part of the plan.'))}</b></span>${icon('caretRight')}</a>`;
-        return `<p class="hb-kicker" data-no-translate>${escapeHtml(t('Today, a rest day'))}</p>`
-            + `<h2 class="hb-title is-rest" id="hbTitle" data-fit="2">${escapeHtml(t('Rest'))}</h2>`
-            + progressHtml()
+            : `<a class="hb-next" href="/html/calendar.html"><span class="k-bubble">${icon('calendar')}</span><span class="hb-next-text"><b>${escapeHtml(t('Recovery is part of the plan.'))}</b></span>${icon('caretRight')}</a>`;
+        return cardHtml({ tag: t('Today, a rest day'), tagIcon: 'moon', tagCls: 'is-core', title: t('Rest'), meta: metaHtml('check', progressText()), titleCls: 'is-rest' })
             + `<p class="hb-goal hb-line">${icon('shield', 'ic-sm')}<span>${escapeHtml(t('Rest days keep your streak going.'))}</span></p>`
             + after;
     }
 
     function noneBody() {
-        return `<p class="hb-kicker">${escapeHtml(t('Today'))}</p>`
-            + `<h2 class="hb-title is-long" id="hbTitle" data-fit="2">${escapeHtml(t(training.title))}</h2>`
+        return cardHtml({ tag: t('Today'), tagIcon: 'barbell', tagCls: '', title: t(training.title), meta: '', titleCls: 'is-long' })
             + `<p class="hb-day">${escapeHtml(t(training.detail))}</p>`
-            + `<a class="k-cta hb-start" href="${escapeHtml(training.href)}">${icon('barbell')}<span>${escapeHtml(t('Build my plan'))}</span></a>`;
+            + `<a class="k-cta hb-start" href="${escapeHtml(training.href)}"><span>${escapeHtml(t('Build my plan'))}</span></a>`;
     }
 
     function loadingBody() {
-        return '<span class="k-skel k-skel-line hb-skel-week" aria-hidden="true"></span>'
-            + '<span class="k-skel k-skel-title hb-skel-title" aria-hidden="true"></span>'
-            + '<span class="k-skel k-skel-line" aria-hidden="true"></span>'
+        return '<span class="k-skel hb-skel-card" aria-hidden="true"></span>'
+            + '<span class="k-skel k-skel-line hb-skel-tiles" aria-hidden="true"></span>'
             + `<p class="sr-only">${escapeHtml(t('Loading your training'))}</p>`;
     }
 
@@ -193,59 +192,6 @@
         listBox.hidden = !show || !listBox.innerHTML;
     }
 
-    // ---- big Anton titles: at most two lines, shrinking until they fit ----
-    const FIT_MIN_PX = 40;
-    const FIT_STEP_PX = 2;
-    function lineCount(el) {
-        const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || el.getBoundingClientRect().height;
-        return Math.round(el.scrollHeight / lineHeight);
-    }
-    function fitTitle() {
-        const el = body.querySelector('[data-fit]');
-        if (!el || !el.getClientRects().length) return;
-        el.style.fontSize = '';
-        el.style.lineHeight = '';
-        if (el.classList.contains('is-clamped')) {
-            // Drawn cut before (a narrower screen): start again from the full name.
-            const textNode = Array.from(el.childNodes).find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
-            if (textNode && el.getAttribute('aria-label')) textNode.textContent = el.getAttribute('aria-label');
-            el.classList.remove('is-clamped');
-            el.removeAttribute('aria-label');
-        }
-        const max = parseInt(el.getAttribute('data-fit'), 10) || 2;
-        const style = getComputedStyle(el);
-        let size = parseFloat(style.fontSize);
-        const ratio = (parseFloat(style.lineHeight) || size) / size;
-        let guard = 60;
-        while (guard > 0 && size > FIT_MIN_PX && (el.scrollWidth > el.clientWidth + 1 || lineCount(el) > max)) {
-            size -= FIT_STEP_PX;
-            el.style.fontSize = `${size}px`;
-            el.style.lineHeight = `${(size * ratio).toFixed(1)}px`;
-            guard -= 1;
-        }
-        // Still too long at the smallest size (a long custom plan name): cut
-        // to two lines with an ellipsis. Done on the words, not with CSS
-        // line-clamp: Anton's tall capitals at this tight line height would
-        // show the top of the hidden third line. The full name stays in the
-        // heading's label for screen readers.
-        if (lineCount(el) > max) clampWords(el, max);
-    }
-    function clampWords(el, max) {
-        const textNode = Array.from(el.childNodes).find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
-        if (!textNode) return;
-        const full = textNode.textContent.trim();
-        const words = full.split(/\s+/);
-        el.classList.add('is-clamped');
-        el.setAttribute('aria-label', full);
-        let keep = words.length - 1;
-        while (keep > 1) {
-            textNode.textContent = `${words.slice(0, keep).join(' ')}…`;
-            if (lineCount(el) <= max) return;
-            keep -= 1;
-        }
-        textNode.textContent = `${words[0]}…`;
-    }
-
     // Only the goal line or the RP badge changed (setHistory / setRp just
     // after the first draw): swap those in place, so focus on Start or
     // "See the N exercises" stays and the title is not fitted again.
@@ -262,7 +208,7 @@
             return;
         }
         swapPart('.hb-goal', goalHtml(), (el) => body.querySelector('.hb-start').before(el));
-        swapPart('.hb-rp', rpHtml(), (el) => { const meta = body.querySelector('.hb-meta'); if (meta) meta.append(el); });
+        swapPart('.hb-rp', rpHtml(), (el) => { const tiles = body.querySelector('.hb-tiles'); if (tiles) tiles.append(el); });
         drawList();
     }
 
@@ -272,14 +218,13 @@
         root.className = `tasks hb-hero ${state}`;
         root.setAttribute('aria-busy', String(kind === 'loading'));
         root.setAttribute('aria-label', t(kind === 'rest' ? 'Today, a rest day' : training.done ? 'Today’s workout, done' : 'Today’s workout'));
-        drawScene();
         const week = kind === 'training' || kind === 'rest' ? weekHtml(training.week) : '';
         const inner = kind === 'loading' ? loadingBody()
             : kind === 'none' ? noneBody()
             : kind === 'rest' ? restBody()
             : training.done ? doneBody() : trainingBody();
         body.innerHTML = week + inner;
-        fitTitle();
+        if (window.HavocUI && typeof window.HavocUI.paintScenes === 'function') window.HavocUI.paintScenes(body);
         drawList();
     }
 
@@ -311,26 +256,25 @@
     const midnight = new Date(); midnight.setHours(24, 0, 1, 0);
     setTimeout(rollover, Math.max(1000, midnight.getTime() - Date.now()));
 
-    let fitTimer = 0;
+    let resizeTimer = 0;
     window.addEventListener('resize', () => {
-        clearTimeout(fitTimer);
+        clearTimeout(resizeTimer);
         // Turned or resized past the narrow width: the week row's day names change form.
-        fitTimer = setTimeout(() => (weekNarrow !== null && weekNarrow !== narrowWeek() ? render() : fitTitle()), 120);
+        resizeTimer = setTimeout(() => { if (weekNarrow !== null && weekNarrow !== narrowWeek()) render(); }, 120);
     });
-    if (document.fonts) document.fonts.ready.then(fitTitle);
 
     window.BroteinTasks = {
         // From home.js: { kind: 'training' | 'rest' | 'none', title, kicker,
-        // detail, href, done, noTranslate, week, lines, next }. week is this
+        // detail, minutes, href, done, noTranslate, week, lines, next }. week is this
         // week, Monday first: { short, narrow, long, label, title, session, done,
         // today, past } for each day (see weekOf in home.js); lines are today's
-        // exercises { name, scheme }; next is { weekday, title, detail, tomorrow }.
+        // exercises { name, scheme, sets }; next is { weekday, title, detail, tomorrow }.
         setTraining(info) {
             if (!info || !info.done) goalHit = null;
             training = { ...info };
             render();
         },
-        // From home.js: { current, savers, atRisk, risk }, or null.
+        // From home.js: { current, atRisk, risk }, or null.
         setStreak(info) {
             streak = info ? { ...info } : null;
             if (training.done) render();

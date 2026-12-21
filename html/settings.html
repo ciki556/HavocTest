@@ -21,26 +21,26 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=128">
     <link rel="stylesheet" href="/css/violet.css?v=6">
-    <link rel="stylesheet" href="/css/havoc.css?v=10">
-    <link rel="stylesheet" href="/css/havoc-kit.css?v=1">
-    <link rel="stylesheet" href="/css/havoc-motion.css?v=3">
+    <link rel="stylesheet" href="/css/havoc.css?v=12">
+    <link rel="stylesheet" href="/css/havoc-kit.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-motion.css?v=5">
     <link rel="stylesheet" href="/css/startup.css?v=2">
     <script src="/js/appearance.js?v=15"></script>
     <script src="/js/no-zoom.js?v=2"></script>
     <script src="/js/orientation-lock.js?v=1"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=33" defer></script>
+    <script src="/js/i18n.js?v=35" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=3"></script>
     <script src="/js/startup.js?v=2"></script>
-    <script src="/js/havoc-icons.js?v=2"></script>
+    <script src="/js/havoc-icons.js?v=3"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=6"></script>
+    <script src="/js/havoc-ui.js?v=7"></script>
     <script src="/js/havoc-dock.js?v=4" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
-    <script src="/js/icons.js?v=2" defer></script>
+    <script src="/js/icons.js?v=3" defer></script>
     <!-- /head -->
-    <link rel="stylesheet" href="/css/havoc-settings.css?v=1">
+    <link rel="stylesheet" href="/css/havoc-settings.css?v=3">
 </head>
 <body data-place="settings">
     <a class="skip" href="#main">Skip to content</a>
@@ -99,7 +99,7 @@
                         <b id="set-me-name"></b>
                         <span><span id="set-me-handle"></span><span id="set-me-rank"></span></span>
                     </span>
-                    <a class="k-btn set-me-edit" href="/html/dashboard.html">Edit profile</a>
+                    <a class="k-small-btn set-me-edit" href="/html/dashboard.html">Edit profile</a>
                 </div>
             </div>
 
@@ -138,16 +138,16 @@
                 <!-- Account -->
                 <section class="k-section" id="account" aria-labelledby="accountTitle">
                     <div class="k-section-head"><h2 id="accountTitle">Account</h2></div>
-                    <ul class="k-list">
+                    <ul class="k-list is-surface">
                         <li><div class="k-row">
                             <span class="k-row-icon" data-set-icon="envelope"></span>
                             <span class="k-row-text"><b>Email</b><span id="accountEmail">Loading</span></span>
-                            <span class="k-row-end" id="accountEmailEnd" hidden><a class="k-btn set-small-btn" href="#save-account" id="saveIt">Save it</a></span>
+                            <span class="k-row-end" id="accountEmailEnd" hidden><a class="k-small-btn set-small-btn" href="#save-account" id="saveIt">Save it</a></span>
                         </div></li>
                         <li><div class="k-row">
                             <span class="k-row-icon" data-set-icon="at"></span>
                             <span class="k-row-text"><b>Username</b><span id="accountUsername">Loading</span><span class="set-row-note" id="usernameNote"></span></span>
-                            <span class="k-row-end"><button type="button" class="k-btn set-small-btn" id="usernameEdit" aria-describedby="usernameNote">Change</button></span>
+                            <span class="k-row-end"><button type="button" class="k-small-btn set-small-btn" id="usernameEdit" aria-describedby="usernameNote">Change</button></span>
                         </div></li>
                         <li><div class="k-row">
                             <span class="k-row-icon" data-set-icon="calendar"></span>
@@ -176,8 +176,8 @@
                 <!-- Body stats: every change saves itself. -->
                 <section class="k-section" id="stats" aria-labelledby="statsTitle">
                     <div class="k-section-head"><h2 id="statsTitle">Body stats</h2><span class="k-aside" id="statsStatus" role="status" aria-live="polite"></span></div>
-                    <p class="k-small set-lead">Weight, height, age and gender feed every plan and calculator. Changes save by themselves.</p>
-                    <form class="k-form set-stats" id="statsForm" novalidate>
+                    <form class="k-form k-surface set-stats" id="statsForm" novalidate>
+                        <p class="k-small set-lead">Weight, height, age and gender feed every plan and calculator. Changes save by themselves.</p>
                         <div class="k-field">
                             <label class="k-label" for="statWeight">Weight</label>
                             <div class="set-weight">
@@ -212,70 +212,106 @@
                     </form>
                 </section>
 
+                <!-- Linked accounts: shown as round buttons on your profile (js/profile-extras.js).
+                     settings.js fills the three rows; "Coming soon" until supabase/orange-migration.sql has run. -->
+                <section class="k-section" id="links" aria-labelledby="linksTitle">
+                    <div class="k-section-head"><h2 id="linksTitle">Linked accounts</h2></div>
+                    <ul class="k-list is-surface set-links" id="linkList">
+                        <li><div class="k-row" data-site="instagram">
+                            <span class="k-row-icon" data-set-icon="instagram"></span>
+                            <span class="k-row-text"><b>Instagram</b><span class="set-link-sub">Not linked</span></span>
+                            <span class="k-row-end"><button type="button" class="k-small-btn is-primary set-link-btn" aria-label="Link Instagram" disabled>Link</button></span>
+                        </div></li>
+                        <li><div class="k-row" data-site="youtube">
+                            <span class="k-row-icon" data-set-icon="youtube"></span>
+                            <span class="k-row-text"><b>YouTube</b><span class="set-link-sub">Not linked</span></span>
+                            <span class="k-row-end"><button type="button" class="k-small-btn is-primary set-link-btn" aria-label="Link YouTube" disabled>Link</button></span>
+                        </div></li>
+                        <li><div class="k-row" data-site="tiktok">
+                            <span class="k-row-icon" data-set-icon="tiktok"></span>
+                            <span class="k-row-text"><b>TikTok</b><span class="set-link-sub">Not linked</span></span>
+                            <span class="k-row-end"><button type="button" class="k-small-btn is-primary set-link-btn" aria-label="Link TikTok" disabled>Link</button></span>
+                        </div></li>
+                    </ul>
+                    <p class="k-small set-note" id="linksNote">Shown on your profile. Only you choose what to link.</p>
+                </section>
+
+                <!-- Privacy: what others see of your training (profiles.show_year, on by default). -->
+                <section class="k-section" id="privacy" aria-labelledby="privacyTitle">
+                    <div class="k-section-head"><h2 id="privacyTitle">Privacy</h2></div>
+                    <ul class="k-list is-surface">
+                        <li><div class="k-row set-year-row">
+                            <span class="k-row-icon" data-set-icon="lock"></span>
+                            <span class="k-row-text"><b id="showYearLabel">Show my year on my profile</b><span id="showYearSub">Others see workouts per month, never your days or times.</span></span>
+                            <span class="k-row-end"><button type="button" class="k-switch" id="showYear" role="switch" aria-checked="true" aria-labelledby="showYearLabel" aria-describedby="showYearSub" disabled></button></span>
+                        </div></li>
+                    </ul>
+                </section>
+
                 <!-- Appearance: one look for now. Light mode and colours come later; the values saved for them are left alone. -->
                 <section class="k-section" id="appearance" aria-labelledby="appearanceTitle">
                     <div class="k-section-head"><h2 id="appearanceTitle">Appearance</h2></div>
-                    <ul class="k-list">
+                    <ul class="k-list is-surface">
                         <li><div class="k-row is-soon" aria-disabled="true">
                             <span class="k-row-icon" data-set-icon="moon"></span>
                             <span class="k-row-text"><b>Theme</b><span>Dark. Light mode is coming soon.</span></span>
-                            <span class="k-row-end"><span class="k-badge set-soon">Coming soon</span></span>
                         </div></li>
                         <li><div class="k-row is-soon" aria-disabled="true">
                             <span class="k-row-icon"><span class="set-swatch" aria-hidden="true"></span></span>
-                            <span class="k-row-text"><b>Colour</b><span>Amber. More colours are coming soon.</span></span>
-                            <span class="k-row-end"><span class="k-badge set-soon">Coming soon</span></span>
+                            <span class="k-row-text"><b>Colour</b><span>Orange. More colours are coming soon.</span></span>
+                        </div></li>
+                        <li class="k-field set-lang"><div class="k-row">
+                            <span class="k-row-icon" data-set-icon="globe"></span>
+                            <span class="k-row-text"><label class="set-lang-label" for="languagePreference">Language</label></span>
+                            <span class="k-row-end set-lang-end">
+                                <select class="set-lang-select" id="languagePreference" aria-describedby="languageNote languageStatus">
+                                    <option value="auto">Automatic (detected)</option>
+                                    <option value="en" data-no-translate>English</option>
+                                    <option value="es" data-no-translate>Español</option>
+                                    <option value="fr" data-no-translate>Français</option>
+                                    <option value="de" data-no-translate>Deutsch</option>
+                                </select>
+                                <span data-set-icon="chev-right"></span>
+                            </span>
                         </div></li>
                     </ul>
-                    <div class="k-field set-lang">
-                        <label class="k-label" for="languagePreference">Language</label>
-                        <span class="k-select">
-                            <select class="k-input" id="languagePreference" aria-describedby="languageNote languageStatus">
-                                <option value="auto">Automatic (detected)</option>
-                                <option value="en" data-no-translate>English</option>
-                                <option value="es" data-no-translate>Español</option>
-                                <option value="fr" data-no-translate>Français</option>
-                                <option value="de" data-no-translate>Deutsch</option>
-                            </select>
-                            <span data-set-icon="caretDown"></span>
-                        </span>
-                        <span class="k-hint" id="languageNote">Automatic uses your browser's language and country settings; English is the fallback.</span>
-                        <p class="k-small set-status" id="languageStatus" role="status" aria-live="polite"></p>
-                    </div>
+                    <p class="k-small set-note" id="languageNote">Automatic uses your browser's language and country settings; English is the fallback.</p>
+                    <p class="k-small set-status" id="languageStatus" role="status" aria-live="polite"></p>
                 </section>
 
                 <!-- Your data -->
-                <section class="k-section" id="privacy" aria-labelledby="privacyTitle">
-                    <div class="k-section-head"><h2 id="privacyTitle">Your data</h2></div>
-                    <p class="k-small set-lead">What HAVOC keeps, and the rules it keeps it under.</p>
-                    <ul class="k-list">
-                        <li><a class="k-row" href="/html/privacy.html"><span class="k-row-icon" data-set-icon="lock"></span><span class="k-row-text"><b>Privacy policy</b></span><span class="k-row-end" data-set-icon="caretRight"></span></a></li>
-                        <li><a class="k-row" href="/html/tos.html"><span class="k-row-icon" data-set-icon="book"></span><span class="k-row-text"><b>Terms of service</b></span><span class="k-row-end" data-set-icon="caretRight"></span></a></li>
+                <section class="k-section" id="data" aria-labelledby="dataTitle">
+                    <div class="k-section-head"><h2 id="dataTitle">Your data</h2></div>
+                    <ul class="k-list is-surface">
+                        <li><a class="k-row" href="/html/privacy.html"><span class="k-row-icon" data-set-icon="lock"></span><span class="k-row-text"><b>Privacy policy</b></span><span class="k-row-end" data-set-icon="chev-right"></span></a></li>
+                        <li><a class="k-row" href="/html/tos.html"><span class="k-row-icon" data-set-icon="book"></span><span class="k-row-text"><b>Terms of service</b></span><span class="k-row-end" data-set-icon="chev-right"></span></a></li>
                         <li><div class="k-row is-off" aria-disabled="true"><span class="k-row-icon" data-set-icon="comment"></span><span class="k-row-text"><b>Contact us</b><span>Not available right now</span></span></div></li>
                     </ul>
+                    <p class="k-small set-note">What HAVOC keeps, and the rules it keeps it under.</p>
                 </section>
 
                 <!-- Admin: only for admins (settings.js shows it). -->
                 <section class="k-section" id="adminCard" aria-labelledby="adminTitle" hidden>
                     <div class="k-section-head"><h2 id="adminTitle">Admin</h2></div>
-                    <ul class="k-list">
-                        <li><a class="k-row" href="/html/admin.html"><span class="k-row-icon" data-set-icon="shield"></span><span class="k-row-text"><b>Open the admin panel</b><span>Members, reports and photos.</span></span><span class="k-row-end" data-set-icon="caretRight"></span></a></li>
+                    <ul class="k-list is-surface">
+                        <li><a class="k-row" href="/html/admin.html"><span class="k-row-icon" data-set-icon="shield"></span><span class="k-row-text"><b>Open the admin panel</b><span>Members, reports and photos.</span></span><span class="k-row-end" data-set-icon="chev-right"></span></a></li>
                     </ul>
                 </section>
 
                 <!-- Leaving: set apart, at the end. -->
                 <section class="k-section set-leave" id="delete" aria-label="Log out or delete your account">
-                    <ul class="k-list">
+                    <ul class="k-list is-surface">
                         <li><button type="button" class="k-row" id="logoutBtn2"><span class="k-row-icon" data-set-icon="signOut"></span><span class="k-row-text"><b>Log out</b></span></button></li>
                         <li><button type="button" class="k-row is-danger" id="deleteStart" aria-haspopup="dialog"><span class="k-row-icon" data-set-icon="trash"></span><span class="k-row-text"><b>Delete account</b><span>Everything goes, for good.</span></span></button></li>
                     </ul>
                 </section>
 
-                <!-- TEMPORARY: the iOS 26 top-blur test page (html/edge-lab.html). Remove this
-                     section, and the edge-lab files, once the blur question is settled. -->
+                <!-- TEMPORARY: the iOS 26 top-blur test page (html/edge-lab.html). Kept until Andrija has
+                     checked the orange build on the iPhone (PLAN answer 5); then remove this section
+                     and the edge-lab files. -->
                 <section class="k-section" id="edgeLab" aria-label="Blur test (temporary)">
-                    <ul class="k-list">
-                        <li><a class="k-row" href="/html/edge-lab.html"><span class="k-row-icon" data-set-icon="eye"></span><span class="k-row-text"><b>Blur test</b><span>Temporary. Checks the blur at the top of the app.</span></span><span class="k-row-end" data-set-icon="caretRight"></span></a></li>
+                    <ul class="k-list is-surface">
+                        <li><a class="k-row" href="/html/edge-lab.html"><span class="k-row-icon" data-set-icon="eye"></span><span class="k-row-text"><b>Blur test</b><span>Temporary. Checks the blur at the top of the app.</span></span><span class="k-row-end" data-set-icon="chev-right"></span></a></li>
                     </ul>
                 </section>
             </div>
@@ -299,6 +335,27 @@
                 </div>
                 <button class="k-cta" type="submit">Save username</button>
                 <button class="k-ghost" type="button" data-k-close="sheet-username" id="usernameCancel">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Link an account: the handle only, checked here and again by set_my_link(). -->
+    <div class="k-overlay" id="sheet-link" hidden>
+        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-link-title">
+            <span class="k-grabber" aria-hidden="true"></span>
+            <div class="k-sheet-head">
+                <h2 id="sheet-link-title" tabindex="-1">Link Instagram</h2>
+                <button class="icon-btn" type="button" data-k-close="sheet-link" aria-label="Close" data-set-icon="x"></button>
+            </div>
+            <form class="k-form" id="linkForm" novalidate>
+                <div class="k-field">
+                    <label class="k-label" for="linkInput" id="linkLabel">Your Instagram handle</label>
+                    <span class="set-at-wrap"><span class="set-at" aria-hidden="true">@</span><input class="k-input" id="linkInput" type="text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="yourname" aria-describedby="linkHint linkStatus"></span>
+                    <span class="k-hint" id="linkHint">Just the handle, not a link. It shows on your profile.</span>
+                    <p class="k-error" id="linkStatus" role="alert" hidden></p>
+                </div>
+                <button class="k-cta" type="submit" id="linkSave">Link</button>
+                <button class="k-ghost" type="button" data-k-close="sheet-link" id="linkCancel">Cancel</button>
             </form>
         </div>
     </div>
@@ -332,9 +389,10 @@
     <script src="/js/ranks.js?v=4"></script>
     <script src="/js/local-price.js?v=1"></script>
     <script src="/js/profanity.js?v=1"></script>
+    <script src="/js/profile-extras.js?v=1"></script>
     <script src="/js/account.js?v=3"></script>
-    <script src="/js/settings.js?v=17"></script>
-    <script src="/js/rail.js?v=29"></script>
+    <script src="/js/settings.js?v=19"></script>
+    <script src="/js/rail.js?v=30"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

@@ -2,19 +2,19 @@
    js/exercise-library.js draws on every page that uses them (the form sheet and the
    picker). Linked by exercises.html; exercise-library.js adds this same file to any
    other page the first time it builds a sheet, so the sheets look the same everywhere.
-   Mockup: zz-havoc/concept-11/pages/exercises.html. Page classes start with exf-;
+   HAVOC orange: photo-card hero (css/havoc-card-hero.css), search pill, chips, rows in a
+   grouped card with thumbs; the sheets in the orange sheet language. Page classes start with exf-;
    the shared sheets keep their old ex- names (other pages' scripts look for them).
    Colours only from the HAVOC variables. */
 
 /* =========================================================== the page */
 
 /* ---------- hero: the search sits where the button would ---------- */
-.exf .exf-hero .k-hero-body { padding-top: calc(var(--safe-top) + 96px); }
-.exf .exf-hero .k-hero-title.is-long { max-width: 12ch; overflow-wrap: normal; hyphens: manual; }
-.exf-searchform { margin: 18px 0 0; }
+.exf .exf-hero .k-hero-title.is-long { overflow-wrap: normal; hyphens: manual; }
+.exf-searchform { margin: 16px 0 0; }
 .exf-searchform .k-search > .ic { width: 20px; height: 20px; }
-.exf-searchform .k-input { background: rgba(28, 29, 34, .92); font-size: 17px; }
-.exf-searchform .k-input:focus-visible { box-shadow: inset 0 0 0 1.5px var(--you); outline: none; }
+.exf .exf-searchform .k-input { background: var(--card-deep); box-shadow: inset 0 0 0 1px var(--k-line-strong); font-size: 16px; }
+.exf .exf-searchform .k-input:focus-visible { box-shadow: inset 0 0 0 1.5px #fff; outline: none; }
 .exf-searchform .k-search-clear .ic { width: 20px; height: 20px; }
 .exf-back .ic { width: 24px; height: 24px; }
 
@@ -23,23 +23,25 @@
 body.exf-is-searching .exf-hero .k-hero-media,
 body.exf-is-searching .exf-hero .k-hero-line,
 body.exf-is-searching .exf-hero .k-hero-title { display: none; }
-body.exf-is-searching .exf-hero .k-hero-body { padding-top: calc(var(--safe-top) + 60px); }
+body.exf-is-searching .exf-hero.is-card { min-height: 0; background: none; border-radius: 0; margin-left: 0; margin-right: 0; }
+body.exf-is-searching .exf-hero.is-card .k-hero-body { padding: 0 var(--pad); }
 body.exf-is-searching .exf-hero::after { display: none; }
 body.exf-is-searching .exf-searchform { margin-top: 0; }
 
 /* ---------- chips stay with the list while it scrolls ---------- */
 .exf-chipbar {
   position: sticky; top: var(--safe-top); z-index: 20; padding: 12px var(--pad) 10px;
-  /* Solid black, hard edge, the kit hairline; the second shadow fills the notch above the
+  /* Solid page colour, hard edge, the kit hairline; the second shadow fills the notch above the
      chips (top: safe-top) so nothing shows under the clock before the top bar sticks. */
-  background: #000;
-  box-shadow: inset 0 -1px 0 var(--k-line), 0 calc(-1 * var(--safe-top)) 0 #000;
+  margin-top: 8px;
+  background: var(--hv-bg);
+  box-shadow: inset 0 -1px 0 var(--k-line), 0 calc(-1 * var(--safe-top)) 0 var(--hv-bg);
 }
 /* The stuck top bar keeps its own hairline: it sticks (scroll ~60) long before the chips
    reach it, and rows scroll under the bar alone in between. */
 /* Under the fixed top bar once it shows (phone). */
-body:has(.exf .k-top.is-stuck) .exf-chipbar { top: calc(var(--safe-top) + 60px); }
-.exf-chipbar .k-chip { min-height: 44px; flex: none; }
+body:has(.exf .k-top.is-stuck) .exf-chipbar { top: calc(var(--safe-top) + 56px); }
+.exf-chipbar .k-chip { min-height: 36px; flex: none; }
 body[data-exf-state="loading"] .exf-chipbar,
 body[data-exf-state="error"] .exf-chipbar { display: none; }
 
@@ -48,8 +50,8 @@ body[data-exf-state="error"] .exf-chipbar { display: none; }
 .exf .exf-results[hidden], .exf .exf-loading[hidden], .exf .exf-error[hidden] { display: none; }
 .exf-row { text-align: left; }
 .exf-thumb {
-  width: 56px; height: 56px; flex: none; border-radius: 12px; overflow: hidden;
-  background: var(--surface); display: grid; place-items: center; color: var(--muted);
+  width: 52px; height: 52px; flex: none; border-radius: var(--r-md); overflow: hidden;
+  background: var(--fill); display: grid; place-items: center; color: var(--muted);
 }
 .exf-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .exf-thumb svg {
@@ -57,9 +59,11 @@ body[data-exf-state="error"] .exf-chipbar { display: none; }
   fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
 }
 .exf-row .k-row-text b { overflow-wrap: anywhere; }
-.exf-row .k-row-end .ic { width: 20px; height: 20px; }
+.exf-row .k-row-end .ic { width: 20px; height: 20px; color: var(--muted-2); }
+.k-list.is-surface .exf-row { min-height: 72px; padding: 10px 16px 10px 10px; }
+.k-list.is-surface > li:has(.exf-row) + li::before { left: 74px; }
 @media (hover: hover) {
-  .exf-row:hover .k-row-text b { color: var(--you-soft); }
+  .exf-row:hover { background: var(--press, #19191B); }
 }
 .exf-more { padding-top: 16px; }
 .exf-more[hidden] { display: none; }
@@ -76,9 +80,9 @@ body[data-exf-state="error"] .exf-chipbar { display: none; }
 /* ---------- loading and error ---------- */
 .exf .exf-loading { padding-top: 12px; }
 .exf-skel-chips { display: flex; gap: 8px; margin: 0 0 20px; overflow: hidden; }
-.exf-skel-chips .k-skel { width: 72px; height: 44px; border-radius: 999px; flex: none; }
+.exf-skel-chips .k-skel { width: 72px; height: 36px; border-radius: var(--r-sm); flex: none; }
 .exf-skel-row { padding: 10px 0; }
-.exf-skel-thumb { width: 56px; height: 56px; border-radius: 12px; flex: none; }
+.exf-skel-thumb { width: 52px; height: 52px; border-radius: var(--r-md); flex: none; }
 .exf .exf-error { padding-top: 20px; }
 .exf-error .k-banner .ic { width: 22px; height: 22px; flex: none; }
 .exf-retry { margin-top: 12px; }
@@ -88,14 +92,14 @@ body[data-exf-state="error"] .exf-chipbar { display: none; }
 
 /* Computers: the rail is beside the page; the hero needs no room for a bar. */
 @media (min-width: 1081px) {
-  .exf .exf-hero .k-hero-body { padding-top: 40px; }
   .exf .exf-back { display: none; }
   .exf .k-top { display: none; }
-  body.exf-is-searching .exf-hero .k-hero-body { padding-top: 8px; }
 }
 @media (max-height: 700px) and (max-width: 1080px) {
-  .exf .exf-hero .k-hero-body { padding-top: calc(var(--safe-top) + 72px); }
+  .exf .exf-hero.is-card .k-hero-body { padding-top: 72px; }
+  .exf .exf-hero.is-card { min-height: 0; }
 }
+
 
 /* =========================================================== the shared sheets */
 /* Scoped to the HAVOC look (data-look="violet" keeps its old internal name). */
@@ -103,22 +107,22 @@ body[data-exf-state="error"] .exf-chipbar { display: none; }
 /* ---------- the form sheet ---------- */
 :root[data-look="violet"] .ex-form-sheet .ex-form-head h3 {
   margin: 0; padding-right: 48px;
-  font: 400 34px/36px var(--display); text-transform: uppercase; letter-spacing: .01em;
+  font: 700 24px/1.15 var(--display); text-transform: none; letter-spacing: var(--display-track);
   overflow-wrap: anywhere; text-wrap: balance;
 }
-:root[data-look="violet"] .ex-form-sheet .ex-shown { margin: 6px 0 0; font: 400 14px/20px var(--body); color: var(--muted); }
+:root[data-look="violet"] .ex-form-sheet .ex-shown { margin: 6px 0 0; font: 400 13.5px/18px var(--body); color: var(--muted); letter-spacing: .02em; }
 :root[data-look="violet"] .ex-form-sheet .ex-shown span { color: var(--text); font-weight: 600; }
 :root[data-look="violet"] .ex-form-sheet .ex-meta { gap: 8px; margin-top: 14px; }
 :root[data-look="violet"] .ex-form-sheet .ex-meta .tag {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px;
-  border: 0; border-radius: 999px; background: var(--surface-2); color: var(--text);
-  font: 600 14px/20px var(--body);
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px;
+  border: 0; border-radius: var(--r-sm); background: var(--fill-2); color: var(--text); box-shadow: none;
+  font: 400 15px/20px var(--body);
 }
 :root[data-look="violet"] .ex-form-sheet .ex-meta .tag :is(i, svg) { color: var(--muted); font-size: 16px; }
 :root[data-look="violet"] .ex-form-sheet .ex-also { margin-top: 10px; font: 400 14px/20px var(--body); color: var(--muted); }
 
 /* The photo pair: one frame, a hard cut between start and end, and a Start / End switch. */
-:root[data-look="violet"] .ex-photo { border-radius: var(--radius); background: #000; box-shadow: none; margin-bottom: 20px; }
+:root[data-look="violet"] .ex-photo { border-radius: var(--r-lg); background: var(--card-deep); box-shadow: none; margin-bottom: 20px; }
 :root[data-look="violet"] .ex-photo-wrap .ex-photo { margin-bottom: 0; }
 :root[data-look="violet"] .ex-photo img { filter: saturate(.85) contrast(1.04); }
 /* exercise-library.js flips the pair itself (data-at) once both photos are in, so the
@@ -132,24 +136,24 @@ body[data-exf-state="error"] .exf-chipbar { display: none; }
 :root[data-look="violet"] .ex-photo-seg[hidden] { display: none; }
 :root[data-look="violet"] .ex-photo-wrap { margin: 0 0 20px; }
 
-/* Steps: ruled rows with big quiet numbers. */
+/* Steps: ruled rows, the number in a small grey circle. */
 :root[data-look="violet"] .ex-form-sheet .ex-steps { display: block; counter-reset: ex-step; }
 :root[data-look="violet"] .ex-form-sheet .ex-steps li {
-  display: block; position: relative; padding: 12px 0 12px 40px;
-  font: 400 16px/24px var(--body); color: var(--text);
+  display: block; position: relative; padding: 14px 0 14px 44px;
+  font: 400 16px/24px var(--body); color: var(--text); letter-spacing: .01em;
   border-top: 1px solid var(--k-line);
 }
 :root[data-look="violet"] .ex-form-sheet .ex-steps li:last-child { border-bottom: 1px solid var(--k-line); }
 :root[data-look="violet"] .ex-form-sheet .ex-steps li::before {
-  content: counter(ex-step); position: absolute; left: 0; top: 12px;
-  width: auto; height: auto; margin: 0; border-radius: 0; background: none;
-  font: 400 22px/24px var(--display); color: var(--muted);
+  content: counter(ex-step); position: absolute; left: 0; top: 14px;
+  display: grid; place-items: center; width: 28px; height: 28px; margin: 0; border-radius: 50%; background: var(--fill-2);
+  font: 600 13px/1 var(--body); color: var(--text-meta); font-variant-numeric: tabular-nums;
 }
 :root[data-look="violet"] .ex-form-sheet .ex-loading { color: var(--muted); }
 :root[data-look="violet"] .ex-form-sheet .ex-none { margin: 4px 0 0; font: 400 15px/22px var(--body); color: var(--muted); }
 :root[data-look="violet"] .ex-sheet .ex-fail {
-  padding: 14px 16px; border-radius: var(--radius); background: rgba(255, 77, 94, .1);
-  color: var(--text); font: 600 15px/22px var(--body);
+  padding: 14px 16px; border-radius: var(--r-md); background: var(--tag-cardio-bg);
+  color: var(--text); font: 500 15px/22px var(--body);
 }
 :root[data-look="violet"] .ex-sheet .ex-fail p { margin: 0 0 10px; }
 :root[data-look="violet"] .ex-sheet .ex-fail .btn { min-height: 44px; }
@@ -160,17 +164,18 @@ body[data-exf-state="error"] .exf-chipbar { display: none; }
 
 /* ---------- the picker: search and parts stay put, ruled rows below ---------- */
 :root[data-look="violet"] .ex-picker .ex-pick-head { background: var(--k-sheet); box-shadow: 0 1px 0 var(--k-line); }
-:root[data-look="violet"] .ex-picker .ex-pick-top h3 { font: 400 28px/32px var(--display); text-transform: uppercase; letter-spacing: .01em; }
-:root[data-look="violet"] .ex-picker .inp.ex-search { min-height: 52px; border-radius: 999px; }
+:root[data-look="violet"] .ex-picker .ex-pick-top h3 { font: 700 24px/1.15 var(--display); text-transform: none; letter-spacing: var(--display-track); }
+:root[data-look="violet"] .ex-picker .inp.ex-search { min-height: 48px; border-radius: 999px; background: var(--card); border: 0; box-shadow: none; font-size: 16px; }
+:root[data-look="violet"] .ex-picker .inp.ex-search:focus { box-shadow: inset 0 0 0 1.5px #fff; }
 :root[data-look="violet"] .ex-picker .ex-results { display: block; margin-top: 8px; }
 :root[data-look="violet"] .ex-picker .ex-item {
   padding: 6px 0; border: 0; border-radius: 0; background: none;
   border-top: 1px solid var(--k-line);
 }
 :root[data-look="violet"] .ex-picker .ex-item:last-child { border-bottom: 1px solid var(--k-line); }
-:root[data-look="violet"] .ex-picker .ex-item .ex-thumb { border-radius: 12px; background: var(--surface-2); color: var(--muted); }
-:root[data-look="violet"] .ex-picker .ex-item-name b { font: 600 16px/22px var(--body); color: var(--text); }
-:root[data-look="violet"] .ex-picker .ex-item-name small { font: 400 14px/20px var(--body); color: var(--muted); }
+:root[data-look="violet"] .ex-picker .ex-item .ex-thumb { border-radius: var(--r-md); background: var(--fill-2); color: var(--muted); }
+:root[data-look="violet"] .ex-picker .ex-item-name b { font: 500 16px/22px var(--body); color: var(--text); letter-spacing: .01em; }
+:root[data-look="violet"] .ex-picker .ex-item-name small { font: 400 13.5px/18px var(--body); color: var(--muted); letter-spacing: .02em; }
 :root[data-look="violet"] .ex-picker .ex-item-form { width: 44px; height: 44px; flex: none; }
 :root[data-look="violet"] .ex-picker .ex-msg { color: var(--muted); }
 :root[data-look="violet"] .ex-picker .ex-more .btn { width: 100%; min-height: 48px; border-radius: var(--radius-btn); }
@@ -188,7 +193,7 @@ body[data-exf-state="error"] .exf-chipbar { display: none; }
     position: absolute; top: 14px; right: -10px; margin: 0;
     background: none; color: var(--text); font-size: 22px;
   }
-  :root[data-look="violet"] .ex-sheet .sheet-top .sheet-x:active { background: rgba(243, 241, 236, .12); }
+  :root[data-look="violet"] .ex-sheet .sheet-top .sheet-x:active { background: var(--fill); }
   :root[data-look="violet"] .ex-picker .ex-pick-top { padding-right: 48px; }
 }
 /* Computers: no top bar from ui.js, so the head carries its own X. */
@@ -199,3 +204,13 @@ body[data-exf-state="error"] .exf-chipbar { display: none; }
   :root[data-look="violet"] .ex-picker .ex-pick-top .sheet-actions { display: none; }
   :root[data-look="violet"] .ex-sheet .ex-form-x .ph { font-size: 22px; }
 }
+
+/* ---------- the picker's body-part chips: the kit chip (34 tall, r8, grey; on = white) ---------- */
+:root[data-look="violet"] .ex-picker .ex-parts .filter-chip {
+  min-height: 34px; padding: 0 14px; border: 0; border-radius: var(--r-sm);
+  background: var(--fill-2); color: var(--text); box-shadow: none;
+  font: 400 15px/20px var(--body); letter-spacing: .01em;
+}
+:root[data-look="violet"] .ex-picker .ex-parts .filter-chip.is-on,
+:root[data-look="violet"] .ex-picker .ex-parts .filter-chip[aria-pressed="true"] { background: #fff; color: #111; font-weight: 500; }
+:root[data-look="violet"] .ex-picker .ex-parts .filter-chip:active { transform: scale(.97); }

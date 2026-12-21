@@ -1,17 +1,17 @@
-// Your profile, the dock's Profile tab: your face and name with your rank,
-// the streak (the same card as Home's), a calendar of the days you trained,
-// three trends measured against your own plan, the achievement you are
-// closest to, and a short list of rows (edit profile, the shop, invite
-// friends, who sees your lifts, your public page). Everything here is your
-// own data, read straight from your own rows; nothing is compared with
-// anyone else, apart from your place among the ranked (my_rank).
+// Your profile, the menu's Profile place: a photo hero under a square sheet
+// with your face (and rank frame), name, rank and RP, streak and linked
+// accounts; the bar to the next division; Activity | Records; your year in
+// months (the days are on Home, private); the streak card (the same as
+// Home's); three trends against your own plan; the achievement you are
+// closest to; and More (the shop, invite friends, your public page). The
+// shared orange parts are js/profile-orange.js. Everything here is your own
+// data, read straight from your own rows; nothing is compared with anyone
+// else, apart from your place among the ranked (my_rank).
 (function () {
     const db = window.broteinSupabase;
     const $ = (id) => document.getElementById(id);
     const DAY = 86400000;
-    // The HAVOC look (css/havoc-profile.css): a letterbox cover with your name,
-    // your face beside your handle and rank, the streak as a film reel, your
-    // records, then the calendar, trends, achievements and More.
+    // The orange look: css/havoc-profile.css.
 
     let user = null;
     let profile = null;
@@ -56,8 +56,9 @@
         return window.BroteinI18n ? window.BroteinI18n.getLanguage() : (document.documentElement.lang || undefined);
     }
 
-    // Dates read day/month everywhere: 27/10.
+    // A rough date, day first ("22 Oct"), the same as the Activity rows (profile-orange.js).
     function dayMonth(date) {
+        if (window.PfOrange) return window.PfOrange.roughDate(date);
         return String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0');
     }
 
@@ -178,57 +179,77 @@
     const whole = (n) => Math.max(0, Math.round(Number(n) || 0)).toLocaleString(lang());
 
     // Beside the bar. Ranked still locked: "Ranked in 6 days". No rank yet:
-    // "2 of 3 workouts". With a rank: what is left to the next one, your place
-    // as an Olympian, or nothing with no rank above.
+    // "2 of 3 workouts". With a rank: the RP to the next division ("260 RP to
+    // go"), your place as an Olympian, or nothing with no rank above.
     function barLine(state) {
         if (state.state === 'locked') return [state.title, state.value].filter(Boolean).join(' ');
         if (state.state === 'unplaced') return state.value;
         if (state.rank === 'olympian') return rank.position ? fill('#{n} in the top 100', { n: whole(rank.position) }) : '';
-        if (state.to === state.rank || !rank.next) return '';
-        return fill('{n} RP to {rank}', { n: whole(rank.next.need), rank: t(window.BroteinRanks.name(state.to)) });
+        if (state.need == null || !state.nextLabel) return '';
+        return fill('{n} RP to go', { n: whole(state.need) });
     }
 
-    // Over the bar: what it measures. The lock, the way to a first rank, the
-    // rank it fills towards, or with no rank above to fill towards (Olympian,
-    // or a Universal kept out of the top 100) the rank you hold, "Olympian
-    // rank" (PART2-SPEC D51).
+    // Over the bar: what it fills towards. The lock, the way to a first rank,
+    // the next division ("Next: Gold I"), or with nothing above to fill
+    // towards (Olympian, a Universal kept out of the top 100) the rank you
+    // hold, "Olympian rank".
     function barLabel(state) {
         if (state.state === 'locked') return t('Locked');
         if (state.state === 'unplaced') return t('Progress to your first rank');
-        const ranks = window.BroteinRanks;
-        return state.to === state.rank ? fill('{rank} rank', { rank: t(ranks.name(state.rank)) })
-            : fill('Progress to {rank}', { rank: t(ranks.name(state.to)) });
+        if (!state.nextLabel || state.to === state.rank && !state.division) {
+            return fill('{rank} rank', { rank: t(window.BroteinRanks.name(state.rank)) });
+        }
+        return fill('Next: {rank}', { rank: state.nextLabel });
     }
 
     // The bar under your name, as the Ranked page's: how full it is, the
     // words over it and the line beside it, from ranks.js's status() (the one
     // place that knows the states and the bar's sum). Before your rank comes
     // (loading, no ranks yet, an error) the bar is empty and says nothing.
+    function rankState() {
+        return rank && window.BroteinRanks ? window.BroteinRanks.status(rank) : null;
+    }
+
     function rankProgress() {
-        const state = rank && window.BroteinRanks ? window.BroteinRanks.status(rank) : null;
+        const state = rankState();
         if (!state) return { value: 0, label: '', meta: '' };
         return { value: state.fill, label: barLabel(state), meta: barLine(state) };
     }
 
-    // "@sam · [badge] Gold" (ranks.js paints the rank, Unranked as the word
-    // alone); just "@sam" until the rank is known.
+    // "@sam · Gold II" and the RP chip; just "@sam" until the rank is known.
     function handleHtml() {
         const ranks = window.BroteinRanks;
-        const known = Boolean(rank && ranks);
-        if (known && profile.username) ranks.knowRank(profile.username, rank.rank);
-        if (profile.username) {
-            return `<span data-no-translate>@${escapeHtml(profile.username)}</span>` +
-                (known ? `<span data-rank="${escapeHtml(profile.username)}" data-rank-sep=" · "></span>` : '');
-        }
-        // No username yet: the rank on its own.
-        return known ? `<span class="rank-tag">${ranks.badgeHtml(rank.rank)}<span class="rank-name">${escapeHtml(ranks.name(rank.rank))}</span></span>` : '';
+        const state = rankState();
+        if (state && profile.username) ranks.knowRank(profile.username, rank.rank, state.division ? state.division.label : undefined);
+        const at = profile.username ? `<span class="pf-at" data-no-translate>@${escapeHtml(profile.username)}</span>` : '';
+        if (!state) return at;
+        const name = state.state === 'placed' ? state.labelHtml : escapeHtml(state.title);
+        const chip = state.state === 'placed' ? `<span class="k-points">${icon('star')}<span data-no-translate>${escapeHtml(state.value)}</span></span>` : '';
+        return `${at}${at ? '<span class="pf-dot" aria-hidden="true">·</span>' : ''}<span class="pf-rank">${name}</span>${chip}`;
+    }
+
+    // "23 day streak" under the rank, with the flame (nothing at zero).
+    function drawMeta() {
+        const meta = $('pfMeta');
+        const n = streak ? Number(streak.current) || 0 : 0;
+        meta.hidden = !n;
+        meta.innerHTML = n ? `${icon('flame')}<span>${escapeHtml(fill(n === 1 ? '1 day streak' : '{n} day streak', { n: whole(n) }))}</span>` : '';
+    }
+
+    // Linked accounts: only the ones you linked, once the database has them.
+    function drawLinks() {
+        const extras = window.BroteinExtras ? window.BroteinExtras.mine(profile) : null;
+        $('pfLinks').innerHTML = extras && extras.ready && window.PfOrange ? window.PfOrange.linksHtml(extras.links) : '';
     }
 
     function drawHeader() {
         drawFace();
         $('opName').textContent = profile.name || (profile.username ? '@' + profile.username : t('Your profile'));
-        drawNameFlame();
+        const state = rankState();
+        $('pfFrame').innerHTML = state && state.state === 'placed' && window.PfOrange ? window.PfOrange.frameHtml(state.rank) : '';
         $('opHandle').innerHTML = handleHtml();
+        drawMeta();
+        drawLinks();
         const bar = rankProgress();
         const percent = Math.round(bar.value * 100);
         $('xpFill').style.setProperty('--xp', percent + '%');
@@ -240,7 +261,7 @@
         $('xpMeta').textContent = bar.meta;
         // The link's one name: its line, or the page it opens while there is
         // none (else it was the bar's value and the line read twice, or "0").
-        $('opRank').setAttribute('aria-label', bar.meta || t('Ranked'));
+        $('opRank').setAttribute('aria-label', [bar.label, bar.meta].filter(Boolean).join(', ') || t('Ranked'));
         $('opRank').classList.toggle('is-empty', !bar.label && !bar.meta);
         if ($('vpXpLabel')) $('vpXpLabel').textContent = bar.label;
         // See what others see: your public page, once you have a handle.
@@ -257,7 +278,7 @@
     document.addEventListener('brotein:rank', (event) => {
         if (!event.detail || !event.detail.mine) return;
         rank = event.detail.mine;
-        if (profile && !$('board').hidden) drawHeader();
+        if (profile && !$('board').hidden) { drawHeader(); drawActivity(); }
     });
 
     // The picker (avatar-picker.js) saves, removes and puts back; this page
@@ -296,66 +317,40 @@
         drawAchievements();
     });
 
-    // ---- the streak: a reel -------------------------------------------------
-    // The number as a title card, then the last ten days as frames of a film
-    // strip (today last). The count is the server's (my_streak): today only
-    // counts once the workout is finished. A tap opens streak.js's sheet with
-    // what each mark means.
-    // The ten frames are streak.js's (BroteinStreak.filmHtml), the same as
-    // Home's reel, so both pages show the same days the same way.
-    const SAVER_DAYS = 7;
-
-    // A saver that covered a miss this past week, said once under the film so
-    // it is not a surprise (the same line Home's old chain showed). Within a
-    // week the weekday name says which day.
-    function saverLine(history) {
-        const list = (history || []).slice(-SAVER_DAYS).reverse();
-        const saved = list.find((entry) => entry && entry.s === 'shield');
-        if (!saved) return '';
-        const day = parseDay(saved.d).toLocaleDateString(lang(), { weekday: 'long' });
-        return `<p class="pf-saved pf-pad">${icon('shield')}<span>${escapeHtml(fill('A saver covered {day}’s miss.', { day }))}</span></p>`;
-    }
-
-    // The flame for your current streak (one of streak.js's five) beside your
-    // name, as someone's profile shows it beside theirs. Nothing at zero.
-    function drawNameFlame() {
-        const name = $('opName');
-        if (!name) return;
-        const old = name.querySelector('.flame');
-        if (old) old.remove();
-        if (!streak || !window.BroteinStreak || typeof window.BroteinStreak.tierIcon !== 'function') return;
-        const mark = window.BroteinStreak.tierIcon(Number(streak.current) || 0);
-        if (mark) name.insertAdjacentHTML('beforeend', mark);
+    // ---- the streak: the same card as Home's ---------------------------------
+    // streak.js's cardHtml (gray until today's workout is done, then lit, the
+    // chain with rest dashes and a perfect week), shown still: the fire plays
+    // on Home, where the workout is finished. The count is the server's
+    // (my_streak). A tap opens streak.js's sheet with what each mark means.
+    // No saver count here (the shop shows the ones you own).
+    function plannedDays() {
+        return window.BroteinMonth ? window.BroteinMonth.planner({
+            plan: planRow, overrides: profile && profile.training_day_overrides, moves
+        }) : null;
     }
 
     function drawStreak() {
         if (streak === undefined) return;
         const box = $('streakCard');
-        if (!streak) {
-            box.innerHTML = `<p class="k-small pf-pad">${escapeHtml(t('Your streak is not available right now.'))}</p>`;
-            drawNameFlame();
+        const S = window.BroteinStreak;
+        if (!streak || !S || typeof S.cardHtml !== 'function') {
+            box.innerHTML = `<p class="k-small">${escapeHtml(t('Your streak is not available right now.'))}</p>`;
+            drawMeta();
             return;
         }
-        const current = Number(streak.current) || 0;
-        const note = window.BroteinStreak && typeof window.BroteinStreak.noteText === 'function' ? window.BroteinStreak.noteText(streak) : '';
-        const zeroLine = streak.today === 'pending'
-            ? (Number(streak.best) > 0 ? 'Today’s session starts a new streak.' : 'Your first session is today.')
-            : (Number(streak.best) > 0 ? 'Your next session starts a new streak.' : 'Your first session starts your streak.');
-        const line = current ? note : t(zeroLine);
-        const savers = saversText();
-        box.innerHTML = `<div class="pf-reel-head">
-                <div class="pf-reel-big"><span class="pf-reel-num" data-streak-num>${current}</span>
-                    <span class="pf-reel-label"><b>${escapeHtml(t('day streak'))}</b>${line ? `<span>${escapeHtml(line)}</span>` : ''}</span></div>
-                ${savers ? `<span class="k-badge pf-savers">${icon('shield')}${escapeHtml(savers)}</span>` : ''}
-            </div>
-            ${window.BroteinStreak && typeof window.BroteinStreak.filmHtml === 'function'
-                ? `<div class="pf-film">${window.BroteinStreak.filmHtml(streak.history)}</div>` : ''}
-            ${saverLine(streak.history)}
-            ${window.BroteinStreak && typeof window.BroteinStreak.openSheet === 'function'
-                ? `<button type="button" class="pf-reel-open" id="streakOpen" aria-haspopup="dialog" aria-label="${escapeHtml(t('Your streak: what each day means'))}"></button>` : ''}`;
+        const planned = plannedDays();
+        box.innerHTML = S.cardHtml(streak, planned ? { planned } : {})
+            + (typeof S.openSheet === 'function'
+                ? `<button type="button" class="pf-reel-open" id="streakOpen" aria-haspopup="dialog" aria-label="${escapeHtml(t('Your streak: what each day means'))}"></button>` : '');
+        const card = box.querySelector('.sf-card');
+        if (card && window.StreakFire) {
+            const num = Number(streak.current) || 0;
+            if (streak.today === 'done') window.StreakFire.lit(card, { num });
+            else window.StreakFire.gray(card, { num });
+        }
         const open = $('streakOpen');
-        if (open) open.addEventListener('click', (event) => window.BroteinStreak.openSheet(streak, event.currentTarget));
-        drawNameFlame();
+        if (open) open.addEventListener('click', (event) => S.openSheet(streak, event.currentTarget));
+        drawMeta();
     }
 
     // ---- the rows ---------------------------------------------------------
@@ -369,22 +364,14 @@
             <span class="k-row-end">${value ? `<span>${escapeHtml(value)}</span>` : ''}${extra || ''}${icon('caretRight')}</span>`;
     }
 
-    function saversText() {
-        if (!streak) return '';
-        const n = (Number(streak.shields) || 0) + (Number(streak.savers) || 0);
-        return n ? fill(n === 1 ? '{n} saver' : '{n} savers', { n }) : '';
-    }
-
     function drawRows() {
         const rows = [];
         if (unsaved()) {
             rows.push(`<a class="k-row pf-save" href="/html/settings.html#save-account">${rowInner('lock', 'Save your account', 'So your plan isn’t lost with this phone', '', '<span class="dot-badge" aria-hidden="true"></span>')}</a>`);
         }
-        rows.push(`<a class="k-row" href="/html/shop.html">${rowInner('storefront', 'Shop', '', saversText())}</a>`);
+        rows.push(`<a class="k-row" href="/html/shop.html">${rowInner('storefront', 'Shop', '', '')}</a>`);
         rows.push(`<a class="k-row" href="/html/referrals.html">${rowInner('userPlus', 'Invite friends', '', '')}</a>`);
-        if (profile.username) {
-            rows.push(`<a class="k-row" href="/html/profile.html?u=${encodeURIComponent(profile.username)}">${rowInner('eye', 'See what others see', '', '')}</a>`);
-        }
+        // "See what others see" is the button under More (#pfPublic).
         $('opRows').innerHTML = rows.map((row) => `<li>${row}</li>`).join('');
         drawRecords();
     }
@@ -425,19 +412,18 @@
         if (!section || !profile) return;
         const hasSwitch = 'show_records' in profile;
         const list = recordsSorted();
-        if (!hasSwitch && !list.length) { section.hidden = true; return; }
-        section.hidden = false;
+        if (!hasSwitch && !list.length) {
+            $('recAside').textContent = '';
+            $('recBody').innerHTML = loaded ? `<p class="pf-empty-note">${escapeHtml(t('Log a set with a weight and your best shows here.'))}</p>` : '';
+            return;
+        }
         const on = Boolean(profile.show_records);
         $('recAside').textContent = hasSwitch ? t(on ? 'Friends can see these' : 'Only you') : '';
         const shown = recordsAll ? list : list.slice(0, RECORDS_SHOWN);
-        const tiles = shown.map((row) => {
-            const when = row.achieved_on ? dayMonth(parseDay(row.achieved_on)) : '';
-            return `<li class="pf-record"><span data-no-translate>${escapeHtml(row.exercise)}</span><b data-no-translate>${escapeHtml(setText(row.weight_kg, row.reps, true))}</b>${when ? `<span class="pf-num">${escapeHtml(when)}</span>` : ''}</li>`;
-        }).join('');
         let body = '';
         if (records === null) body = '';
         else if (!list.length) body = `<p class="pf-empty-note">${escapeHtml(t('Log a set with a weight and your best shows here.'))}</p>`;
-        else body = `<ul class="pf-records-grid${shown.length % 2 ? ' is-odd' : ''}">${tiles}</ul>`;
+        else body = window.PfOrange ? window.PfOrange.recordGroupsHtml(shown, { dates: true }) : '';
         const more = list.length > RECORDS_SHOWN
             ? `<button type="button" class="k-ghost pf-all" id="recAll" aria-expanded="${recordsAll}">${escapeHtml(recordsAll ? t('Show fewer') : fill('Show all {n} lifts', { n: list.length }))}</button>`
             : '';
@@ -488,55 +474,16 @@
     // Saved from the picker's "Save your account first" sheet: the row goes.
     document.addEventListener('brotein:account-saved', () => { if (profile) drawRows(); });
 
-    // ---- the calendar: a month, or the whole year -------------------------
-    const VIEW_KEY = 'brotein_profile_cal';
-    const cal = { view: 'month', month: null, year: null };
-    try { if (localStorage.getItem(VIEW_KEY) === 'year') cal.view = 'year'; } catch (error) { /* no storage */ }
-
-    // What the calendar needs, worked out once from the rows.
+    // ---- your year: workouts per month (the days are on Home, private) -----
+    // Others see finished months only, and nothing while "Show my year on my
+    // profile" is off (Settings, Privacy); the switch needs the database
+    // update (BroteinExtras.mine().ready), else "coming soon".
     let days = null;
     function workOutDays() {
-        const done = new Set(logs.filter((l) => l.workout_done).map((l) => l.log_date));
-        // Past rest days and holidays come from the streak, which knows what
-        // the plan asked of each day back then.
-        const restPast = new Set(((streak && streak.history) || [])
-            .filter((entry) => entry.s === 'rest' || entry.s === 'holiday').map((entry) => entry.d));
-        const schedule = planRow && typeof weeklyScheduleFromRow === 'function'
-            ? weeklyScheduleFromRow(planRow, Array.isArray(profile.training_day_overrides) ? profile.training_day_overrides : null)
-            : null;
-        const joined = joinDate();
         days = {
-            done,
-            restPast,
-            schedule,
-            movedIn: new Set(moves.map((m) => m.rescheduled_date)),
-            movedAway: new Set(moves.map((m) => m.original_date)),
-            joinKey: joined ? dayKey(joined) : '',
+            done: new Set(logs.filter((l) => l.workout_done).map((l) => l.log_date)),
             todayKey: dayKey(today())
         };
-    }
-
-    // From today on: 'plan' for a training day in the plan (after any moves
-    // in the calendar), 'rest' for a rest day, '' without a plan.
-    function planOn(date, key) {
-        if (!days.schedule) return '';
-        if (days.movedIn.has(key)) return 'plan';
-        const slot = days.schedule[weekdayIndex(date)];
-        return slot && slot.type === 'training' && !days.movedAway.has(key) ? 'plan' : 'rest';
-    }
-
-    // The first and last month you can go to: back to the month you joined
-    // (or January last year, as far as the rows go), on to next month.
-    function bounds() {
-        const now = today();
-        let min = new Date(now.getFullYear() - 1, 0, 1);
-        const joined = joinDate();
-        if (joined && joined > min) min = new Date(joined.getFullYear(), joined.getMonth(), 1);
-        return { min, max: new Date(now.getFullYear(), now.getMonth() + 1, 1) };
-    }
-
-    function monthTitle(date) {
-        return date.toLocaleDateString(lang(), { month: 'long', year: 'numeric' });
     }
 
     function sessionsIn(fromKey, toKey) {
@@ -545,168 +492,53 @@
         return n;
     }
 
-    // "3 sessions in October", "1 session in October", "No sessions in October".
-    function countLine(n, when) {
-        if (!n) return fill('No sessions in {when}', { when });
-        return fill(n === 1 ? '1 session in {when}' : '{n} sessions in {when}', { n, when });
-    }
-
-    function drawMonth() {
-        const first = cal.month;
-        const { min, max } = bounds();
-        const prev = new Date(first.getFullYear(), first.getMonth() - 1, 1);
-        const next = new Date(first.getFullYear(), first.getMonth() + 1, 1);
-        const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-        const locale = lang();
-        const words = { done: t('trained'), plan: t('planned'), rest: t('rest day'), today: t('today') };
-
-        // Monday first, the narrow names from the language (5 Jan 2026 is a Monday).
-        const names = [];
-        for (let i = 0; i < 7; i++) names.push(new Date(2026, 0, 5 + i).toLocaleDateString(locale, { weekday: 'narrow' }));
-
-        const cells = [];
-        for (let i = 0; i < weekdayIndex(first); i++) cells.push('<span class="pf-day is-blank" aria-hidden="true"></span>');
-        const shown = new Set();
-        for (let d = 1; d <= last; d++) {
-            const date = new Date(first.getFullYear(), first.getMonth(), d);
-            const key = dayKey(date);
-            const classes = ['pf-day'];
-            const said = [];
-            let button = false;
-            if (days.done.has(key)) {
-                classes.push('is-done'); said.push(words.done); shown.add('done'); button = true;
-            } else if (key < days.joinKey) {
-                classes.push('is-before');
-            } else if (key >= days.todayKey) {
-                const plan = planOn(date, key);
-                if (plan === 'plan') { classes.push('is-plan'); said.push(words.plan); shown.add('plan'); }
-                else if (plan === 'rest' && key > days.todayKey) { classes.push('is-rest'); said.push(words.rest); shown.add('rest'); }
-            } else if (days.restPast.has(key)) {
-                classes.push('is-rest'); said.push(words.rest); shown.add('rest');
-            }
-            if (key === days.todayKey) { classes.push('is-today'); said.unshift(words.today); }
-            const label = [`${date.toLocaleDateString(locale, { weekday: 'long' })} ${dayMonth(date)}`].concat(said).join(', ');
-            cells.push(button
-                ? `<button type="button" class="${classes.join(' ')}" data-day="${key}" aria-label="${escapeHtml(label)}" aria-haspopup="dialog"><b aria-hidden="true">${d}</b></button>`
-                : `<span class="${classes.join(' ')}" role="img" aria-label="${escapeHtml(label)}"><b aria-hidden="true">${d}</b></span>`);
-        }
-
-        // Under it: the month's sessions and, for someone who has never
-        // trained, a Start button on a day the plan trains (the streak card
-        // above already says it is their first session).
-        const now = today();
-        const thisMonth = first.getFullYear() === now.getFullYear() && first.getMonth() === now.getMonth();
-        const never = workoutsTotal === 0 || (workoutsTotal === null && !days.done.size);
-        const firstToday = never && thisMonth && planOn(now, days.todayKey) === 'plan';
-        const monthName = first.toLocaleDateString(locale, { month: 'long' });
-        const count = sessionsIn(dayKey(first), dayKey(new Date(first.getFullYear(), first.getMonth(), last)));
-        const foot = `<b data-no-translate>${escapeHtml(countLine(count, monthName))}</b>`
-            + (firstToday ? `<a class="k-btn pf-start" href="/html/workout.html">${escapeHtml(t('Start workout'))}${icon('caretRight')}</a>` : '');
-        const legend = ['<span><i></i>' + escapeHtml(t('Trained')) + '</span>'];
-        if (shown.has('plan')) legend.push('<span><i class="p"></i>' + escapeHtml(t('Planned')) + '</span>');
-        if (shown.has('rest')) legend.push('<span><i class="r"></i>' + escapeHtml(t('Rest day')) + '</span>');
-
-        $('calCard').setAttribute('aria-label', monthTitle(first));
-        $('calCard').innerHTML = `
-            <div class="pf-cal-head">
-                <button type="button" class="icon-btn pf-arrow" data-cal-go="${dayKey(prev)}" aria-label="${escapeHtml(monthTitle(prev))}"${prev < min ? ' disabled' : ''}>${icon('caretLeft')}</button>
-                <h3 data-no-translate>${escapeHtml(monthTitle(first))}</h3>
-                <button type="button" class="icon-btn pf-arrow" data-cal-go="${dayKey(next)}" aria-label="${escapeHtml(monthTitle(next))}"${next > max ? ' disabled' : ''}>${icon('caretRight')}</button>
-            </div>
-            <div class="pf-dow" aria-hidden="true" data-no-translate>${names.map((n) => `<span>${escapeHtml(n)}</span>`).join('')}</div>
-            <div class="pf-days">${cells.join('')}</div>
-            <div class="pf-cal-foot">${foot}<span class="pf-key" aria-hidden="true" data-no-translate>${legend.join('')}</span></div>`;
-    }
-
     function drawYear() {
-        const year = cal.year;
-        const now = today();
-        const { min, max } = bounds();
-        const minYear = min.getFullYear();
-        const maxYear = now.getFullYear();
-        const locale = lang();
-        const months = [];
-        for (let m = 0; m < 12; m++) {
-            const first = new Date(year, m, 1);
-            const last = new Date(year, m + 1, 0).getDate();
-            const cells = [];
-            for (let i = 0; i < weekdayIndex(first); i++) cells.push('<i class="e"></i>');
-            for (let d = 1; d <= last; d++) {
-                const key = dayKey(new Date(year, m, d));
-                let c = '';
-                if (days.done.has(key)) c = 'd';
-                else if (key < days.joinKey) c = 'x';
-                else if (key > days.todayKey) c = 'f';
-                if (key === days.todayKey) c += ' t';
-                cells.push(`<i${c ? ` class="${c.trim()}"` : ''}></i>`);
-            }
-            const count = sessionsIn(dayKey(first), dayKey(new Date(year, m, last)));
-            const name = first.toLocaleDateString(locale, { month: 'short' });
-            const label = monthTitle(first) + ', ' + fill(count === 1 ? '1 session' : '{n} sessions', { n: count });
-            const isNow = year === now.getFullYear() && m === now.getMonth() ? ' is-now' : '';
-            // A month the Month view can show is a button that opens it.
-            const open = first >= min && first <= max;
-            months.push(open
-                ? `<button type="button" class="pf-mini${isNow}" data-cal-month="${dayKey(first)}" aria-label="${escapeHtml(label)}"><b aria-hidden="true">${escapeHtml(name)}</b><span class="pf-mini-days" aria-hidden="true">${cells.join('')}</span></button>`
-                : `<div class="pf-mini is-off${isNow}" role="img" aria-label="${escapeHtml(label)}"><b aria-hidden="true">${escapeHtml(name)}</b><span class="pf-mini-days" aria-hidden="true">${cells.join('')}</span></div>`);
+        if (!loaded || !window.PfOrange) return;
+        const extras = window.BroteinExtras ? window.BroteinExtras.mine(profile) : { ready: false, showYear: true };
+        const year = today().getFullYear();
+        const months = window.BroteinMonth ? window.BroteinMonth.yearCounts(logs, year) : null;
+        if (!months) { $('pfYear').innerHTML = ''; return; }
+        const total = months.reduce((sum, m) => sum + (m || 0), 0);
+        $('pfYear').innerHTML = window.PfOrange.yearHtml({
+            year: { year, months, total },
+            hidden: extras.ready && !extras.showYear,
+            hiddenText: 'Your year is hidden from others.',
+            sub: fill(total === 1 ? '1 workout in {year}' : '{n} workouts in {year}', { n: whole(total), year }),
+            note: extras.ready ? 'settings' : 'soon'
+        });
+    }
+
+    // ---- Activity: this week's RP, recent records, past duels, the streak ---
+    let duelsPast = null;           // duel_overview().past; null before the duels update
+    function drawActivity() {
+        if (!loaded || !window.PfOrange) return;
+        const items = window.PfOrange.activityItems({
+            rank, records, past: duelsPast, history: streak ? streak.history : null, today: today()
+        });
+        $('pfActivity').innerHTML = window.PfOrange.activityHtml(items);
+    }
+
+    // ---- the three tiles: workouts, best streak, best lift -------------------
+    function drawTiles() {
+        if (!window.PfOrange) return;
+        const tiles = [];
+        if (workoutsTotal !== null) tiles.push({ icon: 'trophy', label: fill(workoutsTotal === 1 ? '1 workout' : '{n} workouts', { n: whole(workoutsTotal) }) });
+        if (streak) {
+            const best = Math.max(Number(streak.best) || 0, Number(streak.current) || 0);
+            tiles.push({ icon: 'flame', label: fill(best === 1 ? '1 day best' : '{n} days best', { n: whole(best) }) });
         }
-        const count = sessionsIn(`${year}-01-01`, `${year}-12-31`);
-        $('calCard').setAttribute('aria-label', String(year));
-        $('calCard').innerHTML = `
-            <div class="pf-cal-head">
-                <button type="button" class="icon-btn pf-arrow" data-cal-year="${year - 1}" aria-label="${year - 1}"${year - 1 < minYear ? ' disabled' : ''}>${icon('caretLeft')}</button>
-                <h3 data-no-translate>${year}</h3>
-                <button type="button" class="icon-btn pf-arrow" data-cal-year="${year + 1}" aria-label="${year + 1}"${year + 1 > maxYear ? ' disabled' : ''}>${icon('caretRight')}</button>
-            </div>
-            <div class="pf-year" data-no-translate>${months.join('')}</div>
-            <div class="pf-cal-foot"><b data-no-translate>${escapeHtml(countLine(count, String(year)))}</b></div>`;
+        const heaviest = (records || []).filter((r) => Number(r.weight_kg) > 0)
+            .reduce((a, b) => (!a || Number(b.weight_kg) > Number(a.weight_kg) ? b : a), null);
+        if (heaviest) tiles.push({ icon: 'dumbbell', raw: true, label: `${num(Number(heaviest.weight_kg))} kg ${String(heaviest.exercise || '').toLowerCase()}` });
+        $('pfTiles').innerHTML = window.PfOrange.tilesHtml(tiles);
     }
 
-    function drawCalendar() {
-        if (!loaded) return;
-        workOutDays();
-        const now = today();
-        if (!cal.month) cal.month = new Date(now.getFullYear(), now.getMonth(), 1);
-        if (!cal.year) cal.year = now.getFullYear();
-        document.querySelectorAll('[data-cal-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.calView === cal.view)));
-        if (cal.view === 'year') drawYear(); else drawMonth();
+    if (window.PfOrange) {
+        window.PfOrange.wireTabs($('board'), (id) => {
+            if (id === 'pfTabRecords') rise([...document.querySelectorAll('#recBody .pf-record')].filter((el) => !el.dataset.risen).map((el) => { el.dataset.risen = '1'; return el; }));
+        });
+        window.PfOrange.wireRows($('pfActivity'));
     }
-
-    function setView(view) {
-        cal.view = view;
-        try { localStorage.setItem(VIEW_KEY, view); } catch (error) { /* no storage */ }
-        drawCalendar();
-    }
-
-    $('calSeg').addEventListener('click', (event) => {
-        const b = event.target.closest('[data-cal-view]');
-        if (b && b.dataset.calView !== cal.view) setView(b.dataset.calView);
-    });
-
-    $('calCard').addEventListener('click', (event) => {
-        const target = event.target.closest('button');
-        if (!target || target.disabled) return;
-        if (target.dataset.calGo || target.dataset.calYear) {
-            const back = target === target.parentElement.firstElementChild;
-            if (target.dataset.calGo) cal.month = parseDay(target.dataset.calGo);
-            else cal.year = Number(target.dataset.calYear);
-            drawCalendar();
-            // The arrows are drawn again: the focus goes to the new one.
-            const again = $('calCard').querySelector(`.pf-arrow:${back ? 'first-child' : 'last-child'}`);
-            if (again && !again.disabled) again.focus();
-        } else if (target.dataset.calMonth) {
-            cal.month = parseDay(target.dataset.calMonth);
-            setView('month');
-            $('calCard').querySelector('h3').setAttribute('tabindex', '-1');
-            $('calCard').querySelector('h3').focus();
-        } else if (target.dataset.day) {
-            openDay(target.dataset.day, target);
-        }
-    });
-
-    // ---- a day you trained: the sets, and a record if there was one -------
-    let dayOpener = null;
-    let dayAsked = '';
 
     // 80 kg × 5, or 12 reps for a set without a weight.
     function setText(weight, reps, withUnit) {
@@ -717,78 +549,6 @@
     function sameLift(a, b) {
         return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
     }
-
-    function dayHtml(rows, key) {
-        if (!rows.length) return `<p class="op-day-sub">${escapeHtml(t('Ticked off as done. No sets were logged that day.'))}</p>`;
-        // One block per exercise, in the order they were logged.
-        const groups = [];
-        rows.forEach((row) => {
-            let group = groups.find((g) => sameLift(g.name, row.exercise));
-            if (!group) groups.push(group = { name: row.exercise, sets: [] });
-            group.sets.push(row);
-        });
-        // A record set that day (my_records' achieved_on), when the server has them.
-        const wins = (records || []).filter((r) => r.achieved_on === key);
-        const winFor = (name) => wins.find((r) => sameLift(r.exercise, name));
-        const firstWin = groups.map((g) => winFor(g.name)).find(Boolean);
-        const sets = rows.length;
-        const sub = [
-            fill(groups.length === 1 ? '1 exercise' : '{n} exercises', { n: groups.length }),
-            fill(sets === 1 ? '1 set' : '{n} sets', { n: sets }),
-            t('weights in kg')
-        ].join(' · ');
-        const callout = firstWin
-            ? `<p class="op-day-rec"><i class="ph ph-trophy" aria-hidden="true"></i><span>${fillHtml('Your heaviest {exercise} yet: {set}.', {
-                exercise: `<span data-no-translate>${escapeHtml(firstWin.exercise)}</span>`,
-                set: `<span data-no-translate>${escapeHtml(setText(firstWin.weight_kg, firstWin.reps, true))}</span>`
-            })}</span></p>`
-            : '';
-        const blocks = groups.map((group) => {
-            const win = winFor(group.name);
-            let marked = false;
-            const chips = group.sets.map((s) => {
-                const isWin = win && !marked && s.weight_kg != null && Number(s.weight_kg) === Number(win.weight_kg) && Number(s.reps) === Number(win.reps);
-                if (isWin) marked = true;
-                return `<span${isWin ? ' class="is-rec"' : ''}>${escapeHtml(setText(s.weight_kg, s.reps, false))}</span>`;
-            }).join('');
-            const n = group.sets.length;
-            return `<div class="op-ex">
-                <div class="op-ex-h"><b><span data-no-translate>${escapeHtml(group.name)}</span>${win ? `<span class="op-rec">${escapeHtml(t('Record'))}</span>` : ''}</b><span>${escapeHtml(fill(n === 1 ? '1 set' : '{n} sets', { n }))}</span></div>
-                <div class="op-sets" data-no-translate>${chips}</div>
-            </div>`;
-        }).join('');
-        return `<p class="op-day-sub">${escapeHtml(sub)}</p>${callout}${blocks}`;
-    }
-
-    async function openDay(key, opener) {
-        dayOpener = opener || null;
-        dayAsked = key;
-        $('dayTitle').textContent = `${parseDay(key).toLocaleDateString(lang(), { weekday: 'long' })} ${dayMonth(parseDay(key))}`;
-        $('dayBody').innerHTML = `<p class="op-day-sub">${escapeHtml(t('Loading'))}</p>`;
-        $('daySheet').classList.add('is-open');
-        $('daySheet').querySelector('.sheet-card').focus({ preventScroll: true });
-        const { data, error } = await db.from('set_logs')
-            .select('exercise, set_number, weight_kg, reps, created_at')
-            .eq('user_id', user.id).eq('log_date', key).order('created_at');
-        // Another day was opened while this one loaded.
-        if (dayAsked !== key) return;
-        $('dayBody').innerHTML = error
-            ? `<p class="op-day-sub is-bad">${escapeHtml(t('Couldn’t load that day. Try again.'))}</p>`
-            : dayHtml(data || [], key);
-    }
-
-    function closeDay() {
-        if (!$('daySheet').classList.contains('is-open')) return;
-        $('daySheet').classList.remove('is-open');
-        dayAsked = '';
-        if (dayOpener && dayOpener.isConnected) dayOpener.focus();
-        dayOpener = null;
-    }
-
-    $('daySheet').querySelector('.sheet-card').setAttribute('tabindex', '-1');
-    $('daySheet').addEventListener('click', (event) => {
-        if (event.target === $('daySheet') || event.target.closest('[data-sheet-cancel]')) closeDay();
-    });
 
     // ---- trends: three rows, each against your own plan -------------------
     // A small line: a smoothed trend over pale dots (weigh-ins), or steps (a lift).
@@ -1069,8 +829,58 @@
         const sent = [];
         if (timers.Name) { clearTimeout(timers.Name); delete timers.Name; sent.push(saveName()); }
         if (timers.Bio) { clearTimeout(timers.Bio); delete timers.Bio; sent.push(saveBio()); }
+        LINK_SITES.forEach((site) => {
+            const which = linkWhich(site);
+            if (timers[which]) { clearTimeout(timers[which]); delete timers[which]; sent.push(saveLink(site)); }
+        });
         return Promise.all(sent);
     }
+
+    // ---- linked accounts: a handle each, saved by set_my_link (profile-extras.js)
+    const LINK_SITES = ['instagram', 'youtube', 'tiktok'];
+    const linkWhich = (site) => 'Link' + site[0].toUpperCase() + site.slice(1);
+    const linkField = (site) => $('field' + linkWhich(site));
+
+    function drawLinkFields() {
+        const extras = window.BroteinExtras ? window.BroteinExtras.mine(profile) : { ready: false, links: {} };
+        const anon = unsaved();
+        const off = !extras.ready || anon;
+        $('linksSoon').hidden = extras.ready;
+        $('linksNote').hidden = !(extras.ready && anon);
+        if (extras.ready && anon) {
+            $('linksNote').innerHTML = `<a class="k-link" href="/html/settings.html#save-account">${escapeHtml(t('Save your account first'))}</a>`;
+        }
+        LINK_SITES.forEach((site) => {
+            const field = linkField(site);
+            field.value = extras.links[site] || '';
+            field.disabled = off;
+            mark(linkWhich(site), '');
+        });
+    }
+
+    async function saveLink(site) {
+        const which = linkWhich(site);
+        const field = linkField(site);
+        const value = field.value.trim();
+        if (value.replace(/^@/, '').toLowerCase() === (profile['link_' + site] || '')) return;
+        const result = await window.BroteinExtras.setLink(site, value);
+        if (!result.ok) {
+            if (result.code === 'missing') { drawLinkFields(); return; }
+            return mark(which, 'error', result.message);
+        }
+        profile['link_' + site] = result.handle || null;
+        if (document.activeElement !== field) field.value = result.handle || '';
+        savedAnything = true;
+        mark(which, 'saved');
+        drawLinks();
+    }
+
+    LINK_SITES.forEach((site) => {
+        linkField(site).addEventListener('input', () => {
+            mark(linkWhich(site), '');
+            later(linkWhich(site), () => saveLink(site));
+        });
+    });
 
     function drawGyms() {
         const chosen = profile.favorite_gym_id || '';
@@ -1096,6 +906,7 @@
         ['Name', 'Bio', 'Gym'].forEach((which) => mark(which, ''));
         bioCount();
         drawGyms();
+        drawLinkFields();
         $('editSheet').classList.add('is-open');
         $('editSheet').querySelector('.sheet-card').focus({ preventScroll: true });
     }
@@ -1147,7 +958,6 @@
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') return;
         closeEdit();
-        closeDay();
     });
 
     // ---- a new language: everything with words filled in is drawn again --
@@ -1158,7 +968,9 @@
         drawHeader();
         drawStreak();
         drawRows();
-        drawCalendar();
+        drawTiles();
+        drawYear();
+        drawActivity();
         drawTrends();
         drawAchievements();
     }));
@@ -1184,7 +996,9 @@
             db.from('favorite_gyms').select('gym_osm_id, name, address').eq('user_id', uid),
             db.from('calendar_logs').select('log_date', { count: 'exact', head: true }).eq('user_id', uid).eq('workout_done', true),
             // Missing before the database update: the best-lift row stays off.
-            Promise.resolve(db.rpc('my_records')).catch((error) => ({ data: null, error }))
+            Promise.resolve(db.rpc('my_records')).catch((error) => ({ data: null, error })),
+            // Past duels for Activity; missing before the duels update (nothing shows then).
+            Promise.resolve(db.rpc('duel_overview', { p_today: dayKey(now) })).catch((error) => ({ data: null, error }))
         ]);
         const streakRequest = window.BroteinStreak ? window.BroteinStreak.mine() : Promise.resolve(null);
         const rankRequest = window.BroteinRanks ? window.BroteinRanks.myRank() : Promise.resolve(null);
@@ -1211,11 +1025,12 @@
             streak = s;
             drawStreak();
             drawRows();
-            drawCalendar();
+            drawTiles();
+            drawActivity();
             drawAchievements();
         });
 
-        const [logsRes, planRes, movesRes, ratingsRes, gymsRes, countRes, recordsRes] = await rest;
+        const [logsRes, planRes, movesRes, ratingsRes, gymsRes, countRes, recordsRes, duelsRes] = await rest;
         logs = (logsRes.data || []).slice().sort((a, b) => (a.log_date < b.log_date ? -1 : a.log_date > b.log_date ? 1 : 0));
         planRow = planRes.data || null;
         moves = movesRes.data || [];
@@ -1225,6 +1040,7 @@
             : typeof countRes.count === 'number' ? countRes.count
                 : Array.isArray(countRes.data) ? countRes.data.length : null;
         records = recordsRes.error || !Array.isArray(recordsRes.data) ? null : recordsRes.data;
+        duelsPast = !duelsRes.error && duelsRes.data && Array.isArray(duelsRes.data.past) ? duelsRes.data.past : null;
 
         // The lift's last eight weeks, once it is known which lift it is.
         const lift = pickLift();
@@ -1237,12 +1053,14 @@
         }
 
         loaded = true;
+        workOutDays();
         drawRecords();
-        drawCalendar();
+        drawTiles();
+        drawYear();
+        drawActivity();
+        drawStreak();
         drawTrends();
         drawAchievements();
-        // The records come in one after another (screen-transitions' rise).
-        rise([...document.querySelectorAll('#recBody .pf-record')]);
 
         // Catches anything earned without visiting a page that claims it
         // (the 'brotein:claimed' listener above redraws the achievements).

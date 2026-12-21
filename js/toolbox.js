@@ -16,12 +16,12 @@
         document.querySelectorAll('.tb .k-row[data-icon]').forEach((row) => {
             if (row.querySelector('.k-row-icon')) return;
             const lead = document.createElement('span');
-            lead.className = 'k-row-icon';
+            lead.className = 'k-row-icon tb-bubble';
             lead.innerHTML = window.FL_ICON(row.dataset.icon);
             row.prepend(lead);
             const end = document.createElement('span');
             end.className = 'k-row-end';
-            end.innerHTML = window.FL_ICON('caretRight');
+            end.innerHTML = window.FL_ICON('chev-right');
             row.append(end);
         });
     }

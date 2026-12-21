@@ -22,26 +22,27 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=128">
     <link rel="stylesheet" href="/css/violet.css?v=6">
-    <link rel="stylesheet" href="/css/havoc.css?v=10">
-    <link rel="stylesheet" href="/css/havoc-kit.css?v=1">
-    <link rel="stylesheet" href="/css/havoc-motion.css?v=3">
+    <link rel="stylesheet" href="/css/havoc.css?v=12">
+    <link rel="stylesheet" href="/css/havoc-kit.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-motion.css?v=5">
     <link rel="stylesheet" href="/css/startup.css?v=2">
     <script src="/js/appearance.js?v=15"></script>
     <script src="/js/no-zoom.js?v=2"></script>
     <script src="/js/orientation-lock.js?v=1"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=33" defer></script>
+    <script src="/js/i18n.js?v=35" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=3"></script>
     <script src="/js/startup.js?v=2"></script>
-    <script src="/js/havoc-icons.js?v=2"></script>
+    <script src="/js/havoc-icons.js?v=3"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=6"></script>
+    <script src="/js/havoc-ui.js?v=7"></script>
     <script src="/js/havoc-dock.js?v=4" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
-    <script src="/js/icons.js?v=2" defer></script>
+    <script src="/js/icons.js?v=3" defer></script>
     <!-- /head -->
-    <link rel="stylesheet" href="/css/havoc-calendar.css?v=4">
+    <link rel="stylesheet" href="/css/havoc-calendar.css?v=6">
+    <script src="/js/calendar-top.js?v=1" defer></script>
 </head>
 <body data-place="calendar" data-has-start>
     <a class="skip" href="#main">Skip to content</a>
@@ -86,21 +87,26 @@
         <!-- /rail -->
 
         <main class="main k-page calp is-loading" id="main" data-st-root>
-            <header class="k-top is-over">
+            <!-- Top: the H goes Home; today's date over the page title. It scrolls away with the page. -->
+            <header class="k-top cal-top">
                 <a class="k-top-logo" href="/html/home.html"><img src="/photos/havoc-logo.png?v=1" width="44" height="44" alt="HAVOC, go to Home"></a>
-                <p class="k-top-title is-quiet" aria-hidden="true">Calendar</p>
+                <div class="cal-top-text">
+                    <p class="k-kicker cal-top-date" id="calTopDate" data-no-translate></p>
+                    <h1 class="cal-top-title">Calendar</h1>
+                </div>
             </header>
 
-            <!-- Today first: filled in by renderHero (session, done, rest, no plan, signed out). -->
+            <!-- Today first: a photo card filled in by renderHero (session, done, rest, no plan, signed out). -->
             <section class="k-hero is-short cal-hero" id="calHero" aria-labelledby="calHeroTitle" data-st-hero>
                 <div class="k-hero-media" id="calHeroMedia" data-scene="rack" data-seed="11" data-raised></div>
                 <div class="k-hero-body">
                     <p class="k-kicker" id="calKick"><span class="k-skel cal-skel-kick"></span></p>
-                    <h1 class="k-hero-title" id="calHeroTitle" data-st-title>Calendar</h1>
+                    <h2 class="k-hero-title" id="calHeroTitle" data-st-title>Calendar</h2>
                     <p class="k-hero-line" id="calLine"><span class="k-skel k-skel-line cal-skel-line"></span></p>
-                    <div class="cal-acts" id="calActs"><span class="k-skel cal-skel-cta"></span></div>
                 </div>
             </section>
+            <!-- Start (white) and the ghost "Just mark it done", side by side under the card. -->
+            <div class="cal-acts" id="calActs"><span class="k-skel cal-skel-cta"></span></div>
 
             <!-- Could not load: say what happened and how to fix it. -->
             <div class="cal-load-error" id="calLoadError" hidden>
@@ -108,14 +114,14 @@
                 <button class="k-btn is-block" type="button" id="calRetryBtn">Try again</button>
             </div>
 
-            <!-- The week's numbers, in one ruled line. -->
+            <!-- The week's numbers, in one card. -->
             <dl class="cal-stats" id="summaryStrip" style="display: none;">
                 <div class="is-you"><dt>Streak</dt><dd id="summaryStreak">0<small>days</small></dd></div>
                 <div><dt>Workouts done</dt><dd id="summaryDone">0<small>of 0</small></dd></div>
                 <div><dt>Exercises</dt><dd id="summaryExercises">0</dd></div>
             </dl>
 
-            <!-- The week, as a call sheet: one ruled row per day. -->
+            <!-- The week: one row per day, inside a card. -->
             <section class="k-section cal-week" id="calWeek" aria-labelledby="calendar-heading">
                 <div class="k-section-head cal-week-head">
                     <div class="cal-week-name">
@@ -153,24 +159,28 @@
                 </div>
             </section>
 
-            <!-- The year: every logged workout, a lit grid with a row per week. -->
+            <!-- The year: every logged workout, a grid in a card with a row per week. -->
             <section class="k-section cal-year" id="yearPanel" aria-labelledby="yearTitle">
-                <div class="k-section-head"><h2 id="yearTitle">Your year</h2><span class="k-aside" id="yearCount" data-no-translate></span></div>
-                <div class="cal-heat-days" id="heatDays" aria-hidden="true"></div>
-                <div class="cal-heat" id="heat" role="group" aria-label="Your year, tap a day to open it"></div>
-                <div class="cal-heat-legend">
-                    <p class="k-small" id="heatNote">Tap any day to open it.</p>
-                    <p class="cal-legend"><span>Less</span><i></i><i class="is-weigh"></i><i class="is-done"></i><span>More</span></p>
+                <div class="k-section-head"><h2 id="yearTitle">Your year</h2><span class="k-aside cal-year-count" id="yearCount" data-no-translate></span></div>
+                <div class="cal-card cal-year-card">
+                    <div class="cal-heat-days" id="heatDays" aria-hidden="true"></div>
+                    <div class="cal-heat" id="heat" role="group" aria-label="Your year, tap a day to open it"></div>
+                    <div class="cal-heat-legend">
+                        <p class="k-small" id="heatNote">Tap any day to open it.</p>
+                        <p class="cal-legend" aria-hidden="true"><span>Less</span><i></i><i class="is-weigh"></i><i class="is-done"></i><span>More</span></p>
+                    </div>
                 </div>
             </section>
 
             <!-- Reminders: one note a day, nothing more. -->
             <section class="k-section cal-remind" id="calRemind" aria-labelledby="calRemindTitle">
                 <div class="k-section-head"><h2 id="calRemindTitle">Reminders</h2></div>
-                <button type="button" class="cal-remind-row" id="notifyBtn" role="switch" aria-checked="false" aria-describedby="notifyBtnText">
-                    <span class="k-row-text"><b>Daily reminder</b><span id="notifyBtnText">Enable reminders</span></span>
-                    <span class="k-switch" aria-hidden="true"></span>
-                </button>
+                <div class="cal-card cal-remind-card">
+                    <button type="button" class="cal-remind-row" id="notifyBtn" role="switch" aria-checked="false" aria-describedby="notifyBtnText">
+                        <span class="k-row-text"><b>Daily reminder</b><span id="notifyBtnText">Enable reminders</span></span>
+                        <span class="k-switch" aria-hidden="true"></span>
+                    </button>
+                </div>
             </section>
         </main>
     </div>
@@ -190,10 +200,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/ranks.js?v=4"></script>
-    <script src="/js/exercise-library.js?v=11"></script>
+    <script src="/js/exercise-library.js?v=13"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/streak.js?v=25"></script>
-    <script src="/js/questionnaire.js?v=4"></script>
+    <script src="/js/streak.js?v=27"></script>
+    <script src="/js/questionnaire.js?v=5"></script>
     <script src="/js/plan-builder.js?v=5"></script>
     <script src="/js/plan-engine.js?v=16"></script>
     <script>
@@ -751,7 +761,7 @@
 
         // ---- The hero: today first ----
         // The scene for each family of session (scenes.js props).
-        const FAMILY_SCENE = { 'type-push': 'benchpress', 'type-pull': 'pullup', 'type-legs': 'rack', 'type-conditioning': 'mat', 'type-fullbody': 'plates' };
+        const FAMILY_SCENE = { 'type-push': 'rack', 'type-pull': 'pullup', 'type-legs': 'plates', 'type-conditioning': 'mat', 'type-fullbody': 'dumbbells' };
         let calLoaded = false;
         let planLoadError = false;
 
@@ -797,7 +807,7 @@
             today.setHours(0, 0, 0, 0);
             const dateKey = formatDateKey(today);
             if (!currentUserId) {
-                return { scene: 'mat', seed: 7, kicker: 'Your week at a glance.', title: 'Calendar',
+                return { scene: 'mat', photo: 'gym', seed: 7, kicker: 'Your week at a glance.', title: 'Calendar',
                     line: escapeHtml(window.BroteinI18n ? window.BroteinI18n.t('Log in to see your workout plan mapped onto the calendar.') : 'Log in to see your workout plan mapped onto the calendar.'),
                     acts: '<a class="k-cta" href="/html/login.html">Log in</a>' };
             }
@@ -812,7 +822,7 @@
             }
             const workout = getWorkoutForDate(today);
             if (!workout) {
-                return { scene: 'mat', seed: 17, kicker: 'Today, rest day', quiet: true, rest: true, title: 'Rest',
+                return { scene: 'mat', photo: 'gym', seed: 17, kicker: 'Today, rest day', quiet: true, rest: true, title: 'Rest',
                     line: '<span>Recovery is part of the plan.</span>' + nextLine(today),
                     acts: '<button type="button" class="k-ghost" data-cal-open-today>Log a weigh-in</button>' };
             }
@@ -835,7 +845,7 @@
                     ? fillIn('Today, moved from {day}', { day: formatRescheduleDate(new Date(movedIn.original_date + 'T00:00:00')) })
                     : fillIn('Today, session {n} of {total}', { n: ordinal, total: planned }),
                 line: `<span>${escapeHtml(sessionSizeText(workout))}</span> <span class="muted">${FAMILY[typeClass]}.</span>`,
-                acts: `<a class="k-cta" href="/html/workout.html">${calIcon('play')}<span>Start workout</span></a>` +
+                acts: `<a class="k-cta" href="/html/workout.html">${calIcon('play-fill')}<span>Start workout</span></a>` +
                     '<button type="button" class="k-ghost" id="calQuickDone">Just mark it done</button>' };
         }
 
@@ -843,8 +853,12 @@
             if (!calLoaded) return;
             const spec = heroSpec();
             const media = document.getElementById('calHeroMedia');
-            const repaint = media.getAttribute('data-scene') !== spec.scene || !media.firstChild;
+            // photo: a calmer picture for rest / signed out (the gym photo once havoc-ui.js lists it;
+            // until then HavocUI falls back to the scene's own photo).
+            const photo = spec.photo || '';
+            const repaint = media.getAttribute('data-scene') !== spec.scene || (media.getAttribute('data-photo') || '') !== photo || !media.firstChild;
             media.setAttribute('data-scene', spec.scene);
+            if (photo) media.setAttribute('data-photo', photo); else media.removeAttribute('data-photo');
             media.setAttribute('data-seed', String(spec.seed));
             document.getElementById('calHero').classList.toggle('is-rest', Boolean(spec.rest));
             const kick = document.getElementById('calKick');
@@ -1282,7 +1296,7 @@
                     // Today gets the workout logger; "Mark done" stays as the quick option.
                     const isToday = formatDateKey(date) === formatDateKey(today);
                     const startLink = isToday
-                        ? `<a class="start-workout k-cta" href="/html/workout.html">${log.workout_done ? '<span>See your sets</span>' : `${calIcon('play')}<span>Start workout</span>`}</a>`
+                        ? `<a class="start-workout k-cta" href="/html/workout.html">${log.workout_done ? '<span>See your sets</span>' : `${calIcon('play-fill')}<span>Start workout</span>`}</a>`
                         : '';
                     // One quiet line under the button says why it is the way it is.
                     const why = isFuture ? 'You can tick it off on the day.'
@@ -2167,7 +2181,7 @@
         }
         loadPlans().catch(showLoadError);
     </script>
-    <script src="/js/rail.js?v=29"></script>
+    <script src="/js/rail.js?v=30"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

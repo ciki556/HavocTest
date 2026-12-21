@@ -9,15 +9,17 @@
 //                  data-tier="<username>" is filled in with that person's
 //                  flame, the way avatars.js fills in faces
 //   cardHtml(s, {planned})  the orange streak card (gray until today is
-//                  done, then lit), with the last ten days as a chain:
-//                  rest days a dash, a perfect week banded. The markup is
+//                  done, then lit), with this week (Monday to Sunday) as a
+//                  chain: rest days a dash, days to come from the plan (an
+//                  empty ring for a workout, a faint dash for rest), a
+//                  perfect week banded over all seven. The markup is
 //                  the one js/motion/streak-fire.js documents, so
 //                  StreakFire.play / lit run on it unchanged. planned(dayKey)
 //                  -> 'plan' | 'rest' | '' (BroteinMonth.planner) lets this
 //                  week turn perfect as soon as its last planned workout is
 //                  done; without it a week is judged on its finished days only
 //   perfectWeeks(history, {planned})  Monday -> {now, ifToday} for every
-//                  week the ten days touch
+//                  week the last ten days and this week touch
 //
 // The flame has five stages and a different picture for each (streak-*.png
 // in the site root), so how long someone has kept going shows wherever their
@@ -233,7 +235,11 @@
     const LEGEND_SOMETIMES = [['holiday', 'Saved week'], ['none', 'No streak']];
 
     // One link. The same marks are used in the chain, the legend and the list.
-    function linkHtml(state) {
+    // The sheet passes kit = true: the HAVOC kit marks the week card uses
+    // (a tick, an x, a shield) in place of the old Phosphor ones.
+    const KIT_MARK = { done: 'check', missed: 'x', shield: 'shield' };
+    function linkHtml(state, kit = false) {
+        if (kit && KIT_MARK[state] && window.FL_ICON) return `<i class="chain-mark ${state}">${icon(KIT_MARK[state])}</i>`;
         const inner = state === 'done' ? '<span class="chain-flame ph ph-flame" aria-hidden="true"></span>'
             : state === 'shield' ? '<span class="ph ph-shield-check" aria-hidden="true"></span>'
             : state === 'holiday' ? '<span class="ph ph-island" aria-hidden="true"></span>'
@@ -244,25 +250,31 @@
     // The last ten days, oldest first (the last one is today), and the state
     // of the day before them, which says whether the thread runs in from
     // further back.
-    function lastDays(history) {
+    // Each day's state as the chain draws it. The server marks every holiday
+    // day 'holiday', streak or not. A holiday only keeps a streak that was
+    // running when it began, so one taken after a miss (or before the first
+    // session) is a day with no streak running and gets no thread. A holiday
+    // the history starts in is given the benefit of the doubt.
+    function chainByDay(history) {
         const byDay = Object.create(null);
-        // The server marks every holiday day 'holiday', streak or not. A
-        // holiday only keeps a streak that was running when it began, so one
-        // taken after a miss (or before the first session) is a day with no
-        // streak running and gets no thread. A holiday the history starts in
-        // is given the benefit of the doubt.
         let running = true;
         (history || []).forEach((entry) => {
+            if (!entry || !entry.d) return;
             if (entry.s !== 'holiday') running = KEPT.includes(entry.s);
             byDay[entry.d] = entry.s === 'holiday' && !running ? 'none' : entry.s;
         });
+        return byDay;
+    }
+    const knownState = (state) => (Object.prototype.hasOwnProperty.call(DAY_WORDS, state) ? state : 'none');
+
+    function lastDays(history) {
+        const byDay = chainByDay(history);
         const last = history && history.length ? parseDay(history[history.length - 1].d) : new Date();
         const days = [];
         for (let back = CHAIN_DAYS; back >= 0; back--) {
             const date = new Date(last);
             date.setDate(last.getDate() - back);
-            const state = byDay[dayKey(date)];
-            days.push({ date, state: Object.prototype.hasOwnProperty.call(DAY_WORDS, state) ? state : 'none' });
+            days.push({ date, state: knownState(byDay[dayKey(date)]) });
         }
         const before = days.shift();
         return { before: before.state, days };
@@ -374,14 +386,18 @@
 
     // ---- the orange card (cardHtml) ------------------------------------------
     // Gray until today's workout is done, lit (orange) once it is; a saved
-    // week is gray with "Saved week". The chain is the last ten days, a
-    // circle each: a tick for a workout, a dash for a rest day, a ring for
-    // today while it is open, a shield where a saver or a saved week kept
-    // it, an x on a miss. A perfect week (every planned workout of a Monday
-    // to Sunday week done, no saver and no saved week) gets a band over its
-    // days with a "Perfect week" tab, and its dashes turn orange.
+    // week is gray with "Saved week". The chain is this week only, Monday to
+    // Sunday (Andrija's answer 8), three rows: the weekday letter, a circle,
+    // the date. Days gone: a tick for a workout, a dash for a rest day, a
+    // shield where a saver or a saved week kept it, an x on a miss; today a
+    // ring while it is open; days to come from the plan: an empty ring for a
+    // planned workout, a faint dash for a rest day. A perfect week (every
+    // planned workout of the week done, no saver and no saved week) puts a
+    // band behind the whole chain with a "Perfect week" tab, and its dashes
+    // turn orange; it lights as soon as the last planned workout is done.
+    // The streak number counts on past the week; only the chain starts again
+    // each Monday.
     const WEEK_DAYS = 7;
-    const BAND_MIN_DAYS = 4;            // a week with fewer days in view gets no band (the tab would not fit)
     const SPOILS = ['shield', 'missed', 'holiday', 'pending'];   // a past day like this spoils its week
 
     function icon(name) {
@@ -465,20 +481,42 @@
         const owedByDay = owedByDayOf(history);
         const planned = typeof opts.planned === 'function' ? opts.planned : null;
         const weeks = {};
-        lastDays(history).days.forEach((day) => {
+        lastDays(history).days.concat(weekDays(history, null)).forEach((day) => {
             const monday = mondayOf(dayKey(day.date));
             if (!weeks[monday]) weeks[monday] = judgeWeek(monday, byDay, todayKey, planned, owedByDay);
         });
         return weeks;
     }
 
+    // This week, Monday to Sunday: { date, key, state, today, plan }. A day
+    // still to come has state 'future' and plan 'plan' | 'rest' | '' (no plan
+    // known).
+    function weekDays(history, planned) {
+        const byDay = chainByDay(history);
+        const todayKey = todayKeyOf(history);
+        const monday = mondayOf(todayKey);
+        const days = [];
+        for (let i = 0; i < WEEK_DAYS; i++) {
+            const key = shiftKey(monday, i);
+            const future = key > todayKey;
+            days.push({
+                date: parseDay(key), key, today: key === todayKey,
+                state: future ? 'future' : knownState(byDay[key]),
+                plan: future && planned ? planned(key) : ''
+            });
+        }
+        return days;
+    }
+
     const TODAY_RING = '<svg class="ring" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="22 100"/></svg>';
 
-    // One circle of the chain, and its day number under it.
-    function circleHtml(day, isToday, lit, inBand) {
-        const pw = inBand ? ' data-pw' + (inBand === 'now' ? ' data-pw-now' : '') : '';
+    // One column of the chain: the weekday letter, the circle, the date.
+    // The letter is a .c-d too, so streak-fire lights it with the dates.
+    function columnHtml(day, lit, band) {
+        const pw = band ? ' data-pw' + (band === 'now' ? ' data-pw-now' : '') : '';
         const on = lit ? ' sf-on' : '';
-        const band = inBand === 'now' ? ' pw-on' : '';
+        const bandOn = band === 'now' ? ' pw-on' : '';
+        const isToday = day.today;
         let cls = 'c';
         let inner = '';
         let attrs = '';
@@ -487,6 +525,8 @@
             cls += ' today sf-today' + (day.state === 'done' ? ' done' : '');
             inner = day.state === 'done' ? icon('check') : TODAY_RING;
             attrs = ` data-sf-today data-sf-ring="${escapeHtml(TODAY_RING)}"`;
+        } else if (day.state === 'future') {
+            cls += day.plan === 'plan' ? ' plan' : day.plan === 'rest' ? ' rest future' : ' future';
         } else if (day.state === 'done') {
             cls += ' done'; inner = icon('check');
         } else if (day.state === 'rest') {
@@ -499,29 +539,42 @@
             cls += ' none';
         }
         if (isToday) cls += ' is-today';
-        const circle = `<span class="${cls}${on}${band}"${attrs}${pw}>${inner}</span>`;
-        const label = `<span class="c-d${isToday ? ' today' : ''}${on}${band}"${pw} data-no-translate>${day.date.getDate()}</span>`;
-        return { circle, label };
+        const letter = day.date.toLocaleDateString(language(), { weekday: 'narrow' });
+        const todayCls = isToday ? ' today' : '';
+        return {
+            letter: `<span class="c-d c-w${todayCls}${on}${bandOn}"${pw} data-no-translate>${escapeHtml(letter)}</span>`,
+            circle: `<span class="${cls}${on}${bandOn}"${attrs}${pw}>${inner}</span>`,
+            label: `<span class="c-d${todayCls}${on}${bandOn}"${pw} data-no-translate>${day.date.getDate()}</span>`
+        };
     }
 
-    // The band and tab over a perfect week's columns (1-based grid lines).
-    function bandHtml(from, to, now) {
-        const at = `style="grid-column: ${from} / ${to}"`;
+    // The band behind the whole chain (all 7 columns, all 3 rows) and its tab.
+    function bandHtml(now) {
         const on = now ? ' pw-on' : '';
         const mark = now ? ' data-pw-now' : '';
-        return `<span class="pw-band${on}" data-sf-perfect${mark} aria-hidden="true" ${at}></span>`
-            + `<span class="pw-tag${on}" data-sf-perfect${mark} aria-hidden="true" ${at}>${icon('star')}${escapeHtml(t('Perfect week'))}</span>`;
+        return `<span class="pw-band${on}" data-sf-perfect${mark} aria-hidden="true"></span>`
+            + `<span class="pw-tag${on}" data-sf-perfect${mark} aria-hidden="true">${icon('star')}${escapeHtml(t('Perfect week'))}</span>`;
     }
 
-    function chainLabel(days, todayState, asLit, perfect) {
-        const done = days.filter((day, i) => day.state === 'done' || (asLit && i === days.length - 1 && todayState === 'pending')).length;
-        const rest = days.filter((day) => day.state === 'rest').length;
-        const today = asLit || todayState === 'done' ? t('Today: trained')
-            : todayState === 'pending' ? t('Today: not trained yet')
-            : todayState === 'rest' ? t('Today: rest day')
-            : todayState === 'holiday' ? t('Today: saved week') : '';
-        return [fill('Last 10 days: {done} trained, {rest} rest', { done, rest }), today, perfect ? t('A perfect week') : '']
-            .filter(Boolean).join('. ');
+    // The chain in words: what each day of this week was or will be.
+    function chainLabel(days, asLit, perfect) {
+        const lang = language();
+        const said = days.map((day) => {
+            const name = day.date.toLocaleDateString(lang, { weekday: 'long' });
+            let what;
+            if (day.today) {
+                what = asLit || day.state === 'done' ? t('Today: trained')
+                    : day.state === 'pending' ? t('Today: not trained yet')
+                    : day.state === 'rest' ? t('Today: rest day')
+                    : day.state === 'holiday' ? t('Today: saved week') : t('Today');
+                return what;
+            }
+            what = day.state === 'future'
+                ? (day.plan === 'plan' ? t('workout planned') : day.plan === 'rest' ? t('rest day') : '')
+                : t(DAY_WORDS[day.state] || '');
+            return what ? `${name}: ${what}` : name;
+        });
+        return [t('This week'), ...said, perfect ? t('A perfect week') : ''].filter(Boolean).join('. ');
     }
 
     function cardHtml(s, opts = {}) {
@@ -530,39 +583,26 @@
         const best = Math.max(current, Number(s.best) || 0);
         const lit = s.today === 'done';
         const history = s.history || [];
-        const { days } = lastDays(history);
-        const weeks = perfectWeeks(history, opts);
-        const thisMonday = mondayOf(todayKeyOf(history));
-        const thisWeek = weeks[thisMonday] || { now: false, ifToday: false };
+        const planned = typeof opts.planned === 'function' ? opts.planned : null;
+        const days = weekDays(history, planned);
+        const todayKey = todayKeyOf(history);
+        const week = s.has_plan
+            ? judgeWeek(mondayOf(todayKey), byDayOf(history), todayKey, planned, owedByDayOf(history))
+            : { now: false, ifToday: false };
         // The card's switch for streak-fire: this week turns perfect with
         // today's workout (or already is).
-        const weekPerfect = Boolean(s.has_plan) && (s.today === 'pending' || s.today === 'done') && thisWeek.ifToday;
+        const weekPerfect = Boolean(s.has_plan) && (s.today === 'pending' || s.today === 'done') && week.ifToday;
+        const band = week.now ? 'now' : weekPerfect ? 'later' : '';
 
-        // Which visible days are in a perfect week, and the bands.
-        const columns = {};
-        days.forEach((day, i) => { (columns[mondayOf(dayKey(day.date))] ||= []).push(i); });
-        const inBand = new Array(days.length).fill('');
-        const bands = [];
-        Object.keys(columns).forEach((monday) => {
-            const week = weeks[monday];
-            const cols = columns[monday];
-            const now = week.now;
-            const later = monday === thisMonday && weekPerfect && !now;
-            if (!s.has_plan || (!now && !later) || cols.length < BAND_MIN_DAYS) return;
-            cols.forEach((i) => { inBand[i] = now ? 'now' : 'later'; });
-            bands.push(bandHtml(cols[0] + 1, cols[cols.length - 1] + 2, now));
-        });
-
-        const parts = days.map((day, i) => circleHtml(day, i === days.length - 1, lit, inBand[i]));
-        const perfectShown = inBand.some((x) => x === 'now');
+        const parts = days.map((day) => columnHtml(day, lit, band));
         const flame = icon('flame').replace('<svg', '<svg data-streak-flame');
         const gray = s.today === 'holiday' ? t('Saved week')
             : !s.has_plan ? t('Build a workout plan to start a streak.')
             : s.today === 'rest' ? t('Rest day, it counts')
             : current ? t('Train to keep it') : t('Train today to start a streak.');
         const litText = fill('Best {n} days', { n: best });
-        const ariaGray = chainLabel(days, s.today, false, perfectShown);
-        const ariaLit = chainLabel(days, s.today, true, perfectShown || weekPerfect);
+        const ariaGray = chainLabel(days, false, week.now);
+        const ariaLit = chainLabel(days, true, week.now || weekPerfect);
         const on = lit ? ' sf-on' : '';
         const unit = t(current === 1 ? 'day' : 'days');
         return `<div class="sf-card ${lit ? 'is-lit' : 'is-gray'}"${weekPerfect ? ' data-sf-week-perfect' : ''} data-streak-card>
@@ -573,8 +613,8 @@
                     <div class="streak-sub${on}" data-sf-sub data-gray="${escapeHtml(gray)}" data-lit="${escapeHtml(litText)}">${escapeHtml(lit ? litText : gray)}</div>
                 </div>
             </div>
-            <div class="chain" role="img" aria-label="${escapeHtml(lit ? ariaLit : ariaGray)}" data-aria-gray="${escapeHtml(ariaGray)}" data-aria-lit="${escapeHtml(ariaLit)}">
-                ${bands.join('')}${parts.map((p) => p.circle).join('')}${parts.map((p) => p.label).join('')}
+            <div class="chain is-week" role="img" aria-label="${escapeHtml(lit ? ariaLit : ariaGray)}" data-aria-gray="${escapeHtml(ariaGray)}" data-aria-lit="${escapeHtml(ariaLit)}">
+                ${band ? bandHtml(band === 'now') : ''}${parts.map((p) => p.letter).join('')}${parts.map((p) => p.circle).join('')}${parts.map((p) => p.label).join('')}
             </div>
         </div>`;
     }
@@ -608,10 +648,13 @@
         const current = Number(s.current) || 0;
         const stage = tier(current);
         const note = noteText(s);
+        // The week card's flame: gray until today is trained, then lit.
+        const lit = s.today === 'done';
+        const flame = icon('flame') || pic(stage);
         const { days } = lastDays(s.history);
         const seen = new Set(days.map((day) => day.state));
         const legend = LEGEND.concat(LEGEND_SOMETIMES.filter(([state]) => seen.has(state)))
-            .map(([state, label]) => `<li><span class="chain-slot" aria-hidden="true">${linkHtml(state)}</span><span>${label}</span></li>`)
+            .map(([state, label]) => `<li><span class="chain-slot" aria-hidden="true">${linkHtml(state, true)}</span><span>${label}</span></li>`)
             .join('');
         const lang = language();
         // Today first.
@@ -620,12 +663,12 @@
             const when = i === 0
                 ? '<b>Today</b>'
                 : `<b data-no-translate>${escapeHtml(`${day.date.toLocaleDateString(lang, { weekday: 'short' })} ${day.date.getDate()}`)}</b>`;
-            return `<li${classes.length ? ` class="${classes.join(' ')}"` : ''}><span class="chain-slot" aria-hidden="true">${linkHtml(day.state)}</span>${when}<span>${DAY_WORDS[day.state]}</span></li>`;
+            return `<li${classes.length ? ` class="${classes.join(' ')}"` : ''}><span class="chain-slot" aria-hidden="true">${linkHtml(day.state, true)}</span>${when}<span>${DAY_WORDS[day.state]}</span></li>`;
         }).join('');
         return `
             <div class="streak streak-chain is-lit streak-sheet-head">
                 <div class="streak-top">
-                    <span class="streak-flame" aria-hidden="true">${pic(stage)}</span>
+                    <span class="streak-flame${lit ? ' sf-on' : ''}" aria-hidden="true">${flame}</span>
                     <div class="streak-count">
                         <b>${current}</b>
                         <span>day streak</span>

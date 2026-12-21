@@ -149,7 +149,7 @@
         const w = box.clientWidth || MAP_W;
         const h = box.clientHeight || 220;
         const height = Math.max(120, Math.round(MAP_W * h / w));
-        return { h: height, ox: MAP_W / 2, oy: Math.round(height * 0.42), ring: Math.min(112, Math.round(height * 0.36)) };
+        return { h: height, ox: MAP_W / 2, oy: Math.round(height * 0.5), ring: Math.min(112, Math.round(height * 0.36)) };
     }
 
     function pinFor(g, f) {
@@ -239,12 +239,8 @@
         const svg = $('#gf-map-svg');
         svg.setAttribute('viewBox', '0 0 ' + MAP_W + ' ' + f.h);
         svg.innerHTML =
-            '<defs><radialGradient id="gf-light" cx="50%" cy="50%" r="50%">' +
-            '<stop offset="0" style="stop-color:var(--you)" stop-opacity=".34"/><stop offset=".55" style="stop-color:var(--you)" stop-opacity=".08"/>' +
-            '<stop offset="1" style="stop-color:var(--you)" stop-opacity="0"/></radialGradient></defs>' +
             '<rect class="gf-ground" width="' + MAP_W + '" height="' + f.h + '"/>' +
             '<g transform="translate(' + f.ox + ' ' + f.oy + ') scale(' + k + ') translate(' + (-STREET_ORIGIN.x) + ' ' + (-STREET_ORIGIN.y) + ')">' + STREETS + '</g>' +
-            '<circle cx="' + f.ox + '" cy="' + f.oy + '" r="190" fill="url(#gf-light)"/>' +
             (has ? '<circle class="gf-ring" cx="' + f.ox + '" cy="' + f.oy + '" r="' + f.ring + '"/>' : '') +
             '<circle class="gf-you-halo" cx="' + f.ox + '" cy="' + f.oy + '" r="14"/>' +
             '<circle class="gf-you" cx="' + f.ox + '" cy="' + f.oy + '" r="6"/>';

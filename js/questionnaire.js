@@ -47,9 +47,22 @@
         return value === null || typeof value === 'undefined' ? '' : value;
     }
 
+    // The sheet's own look (css/havoc-quickstats.css), added once to whatever page shows it.
+    const STYLE_HREF = '/css/havoc-quickstats.css?v=1';
+    function addStyle() {
+        if (document.querySelector('link[data-bq-style]')) return;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = STYLE_HREF;
+        link.dataset.bqStyle = '';
+        document.head.append(link);
+    }
+
     function show(profile, userId) {
         // Drawn with the site's own pieces (brotein.css): the dialog card, the
-        // inputs, the segmented choices and the pill buttons.
+        // inputs, the segmented choices and the pill buttons, dressed by
+        // css/havoc-quickstats.css.
+        addStyle();
         const backdrop = document.createElement('div');
         backdrop.className = 'bq-backdrop';
         backdrop.innerHTML = `
@@ -233,6 +246,8 @@
         } catch (error) {
             // Ignore storage errors and just check the profile.
         }
+        // The sheet may show once the profile is read: fetch its look now, so it never flashes the old one.
+        addStyle();
 
         const { data: profile, error } = await db
             .from('profiles')
@@ -257,6 +272,7 @@
     async function open() {
         const user = readCurrentUser();
         if (!db || !user || user.guest || document.querySelector('.bq-backdrop')) return false;
+        addStyle();
         const { data: { session } } = await db.auth.getSession();
         if (!session) return false;
         const { data: profile, error } = await db

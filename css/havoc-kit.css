@@ -162,7 +162,7 @@ a.k-photo-card:active { transform: scale(.99); }
 }
 .k-tick:active { transform: scale(.92); }
 .k-tick svg.ic { width: 18px; height: 18px; }
-.k-tick.is-done { background: #fff; color: #111; }
+.k-tick.is-done { background: #fff; color: var(--on-white); }
 .k-tick.is-now, .k-tick.now { background: transparent; box-shadow: inset 0 0 0 2px #fff; }
 
 /* ---------- rest bar ---------- */
@@ -181,7 +181,7 @@ a.k-photo-card:active { transform: scale(.99); }
   transition: transform var(--k-press, 120ms) var(--ease-out), background 120ms linear;
 }
 .k-small-btn:active { transform: scale(.96); background: var(--fill-2); }
-.k-small-btn.is-primary { background: #fff; color: #111; }
+.k-small-btn.is-primary { background: #fff; color: var(--on-white); }
 .k-small-btn.is-danger { color: var(--danger-text); }
 .k-small-btn[disabled] { opacity: .4; pointer-events: none; }
 
@@ -193,11 +193,49 @@ a.k-photo-card:active { transform: scale(.99); }
   display: grid; place-items: center; font: 500 14px/1 var(--body); color: var(--muted); font-variant-numeric: tabular-nums;
 }
 button.k-month-d { cursor: pointer; }
-.k-month-d.is-on { background: #fff; color: #111; font-weight: 600; }
+.k-month-d.is-on { background: #fff; color: var(--on-white); font-weight: 600; }
 .k-month-d.is-saved { box-shadow: inset 0 0 0 1.5px var(--you); color: #fff; }
 .k-month-d.is-today { box-shadow: inset 0 0 0 1.5px #fff; color: #fff; }
 .k-month-d.is-on.is-today { box-shadow: 0 0 0 2px var(--hv-bg), 0 0 0 3.5px #fff; }
 .k-month-d.is-out { color: #3E3E42; }
+/* BroteinMonth (js/month-calendar.js): head, month nav, future days, legend (was Home-only). */
+.k-month-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.k-month-title { margin: 0; font: 600 16px/1.25 var(--body); letter-spacing: .01em; text-transform: none; }
+.k-month-sub { margin: 2px 0 0; font: 400 13.5px/18px var(--body); color: var(--muted); letter-spacing: .02em; }
+.k-month-nav { display: flex; gap: 6px; flex: none; }
+.k-month-nav .icon-btn { width: 40px; height: 40px; border-radius: var(--r-sm); background: var(--fill); }
+.k-month-nav .icon-btn svg.ic { width: 18px; height: 18px; }
+.k-month-nav .icon-btn[disabled] { opacity: .35; pointer-events: none; }
+.k-month-d b { font: inherit; }
+.k-month-d.is-future,
+.k-month-d.is-future.is-plan { color: var(--muted-2); }
+/* A planned workout still to come: a faint ring, never white (white reads as done). */
+.k-month-d.is-future.is-plan { box-shadow: inset 0 0 0 1px #3A3A3E; }
+@media (max-width: 350px) { .k-month-d { width: 32px; height: 32px; } }
+.k-month-legend {
+  display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--k-line);
+  font: 400 12.5px/16px var(--body); color: var(--muted); letter-spacing: .02em;
+}
+.k-month-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.k-month-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.k-month-legend i.is-on { background: #fff; }
+.k-month-legend i.is-saved { box-shadow: inset 0 0 0 1.5px var(--you); }
+.k-month-legend i.is-today { box-shadow: inset 0 0 0 1.5px #fff; }
+/* The day sheet the module opens (k-overlay / k-sheet, HavocUI.openSheet). */
+.k-month-sheet .k-month-day-body { padding-bottom: 8px; }
+.k-month-sheet .k-month-day-sub { margin: 0 0 12px; font: 400 14px/20px var(--body); color: var(--muted); }
+.k-month-sheet .k-month-day-sub.is-bad { color: var(--danger-text, #FF6B6B); }
+.k-month-sheet .k-month-day-rec { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font: 500 14px/20px var(--body); }
+.k-month-sheet .k-month-day-rec svg.ic { width: 18px; height: 18px; color: var(--you); }
+.k-month-sheet .k-month-ex { padding: 12px 0; border-top: 1px solid var(--k-line); }
+.k-month-sheet .k-month-ex-h { display: flex; justify-content: space-between; gap: 12px; font: 400 13.5px/18px var(--body); color: var(--muted); }
+.k-month-sheet .k-month-ex-h b { display: inline-flex; align-items: center; gap: 8px; font: 600 15px/20px var(--body); color: var(--text); }
+.k-month-sheet .k-month-sets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.k-month-sheet .k-month-sets > span { padding: 4px 8px; border-radius: var(--r-sm); background: var(--fill); font: 500 13px/18px var(--body); font-variant-numeric: tabular-nums; }
+.k-month-sheet .k-month-sets > span.is-rec { background: var(--tag-points-bg); color: var(--tag-points-fg); }
+
+/* The III / II / I after a rank name (BroteinRanks.divisionHtml): small, the rank name's colour, never translated. */
+.rank-div { font-size: .86em; font-weight: inherit; color: inherit; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 
 /* ---------- rank card ---------- */
 .k-rank-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--card); color: var(--text); text-decoration: none; }

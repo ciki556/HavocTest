@@ -22,26 +22,26 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=128">
     <link rel="stylesheet" href="/css/violet.css?v=6">
-    <link rel="stylesheet" href="/css/havoc.css?v=10">
-    <link rel="stylesheet" href="/css/havoc-kit.css?v=1">
-    <link rel="stylesheet" href="/css/havoc-motion.css?v=3">
+    <link rel="stylesheet" href="/css/havoc.css?v=12">
+    <link rel="stylesheet" href="/css/havoc-kit.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-motion.css?v=5">
     <link rel="stylesheet" href="/css/startup.css?v=2">
     <script src="/js/appearance.js?v=15"></script>
     <script src="/js/no-zoom.js?v=2"></script>
     <script src="/js/orientation-lock.js?v=1"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=33" defer></script>
+    <script src="/js/i18n.js?v=35" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=3"></script>
     <script src="/js/startup.js?v=2"></script>
-    <script src="/js/havoc-icons.js?v=2"></script>
+    <script src="/js/havoc-icons.js?v=3"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=6"></script>
+    <script src="/js/havoc-ui.js?v=7"></script>
     <script src="/js/havoc-dock.js?v=4" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
-    <script src="/js/icons.js?v=2" defer></script>
+    <script src="/js/icons.js?v=3" defer></script>
     <!-- /head -->
-    <link rel="stylesheet" href="/css/havoc-plans.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-plans.css?v=3">
 </head>
 <body data-place="tools" data-dock-name="Plan">
     <a class="skip" href="#main">Skip to content</a>
@@ -127,7 +127,8 @@
                 </section>
                 <section class="k-section" aria-labelledby="plWeek">
                     <div class="k-section-head"><h2 id="plWeek">The week</h2></div>
-                    <ul class="mp-days" id="planDays"></ul>
+                    <div id="planWeekRow"></div>
+                    <ul class="mp-days pl-days" id="planDays"></ul>
                 </section>
                 <section class="k-section" aria-labelledby="plSets">
                     <div class="k-section-head"><h2 id="plSets">Weekly sets</h2></div>
@@ -157,10 +158,11 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/questionnaire.js?v=4"></script>
+    <script src="/js/questionnaire.js?v=5"></script>
     <script src="/js/plan-builder.js?v=5"></script>
     <script src="/js/plan-engine.js?v=16"></script>
     <script src="/js/plan-questions.js?v=2"></script>
+    <script src="/js/plan-week-row.js?v=1"></script>
     <script>
         // Workout plan (Floodlight II): the nine questions one a screen under a lit scene,
         // then the built week. Saves through BroteinPlanQuestions.save (workout_plans).
@@ -260,7 +262,11 @@
             const prop = SCENES[i] || 'dumbbells';
             if (el.getAttribute('data-scene') === prop && el.innerHTML) return;
             el.setAttribute('data-scene', prop);
-            if (window.FL_SCENE) el.innerHTML = window.FL_SCENE({ prop, seed: 7 + i * 3, raised: i % 2 === 0 });
+            el.setAttribute('data-seed', String(7 + i * 3));
+            el.toggleAttribute('data-raised', i % 2 === 0);
+            // The shared painter swaps in the orange photo for this prop (line art only as a fallback).
+            if (window.HavocUI && window.HavocUI.paintScenes) window.HavocUI.paintScenes(el.parentNode);
+            else if (window.FL_SCENE) el.innerHTML = window.FL_SCENE({ prop, seed: 7 + i * 3, raised: i % 2 === 0 });
         }
 
         function optionHtml(question, option, chosen) {
@@ -326,7 +332,9 @@
                 const chosen = answers[question.id];
                 const isChosen = (value) => (question.multi ? (chosen || []).includes(value) : chosen === value);
                 const noneActive = question.multi && (chosen || []).length === 0 && Boolean(answers[`${question.id}_touched`]);
-                body.innerHTML = `<ul class="pl-opts" role="list">${question.options.map((option) => optionHtml(question, option, isChosen(option.value))).join('')}` +
+                // Answers with no note are short: choice chips. With a note: one card each.
+                const chips = question.options.every((option) => !option.note);
+                body.innerHTML = `<ul class="pl-opts${chips ? ' is-chips' : ''}" role="list">${question.options.map((option) => optionHtml(question, option, isChosen(option.value))).join('')}` +
                     (question.noneLabel ? optionHtml(question, { value: '__none', label: question.noneLabel }, noneActive) : '') + '</ul>';
             }
             if (focusTitle) $id('plQ').focus({ preventScroll: true });
@@ -431,11 +439,11 @@
             return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, { weekday: 'short' }).format(monday).replace('.', '');
         }
 
-        function exerciseHtml(exercise, withForm) {
+        function exerciseHtml(exercise, withForm, index) {
             const how = withForm
                 ? `<button type="button" class="mp-form-btn" data-form="${escapeText(exercise.name)}" aria-label="${escapeText(say('How to do {name}', { name: exercise.name }))}">${icon('info')}${escapeText(say('Form'))}</button>`
                 : '';
-            return `<li><span class="mp-ex-text"><b>${escapeText(exercise.name)}${exercise.priority ? `<em>${escapeText(say('priority'))}</em>` : ''}</b>` +
+            return `<li><span class="mp-ex-n" aria-hidden="true">${index + 1}</span><span class="mp-ex-text"><b>${escapeText(exercise.name)}${exercise.priority ? `<em>${escapeText(say('priority'))}</em>` : ''}</b>` +
                 `<span>${escapeText(setWords(exercise.sets, exercise.reps))}</span></span>${how}</li>`;
         }
 
@@ -448,18 +456,24 @@
                 week = plan.days.map((day, i) => ({ type: 'training', dayNumber: i + 1 }));
             }
             const total = plan.days.length;
-            let opened = false;
+            const lang = window.BroteinI18n ? window.BroteinI18n.getLanguage() : 'en';
+            const named = week.length === 7;
+            $id('planWeekRow').innerHTML = named && window.BroteinPlanWeek
+                ? window.BroteinPlanWeek.html(week.map((entry, i) => ({
+                    letter: window.BroteinPlanWeek.letter(i, lang),
+                    session: entry.type === 'training' && plan.days[entry.dayNumber - 1] ? entry.dayNumber : 0
+                })))
+                : '';
+            // One exercise card a training day; rest days as a quiet line.
             $id('planDays').innerHTML = week.map((entry, i) => {
-                const when = `<span class="mp-when"><b>${escapeText(week.length === 7 ? weekdayShort(i) : say('Day {n}', { n: i + 1 }))}</b></span>`;
+                const label = escapeText(named ? weekdayShort(i) : say('Day {n}', { n: i + 1 }));
                 const day = entry.type === 'training' ? plan.days[entry.dayNumber - 1] : null;
-                if (!day) return `<li class="mp-rest">${when}<p>${escapeText(say('Rest. Recovery day.'))}</p></li>`;
-                const open = !opened;
-                opened = true;
+                if (!day) return `<li class="mp-rest"><span class="mp-when"><b>${label}</b></span><p>${escapeText(say('Rest. Recovery day.'))}</p></li>`;
                 const meta = say('Session {n} of {total}, {count} exercises, about {m} min', { n: entry.dayNumber, total, count: day.exercises.length, m: day.minutes });
-                return `<li><details class="mp-day"${open ? ' open' : ''}><summary>${when}` +
-                    `<span class="mp-what"><b data-no-translate>${escapeText(day.title)}</b><span data-no-translate>${escapeText(meta)}</span></span>` +
-                    `<span class="mp-turn" aria-hidden="true">${icon('caretDown')}</span></summary>` +
-                    `<ul class="mp-ex" data-no-translate>${day.exercises.map((exercise) => exerciseHtml(exercise, withForm)).join('')}</ul></details></li>`;
+                return `<li class="pl-day"><div class="pl-day-head"><div><p class="k-caps">${label}</p>` +
+                    `<h3 class="pl-day-title" data-no-translate>${escapeText(day.title)}</h3>` +
+                    `<p class="pl-day-meta" data-no-translate>${escapeText(meta)}</p></div></div>` +
+                    `<ul class="mp-ex" data-no-translate>${day.exercises.map((exercise, n) => exerciseHtml(exercise, withForm, n)).join('')}</ul></li>`;
             }).join('');
         }
 
@@ -502,7 +516,7 @@
                 libraryLoad = new Promise((resolve) => {
                     if (window.BroteinExercises) { resolve(); return; }
                     const script = document.createElement('script');
-                    script.src = '/js/exercise-library.js?v=11';
+                    script.src = '/js/exercise-library.js?v=13';
                     script.onload = resolve;
                     script.onerror = resolve;
                     document.head.append(script);
@@ -775,7 +789,7 @@
         });
         checkSavedPlan().catch((error) => console.error('Could not check for a saved plan:', error));
     </script>
-    <script src="/js/rail.js?v=29"></script>
+    <script src="/js/rail.js?v=30"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

@@ -89,12 +89,20 @@
     }, REFOCUS_MS);
   }
 
+  /* main has a min-height of the window, so it does not resize when its content grows (a late
+     font, a card drawn after the first check): its children are watched too. */
   function watchMain() {
     var main = document.querySelector('main');
     if (!main) return;
-    if (window.ResizeObserver) new ResizeObserver(queue).observe(main);
+    var sizes = window.ResizeObserver ? new ResizeObserver(queue) : null;
+    function watchChildren() {
+      if (!sizes) return;
+      sizes.observe(main);
+      for (var i = 0; i < main.children.length; i++) sizes.observe(main.children[i]);
+    }
+    watchChildren();
     if (window.MutationObserver) {
-      new MutationObserver(queue).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+      new MutationObserver(function () { watchChildren(); queue(); }).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
     }
   }
 

@@ -1,6 +1,44 @@
-/* Tools (html/toolbox.html): the hub the dock's Tools opens. Short hero, then quiet groups,
-   most used first. Everything else comes from the kit in css/havoc.css. */
-.tb-hero .k-cta { max-width: 360px; }
-.tb-group + .tb-group { padding-top: 28px; }
-.tb-out { padding-bottom: 8px; }
-.tb .k-row-end { color: var(--muted); }
+/* Tools (html/toolbox.html): the hub the dock's Tools opens (orange-mocks/tools.html).
+   A quiet top (logo + "Tools"), the plan as a photo card, three grouped lists with round
+   icon bubbles, and Log out as a tall ghost button. Everything else comes from the kit. */
+
+/* ---------- top: logo to Home and the quiet page name; scrolls away, never blurred ---------- */
+.tb .tb-top { position: relative; background: none; box-shadow: none; gap: 12px; }
+.tb .tb-top .k-top-logo { width: 44px; height: 44px; border-radius: 12px; }
+.tb .tb-top .k-top-logo img { width: 44px; height: 44px; }
+.tb .tb-top-title { margin: 0; font: 500 15px/20px var(--body); letter-spacing: .02em; color: var(--muted); }
+
+/* ---------- hero: a photo card with the plan and one white button ---------- */
+.tb .tb-hero {
+  margin: 8px var(--pad) 0; min-height: 232px; border-radius: var(--r-lg); background: var(--card);
+}
+.tb .tb-hero .k-hero-media { inset: 0; top: 0; height: 100%; aspect-ratio: auto; opacity: 1; z-index: -2; }
+.tb .tb-hero .k-hero-media img.k-pc-img { object-position: 50% 35%; }
+.tb .tb-hero::after {
+  background: linear-gradient(180deg, rgba(19, 19, 21, .2) 0%, rgba(19, 19, 21, .55) 30%, rgba(19, 19, 21, .9) 68%, var(--card) 100%);
+}
+.tb .tb-hero .k-hero-body { padding: 18px 16px 16px; }
+.tb .tb-hero .k-hero-title { margin-top: 6px; font-size: 24px; line-height: 1.15; }
+.tb .tb-hero .k-hero-line { margin-top: 4px; font-weight: 400; }
+.tb .tb-hero .k-cta { margin-top: 16px; width: 100%; max-width: none; min-height: 52px; }
+
+.tb .tb-group { padding-top: 28px; }
+.tb .tb-group + .tb-group { padding-top: 28px; }
+
+/* ---------- grouped rows: 68 tall, bubble 38, title 16/600, full-width hairlines ---------- */
+.tb .k-list.is-surface > li + li::before { left: 0; }
+.tb .k-list.is-surface .k-row { min-height: 68px; padding: 14px 10px 14px 14px; gap: 12px; }
+.tb .tb-bubble { width: 38px; height: 38px; }
+.tb .tb-bubble .ic { width: 20px; height: 20px; }
+.tb .k-row-text b { font-weight: 600; }
+.tb .k-row-text span { font-size: 13px; letter-spacing: 0; }
+.tb .k-row-end { color: var(--muted-2); }
+.tb .k-row-end .ic { width: 18px; height: 18px; }
+
+/* ---------- Log out: a tall ghost button ---------- */
+.tb .tb-out { padding-top: 28px; padding-bottom: 8px; }
+.tb .tb-logout { min-height: 52px; border-radius: 14px; background: var(--fill); color: var(--text); }
+
+@media (min-width: 1081px) {
+  .tb .tb-hero { margin-top: 0; }
+}

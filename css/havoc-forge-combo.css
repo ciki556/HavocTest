@@ -4,14 +4,16 @@
    (Web Animations in the scripts).
    Colours: the heat of the metal, as tokens below (like --forge-* in havoc-shatter.css), plus the
    colorway's --you, --you-ink, --you-hot, --you-soft, --you-glint and --you-beam. The sparks' ramp
-   (--fc-ramp-0 .. 4) is read by the script. */
+   (--fc-ramp-0 .. 4) is read by the script.
+   Orange look (2026-12): cream > peach > orange > deep > copper, from
+   zz-havoc/orange-mocks/motion/orange-motion.css (rust, copper, char, iron and tag stay). */
 :root {
-  --fc-white-rgb: 255, 253, 244;     /* white-hot */
-  --fc-cream-rgb: 255, 248, 232;
-  --fc-hot-rgb: 255, 230, 184;
-  --fc-gold-rgb: 255, 218, 155;
-  --fc-orange-rgb: 255, 150, 46;
-  --fc-ember-rgb: 255, 116, 30;
+  --fc-white-rgb: 255, 249, 244;     /* white-hot */
+  --fc-cream-rgb: 255, 240, 232;
+  --fc-hot-rgb: 255, 206, 184;
+  --fc-gold-rgb: 255, 185, 155;
+  --fc-orange-rgb: 255, 122, 48;     /* = --orange-2 */
+  --fc-ember-rgb: 226, 64, 26;       /* = --orange-deep */
   --fc-rust-rgb: 180, 64, 12;
   --fc-copper-rgb: 150, 44, 8;
   --fc-char-rgb: 110, 28, 4;
@@ -95,7 +97,7 @@
 .fc-flash.is-soft { z-index: -1; background: linear-gradient(180deg, rgba(var(--you-rgb), .5), rgba(var(--you-rgb), .12)); }
 .fc-lift {
   position: absolute; bottom: calc(100% + 18px); z-index: 2; display: block; opacity: 0; white-space: nowrap;
-  font: 400 46px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; color: var(--you-glint);
+  font: 700 40px/1 var(--display); letter-spacing: -.01em; color: var(--you-glint);
   text-shadow: 0 0 2px rgb(var(--fc-white-rgb)), 0 0 16px rgba(var(--fc-orange-rgb), .95), 0 0 36px rgba(var(--fc-ember-rgb), .6);
   will-change: transform, opacity;
 }
@@ -103,11 +105,11 @@
 
 /* ---------- the combo: the stamped number (on a layer over the rest veil) ---------- */
 .fc-layer, .fc-anchor, .fc-stamp, .fc-meter, .fc-clip, .fc-sweep { pointer-events: none; }
-.fc-layer { position: absolute; inset: 0; overflow: hidden; contain: strict; display: block; }
+.fc-layer { position: absolute; inset: 0; overflow: hidden; display: block; }
 .fc-anchor { position: absolute; left: 0; top: 0; width: 0; height: 0; display: block; }
 .fc-stamp {
   position: absolute; left: 0; top: 0; display: grid; justify-items: center; white-space: nowrap; opacity: 0;
-  font: 400 30px/1 var(--display); letter-spacing: .01em; will-change: transform, opacity;
+  font: 700 30px/1 var(--display); letter-spacing: -.02em; will-change: transform, opacity;
 }
 .fc-stamp.is-2 { font-size: 36px; }
 .fc-stamp.is-3 { font-size: 42px; }
@@ -145,7 +147,7 @@
 .fc-notch { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgb(var(--fc-black-rgb)); display: block; }
 .fc-label {
   position: absolute; right: 8px; bottom: 0; display: flex; align-items: baseline; gap: 6px;
-  font: 400 20px/20px var(--display); letter-spacing: .02em; color: var(--you); transform-origin: 100% 60%;
+  font: 700 20px/20px var(--display); letter-spacing: -.01em; color: var(--you); transform-origin: 100% 60%;
   font-variant-numeric: tabular-nums; will-change: transform, opacity;
 }
 .fc-label small { font: 800 10px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--you-hot); text-shadow: 0 0 8px rgba(var(--fc-ember-rgb), .8); }

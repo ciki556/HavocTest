@@ -22,26 +22,26 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=128">
     <link rel="stylesheet" href="/css/violet.css?v=6">
-    <link rel="stylesheet" href="/css/havoc.css?v=10">
-    <link rel="stylesheet" href="/css/havoc-kit.css?v=1">
-    <link rel="stylesheet" href="/css/havoc-motion.css?v=3">
+    <link rel="stylesheet" href="/css/havoc.css?v=12">
+    <link rel="stylesheet" href="/css/havoc-kit.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-motion.css?v=5">
     <link rel="stylesheet" href="/css/startup.css?v=2">
     <script src="/js/appearance.js?v=15"></script>
     <script src="/js/no-zoom.js?v=2"></script>
     <script src="/js/orientation-lock.js?v=1"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=33" defer></script>
+    <script src="/js/i18n.js?v=35" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=3"></script>
     <script src="/js/startup.js?v=2"></script>
-    <script src="/js/havoc-icons.js?v=2"></script>
+    <script src="/js/havoc-icons.js?v=3"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=6"></script>
+    <script src="/js/havoc-ui.js?v=7"></script>
     <script src="/js/havoc-dock.js?v=4" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
-    <script src="/js/icons.js?v=2" defer></script>
+    <script src="/js/icons.js?v=3" defer></script>
     <!-- /head -->
-    <link rel="stylesheet" href="/css/havoc-ranked.css?v=1">
+    <link rel="stylesheet" href="/css/havoc-ranked.css?v=3">
 </head>
 <body data-place="ranked">
     <a class="skip" href="#main">Skip to content</a>
@@ -87,7 +87,7 @@
 
         <main class="main mid rk" id="main" aria-busy="true" tabindex="-1">
             <div class="page-head">
-                <a class="v-back v-only k-back" id="rkBack" href="/html/home.html" aria-label="Back" data-k-back hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.7 5.6 9.3 12l6.4 6.4-1.5 1.5L6.3 12l7.9-7.9z"/></svg></a>
+                <a class="v-back v-only k-back icon-btn" id="rkBack" href="/html/home.html" aria-label="Back" data-k-back hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 4.5-7.5 7.5 7.5 7.5" stroke-width="1.8"/></svg></a>
                 <div>
                     <h1>Ranked</h1>
                     <p class="sub" id="rkSeason"><span class="v-skel rk-skel is-line"></span></p>
@@ -112,17 +112,21 @@
             <div class="rk-body" id="rkBody">
                 <div class="rk-mine">
                     <section class="rk-hero" id="rkHero" aria-labelledby="rkRank">
-                        <span class="rk-cone" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                        <span class="rk-glow" aria-hidden="true"></span>
+                        <span class="rk-rings" aria-hidden="true"><i></i><i></i><i></i></span>
                         <div class="rk-hero-art">
                             <span class="v-skel rk-skel is-badge" id="rkBadgeSkel"></span>
-                            <img class="rk-hero-badge" id="rkBadge" alt="" width="168" height="120" decoding="async" hidden>
+                            <img class="rk-hero-badge" id="rkBadge" alt="" width="132" height="132" decoding="async" hidden>
                         </div>
                         <h2 class="rk-rank" id="rkRank"><span class="v-skel rk-skel is-name"></span></h2>
                         <p class="rk-rp" id="rkRp"><span class="v-skel rk-skel is-short"></span></p>
+                        <p class="rk-bar-label"><span id="rkBarLabel"></span><span class="rk-bar-pct" id="rkBarPct"></span></p>
                         <div class="rk-bar" id="rkBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
                         <p class="rk-foot"><span id="rkNext"></span><span class="rk-place" id="rkPlace"></span></p>
-                        <p class="v-caption rk-note" id="rkHint"><i class="ph ph-lightning" aria-hidden="true"></i><span><span class="v-skel rk-skel is-note"></span></span></p>
-                        <p class="v-caption rk-note" id="rkLast"><i class="ph ph-trophy" aria-hidden="true"></i><span><span class="v-skel rk-skel is-note"></span></span></p>
+                        <div class="rk-notes">
+                            <p class="rk-note" id="rkHint"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6z" fill="currentColor"/></svg><span><span class="v-skel rk-skel is-note"></span></span></p>
+                            <p class="rk-note" id="rkLast"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.4 11M17 6h3v1.5a3.5 3.5 0 0 1-3.4 3.5M12 14v3.5M8.5 20.5h7M9.5 17.5h5"/></svg><span><span class="v-skel rk-skel is-note"></span></span></p>
+                        </div>
                     </section>
 
                     <section class="rk-week" aria-labelledby="rkWeekTitle">
@@ -132,11 +136,11 @@
                             <li class="v-skel rk-skel is-row"></li>
                             <li class="v-skel rk-skel is-row"></li>
                         </ul>
-                        <a class="k-cta rk-train" id="rkTrain" href="/html/workout.html"><i class="ph ph-play" aria-hidden="true"></i>Train today</a>
+                        <a class="k-cta rk-train" id="rkTrain" href="/html/workout.html"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z" fill="currentColor"/></svg>Train today</a>
                     </section>
 
                     <section class="rk-ranks" aria-labelledby="rkRanksTitle">
-                        <p class="rk-roll-kicker" id="rkRollSeason" data-no-translate></p>
+                        <p class="rk-roll-kicker k-caps" id="rkRollSeason" data-no-translate></p>
                         <h2 class="rk-roll-title" id="rkRanksTitle">The ranks</h2>
                         <ol class="rk-ladder rk-roll" id="rkLadder" role="list">
                             <li class="v-skel rk-skel is-step"></li>
@@ -145,16 +149,17 @@
                             <li class="v-skel rk-skel is-step"></li>
                         </ol>
                         <p class="rk-roll-end" id="rkRollEnd" data-no-translate></p>
-                    </section>
 
-                    <details class="rk-how" id="rkHow">
-                        <summary><span>How rank points (RP) work</span><span class="vt-turn" aria-hidden="true"></span></summary>
-                        <ul class="rk-rules" id="rkRules"></ul>
-                    </details>
+                        <details class="rk-how" id="rkHow">
+                            <summary><svg class="ic rk-how-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 2.8 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z" fill="currentColor"/></svg><span>How rank points (RP) work</span><svg class="ic rk-how-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 9 7 7 7-7" stroke-width="1.8"/></svg></summary>
+                            <ul class="rk-rules" id="rkRules"></ul>
+                        </details>
+                    </section>
                 </div>
 
                 <section class="rk-top" aria-labelledby="rkTopTitle">
                     <div class="v-sec"><h2 id="rkTopTitle">Top 100</h2><span id="rkTotal"></span></div>
+                    <div class="rk-podium" id="rkPodium" role="list" aria-label="Top three" hidden></div>
                     <div class="rk-board-wrap">
                         <ol class="rk-board" id="rkBoard" role="list">
                             <li class="v-skel rk-skel is-line-row"></li>
@@ -175,8 +180,9 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/ranks.js?v=4"></script>
-    <script src="/js/ranked.js?v=5"></script>
-    <script src="/js/rail.js?v=29"></script>
+    <script src="/js/ranked-board.js?v=2"></script>
+    <script src="/js/ranked.js?v=7"></script>
+    <script src="/js/rail.js?v=30"></script>
     <script src="/js/ui.js?v=10"></script>
     <script src="/js/motion/rp-countup.js?v=1"></script>
     <script src="/js/motion/rank-up.js?v=1"></script>

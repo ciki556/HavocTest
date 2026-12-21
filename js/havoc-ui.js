@@ -106,7 +106,7 @@
      not load, or when the element asks for it with data-photo="off". data-photo="push" (a name
      from PHOTO_FILES) picks another photo. */
   var PHOTO_V = 1;
-  var PHOTO_FILES = { push: 1, pull: 1, legs: 1, upper: 1, lower: 1, bench: 1, event: 1 };
+  var PHOTO_FILES = { push: 1, pull: 1, legs: 1, upper: 1, lower: 1, bench: 1, event: 1, gym: 1 };
   var SCENE_PHOTO = {
     rack: 'push', benchpress: 'bench', bench: 'bench', pullup: 'pull',
     plates: 'legs', floorbar: 'legs', mat: 'lower',

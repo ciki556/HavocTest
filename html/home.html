@@ -21,26 +21,27 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=128">
     <link rel="stylesheet" href="/css/violet.css?v=6">
-    <link rel="stylesheet" href="/css/havoc.css?v=10">
-    <link rel="stylesheet" href="/css/havoc-kit.css?v=1">
-    <link rel="stylesheet" href="/css/havoc-motion.css?v=3">
+    <link rel="stylesheet" href="/css/havoc.css?v=12">
+    <link rel="stylesheet" href="/css/havoc-kit.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-motion.css?v=5">
     <link rel="stylesheet" href="/css/startup.css?v=2">
     <script src="/js/appearance.js?v=15"></script>
     <script src="/js/no-zoom.js?v=2"></script>
     <script src="/js/orientation-lock.js?v=1"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=33" defer></script>
+    <script src="/js/i18n.js?v=35" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=3"></script>
     <script src="/js/startup.js?v=2"></script>
-    <script src="/js/havoc-icons.js?v=2"></script>
+    <script src="/js/havoc-icons.js?v=3"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=6"></script>
+    <script src="/js/havoc-ui.js?v=7"></script>
     <script src="/js/havoc-dock.js?v=4" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
-    <script src="/js/icons.js?v=2" defer></script>
+    <script src="/js/icons.js?v=3" defer></script>
     <!-- /head -->
-    <link rel="stylesheet" href="/css/havoc-home.css?v=6">
+    <link rel="stylesheet" href="/css/havoc-home.css?v=10">
+    <link rel="stylesheet" href="/css/havoc-duel-card.css?v=1">
 </head>
 <body data-place="home" data-has-start>
     <a class="skip" href="#main">Skip to content</a>
@@ -85,41 +86,39 @@
         <!-- /rail -->
 
         <main class="main k-page hb" id="main">
-            <h1 class="sr-only">Home</h1>
-            <!-- Home B (Floodlight II): the top bar over today's lit hero, the day's
-                 exercises, the streak reel, the duel, the events, then friends. -->
-            <div class="hb-top">
-                <!-- Your rank and RP on a pill that opens Ranked (home.js draws it from
-                     ranks.js), friends who trained today, the bell and your face. Once
-                     it has scrolled away the compact bar (after </main>) drops in. -->
-                <div class="hello hb-bar" id="hello">
-                    <a class="hb-logo" href="/html/home.html" aria-label="HAVOC, home"><img src="/photos/havoc-logo.png?v=1" alt="" width="44" height="44" decoding="async"></a>
-                    <a class="hello-rank" id="helloRank" href="/html/ranked.html" data-no-translate hidden></a>
-                    <span class="hb-spacer" aria-hidden="true"></span>
-                    <!-- Friends who have trained today (home.js); shown once at least one has. -->
-                    <button type="button" class="hello-crew" id="helloCrew" aria-haspopup="dialog" hidden></button>
-                    <button type="button" class="hello-bell" aria-haspopup="dialog" aria-expanded="false" aria-controls="notificationPanel" aria-label="Notifications"><i class="ph ph-bell" aria-hidden="true"></i><span class="bell-dot" aria-hidden="true" hidden></span></button>
-                    <a class="avatar me hello-face" href="/html/dashboard.html" id="topAvatar" title="Your profile" aria-label="Your profile"></a>
+            <!-- Home (HAVOC orange): the greeting, the rank card, today's training,
+                 the duel, the events, your streak, your month, then friends. -->
+            <header class="hello hb-greet" id="hello">
+                <a class="avatar me hello-face" href="/html/dashboard.html" id="topAvatar" title="Your profile" aria-label="Your profile"></a>
+                <div class="hb-greet-text">
+                    <p class="k-caps hb-date" id="hbDate" data-no-translate></p>
+                    <h1 class="hb-hi" id="hbHi" data-no-translate>Hi</h1>
                 </div>
-                <!-- Today's training as the lit hero: drawn by tasks.js from what
-                     home.js works out (a session, a rest day, done, or no plan yet). -->
-                <section class="tasks hb-hero is-loading" id="tasks" aria-label="Today's training" aria-busy="true">
-                    <div class="hb-media" aria-hidden="true"></div>
-                    <div class="hb-body" id="tasksBody">
-                        <span class="k-skel k-skel-line hb-skel-week" aria-hidden="true"></span>
-                        <span class="k-skel k-skel-title hb-skel-title" aria-hidden="true"></span>
-                        <span class="k-skel k-skel-line" aria-hidden="true"></span>
-                        <p class="sr-only">Loading your training</p>
-                    </div>
-                </section>
+                <!-- Friends who have trained today (home.js); shown once at least one has. -->
+                <button type="button" class="hello-crew" id="helloCrew" aria-haspopup="dialog" hidden></button>
+                <button type="button" class="hello-bell icon-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="notificationPanel" aria-label="Notifications"><i class="ph ph-bell" aria-hidden="true"></i><span class="bell-dot" aria-hidden="true" hidden></span></button>
+            </header>
+
+            <!-- Your rank with its division, your RP and the climb to the next
+                 division (home-cards.js from ranks.js). Opens Ranked. -->
+            <div class="hb-pad">
+                <a class="k-rank-card hb-rank" id="helloRank" href="/html/ranked.html" data-no-translate hidden></a>
             </div>
 
-            <!-- The day's exercises, opened from "See the N exercises" (tasks.js). -->
-            <div class="hb-list" id="hbList" hidden></div>
-
-            <!-- Your streak: the count, savers, the last ten days on film and your
-                 RP line (home.js, from streak.js and ranks.js). -->
-            <section class="reel-card hb-reel" id="hbReel" aria-label="Your streak" hidden></section>
+            <!-- Today's training: drawn by tasks.js from what home.js works out
+                 (a session, a rest day, done, or no plan yet). -->
+            <section class="hb-section hb-today" aria-labelledby="hbTodayTitle">
+                <div class="k-section-head"><h2 id="hbTodayTitle">Today's training</h2><a class="k-aside" href="/html/plan.html">View plan</a></div>
+                <div class="tasks hb-hero is-loading" id="tasks" aria-label="Today's training" aria-busy="true">
+                    <div class="hb-body" id="tasksBody">
+                        <span class="k-skel hb-skel-card" aria-hidden="true"></span>
+                        <span class="k-skel k-skel-line hb-skel-tiles" aria-hidden="true"></span>
+                        <p class="sr-only">Loading your training</p>
+                    </div>
+                </div>
+                <!-- The day's exercises, opened from "See the N exercises" (tasks.js). -->
+                <div class="hb-list" id="hbList" hidden></div>
+            </section>
 
             <!-- This week's duel and friends' challenges (duels.js, home.js asks),
                  or one row to find a rival when there is nothing to show. -->
@@ -140,6 +139,20 @@
                         <span class="events-t"><b>No events right now</b><small>Challenges, competitions and news will show here.</small></span>
                     </div></li>
                 </ul>
+            </section>
+
+            <!-- Your streak: gray until today's workout is done, then on fire, then
+                 orange; this week's chain (home-cards.js, from streak.js). -->
+            <section class="hb-section hb-streak" aria-labelledby="hbStreakTitle">
+                <div class="k-section-head"><h2 id="hbStreakTitle">Your streak</h2><button type="button" class="k-aside hb-aside-btn" id="hbStreakOpen" aria-haspopup="dialog">Details</button></div>
+                <div class="reel-card hb-reel" id="hbReel" hidden></div>
+            </section>
+
+            <!-- Your month: private, only you see it (month-calendar.js). -->
+            <section class="hb-section hb-month" id="hbMonthSection" aria-labelledby="hbMonthTitle" hidden>
+                <div class="k-section-head"><h2 id="hbMonthTitle">Your month</h2><a class="k-aside" href="/html/calendar.html">Calendar</a></div>
+                <p class="hb-private"><span data-hv-icon="lock" aria-hidden="true"></span><span>Only you can see this</span></p>
+                <div class="hb-month-card" id="hbMonth"></div>
             </section>
 
             <!-- Friends: stories, find people, requests, the composer and the feed,
@@ -297,13 +310,16 @@
         </div>
     </dialog>
 
-    <!-- Home's compact bar: drops in once the top has scrolled away (home.js). -->
+    <!-- Home's compact bar: drops in once the rank card has scrolled away (home.js).
+         Solid, no blur: your face, your streak (gray until today is done), your rank, the bell. -->
     <div class="hello-bar is-instant" id="helloBar" aria-hidden="true">
         <div class="hello-bar-in">
-            <a class="hello-rank" id="barRank" href="/html/ranked.html" data-no-translate hidden></a>
-            <button type="button" class="hello-streak" id="barStreak" aria-haspopup="dialog" hidden><span class="hello-flame" id="barFlame"></span><b id="barCount"></b></button>
-            <button type="button" class="hello-bell" aria-haspopup="dialog" aria-expanded="false" aria-controls="notificationPanel" aria-label="Notifications"><i class="ph ph-bell" aria-hidden="true"></i><span class="bell-dot" aria-hidden="true" hidden></span></button>
-            <a class="hello-bar-face" href="/html/dashboard.html" aria-label="Your profile"><span class="avatar" id="barAvatar"></span></a>
+            <a class="hello-bar-face" href="/html/dashboard.html" aria-label="Your profile" tabindex="-1"><span class="avatar" id="barAvatar"></span></a>
+            <div class="hb-bar-chips">
+                <button type="button" class="hello-streak is-gray" id="barStreak" aria-haspopup="dialog" tabindex="-1" hidden><span class="hello-flame" id="barFlame"></span><b id="barCount"></b></button>
+                <a class="hello-rank hb-bar-rank" id="barRank" href="/html/ranked.html" data-no-translate tabindex="-1" hidden></a>
+            </div>
+            <button type="button" class="hello-bell icon-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="notificationPanel" aria-label="Notifications" tabindex="-1"><i class="ph ph-bell" aria-hidden="true"></i><span class="bell-dot" aria-hidden="true" hidden></span></button>
         </div>
     </div>
 
@@ -320,19 +336,22 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
     <script src="/js/supabase-client.js?v=13"></script>
     <script src="/js/ranks.js?v=4"></script>
-    <script src="/js/exercise-library.js?v=11"></script>
+    <script src="/js/exercise-library.js?v=13"></script>
     <script src="/js/plan-builder.js?v=5"></script>
     <script src="/js/plan-engine.js?v=16"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/streak.js?v=25"></script>
-    <script src="/js/tasks.js?v=13"></script>
-    <script src="/js/events.js?v=2"></script>
-    <script src="/js/duels.js?v=4"></script>
-    <script src="/js/home.js?v=30"></script>
+    <script src="/js/streak.js?v=27"></script>
+    <script src="/js/month-calendar.js?v=1"></script>
+    <script src="/js/tasks.js?v=14"></script>
+    <script src="/js/events.js?v=3"></script>
+    <script src="/js/duels.js?v=5"></script>
+    <script src="/js/home-cards.js?v=2"></script>
+    <script src="/js/home-social.js?v=1"></script>
+    <script src="/js/home.js?v=32"></script>
     <script src="/js/social-feed.js?v=104"></script>
-    <script src="/js/rail.js?v=29"></script>
+    <script src="/js/rail.js?v=30"></script>
     <script src="/js/ui.js?v=10"></script>
-    <script src="/js/motion/streak-ignite.js?v=1"></script>
+    <script src="/js/motion/streak-fire.js?v=1"></script>
     <script src="/js/motion/rp-countup.js?v=1"></script>
     <script src="/js/motion/duel-bars.js?v=1"></script>
 </body>

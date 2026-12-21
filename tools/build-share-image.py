@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Builds photos/havoc-share.png, the 1200x630 link-preview picture (og:image / twitter:image).
+"""Builds photos/havoc-share-orange.png, the 1200x630 link-preview picture (og:image / twitter:image).
 
 Renders tools/share-image.html in headless Chrome at exactly 1200x630 and saves the PNG.
-The page loads Anton and Hanken Grotesk from Google Fonts, so it needs the network.
+The page uses the self-hosted General Sans and the orange-legs photo, so it needs no network.
 
     python3 tools/build-share-image.py
 """
@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / 'tools' / 'share-image.html'
-TARGET = ROOT / 'photos' / 'havoc-share.png'
+TARGET = ROOT / 'photos' / 'havoc-share-orange.png'
 WIDTH, HEIGHT = 1200, 630
 FONT_WAIT_MS = 8000
 CHROME = os.environ.get('CHROME') or '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'

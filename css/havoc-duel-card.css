@@ -1,0 +1,154 @@
+/* The duel pieces js/duels.js draws outside the Duels page, in the orange look
+   (zz-havoc/orange-mocks/home.html "Duel"): Home's duel card, last week's result and next
+   week's duel, friends' challenges and "N more on Duels" (all in #duelHome), and the duel row
+   on the workout finish card (#doneDuel). Also the pieces Home and the Duels page share (the
+   points chip, the face pairs, a friend's challenge card).
+   Linked by home.html and workout.html (their batches), and by duels.html. Selectors carry an
+   id (#duelHome, #duelsBody, #doneDuel) so they win over the old Floodlight rules in
+   havoc-home.css / havoc-workout.css wherever this file sits in the head; those rules can go.
+
+   Home's score card is .dc-score with b.you / b.them and .dc-bars (one track per side, each
+   side's score against the leader's), so js/motion/duel-bars.js fills it (home.js playDuel). */
+
+/* ---------- the points chip ("From 10 RP if you both finish", "+35 RP") ---------- */
+:root[data-look="violet"] .v-chip.k-points {
+  display: inline-flex; align-items: center; gap: 4px; height: 24px; min-height: 0; padding: 0 6px; border: 0;
+  border-radius: 5px; background: var(--tag-points-bg); box-shadow: none; color: var(--tag-points-fg);
+  font: 500 13.5px/1 var(--body); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+:root[data-look="violet"] .v-chip.k-points[hidden] { display: none; }
+:root[data-look="violet"] .v-chip.k-points svg.ic { width: 15px; height: 15px; flex: none; color: var(--you); }
+
+/* ---------- two faces, the second over the first's edge ---------- */
+:root[data-look="violet"] :is(#duelHome, #duelsBody, #doneDuel) .zd-pair { display: inline-flex; flex: none; }
+:root[data-look="violet"] :is(#duelHome, #duelsBody, #doneDuel) .zd-pair .av { width: 40px; height: 40px; box-shadow: 0 0 0 2px var(--card); }
+:root[data-look="violet"] :is(#duelHome, #duelsBody, #doneDuel) .zd-pair .av + .av { margin-left: -6px; }
+
+/* ---------- Home: the holder ---------- */
+:root[data-look="violet"] #duelHome > * { margin: 0; }
+:root[data-look="violet"] #duelHome > * + * { margin-top: 10px; }
+/* duels.js's own heading stays for screen readers; Home's section head shows it (and its
+   "Ends Sunday", copied by home.js syncDuel). */
+/* No row either: a 0-height head, so no gap under Home's own section head. */
+:root[data-look="violet"] #duelHome .zd-home > .todo-head { margin: 0; height: 0; min-height: 0; padding: 0; overflow: hidden; }
+:root[data-look="violet"] #duelHome .zd-home > .todo-head h2 {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+:root[data-look="violet"] #duelHome .zd-home > .todo-head .todo-count { display: none; }
+
+/* ---------- Home: this week's duel (and last week's, waiting for its result) ---------- */
+:root[data-look="violet"] #duelHome .zd-card {
+  border: 0; border-radius: var(--r-lg); background: var(--card); color: var(--text); text-decoration: none; box-shadow: none;
+  -webkit-tap-highlight-color: transparent; transition: transform 120ms var(--ease-out);
+}
+:root[data-look="violet"] #duelHome .zd-card:active { transform: scale(.98); background: var(--card); }
+:root[data-look="violet"] #duelHome .zd-card:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
+:root[data-look="violet"] #duelHome .zd-card.du-hc {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0 10px; padding: 16px;
+}
+:root[data-look="violet"] #duelHome .du-hc .zd-side { display: flex; align-items: center; gap: 10px; min-width: 0; }
+:root[data-look="violet"] #duelHome .du-hc .zd-side.is-them { flex-direction: row-reverse; text-align: right; }
+:root[data-look="violet"] #duelHome .du-hc .zd-face { width: 48px; height: 48px; flex: none; }
+:root[data-look="violet"] #duelHome .du-hc .zd-who { display: grid; gap: 4px; min-width: 0; }
+:root[data-look="violet"] #duelHome .du-hc .zd-who small {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font: 600 16px/20px var(--body); letter-spacing: .01em;
+}
+:root[data-look="violet"] #duelHome .du-hc .zd-who b {
+  display: block; color: var(--text); font: 700 22px/1 var(--display); letter-spacing: -0.01em; text-shadow: none;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+:root[data-look="violet"] #duelHome .du-hc .zd-who b.is-lead { color: var(--orange-2); }
+:root[data-look="violet"] #duelHome .du-hc-vs { color: var(--muted-2); font: 500 12px/1 var(--body); letter-spacing: .14em; }
+/* One track a side: yours fills from the left edge, theirs from the right, toward the middle. */
+:root[data-look="violet"] #duelHome .du-hc-bars {
+  grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; height: auto; margin: 16px 0 0; background: none;
+}
+:root[data-look="violet"] #duelHome .du-hc-track { display: block; height: 5px; border-radius: 999px; background: var(--k-line-strong); overflow: hidden; }
+:root[data-look="violet"] #duelHome .du-hc-track > i { display: block; height: 100%; min-width: 0; border-radius: inherit; box-shadow: none; }
+:root[data-look="violet"] #duelHome .du-hc-track > i.you { background: var(--progress-fill); }
+:root[data-look="violet"] #duelHome .du-hc-track.is-them > i { margin-left: auto; background: var(--text-meta); }
+:root[data-look="violet"] #duelHome .du-hc .zd-foot {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+  min-height: 24px; margin: 14px 0 0;
+}
+:root[data-look="violet"] #duelHome .du-hc .zd-foot b { min-width: 0; color: var(--muted); font: 400 13.5px/18px var(--body); letter-spacing: .02em; }
+
+/* ---------- Home: last week's result, next week's duel (one row) ---------- */
+:root[data-look="violet"] #duelHome .zd-card.is-row { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 14px 16px; }
+:root[data-look="violet"] #duelHome .zd-row-t { display: grid; flex: 1; gap: 2px; min-width: 0; }
+:root[data-look="violet"] #duelHome .zd-row-t b { color: var(--text); font: 600 16px/20px var(--body); letter-spacing: .01em; }
+:root[data-look="violet"] #duelHome .zd-row-t small { color: var(--muted); font: 400 13.5px/18px var(--body); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+:root[data-look="violet"] #duelHome .zd-card.is-row .v-chev { width: 22px; height: 22px; background: none; color: var(--muted); }
+/* Under 375 px a translated result has no room beside the RP chip: the chip goes under the two lines. */
+@media (max-width: 374px) {
+  :root[data-look="violet"] #duelHome .zd-card.is-row:has(> .v-chip) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; }
+  :root[data-look="violet"] #duelHome .zd-card.is-row:has(> .v-chip) > .zd-pair { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+  :root[data-look="violet"] #duelHome .zd-card.is-row:has(> .v-chip) > .zd-row-t { grid-column: 2; grid-row: 1; }
+  :root[data-look="violet"] #duelHome .zd-card.is-row:has(> .v-chip) > .v-chip { grid-column: 2; grid-row: 2; justify-self: start; }
+  :root[data-look="violet"] #duelHome .zd-card.is-row:has(> .v-chip) > .v-chev { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+}
+
+/* ---------- a friend's challenge (Home and the Duels page) ----------
+   A card lit blue from the rival's side: who and when, Accept (white) and Not now (a line). */
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask {
+  display: block; margin: 0; padding: 18px 18px 16px; border: 0; border-radius: var(--r-lg); box-shadow: none;
+  background: radial-gradient(90% 120% at 100% 0, rgba(var(--them-rgb), .16), rgba(var(--them-rgb), 0) 70%), var(--card);
+}
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask[hidden] { display: none; }
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask > :is(h2, h3) {
+  margin: 0 0 12px; color: var(--text); font: 600 17px/22px var(--body); letter-spacing: .01em; text-transform: none;
+}
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask > :is(h2, h3):focus { outline: none; }
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask .req {
+  display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; border: 0; background: none;
+}
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask .req .av { width: 48px; height: 48px; }
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask .req-who { display: grid; gap: 2px; min-width: 0; }
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask .req-who b { display: block; color: var(--text); font: 600 15px/20px var(--body); letter-spacing: .01em; }
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask .req-who span {
+  overflow: visible; text-overflow: clip; white-space: normal; color: var(--muted); font: 400 13.5px/18px var(--body); letter-spacing: .02em;
+}
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask .req-who span[hidden] { display: none; }
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 0; }
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask-acts > .btn {
+  min-height: 48px; height: 48px; margin: 0; border-radius: var(--radius-btn); font: 600 16px/20px var(--body); letter-spacing: .02em;
+}
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask-acts > .btn.quiet {
+  background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3);
+}
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask-acts > .btn.quiet:active { background: var(--fill); }
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask-done { margin: 0; padding: 4px 0; color: var(--text); font: 600 15px/22px var(--body); }
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-ask-done:focus { outline: none; }
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-err { margin: 12px 0 0; color: var(--danger-text); font: 500 13.5px/18px var(--body); }
+:root[data-look="violet"] :is(#duelHome, #duelsBody) .zd-err[hidden] { display: none; }
+/* More challenges than Home shows: one row to the Duels page. */
+:root[data-look="violet"] #duelHome .zd-more {
+  display: flex; align-items: center; min-height: 52px; padding: 0 16px; border-radius: var(--r-lg); background: var(--card);
+  color: var(--text); font: 600 15px/20px var(--body); text-decoration: none;
+}
+:root[data-look="violet"] #duelHome .zd-more:active { background: var(--press); }
+
+/* ---------- the workout finish card: the duel row (#doneDuel, drawn by duels.js finish()) ---------- */
+:root[data-look="violet"] :is(#doneDuel, .zd-done).zd-done {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 76px; margin: 0; padding: 14px 16px; border: 0;
+  border-radius: var(--r-lg); background: var(--card); box-shadow: none; color: var(--text); text-decoration: none;
+  -webkit-tap-highlight-color: transparent; transition: transform 120ms var(--ease-out);
+}
+:root[data-look="violet"] :is(#doneDuel, .zd-done).zd-done[hidden] { display: none; }
+:root[data-look="violet"] :is(#doneDuel, .zd-done).zd-done:active { transform: scale(.98); }
+:root[data-look="violet"] :is(#doneDuel, .zd-done).zd-done .zd-pair .av { width: 36px; height: 36px; }
+:root[data-look="violet"] :is(#doneDuel, .zd-done).zd-done .zd-done-t { display: grid; flex: 1; gap: 2px; min-width: 0; }
+:root[data-look="violet"] :is(#doneDuel, .zd-done).zd-done .zd-done-t b {
+  display: flex; align-items: baseline; gap: 6px; color: var(--text); font: 600 15px/20px var(--body); letter-spacing: .01em;
+}
+:root[data-look="violet"] :is(#doneDuel, .zd-done).zd-done .zd-done-t b.is-none { font-size: 16px; }
+:root[data-look="violet"] :is(#doneDuel, .zd-done).zd-done .zd-num {
+  color: var(--orange-2); font: 700 20px/1 var(--display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums;
+}
+:root[data-look="violet"] :is(#doneDuel, .zd-done).zd-done .zd-done-t small { color: var(--muted); font: 400 13.5px/18px var(--body); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+:root[data-look="violet"] :is(#doneDuel, .zd-done).zd-done .v-chev { width: 22px; height: 22px; background: none; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="violet"] :is(#duelHome .zd-card, #doneDuel) { transition: none; }
+  :root[data-look="violet"] :is(#duelHome .zd-card, #doneDuel):active { transform: none; }
+}

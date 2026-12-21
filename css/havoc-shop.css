@@ -1,31 +1,21 @@
 /* Shop (html/shop.html) and Invite friends (html/referrals.html): page-only styles.
-   Floodlight II, from zz-havoc/concept-11/pages/shop.css and referrals.css. Everything else
-   is the kit (css/havoc.css). Colours only from the variables. Prefixes: .shop- and .ref-. */
+   HAVOC orange: the hero is the photo card (css/havoc-card-hero.css), the rest is the kit
+   (css/havoc.css + havoc-kit.css). Colours only from the variables. Prefixes: .shop- and .ref-. */
 
 /* ==========================================================================
    Shared by both pages
    ========================================================================== */
-.shop-skel, .ref-skel { display: flex; flex-direction: column; padding: calc(var(--safe-top) + 160px) var(--pad) 0; }
-.ref-skel { padding-top: calc(var(--safe-top) + 200px); }
+.shop-skel, .ref-skel { display: flex; flex-direction: column; padding: calc(var(--safe-top) + 168px) var(--pad) 0; }
+.ref-skel { padding-top: 112px; }
 .shop-skel[hidden], .ref-skel[hidden], [data-shop-main][hidden], [data-ref-main][hidden] { display: none; }
 .shop-hero .k-hero-body { padding-bottom: 0; }
-/* The hero clips what spills out of it: room under the amber button so its glow fades out
-   inside the hero instead of stopping in a hard line. */
-.ref-hero .k-hero-body { padding-bottom: 32px; }
-
-/* Short hero strip (utility page): less scene, so the real content starts in the top third of a phone. */
-:is(.shop-hero, .ref-hero).is-short .k-hero-body { padding-top: calc(var(--safe-top) + 88px); }
-:is(.shop-hero, .ref-hero).is-short .k-hero-media { top: calc(var(--safe-top) - 72px); }
-:is(.shop-hero, .ref-hero).is-short .k-hero-title { font-size: clamp(52px, calc(52px + (100vw - 375px) * .5), 64px); }
 @media (min-width: 1081px) {
-  :is(.shop-hero, .ref-hero).is-short .k-hero-body { padding-top: 120px; }
-  :is(.shop-hero, .ref-hero).is-short .k-hero-title { font-size: 64px; }
   .shop-skel, .ref-skel { padding-top: 120px; }
 }
 /* rail.js puts its (c) line at the end of <main>; the kit page has no side padding. */
 :is(.shop-page, .ref-page) > .page-copyright { margin-left: var(--pad); margin-right: var(--pad); }
 
-.shop-spin { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid rgba(var(--you-rgb), .25); border-top-color: var(--you);
+.shop-spin { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid var(--k-line-strong); border-top-color: #fff;
   animation: shop-spin 800ms linear infinite; }
 .shop-spin[hidden] { display: none; }
 @keyframes shop-spin { to { transform: rotate(360deg); } }
@@ -36,60 +26,63 @@
    ========================================================================== */
 /* What just happened (paid, refunded, cancelled), at the top of the card. */
 .shop-status { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; padding: 12px 14px;
-  border-radius: 12px; background: var(--surface); font: 400 15px/22px var(--body); color: var(--text); }
+  border-radius: var(--r-md); background: var(--card-deep); font: 400 15px/22px var(--body); color: var(--text); }
 .shop-status:empty { display: none; }
 .shop-status .ic { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--muted); }
-.shop-status.ok { box-shadow: inset 0 1px 0 rgba(var(--you-rgb), .45); }
-.shop-status.ok .ic { color: var(--you); }
+.shop-status.ok .ic { color: var(--success); }
 
 /* The start day, and the seven days it covers as a lit strip. */
 .shop-pick { margin-top: 20px; }
 .shop-pick[hidden] { display: none; }
 .shop-start { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px;
-  border-radius: var(--radius); background: var(--surface); cursor: pointer; }
+  border-radius: var(--r-xl); background: var(--card-deep); box-shadow: inset 0 0 0 1px var(--k-line-strong); cursor: pointer; }
 .shop-start[hidden] { display: none; }
-.shop-start:focus-within { box-shadow: 0 0 0 2px var(--you); }
+.shop-start:focus-within { box-shadow: inset 0 0 0 1.5px #fff; }
 .shop-start-label { font: 400 15px/20px var(--body); color: var(--muted); }
 .shop-start-face { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; overflow: hidden;
-  font: 600 17px/22px var(--body); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
-.shop-start-face .ic { width: 20px; height: 20px; flex: none; color: var(--you); }
+  font: 600 16px/22px var(--body); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.shop-start-face .ic { width: 20px; height: 20px; flex: none; color: var(--text-meta); }
 .shop-start-caret { display: grid; flex: none; pointer-events: none; }
 .shop-start-caret .ic { width: 18px; height: 18px; color: var(--muted); display: block; }
 .shop-start-input { position: absolute; inset: 0; box-sizing: border-box; width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0 16px;
-  border: 0; opacity: 0; background: var(--surface); color: var(--text); font: 600 17px/22px var(--body);
-  color-scheme: dark; cursor: pointer; border-radius: var(--radius); }
+  border: 0; opacity: 0; background: var(--card-deep); color: var(--text); font: 600 16px/22px var(--body);
+  color-scheme: dark; cursor: pointer; border-radius: var(--r-xl); }
 .shop-start-input:focus-visible { outline: none; }
 .shop-start-input:disabled { cursor: default; }
 /* With a keyboard the date is typed part by part: the field itself shows then. */
 .shop-start.is-typing .shop-start-input { opacity: 1; font-variant-numeric: tabular-nums; }
 
-.shop-strip { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 10px 0 0; padding: 0; }
+/* The seven days as the mock's week row: the letter, then a 41px day circle with the date.
+   Covered days carry the saved look (orange ring, as on the month); today's letter is white
+   with a dot. A day that can't be had: plain circles, grey. */
+.shop-strip { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; gap: 0; margin: 16px 0 0; padding: 0; }
 .shop-strip:empty { display: none; }
-.shop-strip li { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 10px 0 9px; border-radius: 10px;
-  background: rgba(var(--you-rgb), .12); box-shadow: inset 0 1px 0 rgba(var(--you-rgb), .5); }
-.shop-strip li span { font: 600 12px/14px var(--body); color: rgba(var(--you-rgb), .8); text-transform: uppercase; }
-.shop-strip li b { font: 400 26px/28px var(--display); color: var(--you); font-variant-numeric: tabular-nums; }
-.shop-strip li.is-today { background: var(--you); }
-.shop-strip li.is-today span, .shop-strip li.is-today b { color: var(--you-ink); }
-.shop-strip.is-off li { background: var(--surface); box-shadow: none; }
-.shop-strip.is-off li span, .shop-strip.is-off li b { color: var(--muted); }
+.shop-strip li { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.shop-strip li span { position: relative; font: 500 13px/16px var(--body); color: var(--muted); }
+.shop-strip li b { display: grid; place-items: center; width: min(41px, calc((100vw - 2 * var(--pad) - 32px) / 7 - 4px)); aspect-ratio: 1; border-radius: 50%;
+  background: var(--card-deep); box-shadow: inset 0 0 0 1.5px var(--you);
+  font: 500 14px/1 var(--body); color: var(--text); font-variant-numeric: tabular-nums; }
+.shop-strip li.is-today span { color: #fff; font-weight: 600; }
+.shop-strip li.is-today b { background: #fff; color: #111; box-shadow: none; font-weight: 600; }
+.shop-strip.is-off li b { background: var(--card-deep); box-shadow: none; color: var(--muted-2); }
+.shop-strip.is-off li.is-today b { background: var(--fill); color: var(--muted); }
 
 /* The line under the date: the dates big, or why that day can't be had. */
 .shop-say { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font: 400 15px/22px var(--body); color: var(--muted); overflow-wrap: anywhere; }
-.shop-say.is-strong { font: 400 28px/32px var(--display); color: var(--text); letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.shop-say.is-strong { font: 700 20px/26px var(--display); color: var(--text); letter-spacing: var(--display-track); font-variant-numeric: tabular-nums; }
 .shop-say.is-warn { color: var(--scene-hot); }
-.shop-say.is-banner { padding: 14px 16px; border-radius: var(--radius); background: rgba(255, 77, 94, .1); color: var(--text); font: 600 15px/22px var(--body); }
+.shop-say.is-banner { padding: 14px 16px; border-radius: var(--r-md); background: var(--tag-cardio-bg); color: var(--text); font: 500 15px/22px var(--body); }
 .shop-say.is-banner .ic { color: var(--danger); }
 .shop-say .ic { width: 20px; height: 20px; flex: none; }
 .shop-say a { padding-block: 12px; color: var(--text); font-weight: 600; text-decoration: underline;
-  text-decoration-color: rgba(243, 241, 236, .35); text-underline-offset: 4px; }
+  text-decoration-color: rgba(255, 255, 255, .35); text-underline-offset: 4px; }
 
 .shop-actions { display: flex; flex-direction: column; }
 .shop-actions > [hidden] { display: none; }
 .shop-actions > * { margin-top: 16px; }
-.shop-actions > .k-ghost { margin-top: 8px; border: 0; background: none; }
-/* Refused day: the buy button as a quiet surface, not dimmed amber. */
-.shop-actions .shop-buy-off { min-height: 56px; opacity: 1; color: var(--muted); background: var(--surface); box-shadow: none; filter: none; }
+.shop-actions > .k-ghost { margin-top: 8px; }
+/* Refused day: the buy button as the grey ghost, not a dimmed white one. */
+.shop-actions .shop-buy-off { min-height: 52px; opacity: 1; color: var(--muted); background: var(--fill); box-shadow: none; filter: none; }
 
 /* A failed tap: right under the buttons, where the finger is. */
 .shop-fail { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; font: 400 14px/20px var(--body); color: var(--danger-text); }
@@ -103,7 +96,7 @@
 .shop-rules .ic { width: 18px; height: 18px; flex: none; margin-top: 1px; }
 
 /* Booked rows: the Cancel button is a quiet 44px target. */
-.shop-cancel { min-height: 44px; padding: 0 14px; font-size: 15px; }
+.shop-cancel { min-height: 44px; padding: 0 14px; font-size: 15px; border-radius: var(--radius-btn); }
 #bookings .k-row.is-over .k-row-text b { color: var(--muted); }
 #bookings .k-row-text b:focus { outline: none; }
 #bookings .k-row-text b:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; border-radius: 4px; }
@@ -111,37 +104,41 @@
 /* On a phone the Cancel button goes under the words, so "29/10 to 04/11" stays on one line. */
 @media (max-width: 479px) {
   #bookings .k-row:has(.shop-cancel) { flex-wrap: wrap; row-gap: 8px; }
-  #bookings .k-row:has(.shop-cancel) .k-row-text { flex-basis: calc(100% - 38px); }
-  #bookings .k-row:has(.shop-cancel) .k-row-end { margin-left: 38px; }
+  #bookings .k-row:has(.shop-cancel) .k-row-text { flex: 1 1 calc(100% - 46px); }
+  #bookings .k-row:has(.shop-cancel) .k-row-end { margin-left: 46px; }
+  #bookings .k-row:has(.shop-cancel) { align-items: flex-start; }
+  #bookings .k-row:has(.shop-cancel) .k-row-icon { margin-top: 2px; }
 }
-.shop-none { padding: 14px 0; }
+.shop-none { padding: 14px 16px; }
 .k-list > li.shop-none, .k-list > li.ref-none { border: 0; }
 
 .shop-savers-top { display: flex; align-items: center; gap: 16px; }
-.shop-savers-top .shop-savers-num { font: 400 48px/1 var(--display); color: var(--muted); min-width: 28px; font-variant-numeric: tabular-nums; }
-.shop-savers-top .shop-savers-num.is-lit { color: var(--you); text-shadow: 0 0 24px rgba(var(--you-rgb), .35); }
-.shop-savers-top p { margin: 0; font: 600 15px/22px var(--body); }
+/* The count stays here (Andrija, 2026-12-21: the shop is where savers are bought), in the mock's
+   metric look: a 54px ring with the number in it. */
+.shop-savers-top .shop-savers-num { display: grid; place-items: center; flex: none; width: 54px; height: 54px; border-radius: 50%;
+  box-shadow: inset 0 0 0 3px var(--card-deep); font: 700 22px/1 var(--display); color: var(--muted); font-variant-numeric: tabular-nums; }
+.shop-savers-top .shop-savers-num.is-lit { color: var(--text); box-shadow: inset 0 0 0 3px var(--you); }
+.shop-savers-top p { margin: 0; font: 500 15px/22px var(--body); }
 .shop-savers .k-small { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--k-line); }
 
 /* ==========================================================================
    Invite friends (referrals)
    ========================================================================== */
-/* The code as a lit ticket: big Anton code, a line, the 30 notches. */
-.ref-ticket { margin-top: 20px; padding: 18px 16px 16px; border-radius: var(--radius); background: var(--surface);
-  box-shadow: inset 0 1px 0 rgba(var(--you-rgb), .4); }
-.ref-code { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--you);
-  font: 400 clamp(36px, 12vw, 52px)/1.05 var(--display); letter-spacing: .04em; text-transform: uppercase;
+/* The code as a ticket: the code in General Sans, a line, then the progress to 30. */
+.ref-ticket { margin-top: 18px; padding: 16px; border-radius: var(--r-xl); background: var(--card-deep);
+  box-shadow: inset 0 0 0 1px var(--k-line-strong); }
+.ref-code { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--text);
+  font: 700 clamp(28px, 9vw, 36px)/1.1 var(--display); letter-spacing: .04em; text-transform: uppercase;
   border-radius: 8px; text-overflow: ellipsis; }
-.ref-code:focus-visible { outline: 2px solid var(--you); outline-offset: 4px; }
+.ref-code:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 .ref-code::selection { background: rgba(var(--you-rgb), .35); color: var(--text); }
 .ref-ticket-note { margin: 4px 0 0; font: 400 14px/20px var(--body); color: var(--muted); }
-.ref-meter { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 3px; margin-top: 16px; padding-top: 16px;
-  border-top: 1px dashed var(--k-line-strong); }
-.ref-meter i { display: block; height: 22px; border-radius: 2px; background: var(--surface-2); }
-.ref-meter i.is-on { background: var(--you); box-shadow: 0 0 10px rgba(var(--you-rgb), .45); }
+/* Progress to 30: the kit bar under a hairline. */
+.ref-meter { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--k-line); }
+.ref-meter .k-progress { display: block; }
 .ref-ticket.is-progress { padding-top: 16px; }
 .ref-ticket.is-progress .ref-meter { margin-top: 0; padding-top: 0; border-top: 0; }
-.ref-meter-note { margin: 8px 0 0; font: 600 14px/20px var(--body); color: var(--text); }
+.ref-meter-note { margin: 10px 0 0; font: 500 14px/20px var(--body); color: var(--text-meta); }
 
 .ref-acts { display: flex; flex-direction: column; }
 .ref-acts > * { margin-top: 12px; }
@@ -153,14 +150,14 @@
 .ref-status, .ref-redeem { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; font: 400 14px/20px var(--body); color: var(--muted); overflow-wrap: anywhere; }
 .ref-status:empty, .ref-redeem:empty { display: none; }
 .ref-status .ic, .ref-redeem .ic { width: 18px; height: 18px; flex: none; margin-top: 1px; }
-.ref-status.ok .ic, .ref-redeem.ok .ic { color: var(--you); }
+.ref-status.ok .ic, .ref-redeem.ok .ic { color: var(--success); }
 .ref-status.bad, .ref-redeem.bad { color: var(--danger-text); }
 
 /* Reward: one lit surface; the claim is the page's amber button then. */
 .ref-reward { margin-top: 20px; }
 .ref-reward[hidden] { display: none; }
-.ref-reward h2 { margin: 0; font: 400 32px/36px var(--display); text-transform: uppercase; letter-spacing: .01em; color: var(--you); }
-.ref-reward-line { margin: 6px 0 0; font: 600 16px/22px var(--body); }
+.ref-reward h2 { margin: 0; font: 700 20px/26px var(--display); letter-spacing: var(--display-track); color: var(--text); }
+.ref-reward-line { margin: 6px 0 0; font: 500 15px/22px var(--body); color: var(--text-meta); }
 .ref-note { margin: 6px 0 0; font: 400 14px/20px var(--body); color: var(--muted); }
 .ref-note:empty, .ref-note[hidden] { display: none; }
 .ref-reward-msg { margin: 10px 0 0; font: 400 15px/22px var(--body); color: var(--text); }
@@ -172,12 +169,12 @@
 .ref-use { display: flex; gap: 8px; }
 .ref-use .k-input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .04em; }
 .ref-use .k-input::placeholder { text-transform: none; letter-spacing: 0; }
-.ref-use .k-btn { min-height: 52px; flex: none; }
+.ref-use .k-btn { min-height: 52px; flex: none; border-radius: var(--radius-btn); }
 .ref-form[hidden] { display: none; }
 
 .ref-initial { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%;
-  background: var(--surface-2); font: 400 18px/1 var(--display); color: var(--muted); }
-.ref-none { padding: 14px 0; }
+  background: var(--fill); font: 700 16px/1 var(--display); color: var(--text-meta); }
+.ref-none { padding: 14px 16px; }
 #referralPeople .k-row-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #referralPeople .k-row-end { font-weight: 400; font-variant-numeric: tabular-nums; }
 #referralPeople li:focus { outline: none; }
@@ -190,5 +187,6 @@
 
 /* "Show all" opens a long Joined list. */
 .ref-more { width: 100%; min-height: 52px; border: 0; background: none; color: var(--text); font: 600 15px/20px var(--body);
-  text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(243, 241, 236, .35); text-underline-offset: 4px; }
-.ref-more:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
+  justify-content: center; text-align: center; cursor: pointer; }
+.ref-more:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+

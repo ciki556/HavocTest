@@ -121,35 +121,47 @@
         return fill('{from} to {to}', { from: dayMonth(event.starts), to: dayMonth(event.ends) });
     }
 
-    // The smaller line: the dates in ink, then the sentence. Nothing without both.
-    function noteHtml(event) {
-        const when = whenText(event);
-        const parts = [when ? `<b>${escapeHtml(when)}</b>` : '', event.text ? escapeHtml(event.text) : ''].filter(Boolean);
-        return parts.length ? `<small>${parts.join(' · ')}</small>` : '';
-    }
-
     // HAVOC's own icons where the page has them (havoc-icons.js), else Phosphor.
     const HAVOC_ICONS = Object.freeze({ event: 'calendarStar', challenge: 'flag', competition: 'trophy', announcement: 'info' });
     const iconHtml = (kind) => (window.FL_ICON ? window.FL_ICON(HAVOC_ICONS[kind]) : `<i class="ph ${ICONS[kind]}"></i>`);
     const chevron = () => (window.FL_ICON ? `<span class="events-chev" aria-hidden="true">${window.FL_ICON('caretRight')}</span>` : '<span class="v-chev" aria-hidden="true"></span>');
 
+    // The kind's word on the card's tag.
+    const KIND_WORDS = Object.freeze({ event: 'Event', challenge: 'Challenge', competition: 'Competition', announcement: 'News' });
+
+    // One event as an orange photo card: its own picture (or the events
+    // photo), a tag with the kind, the title and the dates with the sentence.
     function rowHtml(event) {
-        const art = event.image
-            ? `<img src="${escapeHtml('/photos/' + event.image)}" alt="" loading="lazy" decoding="async">`
-            : iconHtml(event.kind);
-        const inside = `<span class="events-art" aria-hidden="true">${art}</span>`
-            + `<span class="events-t"><b>${escapeHtml(event.title)}</b>${noteHtml(event)}</span>`;
-        if (!event.link) return `<div class="events-row" data-no-translate>${inside}</div>`;
-        return `<a class="events-row" href="${escapeHtml('/html/' + event.link)}" data-no-translate>${inside}${chevron()}</a>`;
+        const photo = event.image
+            ? `<img class="k-pc-img" src="${escapeHtml('/photos/' + event.image)}" alt="" loading="lazy" decoding="async">`
+            : '';
+        const scene = event.image ? '' : ' data-scene="events" data-photo="event"';
+        const when = whenText(event);
+        const inside = `<span class="k-pc-photo events-art" aria-hidden="true"${scene}>${photo}</span>`
+            + `<span class="k-tag is-gold events-kind">${iconHtml(event.kind)}${escapeHtml(t(KIND_WORDS[event.kind]))}</span>`
+            + `<span class="events-t"><b class="k-pc-title">${escapeHtml(event.title)}</b>`
+            + (when ? `<span class="k-meta events-when">${window.FL_ICON ? window.FL_ICON('calendar') : ''}${escapeHtml(when)}</span>` : '')
+            + (event.text ? `<small>${escapeHtml(event.text)}</small>` : '') + '</span>';
+        if (!event.link) return `<div class="events-row k-photo-card" data-no-translate>${inside}</div>`;
+        return `<a class="events-row k-photo-card" href="${escapeHtml('/html/' + event.link)}" data-no-translate>${inside}${chevron()}</a>`;
     }
 
     function rowNode(event) {
         const item = document.createElement('li');
         item.dataset.event = event.id;
         item.innerHTML = rowHtml(event);
-        const picture = item.querySelector('.events-art img');
-        // A picture that does not load gives way to the kind's icon.
-        if (picture) picture.addEventListener('error', () => { picture.parentElement.innerHTML = iconHtml(event.kind); }, { once: true });
+        const art = item.querySelector('.events-art');
+        const picture = art ? art.querySelector('img') : null;
+        // A picture that does not load gives way to the events photo.
+        if (picture) {
+            picture.addEventListener('error', () => {
+                art.setAttribute('data-scene', 'events');
+                art.setAttribute('data-photo', 'event');
+                if (window.HavocUI && window.HavocUI.paintScenes) window.HavocUI.paintScenes(item);
+            }, { once: true });
+        } else if (window.HavocUI && typeof window.HavocUI.paintScenes === 'function') {
+            window.HavocUI.paintScenes(item);
+        }
         return item;
     }
 

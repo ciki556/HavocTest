@@ -1,14 +1,15 @@
-/* Log in (html/login.html) in HAVOC's Floodlight II look: the approved mockup
-   zz-havoc/concept-11/pages/login.html on the page's own form and script.
-   Loaded by login.html only, after the stamped head. Colours only from the
-   HAVOC variables. Every id and class the script uses is kept (.auth-card,
-   .form-panel, .submit-btn, .is-access, #authStatus ...).
+/* Log in (html/login.html) in the HAVOC orange look: the same family as the intro
+   (css/havoc-intro.css, the orange style guide (STYLE.md), PLAN B15). Loaded by login.html only,
+   after the stamped head. Colours only from the HAVOC variables. Every id and class the
+   script uses is kept (.auth-card, .form-panel, .submit-btn, .is-access, #authStatus,
+   .v-code ..., body[data-lg-step]). One white primary per screen (Log in / Send code /
+   Continue); Google is a ghost with the colour G. The page is one screen
+   (<html data-screen="one">, js/screen-lock.js): no footer, one line of legal links.
 
-   1. page, top bar, hero   3. the code tiles       5. footer
-   2. the form              4. status, notes, new   6. computer, reduced motion */
+   1. page, top bar, hero   3. the code tiles       5. legal line
+   2. the form              4. status, notes, new   6. small screens, computer, reduced motion */
 
 /* ---------- 1. page, top bar, hero ---------- */
-html, body { overscroll-behavior-y: none; }
 body > .lg-top {
   position: absolute; top: 0; left: 0; right: 0; z-index: 20;
   max-width: var(--frame); margin: 0 auto;
@@ -16,36 +17,61 @@ body > .lg-top {
 .lg-top .k-top-actions { margin-left: auto; }
 .lg-toplink {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--pad) 0 12px;
-  font: 600 15px/20px var(--body); color: var(--text); text-decoration: none;
+  font: 600 12px/16px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--text); text-decoration: none;
 }
 .lg-toplink:focus-visible { outline: 2px solid var(--you); outline-offset: -4px; border-radius: 12px; }
 .lg-toplink[hidden] { display: none; }
 
 main.lg-page {
-  width: 100%; max-width: var(--frame); margin: 0 auto; padding: 0 0 32px;
-  background: var(--hv-bg);
+  width: 100%; max-width: var(--frame); margin: 0 auto; padding: 0 0 calc(var(--safe-bottom) + 12px);
+  background: transparent;
 }
-:root[data-look] main.lg-page .lg-hero .k-hero-body { padding-bottom: 0; }
+/* The legs photo over the top third, fading into the page; the title on its lower edge. */
+:root[data-look] main.lg-page .lg-hero { min-height: min(34vh, 300px); justify-content: flex-end; }
+:root[data-look] main.lg-page .lg-hero .k-hero-media {
+  inset: 0; top: 0; height: 100%; aspect-ratio: auto; opacity: 1; background: var(--card);
+}
+:root[data-look] main.lg-page .lg-hero .k-hero-media > img { object-position: 50% 60%; }
+:root[data-look] main.lg-page .lg-hero::after {
+  background: linear-gradient(180deg, rgba(28, 28, 30, .45) 0%, rgba(28, 28, 30, 0) 30%, rgba(28, 28, 30, .55) 66%, var(--hv-bg) 100%);
+}
+:root[data-look] main.lg-page .lg-hero .k-hero-body { padding: calc(var(--safe-top) + 120px) var(--pad) 0; }
 :root[data-look] main.lg-page .lg-hero .k-hero-title:focus { outline: none; }
-:root[data-look] main.lg-page .lg-hero .k-hero-line { color: var(--muted); font-weight: 400; }
-/* The hero word on one line from 375 to 430 (longer step names wrap to two). */
-:root[data-look] main.lg-page .lg-hero .k-hero-title.is-long { font-size: min(clamp(52px, calc(52px + (100vw - 375px) * .5), 64px), 14.2vw); }
-:root[data-look] body:not([data-lg-step="login"]) main.lg-page .lg-hero .k-hero-title.is-long { font-size: min(44px, 11.5vw); line-height: .95; }
+:root[data-look] main.lg-page .lg-hero .k-hero-title,
+:root[data-look] main.lg-page .lg-hero .k-hero-title.is-long {
+  font: 700 30px/1.1 var(--display); letter-spacing: var(--display-track); text-transform: none; text-shadow: none; overflow-wrap: anywhere;
+}
+:root[data-look] body:not([data-lg-step="login"]) main.lg-page .lg-hero .k-hero-title.is-long { font-size: 26px; line-height: 1.15; }
+:root[data-look] main.lg-page .lg-hero .k-hero-line { margin-top: 6px; color: var(--muted); font: 400 15px/21px var(--body); letter-spacing: .01em; }
 
 /* ---------- 2. the form ---------- */
-:root[data-look] main.lg-page .lg-body { padding: 24px var(--pad) 0; }
-:root[data-look] main.lg-page .lg-body > .auth-new { margin-top: 32px; }
+:root[data-look] main.lg-page .lg-body { padding: 18px var(--pad) 0; }
+:root[data-look] main.lg-page .lg-body > .auth-new { margin-top: 18px; }
 :root[data-look] main.lg-page .auth-card { position: static; width: auto; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-:root[data-look] main.lg-page .auth-card > * + * { margin-top: 16px; }
+:root[data-look] main.lg-page .auth-card > * + * { margin-top: 14px; }
 :root[data-look] main.lg-page .auth-card > [hidden], :root[data-look] main.lg-page .auth-card [hidden] { display: none !important; }
 :root[data-look] main.lg-page .form-panel { display: none; }
 :root[data-look] main.lg-page .form-panel.active { display: block; }
 :root[data-look] main.lg-page .auth-card .fields { display: block; }
-:root[data-look] main.lg-page .auth-card .k-form > * + * { margin-top: 16px; }
-:root[data-look] main.lg-page .auth-card .k-form > .submit-btn { margin-top: 24px; }
-:root[data-look] main.lg-page .auth-card .k-form > .k-ghost, :root[data-look] main.lg-page .auth-card > .k-form > .k-ghost { margin-top: 8px; }
+:root[data-look] main.lg-page .auth-card .k-form > * + * { margin-top: 12px; }
+:root[data-look] main.lg-page .auth-card .k-form > .submit-btn { margin-top: 16px; }
+:root[data-look] main.lg-page .auth-card .k-form > .k-ghost,
+:root[data-look] main.lg-page .auth-card > .k-form > .k-ghost { margin-top: 8px; }
 :root[data-look] main.lg-page .auth-card .fld { min-width: 0; }
-:root[data-look] main.lg-page .auth-card .k-input { height: 52px; border: 0; border-radius: var(--radius-btn); font-size: 17px; }
+/* The input card: label in caps over the value, inside one outlined card (radius 20). */
+:root[data-look] main.lg-page .auth-card .k-field {
+  position: relative; padding: 10px 16px 4px; border-radius: var(--r-xl); background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--k-line-strong); transition: box-shadow 150ms linear;
+}
+:root[data-look] main.lg-page .auth-card .k-field:focus-within { box-shadow: inset 0 0 0 1.5px #fff; }
+:root[data-look] main.lg-page .auth-card .k-field .k-label {
+  margin: 0; font: 500 12px/16px var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+}
+:root[data-look] main.lg-page .auth-card .k-input {
+  height: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+  font: 500 17px/24px var(--body); letter-spacing: .01em;
+}
+:root[data-look] main.lg-page .auth-card .k-input:focus { outline: none; box-shadow: none; }
 :root[data-look] main.lg-page .auth-card .verification-heading { margin: 0; }
 :root[data-look] main.lg-page .auth-card .captcha-widget { width: 100%; min-width: 0; max-width: 100%; }
 :root[data-look] main.lg-page .auth-card .captcha-widget:empty { display: none; }
@@ -53,7 +79,14 @@ main.lg-page {
 :root[data-look] main.lg-page .auth-card .submit-btn[disabled] { opacity: .6; }
 :root[data-look] main.lg-page .auth-card .is-busy .submit-btn { opacity: .7; pointer-events: none; box-shadow: none; }
 :root[data-look] main.lg-page .auth-card .k-cta { border: 0; cursor: pointer; }
-:root[data-look] main.lg-page .auth-card .k-ghost { border: 0; background: none; cursor: pointer; }
+:root[data-look] main.lg-page .auth-card .k-ghost {
+  min-height: 48px; border: 0; border-radius: var(--radius-btn); background: var(--fill); cursor: pointer;
+  font: 600 16px/20px var(--body); letter-spacing: .02em; text-decoration: none; transition: transform 120ms var(--ease-out);
+}
+:root[data-look] main.lg-page .auth-card .k-ghost:active { transform: scale(.97); }
+/* "Back to log in" and the like: a plain text button, not a second filled one. */
+:root[data-look] main.lg-page .auth-card .k-ghost.verification-secondary:not(.k-cta),
+:root[data-look] main.lg-page .auth-card #codeResend { min-height: 44px; background: none; font-weight: 500; }
 :root[data-look] main.lg-page .auth-card .k-btn { border: 0; cursor: pointer; }
 
 /* Each step's own heading: read out in the step, shown once in the hero. */
@@ -63,48 +96,52 @@ main.lg-page {
 }
 :root[data-look] main.lg-page .lg-mail { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 
-/* Password: Forgot on the label's row, Show inside the box. */
-:root[data-look] main.lg-page .lg-label-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -12px 0 -6px; }
+/* Password: Forgot on the label's row, Show (orange text) inside the card. */
+:root[data-look] main.lg-page .lg-label-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; min-height: 16px; }
 :root[data-look] main.lg-page .lg-label-row .k-label { margin: 0; }
 :root[data-look] main.lg-page .lg-forgot {
-  min-height: 44px; padding: 0 0 0 12px; border: 0; background: transparent; cursor: pointer;
-  font: 600 14px/20px var(--body); color: var(--muted);
+  min-height: 32px; margin: -8px -4px -8px 0; padding: 0 4px 0 12px; border: 0; background: transparent; cursor: pointer;
+  font: 500 13px/16px var(--body); color: var(--muted);
 }
-:root[data-look] main.lg-page .lg-forgot:focus-visible { outline: 2px solid var(--you); outline-offset: -4px; border-radius: 10px; }
+:root[data-look] main.lg-page .lg-forgot:focus-visible { outline: 2px solid var(--you); outline-offset: -2px; border-radius: 8px; }
 :root[data-look] main.lg-page .lg-pass { position: relative; display: block; }
-:root[data-look] main.lg-page .lg-pass .k-input { padding-right: 76px; }
+:root[data-look] main.lg-page .lg-pass .k-input { padding-right: 64px; }
 :root[data-look] main.lg-page .lg-show {
-  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
-  min-width: 64px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px;
-  background: transparent; color: var(--muted); font: 600 15px/20px var(--body); cursor: pointer;
+  position: absolute; right: -10px; top: 50%; transform: translateY(-50%);
+  min-width: 56px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--you); font: 600 13px/16px var(--body); letter-spacing: .02em; cursor: pointer;
 }
-:root[data-look] main.lg-page .lg-show[aria-pressed="true"] { color: var(--you); }
+:root[data-look] main.lg-page .lg-show[aria-pressed="true"] { color: var(--orange-2); }
 :root[data-look] main.lg-page .lg-show:focus-visible { outline: 2px solid var(--you); outline-offset: -2px; }
 
-/* "or" between the password route and Google. */
-:root[data-look] main.lg-page .lg-or { display: flex; align-items: center; gap: 12px; margin: 12px 0; color: var(--muted); font: 400 14px/20px var(--body); }
-:root[data-look] main.lg-page .auth-card .k-form > .lg-or { margin-top: 12px; }
+/* "or" between the password route and Google: a hairline either side. */
+:root[data-look] main.lg-page .lg-or { display: flex; align-items: center; gap: 12px; margin: 10px 0; color: var(--muted-2); font: 500 12px/16px var(--body); letter-spacing: .14em; text-transform: uppercase; }
+:root[data-look] main.lg-page .auth-card .k-form > .lg-or { margin-top: 10px; }
 :root[data-look] main.lg-page .lg-or::before, :root[data-look] main.lg-page .lg-or::after { content: ''; flex: 1; height: 1px; background: var(--k-line); }
-:root[data-look] main.lg-page .google-btn { gap: 12px; }
+:root[data-look] main.lg-page .google-btn { gap: 10px; width: 100%; background: var(--fill); color: var(--text); }
 :root[data-look] main.lg-page .auth-card .k-form > .google-btn { margin-top: 0; }
 :root[data-look] main.lg-page .lg-g {
-  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
-  background: var(--text); color: var(--hv-bg); font: 600 14px/1 var(--body);
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #fff;
 }
+:root[data-look] main.lg-page .lg-g svg { width: 16px; height: 16px; display: block; }
 
-/* The email code: one wide field, the digits big. */
-:root[data-look] main.lg-page .auth-card .lg-code-input { min-height: 64px; font: 400 32px/1 var(--display); letter-spacing: .3em; text-align: center; color: var(--you); font-variant-numeric: tabular-nums; }
+/* The email code: one wide card, the digits big. */
+:root[data-look] main.lg-page .auth-card .lg-code-input { height: 52px; min-height: 52px; font: 700 26px/1 var(--display); letter-spacing: .3em; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
 
-/* ---------- 3. the access code: six lit tiles, one real input on top ---------- */
+/* ---------- 3. the access code: the intro's six tiles, one real input on top ---------- */
+:root[data-look] main.lg-page #accessPanel .k-field { padding: 0; background: none; box-shadow: none; }
+:root[data-look] main.lg-page #accessPanel .k-field:focus-within { box-shadow: none; }
 :root[data-look] main.lg-page .auth-card .v-code { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 :root[data-look] main.lg-page .auth-card .v-code-box {
-  display: grid; place-items: center; height: 64px; border-radius: 12px;
-  background: var(--k-input); box-shadow: inset 0 0 0 1px var(--k-line);
-  font: 400 36px/1 var(--display); color: var(--you); font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 18px rgba(var(--you-rgb), .45); transition: box-shadow 150ms linear;
+  display: grid; place-items: center; height: 52px; border-radius: var(--r-md);
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--k-line);
+  font: 700 24px/1 var(--display); color: var(--text); font-variant-numeric: tabular-nums;
+  text-shadow: none; transition: box-shadow 150ms linear;
 }
-:root[data-look] main.lg-page .auth-card .v-code-box.is-filled { box-shadow: inset 0 0 0 1px rgba(var(--you-rgb), .35); }
-:root[data-look] main.lg-page .auth-card .v-code-box.is-at { box-shadow: inset 0 0 0 2px var(--you); }
+:root[data-look] main.lg-page .auth-card .v-code-box.is-filled { box-shadow: inset 0 0 0 1px var(--k-line-strong); }
+/* violet.css colours the at-tile's 1px border orange; the inset ring is the only line. */
+:root[data-look] main.lg-page .auth-card .v-code-box.is-at { border-color: transparent; box-shadow: inset 0 0 0 2px #fff; }
+:root[data-look] main.lg-page .auth-card .v-code-box.is-at:empty::after { background: #fff; }
 :root[data-look] main.lg-page .auth-card .v-code.is-error .v-code-box { box-shadow: inset 0 0 0 2px var(--danger); }
 :root[data-look] main.lg-page .auth-card .v-code-in {
   position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0;
@@ -112,11 +149,10 @@ main.lg-page {
   box-shadow: none; -webkit-appearance: none; appearance: none; opacity: .01;
 }
 :root[data-look] main.lg-page .auth-card .v-code-in:focus { outline: none; box-shadow: none; }
-
-/* The "Access code" label shows over the tiles, as in the mockup (violet.css
-   hid it), and the hint under them. */
-:root[data-look] main.lg-page #accessPanel .fld:has(> .v-code) > label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
-:root[data-look] main.lg-page #accessPanel .k-hint { margin-top: 8px; }
+:root[data-look] main.lg-page #accessPanel .fld:has(> .v-code) > label {
+  position: static; display: block; width: auto; height: auto; margin: 0 0 8px; overflow: visible; clip-path: none; white-space: normal;
+}
+:root[data-look] main.lg-page #accessPanel .k-hint { margin-top: 8px; font: 400 13.5px/18px var(--body); color: var(--muted); }
 
 /* While the code is asked, nothing else of the page is (the script sets .is-access). */
 :root[data-look] main.lg-page .auth-card.is-access .form-panel, :root[data-look] main.lg-page .auth-card.is-access #emailLinkNotice,
@@ -125,48 +161,69 @@ main.lg-page {
 /* ---------- 4. status, the unsaved account note, New here ---------- */
 :root[data-look] main.lg-page .auth-status:empty { display: none; }
 :root[data-look] main.lg-page .auth-status {
-  display: block; margin: 12px 0 0; padding: 14px 16px; border-radius: var(--radius);
-  background: var(--surface); color: var(--text); font: 600 15px/22px var(--body); text-align: left;
+  display: block; margin: 10px 0 0; padding: 0; border-radius: 0; background: none; box-shadow: none;
+  color: var(--text); font: 500 14px/20px var(--body); text-align: left;
 }
-:root[data-look] main.lg-page .auth-status.error { background: rgba(255, 77, 94, .1); box-shadow: inset 3px 0 0 var(--danger); }
-:root[data-look] main.lg-page .auth-status.success { box-shadow: inset 3px 0 0 var(--you); }
+:root[data-look] main.lg-page .auth-card .auth-status:not(:empty) { padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text); font: 500 14px/20px var(--body); }
+:root[data-look] main.lg-page .auth-card .auth-status.error:not(:empty) { color: var(--danger-text); }
+:root[data-look] main.lg-page .auth-card .auth-status.success:not(:empty) { color: var(--success); }
 :root[data-look] main.lg-page .auth-status a { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-:root[data-look] main.lg-page .auth-anon.k-banner { margin: 0; }
-:root[data-look] main.lg-page .auth-anon .k-link { color: var(--you); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-:root[data-look] main.lg-page .lg-note-ic { flex: none; display: grid; color: var(--you); }
-:root[data-look] main.lg-page .lg-note-ic .ic { width: 20px; height: 20px; }
+/* The gold-tint banner. */
+:root[data-look] main.lg-page .auth-anon.k-banner {
+  margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--tag-gold-bg); color: #FFE7B8; font: 400 14px/20px var(--body);
+}
+:root[data-look] main.lg-page .auth-anon .k-link { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+:root[data-look] main.lg-page .lg-note-ic { flex: none; display: grid; margin-top: 1px; color: var(--tag-gold-fg); }
+:root[data-look] main.lg-page .lg-note-ic .ic { width: 20px; height: 20px; color: var(--tag-gold-fg); }
 
+/* New here: a list row card with Build your plan and a chevron. */
 :root[data-look] main.lg-page .lg-new {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  min-height: 72px; padding: 14px 0; border-top: 1px solid var(--k-line); border-bottom: 1px solid var(--k-line);
-  color: var(--text); text-decoration: none;
+  min-height: 64px; padding: 12px 14px 12px 16px; border: 0; border-radius: var(--r-lg); background: var(--card);
+  color: var(--text); text-decoration: none; transition: transform 120ms var(--ease-out);
 }
-:root[data-look] main.lg-page .lg-new > span:first-child { display: flex; flex-direction: column; min-width: 0; }
-:root[data-look] main.lg-page .lg-new b { font: 600 16px/22px var(--body); }
-:root[data-look] main.lg-page .lg-new > span:first-child > span { font: 400 14px/20px var(--body); color: var(--muted); }
-:root[data-look] main.lg-page .lg-new-go { display: inline-flex; align-items: center; gap: 4px; flex: none; font: 600 15px/20px var(--body); color: var(--you); }
+:root[data-look] main.lg-page .lg-new:active { transform: scale(.98); }
+:root[data-look] main.lg-page .lg-new > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+:root[data-look] main.lg-page .lg-new b { font: 600 16px/21px var(--body); letter-spacing: .01em; }
+:root[data-look] main.lg-page .lg-new > span:first-child > span { font: 400 13.5px/18px var(--body); color: var(--muted); }
+:root[data-look] main.lg-page .lg-new-go { display: inline-flex; align-items: center; gap: 4px; flex: none; font: 600 12px/16px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--you); }
 :root[data-look] main.lg-page .lg-new-ic { display: grid; }
 :root[data-look] main.lg-page .lg-new-ic .ic { width: 18px; height: 18px; }
-:root[data-look] main.lg-page .lg-new:focus-visible { outline: 2px solid var(--you); outline-offset: 4px; border-radius: 4px; }
+:root[data-look] main.lg-page .lg-new:focus-visible { outline: 2px solid var(--you); outline-offset: 3px; }
 
-/* ---------- 5. footer (the stamped one): the links, quiet ---------- */
-:root[data-look] body > footer.foot { width: 100%; max-width: var(--frame); margin: 0 auto; padding: 32px var(--pad) calc(var(--safe-bottom) + 24px); border: 0; background: none; }
-:root[data-look] body > footer.foot .logo { display: none; }
-:root[data-look] body > footer.foot nav { display: flex; flex-wrap: wrap; gap: 0 4px; margin-left: -10px; }
-:root[data-look] body > footer.foot nav a {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px;
-  font: 400 14px/20px var(--body); color: var(--muted); text-decoration: none;
+/* ---------- 5. the legal links: one small line ---------- */
+:root[data-look] main.lg-page .lg-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 2px; margin: 10px 0 0; }
+:root[data-look] main.lg-page .lg-legal a {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 8px;
+  font: 400 12px/16px var(--body); color: var(--muted); text-decoration: none;
 }
-:root[data-look] body > footer.foot nav a:focus-visible { outline: 2px solid var(--you); outline-offset: -6px; border-radius: 10px; }
-:root[data-look] body > footer.foot .copyright { display: block; margin-top: 8px; font: 400 12px/16px var(--body); color: var(--muted); }
+:root[data-look] main.lg-page .lg-legal a:focus-visible { outline: 2px solid var(--you); outline-offset: -6px; border-radius: 8px; }
+:root[data-look] main.lg-page:has(.auth-card.is-access) .lg-legal { display: none; }
+/* Extra content on the log in step (an error line, a field hint, the anon banner): the hero
+   gets shorter (with the banner the legal line steps aside too), so the page still fits one phone screen. */
+:root[data-look] body[data-lg-step="login"] main.lg-page:is(:has(.auth-status:not(:empty)), :has(#anonNote:not([hidden])), :has(:user-invalid)) .lg-hero { min-height: 200px; }
+:root[data-look] body[data-lg-step="login"] main.lg-page:is(:has(.auth-status:not(:empty)), :has(#anonNote:not([hidden])), :has(:user-invalid)) .lg-hero .k-hero-body { padding-top: calc(var(--safe-top) + 64px); }
+:root[data-look] body[data-lg-step="login"] main.lg-page:is(:has(.auth-status:not(:empty)), :has(#anonNote:not([hidden])), :has(:user-invalid)) .lg-hero .k-hero-line { display: none; }
+:root[data-look] body[data-lg-step="login"] main.lg-page:has(#anonNote:not([hidden])) .lg-legal { display: none; }
 
-/* ---------- 6. computer, reduced motion ---------- */
+/* ---------- 6. small screens, computer, reduced motion ---------- */
+@media (max-height: 760px) {
+  :root[data-look] main.lg-page .lg-hero { min-height: 220px; }
+  :root[data-look] main.lg-page .lg-hero .k-hero-body { padding-top: calc(var(--safe-top) + 96px); }
+  :root[data-look] main.lg-page .lg-hero .k-hero-line { display: none; }
+}
+@media (max-width: 359px) {
+  :root[data-look] main.lg-page .lg-hero .k-hero-title, :root[data-look] main.lg-page .lg-hero .k-hero-title.is-long { font-size: 26px; }
+  :root[data-look] main.lg-page .auth-card .v-code { gap: 6px; }
+  :root[data-look] main.lg-page .auth-card .v-code-box { height: 46px; font-size: 21px; }
+}
 @media (min-width: 760px) {
-  /* The top bar and the hero start at the top of the column, as in the mockup. */
-  :root[data-look] main.lg-page .lg-hero .k-hero-title.is-long { font-size: 60px; }
-  :root[data-look] body:not([data-lg-step="login"]) main.lg-page .lg-hero .k-hero-title.is-long { font-size: 44px; }
+  :root[data-look] main.lg-page .lg-hero { border-radius: 0 0 var(--r-lg) var(--r-lg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root[data-look] main.lg-page .auth-card .v-code-box { transition: none; }
+  :root[data-look] main.lg-page .auth-card .v-code-box,
+  :root[data-look] main.lg-page .auth-card .k-field,
+  :root[data-look] main.lg-page .auth-card .k-ghost,
+  :root[data-look] main.lg-page .lg-new { transition: none; }
+  :root[data-look] main.lg-page .auth-card .k-ghost:active, :root[data-look] main.lg-page .lg-new:active { transform: none; }
 }
-:root[data-look] main.lg-page .auth-card .k-input:focus { outline: none; }

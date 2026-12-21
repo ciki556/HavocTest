@@ -21,26 +21,26 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=128">
     <link rel="stylesheet" href="/css/violet.css?v=6">
-    <link rel="stylesheet" href="/css/havoc.css?v=10">
-    <link rel="stylesheet" href="/css/havoc-kit.css?v=1">
-    <link rel="stylesheet" href="/css/havoc-motion.css?v=3">
+    <link rel="stylesheet" href="/css/havoc.css?v=12">
+    <link rel="stylesheet" href="/css/havoc-kit.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-motion.css?v=5">
     <link rel="stylesheet" href="/css/startup.css?v=2">
     <script src="/js/appearance.js?v=15"></script>
     <script src="/js/no-zoom.js?v=2"></script>
     <script src="/js/orientation-lock.js?v=1"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=33" defer></script>
+    <script src="/js/i18n.js?v=35" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=3"></script>
     <script src="/js/startup.js?v=2"></script>
-    <script src="/js/havoc-icons.js?v=2"></script>
+    <script src="/js/havoc-icons.js?v=3"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=6"></script>
+    <script src="/js/havoc-ui.js?v=7"></script>
     <script src="/js/havoc-dock.js?v=4" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
-    <script src="/js/icons.js?v=2" defer></script>
+    <script src="/js/icons.js?v=3" defer></script>
     <!-- /head -->
-    <link rel="stylesheet" href="/css/havoc-profile.css?v=4">
+    <link rel="stylesheet" href="/css/havoc-profile.css?v=7">
 </head>
 <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -92,66 +92,76 @@
                 <p>Log in to see your training, your plans and your progress.</p>
                 <a href="/html/login.html" class="k-cta">Log in</a>
             </section>
-            <!-- Your profile (dashboard.js): the letterbox cover with your name, your face and
-                 rank, the bar to the next rank, the streak reel, your records, the calendar,
+            <!-- Your profile (dashboard.js + profile-orange.js): a photo hero (the future custom
+                 background) under a square sheet with your face, name, rank, streak and links,
+                 the bar to the next division, Activity | Records, your year, the streak card,
                  trends, achievements and More. One column, phone first. -->
             <div class="pf-page" id="board" hidden>
-                <section class="pf-cover" aria-labelledby="opName">
-                    <div class="pf-shots" aria-hidden="true">
-                        <div data-scene="pullup" data-lx="190" data-seed="61"></div>
-                        <div data-scene="bench" data-lx="200" data-seed="62" data-tone="cold"></div>
-                        <div data-scene="mat" data-lx="230" data-seed="63"></div>
-                    </div>
-                    <div class="pf-cover-title" data-st-title>
-                        <p class="k-kicker">Your profile</p>
+                <div class="pf-hero" aria-hidden="true"><div class="pf-hero-photo" data-scene="mat" data-photo="lower"></div></div>
+                <header class="pf-hero-bar">
+                    <a class="icon-btn k-back on-scene" data-k-back href="/html/home.html" aria-label="Back"><span data-pf-icon="chevLeft" aria-hidden="true"></span></a>
+                    <span class="pf-hero-acts">
+                        <button type="button" class="icon-btn on-scene" id="editBtn" aria-haspopup="dialog" aria-label="Edit profile"><span data-pf-icon="edit" aria-hidden="true"></span></button>
+                        <a class="icon-btn on-scene" href="/html/settings.html" aria-label="Settings"><span data-pf-icon="gear" aria-hidden="true"></span></a>
+                    </span>
+                </header>
+                <section class="pf-sheet" aria-labelledby="opName">
+                    <div class="pf-head">
+                        <div class="pf-pic"><div class="pf-face-wrap" id="faceWrap"></div><span id="pfFrame"></span></div>
                         <h1 class="pf-name" id="opName" data-no-translate></h1>
+                        <p class="pf-sub" id="opHandle"></p>
+                        <p class="pf-meta" id="pfMeta" hidden></p>
+                        <div id="pfLinks"></div>
                     </div>
-                </section>
-                <div class="pf-id">
-                    <div class="pf-face-wrap" id="faceWrap"></div>
-                    <p class="pf-sub" id="opHandle"></p>
-                </div>
-                <div class="pf-actions">
-                    <button type="button" class="k-btn" id="editBtn" aria-haspopup="dialog"><span data-pf-icon="pencil" aria-hidden="true"></span>Edit profile</button>
-                    <a class="k-link pf-public-link" id="pfPublic" href="/html/profile.html" hidden>See what others see</a>
-                </div>
-                <section class="pf-reel" aria-label="Your streak">
-                    <div id="streakCard"><p class="k-small pf-pad">Loading your streak</p></div>
-                </section>
-                <!-- Your rank's bar, under the film strip as in the mockup: the whole block opens the Ranked page. -->
-                <a class="pf-progress" id="opRank" href="/html/ranked.html">
-                    <span class="pf-progress-head"><span id="vpXpLabel" aria-hidden="true"></span><small id="xpMeta"></small></span>
-                    <span class="pf-bar" id="xpTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="xpFill"></i></span>
-                </a>
-                <section class="k-section pf-records" id="pfRecords" aria-labelledby="recTitle" hidden>
-                    <div class="k-section-head"><h2 id="recTitle">Personal records</h2><span class="k-aside" id="recAside"></span></div>
-                    <div id="recBody"></div>
-                </section>
-                <section class="k-section pf-cal" aria-labelledby="calTitle">
-                    <div class="k-section-head"><h2 id="calTitle">Calendar</h2></div>
-                    <div class="k-seg pf-seg" id="calSeg" role="group" aria-label="Calendar view">
-                        <button type="button" data-cal-view="month" aria-pressed="true">Month</button>
-                        <button type="button" data-cal-view="year" aria-pressed="false">Year</button>
+                    <!-- The bar to the next division: the whole block opens the Ranked page. -->
+                    <a class="pf-progress" id="opRank" href="/html/ranked.html">
+                        <span class="pf-progress-head"><span id="vpXpLabel" aria-hidden="true"></span><small id="xpMeta"></small></span>
+                        <span class="k-progress pf-bar" id="xpTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="xpFill"></i></span>
+                    </a>
+                    <div class="k-seg pf-tabs" role="tablist" aria-label="Profile view" data-pf-tabs>
+                        <button type="button" role="tab" id="pfTabActivity" aria-controls="pfPanelActivity" aria-selected="true">Activity</button>
+                        <button type="button" role="tab" id="pfTabRecords" aria-controls="pfPanelRecords" aria-selected="false" tabindex="-1">Records</button>
                     </div>
-                    <div class="pf-cal-card" id="calCard" role="group"><p class="k-small">Loading</p></div>
-                </section>
-                <section class="k-section pf-trends" aria-labelledby="trendsTitle">
-                    <div class="k-section-head"><h2 id="trendsTitle">Trends</h2><span class="k-aside">Against your own plan</span></div>
-                    <div class="pf-trend-list" id="trendsBody"><p class="k-small">Loading</p></div>
-                </section>
-                <section class="k-section pf-ach" aria-labelledby="achTitle">
-                    <div class="k-section-head"><h2 id="achTitle">Achievements</h2><span class="k-aside" id="achCount"></span></div>
-                    <div id="achBody"><p class="k-small">Loading</p></div>
-                </section>
-                <section class="k-section pf-more" aria-labelledby="vpMoreTitle">
-                    <div class="k-section-head"><h2 id="vpMoreTitle">More</h2></div>
-                    <ul class="k-list is-surface" id="opRows" aria-label="More"></ul>
+                    <div id="pfTiles"></div>
+                    <div class="pf-panel" id="pfPanelActivity" role="tabpanel" aria-labelledby="pfTabActivity">
+                        <section class="k-section pf-activity" aria-labelledby="actTitle">
+                            <div class="k-section-head"><h2 id="actTitle">Your activity</h2></div>
+                            <div id="pfActivity"><p class="k-small">Loading</p></div>
+                        </section>
+                        <section class="k-section pf-year" aria-labelledby="yearTitle">
+                            <div class="k-section-head"><h2 id="yearTitle">Your year</h2></div>
+                            <div id="pfYear"><p class="k-small">Loading</p></div>
+                        </section>
+                    </div>
+                    <div class="pf-panel" id="pfPanelRecords" role="tabpanel" aria-labelledby="pfTabRecords" hidden>
+                        <section class="k-section pf-records" id="pfRecords" aria-labelledby="recTitle">
+                            <div class="k-section-head"><h2 id="recTitle">Personal records</h2><span class="k-aside" id="recAside"></span></div>
+                            <div id="recBody"><p class="k-small">Loading</p></div>
+                        </section>
+                    </div>
+                    <section class="k-section pf-reel" aria-labelledby="streakTitle">
+                        <div class="k-section-head"><h2 id="streakTitle">Your streak</h2></div>
+                        <div class="pf-streak" id="streakCard"><p class="k-small">Loading your streak</p></div>
+                    </section>
+                    <section class="k-section pf-trends" aria-labelledby="trendsTitle">
+                        <div class="k-section-head"><h2 id="trendsTitle">Trends</h2><span class="k-aside">Against your own plan</span></div>
+                        <div class="pf-trend-list" id="trendsBody"><p class="k-small">Loading</p></div>
+                    </section>
+                    <section class="k-section pf-ach" aria-labelledby="achTitle">
+                        <div class="k-section-head"><h2 id="achTitle">Achievements</h2><span class="k-aside" id="achCount"></span></div>
+                        <div id="achBody"><p class="k-small">Loading</p></div>
+                    </section>
+                    <section class="k-section pf-more" aria-labelledby="vpMoreTitle">
+                        <div class="k-section-head"><h2 id="vpMoreTitle">More</h2></div>
+                        <ul class="k-list is-surface" id="opRows" aria-label="More"></ul>
+                    </section>
+                    <div class="pf-public-wrap"><a class="k-btn is-block pf-public-link" id="pfPublic" href="/html/profile.html" hidden>See what others see</a></div>
                 </section>
             </div>
         </main>
     </div>
 
-    <!-- Edit profile: name, about line and favourite gym, each saved as you go. -->
+    <!-- Edit profile: name, about line, favourite gym and linked accounts, each saved as you go. -->
     <div class="sheet op-sheet" id="editSheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
         <div class="sheet-card">
             <h3 id="editTitle">Edit profile</h3>
@@ -174,22 +184,32 @@
                 <p class="op-label" id="gymLabel"><span>Favourite gym</span><span class="op-saved" id="savedGym" hidden><i class="ph ph-check" aria-hidden="true"></i>Saved</span></p>
                 <div class="op-gyms" id="gymPickList" role="group" aria-labelledby="gymLabel"></div>
                 <p class="op-field-err" id="errGym" role="alert" hidden></p>
-                <p class="op-note"><i class="ph ph-lock-key" aria-hidden="true"></i>Only friends see your gym, and only its name.</p>
+                <p class="op-note"><i class="ph ph-lock-key" aria-hidden="true"></i>Only you see this. It sets your gym for the gym finder.</p>
             </div>
+
+            <!-- Linked accounts (profile-extras.js): just the handle, the link is built for you. -->
+            <fieldset class="op-field op-links" id="linkFields">
+                <legend class="op-label"><span>Linked accounts</span><span class="op-soon" id="linksSoon" hidden>Coming soon</span></legend>
+                <p class="op-note" id="linksNote" hidden></p>
+                <div class="op-link-row">
+                    <label for="fieldLinkInstagram"><span>Instagram</span><span class="op-saved" id="savedLinkInstagram" hidden><i class="ph ph-check" aria-hidden="true"></i>Saved</span></label>
+                    <span class="op-handle"><span aria-hidden="true">@</span><input class="inp k-input" id="fieldLinkInstagram" data-link-site="instagram" type="text" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="text" placeholder="handle" /></span>
+                    <p class="op-field-err" id="errLinkInstagram" role="alert" hidden></p>
+                </div>
+                <div class="op-link-row">
+                    <label for="fieldLinkYoutube"><span>YouTube</span><span class="op-saved" id="savedLinkYoutube" hidden><i class="ph ph-check" aria-hidden="true"></i>Saved</span></label>
+                    <span class="op-handle"><span aria-hidden="true">@</span><input class="inp k-input" id="fieldLinkYoutube" data-link-site="youtube" type="text" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="text" placeholder="handle" /></span>
+                    <p class="op-field-err" id="errLinkYoutube" role="alert" hidden></p>
+                </div>
+                <div class="op-link-row">
+                    <label for="fieldLinkTiktok"><span>TikTok</span><span class="op-saved" id="savedLinkTiktok" hidden><i class="ph ph-check" aria-hidden="true"></i>Saved</span></label>
+                    <span class="op-handle"><span aria-hidden="true">@</span><input class="inp k-input" id="fieldLinkTiktok" data-link-site="tiktok" type="text" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="text" placeholder="handle" /></span>
+                    <p class="op-field-err" id="errLinkTiktok" role="alert" hidden></p>
+                </div>
+                <p class="op-note"><i class="ph ph-link" aria-hidden="true"></i>Only the accounts you add show on your profile.</p>
+            </fieldset>
 
             <button class="btn quiet wide op-done" type="button" data-sheet-cancel>Close</button>
-        </div>
-    </div>
-
-    <!-- A day you trained: every set you logged (dashboard.js fills it in). -->
-    <div class="sheet op-sheet" id="daySheet" role="dialog" aria-modal="true" aria-labelledby="dayTitle">
-        <div class="sheet-card">
-            <h3 id="dayTitle" data-no-translate></h3>
-            <div id="dayBody"></div>
-            <div class="op-day-acts">
-                <a class="btn quiet" href="/html/calendar.html"><i class="ph ph-calendar-blank" aria-hidden="true"></i> Open in Calendar</a>
-                <button class="btn quiet" type="button" data-sheet-cancel>Close</button>
-            </div>
         </div>
     </div>
 
@@ -199,12 +219,17 @@
     <script src="/js/plan-builder.js?v=5"></script>
     <script src="/js/plan-engine.js?v=16"></script>
     <script src="/js/xp-system.js?v=10"></script>
-    <script src="/js/streak.js?v=25"></script>
+    <script src="/js/streak.js?v=27"></script>
+    <script src="/js/motion/streak-fire.js?v=1"></script>
+    <script src="/js/month-calendar.js?v=1"></script>
+    <script src="/js/profanity.js?v=1"></script>
+    <script src="/js/profile-extras.js?v=1"></script>
+    <script src="/js/profile-orange.js?v=3"></script>
     <script src="/js/account.js?v=3"></script>
     <script src="/js/toast.js?v=2"></script>
     <script src="/js/avatar-picker.js?v=2"></script>
-    <script src="/js/dashboard.js?v=21"></script>
-    <script src="/js/rail.js?v=29"></script>
+    <script src="/js/dashboard.js?v=23"></script>
+    <script src="/js/rail.js?v=30"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>
 </html>

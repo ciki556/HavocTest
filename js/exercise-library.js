@@ -44,7 +44,7 @@
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     // HAVOC: the sheets' own styles, added to any page that opens one (exercises.html
     // links it already). Bump this number with the file's ?v= in exercises.html.
-    const SHEET_CSS = '/css/havoc-exercises.css?v=2';
+    const SHEET_CSS = '/css/havoc-exercises.css?v=4';
     // HAVOC: a close X beside the sheet title (shown on computers; phones get ui.js's X).
     const HEAD_X = VIOLET ? '<button type="button" class="icon-btn ex-form-x" data-sheet-cancel aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>' : '';
     const FLIP_MS = 1200;       // start and end photo each show this long

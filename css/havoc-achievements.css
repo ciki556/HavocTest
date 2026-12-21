@@ -1,103 +1,97 @@
-/* achievements.html only (HAVOC, Floodlight II). Tokens and the kit come from havoc.css.
-   Layout from zz-havoc/concept-11/pages/achievements.css. */
+/* achievements.html only (HAVOC orange). Tokens and the kit come from havoc.css + havoc-kit.css;
+   the photo-card hero from havoc-card-hero.css. Orange language: card rows, a 5px bar,
+   tinted medal bubbles, General Sans 700 sentence-case titles. Nothing moves on its own. */
 
 /* Hero: the one you are closest to. */
 .ach-hero .k-hero-line { margin-bottom: 0; }
 .ach-hero #achNextProgress:not(:empty) { margin-top: 16px; }
-.ach-hero .k-cta { margin-top: 20px; }
+.ach-hero .k-cta { margin-top: 16px; }
 .ach-hero .k-hero-title { overflow-wrap: anywhere; }
-.ach-hero.is-short .k-hero-body { padding-top: calc(var(--safe-top) + 88px); }
-.ach-hero.is-short .k-hero-media { top: calc(var(--safe-top) - 72px); }
+.ach-hero .ach-bar { background: var(--k-line-strong); }
 
-/* Progress as film frames: one per step, lit amber, the next one waiting. */
+/* Progress: the kit bar (k-progress) and the count under it. */
 .ach-prog { display: grid; gap: 8px; }
-.ach-ticks { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px; height: 30px; }
-.ach-ticks i { display: block; border-radius: 2px; background: rgba(243, 241, 236, .10); }
-.ach-ticks i.is-on { background: var(--you); box-shadow: 0 0 10px rgba(var(--you-rgb), .45); }
-.ach-ticks i.is-next { background: transparent; box-shadow: inset 0 0 0 1.5px var(--you); animation: ach-wait 1.6s var(--ease) infinite alternate; }
-.ach-prog-text { margin: 0; font: 600 14px/20px var(--body); color: var(--muted); font-variant-numeric: tabular-nums; }
-@keyframes ach-wait { from { opacity: 1; } to { opacity: .35; } }
-
-/* Bars (the tally and long progress). */
-.ach-bar { display: block; height: 8px; border-radius: 4px; background: rgba(243, 241, 236, .10); overflow: hidden; }
-.ach-bar > i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--you); box-shadow: 0 0 12px rgba(var(--you-rgb), .45); transition: width 600ms var(--ease); }
-.ach-bar.is-them > i { background: var(--them); box-shadow: 0 0 12px rgba(var(--them-rgb), .4); }
+.ach-prog-text { margin: 0; font: 500 13px/18px var(--body); color: var(--muted); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.ach-bar.is-them > i { background: var(--them); }
 
 /* Plain title (your own list with everything earned). */
 .ach-title { padding: 8px var(--pad) 0; }
-.ach-title h1 { margin: 0; font: 400 44px/.95 var(--display); text-transform: uppercase; letter-spacing: .01em; }
+.ach-title h1 { margin: 0; font: 700 24px/1.15 var(--display); letter-spacing: var(--display-track); }
 
-/* Tally. */
-.ach-tally { padding-top: 28px; }
-.ach-tally-count { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px; font: 600 16px/22px var(--body); color: var(--muted); }
-.ach-tally-label { flex-basis: 100%; margin-top: 6px; }
-.ach-tally-count b { font: 400 44px/1 var(--display); color: var(--text); margin-right: 6px; }
+/* Tally: one card, a General Sans number, the bar. */
+.ach-tally { padding-top: 24px; }
+.ach-tally-card { padding: 16px; border-radius: var(--r-lg); background: var(--card); }
+.ach-tally-count { margin: 0 0 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px; font: 500 15px/20px var(--body); color: var(--muted); }
+.ach-tally-label { flex-basis: 100%; margin-top: 4px; }
+.ach-tally-count b { font: 700 34px/1 var(--display); letter-spacing: -.02em; color: var(--text); margin-right: 6px; font-variant-numeric: tabular-nums; }
 
 /* Someone else's list. */
 .ach-who { padding: 8px var(--pad) 0; }
 .ach-who-head { display: flex; align-items: center; gap: 16px; }
 .ach-who-head .k-av { flex: none; }
 .ach-who-text { min-width: 0; }
-.ach-who-text .k-kicker { margin: 0 0 4px; }
+.ach-who-text .k-kicker { margin: 0 0 4px; color: var(--muted); }
 .ach-who-text p.k-small { margin: 4px 0 0; overflow-wrap: anywhere; }
-.ach-who-name { margin: 0; font: 400 40px/1.05 var(--display); text-transform: uppercase; letter-spacing: .01em; overflow-wrap: anywhere; }
+.ach-who-name { margin: 0; font: 700 26px/1.15 var(--display); letter-spacing: var(--display-track); overflow-wrap: anywhere; }
 .ach-who + .ach-title + .ach-tally,
-.ach-who + .ach-tally { padding-top: 24px; }
+.ach-who + .ach-tally { padding-top: 20px; }
 
-/* Rows. */
+/* Rows: grouped in a card (k-list is-surface). */
 .ach-row { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.k-list.is-surface .ach-row { min-height: 68px; padding: 12px 16px; }
 .ach-row .k-row-text b, .ach-row .k-row-text span { overflow-wrap: anywhere; }
-.ach-row.is-locked .k-row-text b { color: rgba(243, 241, 236, .78); }
-.ach-date { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ach-group { margin: 20px 0 8px; font: 600 14px/20px var(--body); color: var(--muted); }
-.ach-group:first-of-type { margin-top: 4px; }
+.ach-row.is-locked .k-row-text b { color: var(--text-meta); }
+.ach-date { font: 500 13.5px/18px var(--body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ach-date.is-you { color: var(--orange-2); }
+.ach-date.is-them { color: var(--them-soft); }
+.ach-group { margin: 22px 0 10px; }
+.ach-group:first-of-type { margin-top: 0; }
 .ach-none { padding: 4px 0 0; }
+/* The separator starts after the 40px medal. */
+.k-list.is-surface > li:has(.ach-row) + li::before { left: 72px; }
 
-/* Medal: a lit disc when earned (amber yours, blue theirs), a quiet one with a padlock to earn. */
-.ach-medal { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
-.ach-medal .ic { width: 22px; height: 22px; }
-.ach-medal.is-you { background: var(--you); color: var(--you-ink); box-shadow: 0 0 18px rgba(var(--you-rgb), .35); }
-.ach-medal.is-them { background: var(--them); color: var(--them-ink); box-shadow: 0 0 18px rgba(var(--them-rgb), .3); }
-.ach-medal.is-locked { background: var(--surface-2); color: var(--muted); }
-.ach-lock { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); color: var(--muted); }
-.ach-lock .ic { width: 12px; height: 12px; }
+/* Medal: a tinted bubble, orange when earned (blue for theirs), grey with a padlock to earn. */
+.ach-medal { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
+.ach-medal .ic { width: 20px; height: 20px; }
+.ach-medal.is-you { background: rgba(var(--you-rgb), .16); color: var(--orange-2); }
+.ach-medal.is-them { background: rgba(110, 139, 255, .16); color: var(--them-soft); }
+.ach-medal.is-locked { background: var(--fill); color: var(--muted); }
+.ach-lock { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--card); color: var(--muted); }
+.ach-lock .ic { width: 11px; height: 11px; }
 
 /* Sheet. */
 .ach-sheet-head { justify-content: flex-end; }
 .ach-sheet-body { display: grid; justify-items: start; padding-bottom: 4px; }
-.ach-sheet-body > .ach-medal { width: 72px; height: 72px; }
-.ach-sheet-body > .ach-medal .ic { width: 34px; height: 34px; }
-.ach-sheet-body > .ach-medal .ach-lock { width: 28px; height: 28px; }
-.ach-sheet-body > .ach-medal .ach-lock .ic { width: 16px; height: 16px; }
-.ach-sheet-title { margin: 16px 0 0; font: 400 40px/1.05 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+.ach-sheet-body > .ach-medal { width: 64px; height: 64px; }
+.ach-sheet-body > .ach-medal .ic { width: 30px; height: 30px; }
+.ach-sheet-body > .ach-medal .ach-lock { width: 26px; height: 26px; background: var(--k-sheet, var(--card)); }
+.ach-sheet-body > .ach-medal .ach-lock .ic { width: 14px; height: 14px; }
+.ach-sheet-title { margin: 16px 0 0; font: 700 24px/1.15 var(--display); letter-spacing: var(--display-track); overflow-wrap: anywhere; }
 .ach-sheet-title:focus { outline: none; }
-.ach-sheet-note { margin: 8px 0 0; font: 400 16px/24px var(--body); color: var(--muted); }
-.ach-sheet-status { margin: 16px 0 0; font: 600 16px/22px var(--body); color: var(--muted); }
-.ach-sheet-status.is-you { color: var(--you); }
+.ach-sheet-note { margin: 6px 0 0; font: 400 15px/22px var(--body); color: var(--muted); }
+.ach-sheet-status { margin: 14px 0 0; font: 600 15px/20px var(--body); color: var(--muted); }
+.ach-sheet-status.is-you { color: var(--orange-2); }
 .ach-sheet-status.is-them { color: var(--them-soft); }
 .ach-sheet-body > .ach-prog { width: 100%; margin-top: 16px; }
 .ach-sheet-body > .k-cta, .ach-sheet-body > .k-btn { width: 100%; margin-top: 24px; }
 
 /* Loading and error. */
-.ach-skel-hero { padding: 24px var(--pad) 0; }
+.ach-skel-hero { margin: 8px var(--pad) 0; padding: 104px 16px 16px; border-radius: var(--r-lg); background: var(--card); }
 .ach-error { padding: 8px var(--pad) 0; }
-.ach-error-title { margin: 0; font: 400 44px/.95 var(--display); text-transform: uppercase; }
+.ach-error-title { margin: 0; font: 700 24px/1.15 var(--display); letter-spacing: var(--display-track); }
 .ach-error .k-banner { margin-top: 20px; }
 .ach-error .k-btn { margin-top: 16px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ach-ticks i.is-next { animation: none; }
   .ach-bar > i { transition: none; }
 }
 
-/* rail.js adds the copyright line inside <main>: keep it in the page's margins.
-   Stopgap: asked for a shared .k-page > .page-copyright rule in havoc.css
-   (zz-havoc-build/requests-achievements.md); remove this once that lands. */
+/* rail.js adds the copyright line inside <main>: keep it in the page's margins. */
 .ach-page > .page-copyright { margin-left: var(--pad); margin-right: var(--pad); margin-top: 40px !important; }
-.ach-who .k-kicker { color: var(--muted); }
 
 /* The quiet top title follows this page's own watcher (ach-on), not the
    shared one in havoc-ui.js, which watches a heading hidden at load. */
 #achTop .k-top-title.is-quiet.is-on:not(.ach-on) { opacity: 0; transform: translateY(6px); }
 #achTop .k-top-title.is-quiet.ach-on { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { #achTop .k-top-title.is-quiet.is-on:not(.ach-on) { transform: none; } }
+

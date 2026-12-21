@@ -1,0 +1,36 @@
+/* Photo-card hero for the utility pages of batch B9 (achievements, shop, referrals, exercises).
+   Port of the Tools mock's short hero (zz-havoc/orange-mocks/tools.html .tb-hero): a card r16
+   inside the side margins, the photo across its top, fading into the card colour, then a
+   General Sans 24 title, the line, and the page's own controls. Add `is-card` to a
+   `.k-hero.is-short`; the kit (css/havoc.css) does everything else. Solid colours only. */
+
+.k-hero.is-short.is-card {
+  margin: 8px var(--pad) 0;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  min-height: 232px;
+}
+/* Under a pinned clear bar (k-top is-over) the card starts below the bar. */
+.k-top.is-over ~ .k-hero.is-short.is-card { margin-top: calc(var(--safe-top) + 64px); }
+
+/* The photo: across the top of the card only, so a tall card (the shop's buy flow) keeps it
+   behind the title and not stretched down the whole card. */
+.k-hero.is-short.is-card .k-hero-media {
+  inset: 0 0 auto 0; top: 0; height: 240px; aspect-ratio: auto; opacity: 1;
+}
+.k-hero.is-short.is-card::after {
+  background: linear-gradient(180deg,
+    rgba(19, 19, 21, .2) 0, rgba(19, 19, 21, .55) 72px, rgba(19, 19, 21, .9) 163px, var(--card) 240px);
+}
+.k-hero.is-short.is-card .k-hero-body { padding: 104px 16px 16px; }
+.k-hero.is-short.is-card .k-hero-title,
+.k-hero.is-short.is-card .k-hero-title.is-long { margin-top: 6px; font-size: 24px; line-height: 1.15; letter-spacing: var(--display-track); }
+.k-hero.is-short.is-card .k-hero-line { margin-top: 4px; }
+
+/* Things that sat on the page colour now sit on the card: one step deeper. */
+.k-hero.is-card :is(.k-surface, .k-input) { background: var(--card-deep); }
+
+@media (min-width: 1081px) {
+  .k-top.is-over ~ .k-hero.is-short.is-card,
+  .k-hero.is-short.is-card { margin-top: 8px; }
+}

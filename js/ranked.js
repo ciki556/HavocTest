@@ -23,7 +23,7 @@
     const RANKS = window.BroteinRanks;
 
     const BOARD_SIZE = 100;
-    const TOP_MARKED = 3;               // places shown on a violet disc
+    const TOP_MARKED = 3;               // places on the podium (js/ranked-board.js)
     const PLACE_SHOWN = 0.5;            // the hero shows your place while it is in this top share of the list
     const FACES_AHEAD = '600px 0px';    // faces are drawn this far before they scroll into view
     const PIN_ROOM = 34;                // px of list above your pinned row before it pins
@@ -36,15 +36,17 @@
     // A row of this week's list: its icon and title, by kind. "place" is the
     // RP your first rank's placement added.
     const KINDS = {
-        workout: { icon: 'ph-barbell', title: 'Workout' },
-        tick: { icon: 'ph-check-circle', title: 'Workout ticked off' },
-        week: { icon: 'ph-calendar-check', title: 'Week kept' },
-        duel: { icon: 'ph-sword', title: 'Duel' },
-        run: { icon: 'ph-sneaker-move', title: 'Run' },
-        event: { icon: 'ph-star', title: 'Event' },
-        place: { icon: 'ph-trophy', title: 'Placement' },
-        skip: { icon: 'ph-calendar-x', title: 'Skipped day' }
+        workout: { icon: 'dumbbell', title: 'Workout' },
+        tick: { icon: 'check', title: 'Workout ticked off' },
+        week: { icon: 'calendar', title: 'Week kept' },
+        duel: { icon: 'swords', title: 'Duel' },
+        run: { icon: 'pulse', title: 'Run' },
+        event: { icon: 'star', title: 'Event' },
+        place: { icon: 'trophy', title: 'Placement' },
+        skip: { icon: 'x', title: 'Skipped day' }
     };
+    // The orange outline icons (js/havoc-icons.js); nothing when it did not load.
+    const icon = (name) => (window.FL_ICON ? window.FL_ICON(name) : '');
     // A week with no training is charged on its Sunday as extra skipped days
     // (note "inactive"): they show as one row with this title.
     const IDLE_TITLE = 'Week without training';
@@ -255,7 +257,7 @@
     // Under the rank: your RP, or while Ranked is locked when it opens
     // ("Ranked opens in 6 days."; nothing when the time is not known).
     function rpHtml(m, state) {
-        if (!m.locked) return fillHtml('{n} RP', { n: '<b>' + escapeHtml(num(m.rp)) + '</b>' });
+        if (!m.locked) return `<span class="k-points rk-points">${icon('star')}<span>${fillHtml('{n} RP', { n: '<b>' + escapeHtml(num(m.rp)) + '</b>' })}</span></span>`;
         return state.value ? escapeHtml(fill('Ranked opens {when}.', { when: state.value })) : '';
     }
 
@@ -275,6 +277,7 @@
         if (m.locked) return escapeHtml(opensText(m));
         if (!m.placed) return escapeHtml(state.value);
         if (m.rank === 'olympian') return m.position ? escapeHtml(fill('#{n} in the top 100', { n: num(m.position) })) : '';
+        if (state.nextLabel && state.need != null) return fillHtml('{n} RP to {rank}', { n: '<b>' + escapeHtml(num(state.need)) + '</b>', rank: escapeHtml(state.nextLabel) });
         if (!m.next) return '';
         return fillHtml('{n} RP to {rank}', { n: '<b>' + escapeHtml(num(m.next.need)) + '</b>', rank: escapeHtml(rankName(m.next.rank)) });
     }
@@ -285,6 +288,7 @@
     function barLabel(m, state) {
         if (m.locked) return t('Locked');
         if (!m.placed) return t('Progress to your first rank');
+        if (state.nextLabel) return fill('Progress to {rank}', { rank: state.nextLabel });
         return state.to === m.rank ? fill('{rank} rank', { rank: rankName(m.rank) })
             : fill('Progress to {rank}', { rank: rankName(state.to) });
     }
@@ -404,14 +408,18 @@
     // Your RP (or when Ranked opens), the bar and the line under it: the part
     // that moves while Ranked is locked, so it is drawn again whenever
     // ranks.js announces the same answer.
-    function renderProgress(m) {
-        const state = RANKS.status(m.raw);
+    // state: renderHero's status(), worked out once for the whole card. The
+    // locked refresh asks again, since the time left moves.
+    function renderProgress(m, state = RANKS.status(m.raw)) {
         $('rkRp').innerHTML = rpHtml(m, state);
         $('rkNext').innerHTML = nextHtml(m, state);
         const bar = $('rkBar');
         const words = (m.locked ? $('rkRp') : $('rkNext')).textContent;
         bar.setAttribute('aria-valuenow', String(Math.round(state.fill * 100)));
         bar.setAttribute('aria-label', barLabel(m, state));
+        // Locked: the title already says so, so the line under it stays empty.
+        $('rkBarLabel').textContent = m.locked ? '' : barLabel(m, state);
+        $('rkBarPct').textContent = m.locked ? '' : Math.round(state.fill * 100) + '%';
         if (words) bar.setAttribute('aria-valuetext', words);
         else bar.removeAttribute('aria-valuetext');
         // Drawn empty first, so the fill slides to its place.
@@ -421,9 +429,11 @@
     function renderHero(m, today) {
         $('rkHero').classList.toggle('is-locked-card', m.locked);
         showBadge(m.rank);
-        $('rkRank').textContent = m.locked ? t('Locked') : rankName(m.rank);
+        const state = RANKS.status(m.raw);
+        if (m.locked || !state.labelHtml) $('rkRank').textContent = m.locked ? t('Locked') : rankName(m.rank);
+        else $('rkRank').innerHTML = state.labelHtml;
         $('rkPlace').textContent = placeText(m);
-        renderProgress(m);
+        renderProgress(m, state);
         note('rkHint', hintText(m, today));
         note('rkLast', lastText(m));
     }
@@ -454,7 +464,7 @@
     function weekRow(item, today) {
         const kind = KINDS[item.kind];
         const title = isIdle(item) ? IDLE_TITLE : kind.title;
-        return `<li class="v-row"><span class="v-tile${item.kind === 'skip' ? ' is-skip' : ''}"><i class="ph ${kind.icon}" aria-hidden="true"></i></span>` +
+        return `<li class="v-row"><span class="v-tile k-bubble${item.kind === 'skip' ? ' is-skip' : ''}${item.kind === 'week' ? ' is-kept' : ''}">${icon(kind.icon)}</span>` +
             `<span class="v-row-t"><b>${escapeHtml(t(title))}</b><small>${escapeHtml(dayLabel(item.d, today))}</small></span>` +
             `<em${rpTone(item.rp)}>${escapeHtml(signedRp(item.rp))}</em></li>`;
     }
@@ -505,8 +515,12 @@
         $('rkLadder').innerHTML = RANKS.KEYS.map((key, i) => {
             const cls = 'rk-step' + (i === current ? ' is-me' : '') + (i > reached ? ' is-ahead' : '');
             const you = i === current ? `<small class="rk-step-you">${escapeHtml(fill('You, {n} RP', { n: num(m.rp) }))}</small>` : '';
-            return `<li class="${cls}"${i === current ? ' aria-current="step"' : ''}><span class="rk-step-line">${escapeHtml(stepNote(key, starts, m.rules))}</span>` +
-                `${badgeImg(key, 44, 44, '', true)}<span class="rk-step-name"><b>${escapeHtml(rankName(key))}</b>${you}</span></li>`;
+            const cuts = i === current ? RANKS.divisionLines(key, m.ladder) : null;
+            // Each cut stays on one line; the dot goes with the cut after it, so no line starts with one.
+            const divs = cuts ? `<small class="rk-step-div" data-no-translate>${cuts.map((cut, k) =>
+                `<span class="rk-div-cut">${k ? '· ' : ''}${escapeHtml(RANKS.DIVISIONS[k] + ' ' + num(cut))}</span>`).join(' ')}</small>` : '';
+            return `<li class="${cls}"${i === current ? ' aria-current="step"' : ''}>${badgeImg(key, 44, 44, '', true)}` +
+                `<span class="rk-step-name"><b>${escapeHtml(rankName(key))}</b>${you}</span><span class="rk-step-line">${escapeHtml(stepNote(key, starts, m.rules))}${divs}</span></li>`;
         }).reverse().join('');
     }
 
@@ -556,21 +570,21 @@
     function renderRules(m) {
         const r = m.rules;
         const lines = [
-            ['ph-barbell', fill('Log a workout: {sets} RP. Only ticked off: {tick} RP. Once a day.', { sets: num(r.workout_sets), tick: num(r.workout_tick) })],
-            ['ph-calendar-check', fill('Train on {days} days in a week, with sets logged on at least one, to keep the week: {kept} RP.',
+            ['dumbbell', fill('Log a workout: {sets} RP. Only ticked off: {tick} RP. Once a day.', { sets: num(r.workout_sets), tick: num(r.workout_tick) })],
+            ['calendar', fill('Train on {days} days in a week, with sets logged on at least one, to keep the week: {kept} RP.',
                 { days: num(r.kept_days), kept: num(r.kept_rp) })],
-            ['ph-sword', fill('Duels: when you both finish with 2 workouts, you each get {finish} RP, plus 1 for every {per} duel points you score. Win and add 1 for every {per} duel points your friend scores, up to {wins} wins a season against the same friend.',
+            ['swords', fill('Duels: when you both finish with 2 workouts, you each get {finish} RP, plus 1 for every {per} duel points you score. Win and add 1 for every {per} duel points your friend scores, up to {wins} wins a season against the same friend.',
                 { finish: num(r.duel_finish), per: num(r.duel_per), wins: num(r.duel_bonus_wins) })],
-            ['ph-calendar-x', [priceText(m), idleText(m)].filter(Boolean).join(' ')],
+            ['x', [priceText(m), idleText(m)].filter(Boolean).join(' ')],
             // Without a plan the walk counts every third day of a gap as a skipped training day.
-            ['ph-calendar-slash', t('Without a plan, every third day in a row without a workout counts as a skipped day.')],
-            ['ph-shield-check', t("If your RP falls below your rank's start, you drop a rank. RP never goes below 0. A saved week from the shop covers its 7 days. Savers keep your streak only.")],
-            ['ph-ranking', startRule(m)],
-            ['ph-trophy', fill('Olympian is the best {olympians} Universals.', { olympians: num(r.olympians) })],
-            ['ph-arrow-counter-clockwise', seasonRule(m)]
+            ['clock', t('Without a plan, every third day in a row without a workout counts as a skipped day.')],
+            ['shield', t("If your RP falls below your rank's start, you drop a rank. RP never goes below 0. A saved week from the shop covers its 7 days. Savers keep your streak only.")],
+            ['chart', startRule(m)],
+            ['trophy', fill('Olympian is the best {olympians} Universals.', { olympians: num(r.olympians) })],
+            ['trend-up', seasonRule(m)]
         ];
         $('rkRules').innerHTML = lines.filter(([, text]) => text)
-            .map(([icon, text]) => `<li><i class="ph ${icon}" aria-hidden="true"></i><span>${escapeHtml(text)}</span></li>`).join('');
+            .map(([name, text]) => `<li>${icon(name)}<span>${escapeHtml(text)}</span></li>`).join('');
     }
 
     // ---- the top 100 -----------------------------------------------------------------------
@@ -610,20 +624,37 @@
     }
 
     // A row shows its RP as a bare number, so names keep the room; its label says "RP".
+    // "Gold II" from a row's rank and RP (the ladder of the my_rank() answer on the page).
+    let ladder = null;
+    const divOf = (key, rp) => { const div = RANKS.division(key, rp, ladder); return div ? div.label : ''; };
+
+    function tierHtml(key, rp) {
+        return `<span class="rk-tier${key === 'olympian' ? ' is-olympian' : ''}">${badgeImg(key, 18, 18, 'rank-ico', true)}${RANKS.divisionHtml(key, divOf(key, rp))}</span>`;
+    }
+
     function rowInner(place, face, name, key, rp) {
         return `<span class="rk-pos">${escapeHtml(num(place))}</span>${faceHtml(face.key, face.url)}` +
-            `<span class="rk-who"><span class="rk-name" data-no-translate>${escapeHtml(name)}</span>` +
-            `<span class="rk-tier${key === 'olympian' ? ' is-olympian' : ''}">${badgeImg(key, 18, 18, 'rank-ico', true)}${escapeHtml(rankName(key))}</span></span>` +
+            `<span class="rk-who"><span class="rk-name" data-no-translate>${escapeHtml(name)}</span>${tierHtml(key, rp)}</span>` +
             `<span class="rk-pts">${escapeHtml(num(rp))}</span>`;
     }
 
     function rowLabel(place, name, key, rp) {
-        return fill('#{n} {name}, {rank}, {rp}', { n: num(place), name, rank: rankName(key), rp: fill('{n} RP', { n: num(rp) }) });
+        return fill('#{n} {name}, {rank}, {rp}', { n: num(place), name, rank: RANKS.divisionLabel(key, divOf(key, rp)), rp: fill('{n} RP', { n: num(rp) }) });
     }
 
+    const rowName = (row) => (row.me ? t('You') : '@' + row.username);
+    const rowHref = (row) => (row.me ? '/html/dashboard.html' : '/html/profile.html?u=' + encodeURIComponent(row.username));
+    // The podium (js/ranked-board.js) draws its three with these.
+    const PODIUM = {
+        esc: escapeHtml, num, t, name: rowName, href: rowHref,
+        face: (row) => faceHtml(row.username, row.avatarUrl),
+        tier: (row) => tierHtml(row.rank, row.rp),
+        label: (row) => rowLabel(row.position, rowName(row), row.rank, row.rp)
+    };
+
     function rowHtml(row) {
-        const name = row.me ? t('You') : '@' + row.username;
-        const href = row.me ? '/html/dashboard.html' : '/html/profile.html?u=' + encodeURIComponent(row.username);
+        const name = rowName(row);
+        const href = rowHref(row);
         const cls = 'rk-row' + (row.position <= TOP_MARKED ? ' is-top' : '') + (row.me ? ' is-me' : '');
         return `<li${row.me ? ' class="is-me"' : ''}><a class="${cls}" href="${escapeHtml(href)}" aria-label="${escapeHtml(rowLabel(row.position, name, row.rank, row.rp))}">` +
             `${rowInner(row.position, { key: row.username, url: row.avatarUrl }, name, row.rank, row.rp)}</a></li>`;
@@ -638,9 +669,8 @@
             link.classList.add('is-stuck');
             return;
         }
-        const dock = document.querySelector('.tabbar');
-        const dockTop = dock && dock.getClientRects().length ? dock.getBoundingClientRect().top : window.innerHeight;
-        const room = Math.round(window.innerHeight - dockTop + link.offsetHeight + PIN_ROOM);
+        const dock = window.HavocDock && window.HavocDock.height ? window.HavocDock.height() : 0;
+        const room = Math.round(dock + link.offsetHeight + PIN_ROOM);
         pinWatch = new IntersectionObserver(([entry]) => link.classList.toggle('is-stuck', entry.isIntersecting),
             { rootMargin: `0px 0px -${room}px 0px` });
         pinWatch.observe($('rkBoard'));
@@ -666,10 +696,16 @@
     function renderBoard(board) {
         $('rkTotal').textContent = board.total ? fill('{n} ranked', { n: num(board.total) }) : '';
         const list = $('rkBoard');
+        const podium = $('rkPodium');
+        const drawsPodium = Boolean(window.BroteinRankedBoard) && board.rows.length > 0;
         if (faceWatch) faceWatch.disconnect();
+        podium.innerHTML = drawsPodium ? window.BroteinRankedBoard.podium(board.rows, PODIUM) : '';
+        podium.hidden = !drawsPodium;
+        const rest = drawsPodium ? board.rows.slice(TOP_MARKED) : board.rows;
         list.innerHTML = board.rows.length
-            ? board.rows.map(rowHtml).join('')
+            ? rest.map(rowHtml).join('')
             : '<li class="rk-none">' + escapeHtml(t('Nobody has a rank yet this season.')) + '</li>';
+        watchFaces(podium);
         watchFaces(list);
         renderPinned(board);
     }
@@ -718,9 +754,10 @@
     function countUp(m, from) {
         const number = $('rkRp').querySelector('b');
         if (!number) return;
-        const withBar = m.placed && m.next && m.line != null && m.next.at > m.line;
+        const band = m.placed ? RANKS.status(m.raw).band : null;
+        const withBar = Boolean(band) && band.to > band.from;
         window.HM.play('rp-countup', $('rkHero'), withBar
-            ? { from, to: m.rp, num: number, bar: $('rkBar'), floor: m.line, ceil: m.next.at, step: 0 }
+            ? { from, to: m.rp, num: number, bar: $('rkBar'), floor: band.from, ceil: band.to, step: 0 }
             : { from, to: m.rp, num: number, bar: document.createElement('span') })
             // The module writes English digits: the page's own format comes back at the end.
             .then(() => { if (number.isConnected) number.textContent = num(m.rp); });
@@ -799,6 +836,7 @@
         renderWeek(m, today);
         renderLadder(m);
         renderRules(m);
+        ladder = m.ladder;
         renderBoard(board);
     }
 

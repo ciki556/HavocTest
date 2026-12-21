@@ -9,7 +9,6 @@
     const UI = window.HavocUI || null;
     const $ = (id) => document.getElementById(id);
 
-    const TICKS_MAX = 30;   // up to this many steps, progress is drawn as one frame per step
     const SKELETON_ROWS = 6;
     const WORKOUT = ['Start today’s workout', '/html/workout.html'];
 
@@ -94,18 +93,12 @@
         return `<span class="ach-medal is-${kind}" aria-hidden="true">${icon(metaOf(key).icon)}${kind === 'locked' ? `<i class="ach-lock">${icon('lock')}</i>` : ''}</span>`;
     }
 
-    // Progress: a frame per step (a film strip) up to 30, a bar above that.
+    // Progress: one 5px bar (orange on grey), the count under it.
     function progress(item, got, need) {
         const text = fill('{done} of {total}', { done: num(got), total: num(need) });
         const aria = ` role="progressbar" aria-label="${esc(fill('Progress to {title}', { title: t(item.title) }))}" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${got}" aria-valuetext="${esc(text)}"`;
-        if (need > TICKS_MAX) {
-            return `<div class="ach-prog"><div class="ach-bar"${aria}><i style="width:${Math.round(got / need * 100)}%"></i></div><p class="ach-prog-text" data-no-translate>${esc(text)}</p></div>`;
-        }
-        let cells = '';
-        for (let i = 0; i < need; i += 1) {
-            cells += `<i class="${i < got ? 'is-on' : i === got ? 'is-next' : ''}"></i>`;
-        }
-        return `<div class="ach-prog"><div class="ach-ticks" style="--n:${need}"${aria}>${cells}</div><p class="ach-prog-text" data-no-translate>${esc(text)}</p></div>`;
+        const percent = need > 0 ? Math.round(got / need * 100) : 0;
+        return `<div class="ach-prog"><div class="ach-bar k-progress"${aria}><i style="width:${percent}%"></i></div><p class="ach-prog-text" data-no-translate>${esc(text)}</p></div>`;
     }
 
     // ---- states -------------------------------------------------------------
@@ -176,7 +169,7 @@
         let html = `<section class="k-section" aria-labelledby="earnedHeading">
             <div class="k-section-head"><h2 id="earnedHeading">Earned</h2><span class="k-aside" data-no-translate>${earned.length}</span></div>
             ${earned.length
-                ? `<ul class="k-list">${earned.map(earnedRow).join('')}</ul>`
+                ? `<ul class="k-list is-surface">${earned.map(earnedRow).join('')}</ul>`
                 : `<p class="k-small ach-none">${esc(view.own ? t('Nothing yet. They unlock as you train.') : t('Nothing earned yet.'))}</p>`}
         </section>`;
 
@@ -189,7 +182,7 @@
                 ${GROUPS.map((g) => {
                     const rows = locked.filter((item) => groupOf(item) === g.id);
                     if (!rows.length) return '';
-                    return `<h3 class="ach-group">${esc(t(g.title))}</h3><ul class="k-list">${rows.map(lockedRow).join('')}</ul>`;
+                    return `<h3 class="ach-group k-caps">${esc(t(g.title))}</h3><ul class="k-list is-surface">${rows.map(lockedRow).join('')}</ul>`;
                 }).join('')}
             </section>`;
         }

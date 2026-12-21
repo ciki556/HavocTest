@@ -22,26 +22,26 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=128">
     <link rel="stylesheet" href="/css/violet.css?v=6">
-    <link rel="stylesheet" href="/css/havoc.css?v=10">
-    <link rel="stylesheet" href="/css/havoc-kit.css?v=1">
-    <link rel="stylesheet" href="/css/havoc-motion.css?v=3">
+    <link rel="stylesheet" href="/css/havoc.css?v=12">
+    <link rel="stylesheet" href="/css/havoc-kit.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-motion.css?v=5">
     <link rel="stylesheet" href="/css/startup.css?v=2">
     <script src="/js/appearance.js?v=15"></script>
     <script src="/js/no-zoom.js?v=2"></script>
     <script src="/js/orientation-lock.js?v=1"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=33" defer></script>
+    <script src="/js/i18n.js?v=35" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=3"></script>
     <script src="/js/startup.js?v=2"></script>
-    <script src="/js/havoc-icons.js?v=2"></script>
+    <script src="/js/havoc-icons.js?v=3"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=6"></script>
+    <script src="/js/havoc-ui.js?v=7"></script>
     <script src="/js/havoc-dock.js?v=4" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
-    <script src="/js/icons.js?v=2" defer></script>
+    <script src="/js/icons.js?v=3" defer></script>
     <!-- /head -->
-    <link rel="stylesheet" href="/css/havoc-paying.css?v=1">
+    <link rel="stylesheet" href="/css/havoc-paying.css?v=5">
 </head>
 <body class="py-public" data-place="tools" data-dock-name="Pricing">
     <a class="skip" href="#main">Skip to content</a>
@@ -102,12 +102,13 @@
 
         <section class="k-section pr-tier" id="planFree" aria-labelledby="prFreeH">
             <div class="k-section-head"><h2 id="prFreeH">Free</h2><span class="k-badge is-you py-badge" id="prFreeMine" hidden>Your plan</span><span class="k-aside" id="prFreeIncluded" hidden>Included in Premium</span></div>
-            <p class="pr-sub">Everything you need to start. <b class="pr-zero num">$0</b></p>
+            <div class="pr-free"><p class="pr-sub">Everything you need to start.</p><b class="pr-zero num">$0</b></div>
             <a class="k-link pr-to-compare" href="#compare">See what each plan includes</a>
         </section>
 
         <section class="k-section" id="compare" aria-labelledby="prCompareH">
             <div class="k-section-head"><h2 id="prCompareH">Side by side</h2></div>
+            <div class="pr-card">
             <table class="pr-table">
                 <caption class="sr-only">What each package includes</caption>
                 <thead><tr><th scope="col"><span class="sr-only">What you get</span></th><th scope="col">Free</th><th scope="col" class="is-prem">Premium</th></tr></thead>
@@ -123,6 +124,7 @@
                     <tr><th scope="row">Premium badge on your profile</th><td><span class="pr-no" aria-hidden="true"></span><span class="sr-only">Not included</span></td><td class="is-prem"><span class="pr-yes" data-yes>Included</span></td></tr>
                 </tbody>
             </table>
+            </div>
         </section>
 
         <p class="pr-foot k-small">Local prices are estimates. All transactions are processed in USD. Cancel any time from Settings. <a class="k-link is-off" aria-disabled="true" tabindex="-1" title="Not available right now">Ask us anything.</a></p>

@@ -415,9 +415,11 @@
 
     // The content keeps clear of the bottom bar, however tall it gets.
     const barWatcher = 'ResizeObserver' in window
-        ? new ResizeObserver((entries) => entries.forEach((entry) => {
-            main.style.setProperty('--intro-bar-h', `${entry.target.offsetHeight}px`);
-        }))
+        ? new ResizeObserver((entries) => {
+            // Set on the next frame: a change inside the observer itself loops (Chrome warns after a rotation).
+            const height = entries.length ? entries[entries.length - 1].target.offsetHeight : 0;
+            requestAnimationFrame(() => main.style.setProperty('--intro-bar-h', `${height}px`));
+        })
         : null;
 
     function watchBar() {
@@ -1206,7 +1208,7 @@
     // exercise-index.json itself.
     function exerciseLib() {
         const ready = () => window.BroteinExercises.ready();
-        return window.BroteinExercises ? ready() : loadScript('/js/exercise-library.js?v=11').then(ready);
+        return window.BroteinExercises ? ready() : loadScript('/js/exercise-library.js?v=13').then(ready);
     }
 
     // The photo sizes, about twice the size they show at: the preview's pair,
@@ -1701,7 +1703,7 @@
                     say('Real recipes sized to your calories and protein, a shopping list by aisle, and cook mode with a timer on the steps that need one.'))}
                 ${section('Progress you can see', false,
                     cards([['streak', featureStreak()], ['profile', featureProfile()], ['chats', featureChats()]]),
-                    say('Finish your planned sessions and your streak grows. Your calendar and profile show every week you trained.'))}
+                    say('Finish your planned sessions and your streak grows. Your calendar shows every week you trained; your profile shows your year.'))}
                 ${proofBlock()}
                 <section class="intro-sec">
                     <h2 class="intro-h2">${say('After your 7 days')}</h2>
@@ -2105,7 +2107,7 @@
     // with the intro; loadView() fetches them only if they aren't there yet.
     // If they cannot load, the screens above are drawn.
     let VIEW = null;
-    const VIEW_SCRIPTS = ['/js/intro-photos.js?v=2', '/js/intro-violet.js?v=5'];
+    const VIEW_SCRIPTS = ['/js/intro-photos.js?v=2', '/js/intro-violet.js?v=8'];
     function loadView() {
         const loaded = window.BroteinIntroPhotos && window.BroteinIntroViolet;
         return (loaded ? Promise.resolve() : Promise.all(VIEW_SCRIPTS.map(loadScript))).then(() => {

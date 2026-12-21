@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-screen="one">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
@@ -23,28 +23,28 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/css/brotein.css?v=128">
     <link rel="stylesheet" href="/css/violet.css?v=6">
-    <link rel="stylesheet" href="/css/havoc.css?v=10">
-    <link rel="stylesheet" href="/css/havoc-kit.css?v=1">
-    <link rel="stylesheet" href="/css/havoc-motion.css?v=3">
+    <link rel="stylesheet" href="/css/havoc.css?v=12">
+    <link rel="stylesheet" href="/css/havoc-kit.css?v=2">
+    <link rel="stylesheet" href="/css/havoc-motion.css?v=5">
     <link rel="stylesheet" href="/css/startup.css?v=2">
     <script src="/js/appearance.js?v=15"></script>
     <script src="/js/no-zoom.js?v=2"></script>
     <script src="/js/orientation-lock.js?v=1"></script>
     <script src="/js/page-transition.js?v=21"></script>
-    <script src="/js/i18n.js?v=33" defer></script>
+    <script src="/js/i18n.js?v=35" defer></script>
     <script src="/js/gate.js?v=10"></script>
     <script src="/js/havoc-motion.js?v=3"></script>
     <script src="/js/startup.js?v=2"></script>
-    <script src="/js/havoc-icons.js?v=2"></script>
+    <script src="/js/havoc-icons.js?v=3"></script>
     <script src="/js/scenes.js?v=1"></script>
-    <script src="/js/havoc-ui.js?v=6"></script>
+    <script src="/js/havoc-ui.js?v=7"></script>
     <script src="/js/havoc-dock.js?v=4" defer></script>
     <script type="module" src="/js/avatars.js?v=3"></script>
-    <script src="/js/icons.js?v=2" defer></script>
+    <script src="/js/icons.js?v=3" defer></script>
     <!-- /head -->
-    <link rel="stylesheet" href="/css/havoc-paying.css?v=1">
+    <link rel="stylesheet" href="/css/havoc-paying.css?v=5">
 </head>
-<body class="py-public" data-no-dock>
+<body class="py-public py-pay-body" data-no-dock>
     <a class="skip" href="#main">Skip to content</a>
     <!-- header -->
     <header class="wrap">
@@ -96,6 +96,7 @@
         <!-- Only a signed-out visitor is here (gate.js sends members on to the shop): log in, then the shop. -->
         <p class="pm-open pay-open"><a class="k-cta" href="/html/login.html?next=shop.html">Open HAVOC</a></p>
         <p class="pm-foot k-small">Payments are taken by Stripe. HAVOC never sees your card number.</p>
+        <p class="pm-legal"><a class="pm-legal-link" href="/html/privacy.html">Privacy</a><a class="pm-legal-link" href="/html/tos.html">Terms</a></p>
     </main>
 
     <!-- foot -->
@@ -105,6 +106,7 @@
         <small class="copyright">© 2026 HAVOC. All rights reserved.</small>
     </footer>
     <!-- /foot -->
+    <script src="/js/screen-lock.js?v=3" defer></script>
     <script src="/js/payment.js?v=2"></script>
     <script src="/js/ui.js?v=10"></script>
 </body>

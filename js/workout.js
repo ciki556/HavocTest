@@ -74,6 +74,7 @@
     let onCard = false;         // the finish card is up
     let started = false;        // Start was tapped, or a set was already ticked today
     let viewCard = -1;          // the exercise drawn large on the logging page
+    let planMoves = [];         // calendar_reschedules from this week on (the streak card's plan)
     let slotInfo = null;        // { dayNumber, moved } of today's session
     let weekDays = [];          // this week, for the row of days on the Start page
     let xpAtEnd = null;         // the rank points a logged workout pays, once my_rank() answers (not while Ranked is locked)
@@ -236,7 +237,7 @@
         return String(date.getDate()).padStart(2, '0') + '/' + String(date.getMonth() + 1).padStart(2, '0');
     }
 
-    // A day title in Anton: shorter titles are drawn larger.
+    // A day title on a message card: shorter titles are drawn larger.
     function titleSize(text) {
         const length = String(text || '').length;
         return length > 14 ? ' is-xlong' : length > 7 ? ' is-long' : '';
@@ -334,6 +335,7 @@
         // A session moved here in the calendar is today's workout; a day a
         // session was moved away from is free.
         const moves = movesRes.data || [];
+        planMoves = moves;
         const movedIn = moves.find((m) => m.rescheduled_date === today && m.session_data);
         if (movedIn) slot = { type: 'training', session: movedIn.session_data, moved: true };
         else if (moves.some((m) => m.original_date === today)) slot = { type: 'rest' };
@@ -625,12 +627,13 @@
         if (!(sets > 0)) return;
         xpAtEnd = sets;
         document.querySelectorAll('[data-xp-chip]').forEach((chip) => { chip.outerHTML = xpChipHtml(chip.dataset.xpChip); });
+        if (parts) parts.refresh();
     }
 
     // "+8 RP" on the Start page, "+8 RP at the end" while logging ("pts" in Spanish and French).
     function xpChipHtml(kind) {
         const text = xpAtEnd == null ? '' : fill(kind === 'end' ? '+{n} RP at the end' : '+{n} RP', { n: xpAtEnd });
-        return `<span class="k-badge is-you wo-xp${kind === 'end' ? '' : ' on-scene'}" data-xp-chip="${kind}"${text ? '' : ' hidden'}>${icon('lightning')}<span data-no-translate>${escapeHtml(text)}</span></span>`;
+        return `<span class="k-points wo-xp" data-xp-chip="${kind}"${text ? '' : ' hidden'}>${icon('star')}<span data-no-translate>${escapeHtml(text)}</span></span>`;
     }
 
     // This week for the row of days, laid out as Home's training card does
@@ -666,23 +669,10 @@
         });
     }
 
-    // The row of days under the title: the weekday, then the session's number,
-    // a tick once done, or a moon on a rest day.
+    // The row of days under the tiles (js/workout-markup.js): the weekday, then the session's
+    // number, a tick once done, or a short dash on a rest day.
     function weekHtml() {
-        if (weekDays.length !== 7) return '';
-        const lang = pageLang();
-        const days = weekDays.map((day) => {
-            const kind = day.done ? 'is-done' : day.label ? 'is-session' : 'is-rest';
-            const classes = ['wo-day', kind, day.today ? 'is-today' : '', day.past && !day.done ? 'is-past' : ''].filter(Boolean).join(' ');
-            const name = day.today ? '<small>Today</small>' : `<small data-no-translate>${escapeHtml(day.date.toLocaleDateString(lang, { weekday: 'short' }))}</small>`;
-            const mark = day.done ? icon('check') : day.label ? `<b data-no-translate>${escapeHtml(day.label)}</b>` : icon('moon', 'ic-sm');
-            return `<li class="${classes}">${name}<span class="wo-day-mark">${mark}</span></li>`;
-        });
-        // For screen readers: the training days in words.
-        const spoken = weekDays.filter((day) => day.label).map((day) =>
-            `${day.date.toLocaleDateString(lang, { weekday: 'long' })}${day.today ? ` (${fill('Today')})` : ''}: ${day.title}${day.done ? `, ${fill('done')}` : ''}`);
-        return `<ol class="wo-week" aria-hidden="true">${days.join('')}</ol>`
-            + (spoken.length ? `<p class="sr-only" data-no-translate>${escapeHtml(`${fill('This week')}: ${spoken.join('. ')}.`)}</p>` : '');
+        return markup.week(weekDays, pageLang());
     }
 
     // A row on the Start page: the form photo with its number, the name and
@@ -726,20 +716,29 @@
             </section>`;
     }
 
-    // The lit rack, the date, the day in Anton, the pills and this week.
+    // The orange head (both pages): the day's photo with Back, the rounded sheet over it with the
+    // day and the date, then the tiles (exercises, minutes, the estimated kg).
+    const parts = window.HavocWorkoutParts || null;
+    const markup = window.HavocWorkoutMarkup;
+    function photoHtml() {
+        return markup.photo(parts ? parts.photoFor(dayTitle) : 'push', backHtml(true));
+    }
+
+    function tilesHtml() {
+        const est = parts ? parts.estKg(exercises, toNumber) : 0;
+        return markup.tiles({ count: exercises.length, minutes: plannedMinutes, estKg: est, sets: counts().total, lang: pageLang() });
+    }
+
     function startHeadHtml() {
-        const count = exercises.length;
-        return `<section class="k-hero wo-hero" aria-labelledby="wkTitle">
-                <div class="k-hero-media" data-scene="rack" data-seed="5" data-lx="195" data-raised></div>
-                <div class="wo-hero-top">${backHtml(true)}<span class="k-badge on-scene" data-no-translate>${escapeHtml(dayOf)}</span></div>
-                <div class="k-hero-body">
-                    <p class="k-kicker wo-date" data-no-translate>${escapeHtml(dateLine)}</p>
-                    <h1 class="k-hero-title wo-title${titleSize(dayTitle)}" id="wkTitle" data-no-translate>${escapeHtml(dayTitle)}</h1>
-                    <div class="wo-pills">
-                        <span class="k-badge on-scene">${icon('clock')}<span data-no-translate>${escapeHtml(fill('About {m} min', { m: plannedMinutes }))}</span></span>
-                        <span class="k-badge on-scene">${icon('barbell')}<span data-no-translate>${escapeHtml(fill(count === 1 ? '1 exercise' : '{n} exercises', { n: count }))}</span></span>
+        return `<section class="wo-hero" aria-labelledby="wkTitle">
+                ${photoHtml()}
+                <div class="wo-sheet">
+                    <header class="wo-sheet-head">
+                        <h1 class="wo-title" id="wkTitle" data-no-translate>${escapeHtml(dayTitle)}</h1>
+                        <p class="wo-sub" data-no-translate>${escapeHtml(`${dayOf}, ${dateLine}`)}</p>
                         ${xpChipHtml('')}
-                    </div>
+                    </header>
+                    ${tilesHtml()}
                     ${weekHtml()}
                 </div>
             </section>`;
@@ -761,21 +760,28 @@
     }
 
     // ---- the logging page -------------------------------------------------
-    // The header: the day, the sets done, a segment per set grouped by
-    // exercise, the RP chip (or Done today on a finished day).
+    // The head: the photo, the day and the date, the sets done with a segment per set grouped by
+    // exercise, the RP chip (or Done today on a finished day), the Exercises / Summary switch and
+    // the tiles. The Summary panel (#woSum) is filled by js/workout-parts.js.
     function logHeadHtml() {
         const end = inWorkout ? xpChipHtml('end') : `<span class="k-badge is-success">${icon('check', 'ic-sm')}<span>Done today</span></span>`;
-        return `<header class="wo-log-head">
-                <div class="wo-log-row">
-                    ${backHtml(false)}
-                    <div class="wo-log-title">
-                        <p class="wo-log-name" id="wkTitle" data-no-translate>${escapeHtml(dayTitle)}</p>
-                        <p class="wo-log-meta" id="woCount" aria-live="polite" data-no-translate></p>
+        const tab = parts ? parts.tab() : 'ex';
+        return `<section class="wo-hero" aria-labelledby="wkTitle">
+                ${photoHtml()}
+                <div class="wo-sheet">
+                    <header class="wo-sheet-head">
+                        <h1 class="wo-title" id="wkTitle" data-no-translate>${escapeHtml(dayTitle)}</h1>
+                        <p class="wo-sub" data-no-translate>${escapeHtml(`${dayOf}, ${dateLine}`)}</p>
+                    </header>
+                    <div class="wo-progress">
+                        <div class="wo-segs" id="woSegs" role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+                        <div class="wo-progress-row"><p class="wo-count" id="woCount" aria-live="polite" data-no-translate></p>${end}</div>
                     </div>
-                    ${end}
+                    ${parts ? markup.tabs(tab) : ''}
+                    ${tilesHtml()}
                 </div>
-                <div class="wo-segs" id="woSegs" role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
-            </header>`;
+            </section>
+            <div class="wo-sum" id="woSum" role="tabpanel"></div>`;
     }
 
     // One set: its number, the weight (none for a timed exercise), the reps
@@ -802,76 +808,95 @@
         </div>${gainHtml(ex, row, si)}`;
     }
 
-    // The exercise drawn large: its scene with the name (folded to a strip
-    // once a set is ticked), then the target, last time and the sets.
+    // How to do it and Swap as chips under the sets (same data-form / data-swap as the Start rows).
+    function chipsHtml(ex, ei) {
+        if (!window.BroteinExercises) return '';
+        return `<div class="wo-ex-foot">
+                <button type="button" class="k-chip wo-chip" data-swap="${ei}" aria-describedby="exName${ei}"${ex.swapping ? ' disabled' : ''}>${icon('swap')}<span>${ex.swapping ? 'Swapping…' : 'Swap exercise'}</span></button>
+                <button type="button" class="k-chip wo-chip" data-form="${ei}" aria-describedby="exName${ei}">${icon('pulse')}<span>How to do it</span></button>
+            </div>`;
+    }
+
+    // The exercise drawn large: the muscle tag and its target, the name, last time and the sets.
     function liveCardHtml(ex, ei) {
         const muscle = libraryItem(ex.name)?.target;
-        const kicker = fill('Exercise {n} of {total}', { n: ei + 1, total: exercises.length });
-        const thin = counts().done > 0;
         const first = ex.timed ? 'First time. Enter the seconds and tick each set.' : 'First time. Enter a weight once, the other sets follow.';
         return `<section class="wo-ex" data-card="${ei}" aria-labelledby="exName${ei}"${ex.swapping ? ' aria-busy="true"' : ''}>
-                <div class="wo-ex-scene${thin ? ' is-thin' : ''}">
-                    <div class="wo-ex-media" data-scene="${propFor(ex, ei)}" data-seed="${40 + ei}" data-lx="${120 + (ei % 4) * 30}"></div>
-                    ${toolsHtml(ex, ei, true)}
-                    <div class="wo-ex-title">
-                        <p class="k-kicker" data-no-translate>${escapeHtml(muscle ? `${kicker}, ${muscle}` : kicker)}</p>
-                        <h2 id="exName${ei}" data-no-translate>${escapeHtml(ex.name)}</h2>
-                    </div>
+                <div class="wo-ex-top">
+                    ${muscle ? `<span class="k-tag is-weight" data-no-translate>${icon('weight')}${escapeHtml(muscle)}</span>` : '<span></span>'}
+                    <span class="wo-target" data-no-translate>${escapeHtml(targetText(ex))}</span>
                 </div>
-                <div class="wo-ex-panel">
-                    <p class="wo-target" data-no-translate>${escapeHtml(targetText(ex))}</p>
-                    ${notesHtml(ex)}
-                    ${ex.last.length ? `<p class="wo-last">${lastLine(ex)}</p>` : `<p class="wo-last">${first}</p>`}
-                    <div class="wo-sets">
-                        <div class="wo-sets-head" aria-hidden="true"><span>Set</span><span>${ex.timed ? '' : 'Weight'}</span><span>${ex.timed ? 'Time' : 'Reps'}</span><span></span></div>
-                        ${ex.rows.map((row, si) => rowHtml(ex, ei, row, si)).join('')}
-                    </div>
-                    <div class="wo-set-actions">
-                        <button type="button" class="k-ghost add-set" data-add="${ei}">${icon('plus', 'ic-sm')} Add a set</button>
-                        ${ex.rows.length > MIN_SETS ? `<button type="button" class="k-ghost remove-set" data-remove="${ei}">${icon('minus', 'ic-sm')} Remove a set</button>` : ''}
-                    </div>
-                    <p class="set-limit-notice wo-limit" role="status" hidden>Woah, slow down buddy, more than 5 sets isn't optimal.</p>
+                <h2 class="wo-ex-name" id="exName${ei}" data-no-translate>${escapeHtml(ex.name)}</h2>
+                ${notesHtml(ex)}
+                ${ex.last.length ? `<p class="wo-last">${lastLine(ex)}</p>` : `<p class="wo-last">${first}</p>`}
+                <div class="wo-sets">
+                    <div class="wo-sets-head" aria-hidden="true"><span>Set</span><span>${ex.timed ? '' : 'Weight'}</span><span>${ex.timed ? 'Time' : 'Reps'}</span><span></span></div>
+                    ${ex.rows.map((row, si) => rowHtml(ex, ei, row, si)).join('')}
                 </div>
+                <div class="wo-set-actions">
+                    <button type="button" class="k-ghost add-set" data-add="${ei}">${icon('plus', 'ic-sm')} Add a set</button>
+                    ${ex.rows.length > MIN_SETS ? `<button type="button" class="k-ghost remove-set" data-remove="${ei}">${icon('minus', 'ic-sm')} Remove a set</button>` : ''}
+                </div>
+                <p class="set-limit-notice wo-limit" role="status" hidden>Woah, slow down buddy, more than 5 sets isn't optimal.</p>
+                ${chipsHtml(ex, ei)}
             </section>`;
     }
 
-    // Another exercise of the day, as a row that brings it up.
-    function nextRowHtml(ex, ei) {
-        const all = ex.rows.every((row) => row.done);
+    // Where another exercise stands: Done, "1 of 2 sets", or its target.
+    function stateText(ex) {
         const some = ex.rows.filter((row) => row.done).length;
-        const state = all ? fill('Done') : some ? fill('{done} of {total} sets', { done: some, total: ex.rows.length }) : targetText(ex);
-        return `<li data-card="${ei}"><button type="button" class="wo-next${all ? ' is-done' : ''}" data-view="${ei}"${ex.swapping ? ' aria-busy="true"' : ''}>
-                ${thumbHtml(ex, ei, all)}
-                <span class="wo-row-text">
-                    <span data-no-translate>${escapeHtml(fill('Exercise {n} of {total}', { n: ei + 1, total: exercises.length }))}</span>
-                    <b id="exName${ei}" data-no-translate>${escapeHtml(ex.name)}</b>
-                    <span data-no-translate>${escapeHtml(state)}</span>
-                </span>
-                <span class="wo-next-end">${all ? icon('check') : icon('caretRight')}</span>
-            </button></li>`;
+        return some === ex.rows.length ? fill('Done') : some ? fill('{done} of {total} sets', { done: some, total: ex.rows.length }) : targetText(ex);
+    }
+
+    // An exercise above the one drawn large (done, or skipped past): a compact row that brings it up.
+    function nextRowHtml(ex, ei) {
+        const done = ex.rows.every((row) => row.done);
+        return markup.prevRow({ ei, name: ex.name, text: done && ex.last.length ? shortSets(ex) : stateText(ex), done, busy: ex.swapping });
+    }
+
+    // "60×6, 60×6": today's ticked sets, for a done row.
+    function shortSets(ex) {
+        return ex.rows.filter((r) => r.done).map((r) => ex.timed ? `${r.r} s` : `${toNumber(r.w) ? kg(toNumber(r.w)) : 'BW'}×${r.r}`).join(', ');
+    }
+
+    // An exercise still to come, as an expand row: a tap on it brings it up (data-view); the
+    // chevron opens last time, the best set, the rest and the muscles (js/workout-parts.js).
+    function upNextHtml(ex, ei) {
+        const item = libraryItem(ex.name);
+        const best = ex.prevBest;
+        return markup.upNext({
+            ei, open: parts ? parts.isOpen(ei) : false, name: ex.name, state: stateText(ex), busy: ex.swapping,
+            lastDate: ex.last.length ? shortDate(ex.lastDate) : '', lastSetsHtml: lastSets(ex),
+            best: best ? `${kg(best.w)} kg × ${best.r}` : '', rest: REST_SECONDS, muscles: item && item.target ? item.target : ''
+        });
+    }
+
+    // Exercise n of N with Edit plan, the ones before it, the one drawn large, then Up next.
+    function liveHtml() {
+        const before = exercises.map((ex, ei) => (ei < viewCard ? nextRowHtml(ex, ei) : '')).join('');
+        const after = exercises.map((ex, ei) => (ei > viewCard ? upNextHtml(ex, ei) : '')).join('');
+        const editHref = planRow?.answers?.kind === 'custom' ? '/html/workout-builder.html' : '/html/plan.html';
+        return `<div class="k-section-head wo-head-row"><h2 data-no-translate>${escapeHtml(fill('Exercise {n} of {total}', { n: viewCard + 1, total: exercises.length }))}</h2><a class="k-aside wo-edit" href="${editHref}">Edit plan</a></div>
+            ${before ? `<ul class="wo-prev-list">${before}</ul>` : ''}
+            ${liveCardHtml(exercises[viewCard], viewCard)}
+            ${after ? `<section class="wo-rest-of" aria-labelledby="woRestTitle">
+                <div class="k-section-head wo-head-row"><h2 id="woRestTitle">Up next</h2></div>
+                <ul class="wo-next-list">${after}</ul>
+            </section>` : ''}`;
     }
 
     function cardHtml(ex, ei) {
         if (view === 'start') return startRowHtml(ex, ei);
-        return ei === viewCard ? liveCardHtml(ex, ei) : nextRowHtml(ex, ei);
+        return ei === viewCard ? liveCardHtml(ex, ei) : ei < viewCard ? nextRowHtml(ex, ei) : upNextHtml(ex, ei);
     }
 
-    function liveHtml() {
-        const others = exercises.map((ex, ei) => (ei === viewCard ? '' : nextRowHtml(ex, ei))).join('');
-        return `${liveCardHtml(exercises[viewCard], viewCard)}
-            ${others ? `<section class="k-section wo-rest-of" aria-labelledby="woRestTitle">
-                <div class="k-section-head"><h2 id="woRestTitle" data-no-translate>${escapeHtml(fill('The rest of {name}', { name: dayTitle }))}</h2></div>
-                <ul class="wo-next-list">${others}</ul>
-            </section>` : ''}`;
-    }
-
-    // The header's numbers and segments, and the strip the scene folds to.
+    // The head's numbers and segments (and the Summary, when it is showing).
     function paintLive() {
         if (view !== 'live') return;
         const { done, total } = counts();
         const next = nextSet();
         const count = $('woCount');
-        if (count) count.textContent = `${dayOf} · ${fill('{done} of {total} sets', { done, total })}`;
+        if (count) count.textContent = fill('{done} of {total} sets', { done, total });
         const segs = $('woSegs');
         if (segs) {
             segs.style.gridTemplateColumns = `repeat(${exercises.length}, minmax(0, 1fr))`;
@@ -880,8 +905,7 @@
             segs.setAttribute('aria-valuenow', String(total ? Math.round(done / total * 100) : 0));
             segs.setAttribute('aria-valuetext', fill('{done} of {total} sets', { done, total }));
         }
-        const scene = document.querySelector('.wo-ex-scene');
-        if (scene) scene.classList.toggle('is-thin', done > 0);
+        if (parts) parts.refresh();
     }
 
     // The exercise drawn large: the one the user picked, else the one holding the next set.
@@ -899,8 +923,8 @@
         paintScenes($('woBody'));
         progress();
         paintMeters();
-        const head = document.querySelector('.wo-log-head');
-        const top = $('woBody').getBoundingClientRect().top + window.scrollY - (head ? head.offsetHeight : 0);
+        const card = document.querySelector('#woBody .wo-ex');
+        const top = (card || $('woBody')).getBoundingClientRect().top + window.scrollY - 16;
         window.scrollTo({ top: Math.max(0, top), behavior: motion() ? 'smooth' : 'auto' });
         if (window.HM) play('screen-transitions', $('woBody'), { dir: 'forward' });
     }
@@ -925,9 +949,21 @@
         }
         paintScenes($('main'));
         $('woEnd').hidden = view !== 'live';
+        if (parts) parts.applyTab();
         progress();
         paintMeters();
     }
+
+    // The Summary's numbers (js/workout-parts.js asks when it paints): the volume compares today's
+    // ticked sets with the same sets last time.
+    function summaryData() {
+        if (view !== 'live') return null;
+        const { done, total } = counts();
+        const { lifted, now, then } = markup.volume(exercises, toNumber);
+        const lastDate = exercises.map((ex) => ex.lastDate).filter(Boolean).sort().pop();
+        return { done, total, liftedKg: lifted, volume: lastDate ? { now, then, day: dayTitle, date: shortDate(lastDate) } : null, xp: xpAtEnd, today, canDuel: Boolean(user) };
+    }
+    if (parts) parts.connect(summaryData);
 
     function redrawCard(ei) {
         const old = document.querySelector(`[data-card="${ei}"]`);
@@ -986,15 +1022,9 @@
         return null;
     }
 
-    // Minus and plus for one number of the next set.
-    function stepperHtml(field, value, unit, label) {
-        return `<div class="wo-stepper" role="group" aria-label="${escapeHtml(fill(label))}">
-                <button type="button" class="wo-step" data-step="${field}" data-dir="-1" aria-label="${escapeHtml(fill('Less'))}">${icon('minus')}</button>
-                <span class="wo-step-val" aria-live="polite" data-no-translate>${escapeHtml(value || '0')}<small>${unit}</small></span>
-                <button type="button" class="wo-step" data-step="${field}" data-dir="1" aria-label="${escapeHtml(fill('More'))}">${icon('plus')}</button>
-            </div>`;
-    }
-
+    // The bar sits beside the menu button (css/havoc-workout.css): the words on the left, one
+    // white button on the right (markup in js/workout-markup.js). During a rest the next set's
+    // minus and plus sit just above it.
     function barHtml() {
         const next = nextSet();
         if (!next) {
@@ -1002,43 +1032,14 @@
             // Only time measured here: from the first set saved today to the last.
             const minutes = workoutStartedAt === null || lastSetAt === null ? null : Math.round((lastSetAt - workoutStartedAt) / 60000);
             const sub = finishError || (minutes >= 1 && minutes <= 240 ? fill('sets in {m} min', { m: minutes }) : 'sets');
-            return `<div class="wo-bar">
-                <div class="wo-bar-txt"><b data-no-translate>${escapeHtml(fill('{done} of {total}', { done, total }))}</b><span class="${finishError ? 'is-bad' : ''}"${finishError ? ' role="alert"' : ''}>${escapeHtml(sub)}</span></div>
-                <button type="button" class="k-btn is-primary wo-bar-btn" data-finish${finishing ? ' disabled' : ''}>${icon('flag')}<span>${finishing ? 'Saving…' : 'Finish workout'}</span></button>
-            </div>`;
+            return markup.bar.all({ done, total, sub, error: Boolean(finishError), finishing });
         }
         const ex = exercises[next.ei];
         const row = ex.rows[next.si];
-        const numbers = setText(ex, row.w, row.r) || fill('Set {n}', { n: next.si + 1 });
-        // The Start page: Start in the bar's place. One line: a long name is cut short, "set 1 of 2" never is.
-        if (view === 'start') {
-            const [before, after = ''] = fill('First: {name}, set {n} of {total}', { name: '\u0001', n: next.si + 1, total: ex.rows.length }).split('\u0001');
-            return `<button type="button" class="wo-bar wo-start-bar" data-start>
-                <span class="k-play" aria-hidden="true">${icon('play', 'ic-lg')}</span>
-                <span class="wo-bar-txt"><b data-no-translate>${escapeHtml(fill('Start {name}', { name: dayTitle }))}</b><span class="wo-first" data-no-translate>${escapeHtml(before).replace(/ /g, '&nbsp;')}<span class="nm">${escapeHtml(ex.name)}</span>${escapeHtml(after).replace(/ /g, '&nbsp;')}</span></span>
-                ${icon('caretRight', 'wo-go')}
-            </button>`;
-        }
-        // The rest: the next set where the thumb is, the clock large, Skip, a line draining along the bottom.
-        if (rest) {
-            const weight = ex.timed ? '' : stepperHtml('w', kg(toNumber(row.w) || 0), 'kg', 'Next set weight');
-            const reps = stepperHtml('r', String(row.r || ''), ex.timed ? 'sec' : 'reps', ex.timed ? 'Next set seconds' : 'Next set reps');
-            return `<div class="wo-bar is-rest">
-                <div class="rest-next">
-                    <span class="rest-next-label" data-no-translate>${escapeHtml(fill('Next: {name}, set {n}', { name: ex.name, n: next.si + 1 }))}</span>
-                    <div class="wo-steppers${ex.timed ? ' is-one' : ''}">${weight}${reps}</div>
-                </div>
-                <div class="rest-top">
-                    <div class="wo-bar-txt" role="timer" aria-label="${escapeHtml(fill('Rest left'))}"><span class="rest-label">Rest</span><b class="rest-clock wo-clock" data-no-translate></b></div>
-                    <button type="button" class="k-btn wo-skip" data-skip>${icon('skip')}<span>Skip</span></button>
-                </div>
-                <span class="wo-drain" aria-hidden="true"><i></i></span>
-            </div>`;
-        }
-        return `<div class="wo-bar">
-            <div class="wo-bar-txt"><b data-no-translate>${escapeHtml(numbers)}</b><span data-no-translate>${escapeHtml(fill('{name}, set {n} of {total}', { name: ex.name, n: next.si + 1, total: ex.rows.length }))}</span></div>
-            <button type="button" class="k-btn is-primary wo-bar-btn" data-tick aria-label="${escapeHtml(fill('Tick set {n} of {name}', { n: next.si + 1, name: ex.name }))}">${icon('check')}<span>Tick</span></button>
-        </div>`;
+        const where = { name: ex.name, n: next.si + 1, total: ex.rows.length };
+        if (view === 'start') return markup.bar.start({ ...where, title: dayTitle });
+        if (rest) return markup.bar.rest({ ...where, timed: ex.timed, weight: kg(toNumber(row.w) || 0), reps: String(row.r || '') });
+        return markup.bar.tick({ ...where, numbers: setText(ex, row.w, row.r) || fill('Set {n}', { n: next.si + 1 }) });
     }
 
     // Drawn again only when what it says has changed, so a tap that starts
@@ -1735,7 +1736,7 @@
         return fill(text, values);
     }
 
-    // The finish card: the day in Anton and what went up, the duel, the
+    // The finish card: the day's photo, the day and what went up, the duel, the
     // streak with the RP it paid, what else was earned, and the numbers.
     // fresh: the session was just finished (not a revisit), so the card
     // celebrates (see celebrate()).
@@ -1758,11 +1759,14 @@
         $('woEnd').hidden = true;
         $('woBody').innerHTML = `<div class="wo-finish${fresh ? ' is-fresh' : ''}">
             <section class="wo-finish-card" aria-labelledby="doneTitle">
-                <p class="k-kicker" data-no-translate>${escapeHtml(kicker)}</p>
-                <p class="wo-finish-day${titleSize(dayTitle)}" id="wkTitle" data-no-translate>${escapeHtml(dayTitle)}</p>
-                ${progressHtml()}
+                ${photoHtml()}
+                <div class="wo-sheet">
+                    <p class="k-caps" data-no-translate>${escapeHtml(kicker)}</p>
+                    <p class="wo-finish-day" id="wkTitle" data-no-translate>${escapeHtml(dayTitle)}</p>
+                    ${progressHtml()}
+                </div>
             </section>
-            <a class="zd-done wo-duel" id="doneDuel" href="/html/duels.html" hidden></a>
+            <div class="wo-duel-slot"><a class="zd-done wo-duel" id="doneDuel" href="/html/duels.html" hidden></a></div>
             <div class="wo-streak" id="doneStreak"></div>
             <ul class="wo-earned" id="doneEarned"></ul>
             <p class="wo-stats" data-no-translate>${escapeHtml(stats.join(', '))}</p>
@@ -1776,6 +1780,7 @@
             render();
             window.scrollTo({ top: 0, behavior: motion() ? 'smooth' : 'auto' });
         });
+        paintScenes($('woBody'));
         window.scrollTo({ top: 0, behavior: motion() ? 'smooth' : 'auto' });
         if (fresh && window.HM) play('screen-transitions', $('woBody'), { dir: 'forward' });
         const streak = paintStreak(fresh);
@@ -1815,59 +1820,26 @@
         return fill('Next up: {session} on {day}.', { session, day });
     }
 
-    // The last ten days as film frames: streak.js's film (weekday letter,
-    // date, a flame, "Rest", a shield, today as "Now"), the one Home shows.
-    // HavocUI.filmstrip (dates only) is the fallback when streak.js has none.
-    function filmDays(history) {
-        const byDay = Object.create(null);
-        (history || []).forEach((entry) => { byDay[entry.d] = entry.s; });
-        const days = [];
-        for (let back = 9; back >= 0; back--) {
-            const date = new Date(now);
-            date.setDate(now.getDate() - back);
-            const key = dayKey(date);
-            const state = byDay[key];
-            const frame = key === today ? 'now' : state === 'done' ? 'trained' : state === 'missed' ? 'missed' : '';
-            days.push({ label: String(date.getDate()), state: frame });
-        }
-        return days;
+    // The plan's days for the streak card, so this week's perfect week follows the plan
+    // (js/month-calendar.js); without it the week is judged on its finished days only.
+    function plannedDays() {
+        const month = window.BroteinMonth;
+        return month && month.planner ? month.planner({ plan: planRow, overrides, moves: planMoves }) : undefined;
     }
 
-    function filmHtml(history) {
-        const streak = window.BroteinStreak;
-        if (streak && streak.filmHtml) return streak.filmHtml(history);
-        return window.HavocUI && window.HavocUI.filmstrip ? window.HavocUI.filmstrip(filmDays(history)) : '';
-    }
-
-    // The streak block: the flame and the number, the RP this session paid
-    // (placeXp), the last ten days and how far the next flame is (on a first
+    // The streak block: the orange streak card (streak.js cardHtml, lit by js/motion/streak-fire.js),
+    // the RP this session paid under it (placeXp), and how far the next flame is (on a first
     // session, the next session in the plan instead).
     function streakHtml(s, fresh = false) {
-        if (!s) return '<p class="wo-streak-zero">Your streak is not available right now.</p>';
+        const card = s && window.BroteinStreak && window.BroteinStreak.cardHtml ? window.BroteinStreak.cardHtml(s, { planned: plannedDays() }) : '';
+        if (!card) return '<p class="wo-streak-zero">Your streak is not available right now.</p>';
         const current = Number(s.current) || 0;
-        if (!current) {
-            const first = !(Number(s.best) > 0);
-            const line = s.today === 'pending'
-                ? (first ? 'Your first session is today.' : 'Today’s session starts a new streak.')
-                : (first ? 'Your first session starts your streak.' : 'Your next session starts a new streak.');
-            return `<div class="wo-streak-top"><p class="wo-streak-zero">${line}</p></div>`;
-        }
-        const next = firstSession() && nextUp ? nextUpText() : nextFlameText(current);
-        const film = filmHtml(s.history);
+        const next = !current ? '' : firstSession() && nextUp ? nextUpText() : nextFlameText(current);
         // Right after a finish the server has counted today (the morning count).
-        const counted = fresh && s.today === 'done'
+        const counted = fresh && s.today === 'done' && current
             ? `<p class="wo-streak-counted" data-no-translate>${escapeHtml(fill('Today counts: your streak is {n} and the flame is lit.', { n: current }))}</p>`
             : '';
-        return `<div class="wo-streak-top">
-                <div class="wo-streak-big">
-                    <span class="wo-streak-flame" data-streak-flame>${icon('flame', 'ic-lg')}</span>
-                    <span class="wo-streak-num" data-streak-num>${current}</span>
-                    <span class="wo-streak-word">day streak</span>
-                </div>
-            </div>
-            ${film ? `<div class="wo-film">${film}</div>` : ''}
-            ${counted}
-            ${next ? `<p class="wo-streak-next" data-no-translate>${escapeHtml(next)}</p>` : ''}`;
+        return `${card}${counted}${next ? `<p class="wo-streak-next" data-no-translate>${escapeHtml(next)}</p>` : ''}`;
     }
 
     // The streak on the finish card, asked from the server after the save, so
@@ -1878,6 +1850,13 @@
         if (!slot || !slot.isConnected) return null;   // the card was left meanwhile
         if (window.BroteinStreak) slot.innerHTML = streakHtml(streak, fresh);
         if (fresh && streak) markFinished({ streak: Number(streak.current) || 0 });
+        // A fresh finish: the card waits gray, on yesterday's number, until celebrate() lights it.
+        const card = slot.querySelector('.sf-card');
+        const before = fresh && card ? await Promise.resolve(streakBefore).catch(() => null) : null;
+        const was = before ? Number(before.current) || 0 : -1;
+        const current = Number(streak && streak.current) || 0;
+        if (card && was >= 0 && current > was) play('streak-fire', card, { action: 'gray', num: was });
+        else if (card) play('streak-fire', card, { action: streak.today === 'done' ? 'lit' : 'gray', num: current });
         streakDrawn = true;
         placeXp(fresh);
         return streak;
@@ -1894,7 +1873,7 @@
     function placeXp(fresh) {
         const slot = $('doneStreak');
         if (!sessionXp || !streakDrawn || !slot || slot.querySelector('.wo-rp')) return;
-        const holder = slot.querySelector('.wo-streak-top') || slot;
+        const holder = slot;
         holder.insertAdjacentHTML('beforeend', `<p class="wo-rp"><b>+<span data-rp-num>${sessionXp}</span></b> <span>${escapeHtml(fill('RP'))}</span></p>`);
         const rp = holder.querySelector('.wo-rp');
         if (fresh) play('rp-countup', rp, { from: 0, to: sessionXp, floor: 0, ceil: sessionXp, step: 0, num: rp.querySelector('[data-rp-num]'), delay: 650, ms: 700 });
@@ -2048,6 +2027,17 @@
         return ms ? ms.take({ workouts, streakWas: was, streakNow: current, today }) : null;
     }
 
+    // A division up inside the same rank (Gold III to Gold II): a small toast, once per
+    // division and season (js/milestones.js). A whole rank up is the rank crack instead.
+    async function divisionMoment(paid, crack) {
+        const ms = window.HavocMilestones;
+        const ranks = window.BroteinRanks;
+        if (!ms || !ms.divisionUp || !ranks || !rankBefore || (crack && crack.kind === 'rank') || !(Number(paid && paid.xp) > 0)) return;
+        const after = await Promise.resolve(ranks.myRank({ fresh: true })).catch(() => null);
+        const moment = ms.divisionUp(rankBefore, after);
+        if (moment) play('achievement-unlock', null, { title: moment.title, note: moment.note, icon: 'medal', href: '/html/ranked.html', delay: ACHIEVEMENT_DELAY_MS });
+    }
+
     // After a fresh finish, in this order (PLAN 9.4): a milestone (the rarest,
     // always first), then one crack (a personal best, else a rank up; never
     // two), then the flame lights, then the achievement toasts. The moments
@@ -2073,8 +2063,9 @@
         if (milestone) await playCrack(milestone);
         const crack = crackReady ? personalBestCrack(found) || await rankCrack(paid).catch(() => null) : null;
         if (crack) await playCrack(crack);
-        const slot = $('doneStreak');
-        if (slot && current >= 1 && current > was) play('streak-ignite', slot, { from: was, to: current, fast: true });
+        const card = document.querySelector('#doneStreak .sf-card');
+        if (card && current >= 1 && current > was) play('streak-fire', card, { from: was, to: current });
+        await divisionMoment(paid, crack);
         toastsOpen = true;
         earnedQueue.splice(0).forEach(achievementToast);
     }
