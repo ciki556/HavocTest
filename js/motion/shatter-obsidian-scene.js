@@ -1,3 +1,9 @@
+/* The orange look (2026-12): from zz-havoc/orange-mocks/motion/shatter-obsidian-scene.js.
+   Copied as it is; only colour literals changed, amber/cream -> orange/peach:
+     :382 rgba(255, 248, 236 -> rgba(255, 242, 236; :416 rgba(255, 242, 220, .9) -> rgba(255, 230, 220, .9);
+     :455 rgba(255, 236, 200, .95) -> rgba(255, 218, 200, .95); :531 rgba(255, 238, 210 -> rgba(255, 223, 210;
+     :541 rgba(255, 236, 205, .55) -> rgba(255, 219, 205, .55); :568 rgba(255, 228, 190 -> rgba(255, 206, 190;
+     :583 rgba(255, 244, 228, .16) -> rgba(255, 235, 228, .16)  (Floodlight II line numbers) */
 /* HAVOC shatter, Obsidian punch (part 1 of 2): the spiderweb geometry and the frame painter.
    Ported from ecosystem/prototypes/shatter/designs/1 (geometry.js + scene.js), timings and look
    unchanged. Classic script: needs js/motion/shatter-core.js (window.HAVOC_SHATTER) first, and
@@ -379,7 +385,7 @@
           g.closePath();
           g.fill();
           if (lit > 0.25) {
-            g.strokeStyle = 'rgba(255, 248, 236,' + (lit * 0.8).toFixed(3) + ')';
+            g.strokeStyle = 'rgba(255, 242, 236,' + (lit * 0.8).toFixed(3) + ')';
             g.lineWidth = 1.2;
             g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke();
           }
@@ -413,7 +419,7 @@
     function strokeCracks(x, P, from, to) {
       x.globalCompositeOperation = 'lighter';
       x.lineCap = 'round'; x.lineJoin = 'round';
-      const passes = [[5.5, 'rgba(' + look.molten + ', .13)'], [2.2, 'rgba(' + look.molten + ', .5)'], [0.7, 'rgba(255, 242, 220, .9)']];
+      const passes = [[5.5, 'rgba(' + look.molten + ', .13)'], [2.2, 'rgba(' + look.molten + ', .5)'], [0.7, 'rgba(255, 230, 220, .9)']];
       bands.forEach((list, k) => {
         if (!list) return;
         const out = clamp(k / lastBand, 0, 1);
@@ -452,7 +458,7 @@
     const magmaL = layer(0.25);
     {
       const m = magmaL.x; const grad = m.createRadialGradient(c.x, c.y, 0, c.x, c.y, R * 0.8);
-      grad.addColorStop(0, 'rgba(255, 236, 200, .95)');
+      grad.addColorStop(0, 'rgba(255, 218, 200, .95)');
       grad.addColorStop(0.08, 'rgba(' + look.molten + ', .8)');
       grad.addColorStop(0.4, 'rgba(' + look.molten + ', .25)');
       grad.addColorStop(1, 'rgba(' + look.molten + ', 0)');
@@ -528,7 +534,7 @@
         if (a >= T.HIT + DENT_MS && a < T.BURST - SHIVER_MS) copy(dentL, 1);
         else for (let i = 0; i < shards.length; i += 1) { const p = pose(shards[i], a); drawShard(shards[i], p, project(p), h, 1); }
         g.globalCompositeOperation = 'lighter';
-        g.fillStyle = 'rgba(255, 238, 210,' + (0.65 + 0.35 * h).toFixed(3) + ')';
+        g.fillStyle = 'rgba(255, 223, 210,' + (0.65 + 0.35 * h).toFixed(3) + ')';
         tracePts(g, web.core); g.fill();
         g.globalCompositeOperation = 'source-over';
         drawSweep(t);
@@ -538,7 +544,7 @@
           g.globalCompositeOperation = 'lighter';
           g.lineWidth = 10; g.strokeStyle = 'rgba(' + look.molten + ', .22)';
           g.beginPath(); g.arc(c.x, c.y, fr, 0, Math.PI * 2); g.stroke();
-          g.lineWidth = 2; g.strokeStyle = 'rgba(255, 236, 205, .55)'; g.stroke();
+          g.lineWidth = 2; g.strokeStyle = 'rgba(255, 219, 205, .55)'; g.stroke();
           g.globalCompositeOperation = 'source-over';
         }
       }
@@ -565,7 +571,7 @@
       if (w <= 0 || w >= 1) return;
       g.globalCompositeOperation = 'lighter';
       g.lineWidth = 3 * (1 - w) + 0.5;
-      g.strokeStyle = 'rgba(255, 228, 190,' + (alpha * (1 - w)).toFixed(3) + ')';
+      g.strokeStyle = 'rgba(255, 206, 190,' + (alpha * (1 - w)).toFixed(3) + ')';
       g.beginPath(); g.arc(c.x, c.y, r0 + ease.outCubic(w) * dist, 0, Math.PI * 2); g.stroke();
       g.globalCompositeOperation = 'source-over';
     }
@@ -580,7 +586,7 @@
       const k1 = k0 + SWEEP_W;
       const band = g.createLinearGradient(k0 - top, top, k0 - top + SWEEP_W / 2, top + SWEEP_W / 2);
       band.addColorStop(0, 'rgba(255,255,255,0)');
-      band.addColorStop(0.5, 'rgba(255, 244, 228, .16)');
+      band.addColorStop(0.5, 'rgba(255, 235, 228, .16)');
       band.addColorStop(1, 'rgba(255,255,255,0)');
       g.globalCompositeOperation = 'lighter';
       g.fillStyle = band;

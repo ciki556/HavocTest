@@ -56,7 +56,7 @@
   var BUDGET_MS = 2500;            // a run, impact to settled card (an effect may set its own budget)
   var SAFETY_EXTRA_MS = 1000;      // an effect that never settles is settled for it after budget + this
   var LOGO_URL = '/photos/havoc-logo.png?v=1';
-  var CSS_URL = '/css/havoc-shatter.css?v=1';
+  var CSS_URL = '/css/havoc-shatter.css?v=2';
   var P = 'sh';
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var SHARE_PATH = 'M12 2.6 7.3 7.3l1.4 1.4L11 6.4V15h2V6.4l2.3 2.3 1.4-1.4zM5 11h3v2H6v7h12v-7h-2v-2h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z';

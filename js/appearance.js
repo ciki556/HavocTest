@@ -25,8 +25,8 @@
     // HAVOC (css/havoc.css on top of violet.css) is dark only: light mode and the
     // accent colours are "coming soon" in Settings. The saved choices are kept
     // untouched so colorways can use them later. The strip behind the clock in
-    // the home-screen app is the page's black.
-    var LOOK_STRIP = '#000000';
+    // the home-screen app is the orange look's page colour (--edge-bg).
+    var LOOK_STRIP = '#1C1C1E';
 
     function validHex(value) {
         return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);

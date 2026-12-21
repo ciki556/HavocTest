@@ -602,12 +602,16 @@
     return Promise.all(all).then(function () { return null; });
   }
 
+  /* The orange menu: the white button (.vd-menu-btn) is what shows, so it stretches itself and
+     its two icons take the inverse (they keep their shape). Without the button (an older dock),
+     the pill stretches as before. Every part is optional. */
   function stretchPill(nav, state, steps, ms) {
     var pill = nav.querySelector('.vd-pill');
     if (!pill) return;
+    var target = pill.querySelector('.vd-menu-btn') || pill;
     var opts = { duration: ms, easing: EASE_OUT };
-    run(state, pill, scaleFrames(steps, false), opts);
-    Array.prototype.forEach.call(pill.querySelectorAll('.vd-name-btn, .k-play'), function (child) {
+    run(state, target, scaleFrames(steps, false), opts);
+    Array.prototype.forEach.call(target.querySelectorAll('.vd-ic, .vd-name-btn, .k-play'), function (child) {
       run(state, child, scaleFrames(steps, true), opts);
     });
   }
@@ -1121,7 +1125,7 @@
 
 /* Screen transitions, the in-page part (Floodlight II). js/page-transition.js owns the moves
    between pages (view transitions, drawn in css/havoc-motion.css); this plays the entry on the
-   page that arrives: the hero scene drifts in, the big Anton title slides up and the first rows
+   page that arrives: the hero scene drifts in, the big title slides up and the first rows
    rise one after another. Going back (pop, tab-prev, morph-back) plays it the other way.
    HM.play('screen-transitions', el, { dir: 'forward' | 'back', withRoot }) plays it on el
    (default: main). Motion off or reduced motion: nothing moves. */
@@ -1309,9 +1313,9 @@
   'use strict';
 
   var LEGACY = ['/js/motion/crack-geometry.js?v=1', '/js/motion/crack.js?v=2'];
-  var CORE = ['/js/motion/shatter-core.js?v=1'];
+  var CORE = ['/js/motion/shatter-core.js?v=2'];
   var EFFECT_FILES = {
-    glass: ['/js/motion/shatter-glass.js?v=1'],
+    glass: ['/js/motion/shatter-glass.js?v=2'],
     lightning: ['/js/motion/shatter-lightning.js?v=1'],
     forge: ['/js/motion/shatter-forge-paint.js?v=1', '/js/motion/shatter-forge.js?v=1'],
     implosion: ['/js/motion/shatter-implosion.js?v=1']

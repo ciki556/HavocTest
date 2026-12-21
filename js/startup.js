@@ -161,7 +161,7 @@
     var waits = [];
     if (parts.img.decode) waits.push(parts.img.decode().catch(function () { /* shown as it comes */ }));
     if (document.fonts && document.fonts.load) {
-      waits.push(document.fonts.load('400 40px Anton').catch(function () { /* fallback font */ }));
+      waits.push(document.fonts.load('700 40px "General Sans"').catch(function () { /* fallback font */ }));
     }
     var cap = new Promise(function (done) { setTimeout(done, ASSET_WAIT_MS); });
     return Promise.race([Promise.all(waits), cap]);

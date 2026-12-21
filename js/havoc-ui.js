@@ -10,8 +10,10 @@
      HavocUI.avatar(initial, tone, size, imgUrl)   a lit disc: tone 'you' | 'them' | ''
      HavocUI.rank(key, name, rp)    the rank line markup
      HavocUI.scene(opts)            a scene SVG reading the colour variables
-     HavocUI.paintScenes(root)      fills every [data-scene] element in root
-     HavocUI.weekRow(days, opts)    the 7-day row: days = [{ label, state: trained|today|rest|'' }]
+     HavocUI.paintScenes(root)      fills every [data-scene] element in root with its photo
+                                    (img.k-pc-img; the scene SVG is the fallback)
+     HavocUI.photoUrl(name)         /photos/orange-<name>.jpg?v= (push pull legs upper lower bench event)
+     HavocUI.weekRow(days, opts)    the 7-day row: days = [{ label, state: trained|today|rest|missed|'' }]
      HavocUI.filmstrip(chain)       the streak strip: chain = [{ label, state: trained|now|missed|'' }]
      HavocUI.openSheet(id) / closeSheet(id)   a <div class="k-overlay" id hidden><div class="k-sheet">
      HavocUI.confirm({ title, body, confirm, cancel, danger }) -> Promise<boolean>
@@ -99,17 +101,57 @@
     if (!window.FL_SCENE) return '';
     return themeScene(window.FL_SCENE(o), o.tone === 'cold' ? 'cold' : 'amber');
   }
+  /* The orange look puts a real photo on every scene (photos/orange-*.jpg, Unsplash; credits in
+     html/credits.html). The scene SVG stays as the fallback: it is drawn only when the photo does
+     not load, or when the element asks for it with data-photo="off". data-photo="push" (a name
+     from PHOTO_FILES) picks another photo. */
+  var PHOTO_V = 1;
+  var PHOTO_FILES = { push: 1, pull: 1, legs: 1, upper: 1, lower: 1, bench: 1, event: 1 };
+  var SCENE_PHOTO = {
+    rack: 'push', benchpress: 'bench', bench: 'bench', pullup: 'pull',
+    plates: 'legs', floorbar: 'legs', mat: 'lower',
+    dumbbells: 'upper', kettlebells: 'upper', curls: 'upper', events: 'event'
+  };
+  function photoFor(el) {
+    var asked = el.getAttribute('data-photo');
+    if (asked === 'off') return '';
+    if (asked && PHOTO_FILES[asked]) return asked;
+    return SCENE_PHOTO[el.getAttribute('data-scene')] || 'push';
+  }
+  function photoUrl(name) { return '/photos/orange-' + name + '.jpg?v=' + PHOTO_V; }
+  function sceneFor(el) {
+    return scene({
+      prop: el.getAttribute('data-scene'),
+      tone: el.getAttribute('data-tone') || 'amber',
+      seed: Number(el.getAttribute('data-seed')) || 7,
+      lx: el.hasAttribute('data-lx') ? Number(el.getAttribute('data-lx')) : undefined,
+      raised: el.hasAttribute('data-raised'),
+      dim: el.getAttribute('data-dim') || 0
+    });
+  }
+  function paintOne(el) {
+    var name = photoFor(el);
+    if (!name) { el.innerHTML = sceneFor(el); return; }
+    var img = document.createElement('img');
+    img.className = 'k-pc-img';
+    img.alt = '';
+    img.decoding = 'async';
+    img.setAttribute('data-photo-name', name);
+    img.addEventListener('error', function () {
+      if (!img.parentNode) return;
+      try { el.innerHTML = sceneFor(el); } catch (e) { if (window.console) console.warn('HAVOC: scene not drawn', e); }
+    });
+    var dim = Number(el.getAttribute('data-dim')) || 0;
+    if (dim > 0 && dim < 1) img.style.opacity = String(1 - dim);
+    img.src = photoUrl(name);
+    el.textContent = '';
+    el.appendChild(img);
+    el.classList.add('has-photo');
+  }
   function paintScenes(root) {
     $$('[data-scene]', root).forEach(function (el) {
       try {
-        el.innerHTML = scene({
-          prop: el.getAttribute('data-scene'),
-          tone: el.getAttribute('data-tone') || 'amber',
-          seed: Number(el.getAttribute('data-seed')) || 7,
-          lx: el.hasAttribute('data-lx') ? Number(el.getAttribute('data-lx')) : undefined,
-          raised: el.hasAttribute('data-raised'),
-          dim: el.getAttribute('data-dim') || 0
-        });
+        paintOne(el);
       } catch (e) {
         if (window.console) console.warn('HAVOC: scene not drawn', e);
       }
@@ -117,15 +159,18 @@
   }
 
   /* ---------- rows the pages share ---------- */
-  var DAY_ICON = { trained: 'check', today: 'barbell', rest: '' };
+  /* Day circles (STYLE.md "Week row"): trained = white circle + black check, today = a 2px arc,
+     rest = a short grey dash, anything else a plain card circle. The label sits above. */
+  var DAY_ICON = { trained: 'check', missed: 'x' };
+  var TODAY_ARC = '<svg class="k-day-ring" viewBox="0 0 41 41" aria-hidden="true"><circle cx="20.5" cy="20.5" r="19.5" pathLength="100" stroke-dasharray="62 100"/></svg>';
   function weekRow(days, opts) {
     var o = opts || {};
     var list = (days || []).map(function (d) {
       var state = d && d.state ? String(d.state) : '';
-      var ic = DAY_ICON[state] ? icon(DAY_ICON[state]) : '';
+      var inner = DAY_ICON[state] ? icon(DAY_ICON[state]) : state === 'today' ? TODAY_ARC : state === 'rest' ? '<i class="k-day-dash"></i>' : '';
       return '<li class="k-week-day' + (state ? ' is-' + esc(state) : '') + '"' +
         (state === 'today' ? ' aria-current="date"' : '') + '>' +
-        '<span>' + esc(d && d.label) + '</span>' + ic +
+        '<span class="k-week-let">' + esc(d && d.label) + '</span><span class="k-day">' + inner + '</span>' +
         (d && d.title ? '<span class="sr-only">' + esc(d.title) + '</span>' : '') + '</li>';
     }).join('');
     return (o.label ? '<p class="k-week-label">' + esc(o.label) + '</p>' : '') +
@@ -271,8 +316,8 @@
   }
 
   /* ---------- the top bar over a scene: fully clear or solid, never a fade ----------
-     A .k-top.is-over bar (css/havoc.css) is fully clear while only the hero's scene is under
-     it, and solid black the moment anything else (a kicker, a title, a map, a card) reaches
+     A .k-top.is-over bar (css/havoc.css) is fully clear while only the hero's photo is under
+     it, and solid (the page colour) the moment anything else (a kicker, a title, a map, a card) reaches
      its bottom edge. With no hero on show it is always solid. It is checked in the scroll
      event itself, before the frame is drawn, and a few px early, so a fast flick never shows
      a line of text under the clear bar. */
@@ -446,7 +491,7 @@
 
   window.HavocUI = {
     $: $, $$: $$, t: t, esc: esc, fmt: fmt, date: date, icon: icon, avatar: avatar, rank: rank,
-    scene: scene, themeScene: themeScene, paintScenes: paintScenes,
+    scene: scene, themeScene: themeScene, paintScenes: paintScenes, photoUrl: photoUrl,
     weekRow: weekRow, filmstrip: filmstrip,
     toast: toast, openSheet: openSheet, closeSheet: closeSheet, confirm: confirmDialog,
     once: once, reduced: reduced,

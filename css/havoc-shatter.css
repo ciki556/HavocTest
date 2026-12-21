@@ -24,18 +24,18 @@
   --rank-olympian: #CCA676;      --rank-olympian-rgb: 204, 166, 118;  --rank-olympian-hot: #EAD5BA;  --rank-olympian-hot-rgb: 234, 213, 186;
 
   /* forge (duel): the lava ramp of a loss, and the white heat both share */
-  --forge-white: #FFFBF2;
-  --forge-orange-rgb: 255, 138, 42;
+  --forge-white: #FFF7F2;
+  --forge-orange-rgb: 255, 122, 48;
   --forge-ember-rgb: 255, 90, 20;
   --forge-red: #FF5418;
   --forge-red-rgb: 255, 70, 12;
   --forge-deep-rgb: 214, 40, 6;
   --forge-dark-rgb: 150, 20, 0;
   /* floodlight (pb): the warm beam */
-  --beam-rgb: 255, 214, 150;
-  --beam-hot-rgb: 255, 230, 190;
-  --beam-lamp-rgb: 255, 248, 235;
-  --beam-streak-rgb: 255, 240, 220;
+  --beam-rgb: 255, 163, 112;
+  --beam-hot-rgb: 255, 200, 170;
+  --beam-lamp-rgb: 255, 241, 235;
+  --beam-streak-rgb: 255, 228, 220;
 }
 
 /* the page under the overlay never scrolls (the same rule css/havoc.css has for .m-crack) */
@@ -211,12 +211,12 @@ html:has(body > .sh-root) body { overflow: visible; }
    time. Floodlight glass (shatter-floodlight.js) uses the .fl4-* parts above plus the blue rim
    light on its WebGL glass. Each is 'r, g, b' for canvas and WebGL. */
 :root {
-  --obsidian-molten-rgb: 255, 146, 44;   /* the light in the cracks */
-  --obsidian-tint-rgb: 255, 160, 70;     /* the warm glow on the black glass */
-  --obsidian-flash-rgb: 255, 214, 160;   /* the punch's flash */
-  --obsidian-glint-rgb: 255, 238, 214;   /* the glint on the flying shards */
-  --obsidian-white-rgb: 255, 238, 210;   /* the hottest sparks */
-  --obsidian-dust-rgb: 255, 226, 180;    /* the glowing dust */
+  --obsidian-molten-rgb: 255, 106, 40;   /* the light in the cracks */
+  --obsidian-tint-rgb: 255, 128, 72;     /* the warm glow on the black glass */
+  --obsidian-flash-rgb: 255, 182, 160;   /* the punch's flash */
+  --obsidian-glint-rgb: 255, 224, 214;   /* the glint on the flying shards */
+  --obsidian-white-rgb: 255, 223, 210;   /* the hottest sparks */
+  --obsidian-dust-rgb: 255, 201, 180;    /* the glowing dust */
   --beam-fill-rgb: 86, 104, 159;         /* floodlight: the blue rim light on the glass */
 }
 

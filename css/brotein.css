@@ -544,8 +544,8 @@ a.av:hover { filter: brightness(0.95); }
     /* While a sheet is open the page behind stays put: the backdrop takes no
        swipes, the sheet's own scrolling never spills over, the page is held. */
     html.sheet-open, html.sheet-open body { overflow: hidden; }
-    html .sheet, html .bq-backdrop, html .plan-modal { touch-action: none; overscroll-behavior: contain; }
-    html .sheet-card, html .plan-modal-card, html .tools-card { overscroll-behavior: contain; }
+    html .sheet, html .bq-backdrop, html .plan-modal { touch-action: none; overscroll-behavior: none; }
+    html .sheet-card, html .plan-modal-card, html .tools-card { overscroll-behavior: none; }
     @media (prefers-reduced-motion: reduce) {
         .tools-pop, .tools-pop.is-open, .tools-pop::before, .tools-pop.is-open::before, .tools-card, .tools-pop.is-open .tools-card { transition: none; }
     }
@@ -696,7 +696,7 @@ a.notification-item:hover .notification-copy > span, a.notification-item:active 
 .fr.add .av { background: var(--bg-2); color: var(--ink-2); font-size: 1.4rem; font-weight: 400; }
 
 .progress-story-compose { width: min(92vw, 440px); max-width: 440px; max-height: calc(100dvh - 24px); padding: 22px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
-.progress-story-compose::backdrop { background: rgb(0 0 0 / 68%); backdrop-filter: blur(4px); }
+.progress-story-compose::backdrop { background: rgb(0 0 0 / 68%); backdrop-filter: none; }
 .progress-story-compose form { display: grid; gap: 14px; }
 .progress-story-compose__head { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
 .progress-story-compose__head h2 { margin: 0; font-size: 1.15rem; letter-spacing: -0.01em; }
@@ -711,14 +711,14 @@ a.notification-item:hover .notification-copy > span, a.notification-item:active 
 .story-editor__choose i { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 6px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font-size: 1.6rem; }
 .story-editor__choose b { color: var(--ink); font-size: 0.95rem; font-weight: 600; }
 .story-editor__choose span { color: var(--ink-3); font-size: 0.78rem; }
-.story-editor__tool { position: absolute; top: 10px; z-index: 4; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: rgb(0 0 0 / 48%); color: #fff; font: inherit; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); -webkit-tap-highlight-color: transparent; transition: background 0.15s, transform 0.15s; }
+.story-editor__tool { position: absolute; top: 10px; z-index: 4; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: rgb(0 0 0 / 48%); color: #fff; font: inherit; cursor: pointer; backdrop-filter: none; -webkit-backdrop-filter: none; -webkit-tap-highlight-color: transparent; transition: background 0.15s, transform 0.15s; }
 .story-editor__tool:hover { background: rgb(0 0 0 / 68%); }
 .story-editor__tool:active { transform: scale(0.94); }
 .story-editor__tool:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .story-editor__tool:disabled { opacity: 0.4; pointer-events: none; }
 .story-editor__tool.is-change { left: 10px; font-size: 1.2rem; }
 .story-editor__tool.is-text { right: 10px; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
-.story-editor__edit { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 56px 10px 16px; background: rgb(0 0 0 / 58%); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.story-editor__edit { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 56px 10px 16px; background: rgb(0 0 0 / 58%); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .story-editor__done { position: absolute; top: 10px; right: 10px; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #000; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
 .story-editor__done:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -789,7 +789,7 @@ a.notification-item:hover .notification-copy > span, a.notification-item:active 
 .progress-story-viewer__delete:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .progress-story-reply { position: absolute; right: 12px; bottom: 16px; left: 68px; z-index: 3; display: flex; align-items: center; gap: 8px; height: 48px; }
 .progress-story-reply[hidden] { display: none; }
-.progress-story-reply input { flex: 1; min-width: 0; height: 46px; padding: 0 18px; border: 1px solid rgb(255 255 255 / 70%); border-radius: 999px; background: rgb(0 0 0 / 28%); color: #fff; font: inherit; font-size: 0.95rem; outline: none; backdrop-filter: blur(6px); }
+.progress-story-reply input { flex: 1; min-width: 0; height: 46px; padding: 0 18px; border: 1px solid rgb(255 255 255 / 70%); border-radius: 999px; background: rgb(0 0 0 / 28%); color: #fff; font: inherit; font-size: 0.95rem; outline: none; backdrop-filter: none; }
 .progress-story-reply input::placeholder { color: rgb(255 255 255 / 85%); }
 .progress-story-reply input:focus { border-color: #fff; background: rgb(0 0 0 / 45%); }
 .progress-story-reply button { flex: none; height: 46px; padding: 0 6px; border: 0; background: transparent; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
@@ -1671,7 +1671,7 @@ html:has(#helloBar) { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 6
    its Tools menu stay above it. */
 .bell-pop { position: fixed; z-index: 37; top: var(--bell-top, 0px); left: 0; right: 0; bottom: 0; display: flex; align-items: flex-start; justify-content: center; visibility: hidden; pointer-events: none; touch-action: none; transition: visibility 0s linear 200ms; }
 .bell-pop::before { content: ""; position: absolute; inset: 0; background: rgba(21, 22, 26, 0.36); opacity: 0; transition: opacity 200ms ease; }
-.bell-card { position: relative; z-index: 1; width: 100%; max-height: calc(100% - var(--bell-below, 0px) - 12px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 0 18px 8px; border: 1px solid var(--line); border-radius: 0 0 22px 22px; background: var(--surface); box-shadow: var(--shadow); transform: translateY(-16px); opacity: 0; transition: transform 200ms ease, opacity 160ms ease; }
+.bell-card { position: relative; z-index: 1; width: 100%; max-height: calc(100% - var(--bell-below, 0px) - 12px); overflow-y: auto; overscroll-behavior: none; touch-action: pan-y; padding: 0 18px 8px; border: 1px solid var(--line); border-radius: 0 0 22px 22px; background: var(--surface); box-shadow: var(--shadow); transform: translateY(-16px); opacity: 0; transition: transform 200ms ease, opacity 160ms ease; }
 .bell-card:focus { outline: none; }
 .bell-card h2 { margin: 0; padding: 16px 0 12px; font-family: var(--font-display); font-stretch: 108%; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; line-height: 1; color: var(--ink); }
 /* The title with Mark all read across from it. */
@@ -1768,7 +1768,7 @@ a.is-off, .nav .links a.is-off, .foot nav a.is-off { color: var(--ink-3); opacit
    popups, so ui.js turns them into bottom sheets on phones.
    ========================================================================== */
 
-.ex-sheet .sheet-card { overscroll-behavior: contain; --ex-pad: 24px; }
+.ex-sheet .sheet-card { overscroll-behavior: none; --ex-pad: 24px; }
 .ex-sheet .sheet-card:focus { outline: none; }
 /* The form opens on top of the picker; the second dim is lighter. */
 .ex-form-sheet { z-index: 1001; }
@@ -1987,7 +1987,7 @@ i.has-ico:not([style]) { display: inline-grid; place-items: center; width: 1em; 
 /* Your streak in the training card's top corner, across from the arrow and
    as tall, in the same frosted frame (tasks.js). It sits on the photo, so
    the card keeps its size. */
-.task-streak { position: absolute; z-index: 2; top: 14px; left: 14px; display: inline-flex; align-items: center; gap: 5px; max-width: calc(100% - 86px); height: 44px; padding: 0 12px 0 7px; border: 1.5px solid rgba(255, 255, 255, 0.85); border-radius: 12px; background: rgba(0, 0, 0, 0.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; cursor: pointer; }
+.task-streak { position: absolute; z-index: 2; top: 14px; left: 14px; display: inline-flex; align-items: center; gap: 5px; max-width: calc(100% - 86px); height: 44px; padding: 0 12px 0 7px; border: 1.5px solid rgba(255, 255, 255, 0.85); border-radius: 12px; background: rgba(0, 0, 0, 0.55); -webkit-backdrop-filter: none; backdrop-filter: none; color: #fff; cursor: pointer; }
 .task-streak:hover { background: rgba(0, 0, 0, 0.7); }
 /* Room above the title for it, so a title that wraps never slides under it;
    inside the card's usual height, which only grows for the tallest content. */
@@ -2216,7 +2216,7 @@ a.events-row:active { background: var(--bg-2); }
 @media (min-width: 1321px) { .intro-belt { -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); } }
 /* Reduced motion: still rows to swipe through, each card once. */
 @media (prefers-reduced-motion: reduce) {
-    .intro-belt-row { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
+    .intro-belt-row { overflow-x: auto; overscroll-behavior-x: none; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
     .intro-belt-row::-webkit-scrollbar { display: none; }
     .intro-belt-track { margin-left: 0; padding: 0 16px; animation: none; }
     .intro-belt-set + .intro-belt-set { display: none; }
@@ -2575,7 +2575,7 @@ a.events-row:active { background: var(--bg-2); }
 .intro-tag.is-premium { background: var(--accent); color: var(--accent-ink); }
 .intro-tag.is-free { border-color: var(--line-2); color: var(--ink-2); }
 .intro-sec-line { margin: 12px 0 0; font-size: 0.95rem; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
-.intro-cards { display: flex; gap: 1em; margin: -4px -16px -8px; padding: 4px 16px 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; font-size: 11px; line-height: 1.3; -webkit-user-select: none; user-select: none; }
+.intro-cards { display: flex; gap: 1em; margin: -4px -16px -8px; padding: 4px 16px 8px; overflow-x: auto; overscroll-behavior-x: none; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; font-size: 11px; line-height: 1.3; -webkit-user-select: none; user-select: none; }
 .intro-cards::-webkit-scrollbar { display: none; }
 .intro-cards .feat { scroll-snap-align: start; }
 /* A wide screen has room for every card: they wrap instead of scrolling. */
@@ -3223,11 +3223,11 @@ a.op-trend:active { background: var(--op-tint); }
 
 /* ---- Move and zoom: the whole screen on a phone, a 420 px dialog on a computer ---- */
 html.pic-open, html.pic-open body { overflow: hidden; }
-.pic-crop { position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); background: var(--bg); color: var(--ink); overscroll-behavior: contain; }
+.pic-crop { position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); background: var(--bg); color: var(--ink); overscroll-behavior: none; }
 .pic-crop[hidden] { display: none; }
 /* Opened from the home screen the crop covers the page's dark strip, so it carries its own behind the white status bar text. */
 @media (display-mode: standalone) { .pic-crop::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #000000; pointer-events: none; } }
-.pic-crop-card { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.pic-crop-card { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: none; }
 .pic-crop-top { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; min-height: 52px; padding: 0 8px; }
 .pic-crop-top h2 { margin: 0; text-align: center; font-family: var(--font-display); font-stretch: 108%; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; }
 .pic-icon-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -3325,7 +3325,7 @@ html.in-food-questions body { overflow: hidden; }
 /* Full screen on a computer too, with the intro's 460 px column. Opened from
    the home screen, it starts under the status bar (its dark strip is the
    page's html::after, drawn above everything). */
-.fq-layer { position: fixed; inset: 0; z-index: 60; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding-top: env(safe-area-inset-top, 0px); background: var(--bg); color: var(--ink); }
+.fq-layer { position: fixed; inset: 0; z-index: 60; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; padding-top: env(safe-area-inset-top, 0px); background: var(--bg); color: var(--ink); }
 .fq-layer[hidden] { display: none; }
 /* The layer's padding already clears the status bar, and a sticky bar inside
    it counts from there: the intro's env() offset would count it twice. */
@@ -3703,7 +3703,7 @@ html .fp-pick .sheet-card { display: flex; flex-direction: column; padding: 0; o
 .fp-pk-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--line-2); }
 .fp-pk-dots i.is-on { background: var(--accent); }
 .fp-pk-day.is-cur { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
-.fp-pk-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 20px 22px; overscroll-behavior: contain; }
+.fp-pk-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 20px 22px; overscroll-behavior: none; }
 .fp-pk-dayline { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
 .fp-pk-dayline b { font-size: 1rem; font-weight: 600; }
 .fp-pk-dayline span { font-size: 0.82rem; color: var(--ink-3); }
@@ -3751,7 +3751,7 @@ html.in-cook, html.in-cook body { overflow: hidden; }
 .fp-cook-other span { flex: 1; min-width: 0; }
 .fp-cook-other b { font-variant-numeric: tabular-nums; }
 .fp-cook-other i { flex: none; font-size: 1.1rem; color: var(--accent-text); }
-.fp-cook-body { flex: 1; min-height: 0; padding: 26px 20px 18px; overflow-y: auto; overscroll-behavior: contain; }
+.fp-cook-body { flex: 1; min-height: 0; padding: 26px 20px 18px; overflow-y: auto; overscroll-behavior: none; }
 .fp-step-text { margin: 0; font-family: var(--font-display); font-stretch: 100%; font-weight: 650; font-size: 1.72rem; letter-spacing: -0.022em; line-height: 1.2; text-wrap: pretty; }
 .fp-step-text:focus { outline: none; }
 .fp-step-text mark { background: none; color: var(--accent-text); }

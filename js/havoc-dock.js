@@ -1,16 +1,18 @@
-/* HAVOC dock (dock idea 2 from zz-havoc/concept-11/dock-variants.js): a floating pill with the
-   name of the place you are on; tap it (or press, slide up and let go) and the nine places fan
-   up above it as big Anton links. The amber play button on the right opens Workout.
+/* HAVOC menu (the orange look, zz-havoc/orange-mocks/menu.js): one white square button at the
+   bottom left, in a bar that fades the page out under it. Tap it (or press, slide up and let go)
+   and the nine places fan up above it as big General Sans links; the grid icon turns into an X.
+   An orange dot on the button means unread chats.
    Loaded with defer on every page (stamped head). It mounts only on member pages: a page with
    the rail (<nav class="rail">) whose body has no data-no-dock. Phones only: on computers
    (1081px and wider) css/havoc.css hides it and the rail is the navigation.
 
    A page says which place it belongs to with <body data-place="tools">; otherwise PARENT below
-   names it from the file name. body[data-dock-name] names the pill (e.g. "Shop"); otherwise the place's name.
-   body[data-has-start] (or a page in NO_PLAY) hides the play button,
-   so a screen never shows two main buttons. Unread chats: the rail's #messagesLink badge
-   (rail.js keeps it up to date) is copied onto Chats.
-   window.HavocDock = { open(), close(), isOpen(), place }. Styles: css/havoc.css section 5. */
+   names it from the file name. body[data-dock-name] names the place for screen readers (e.g.
+   "Shop"); otherwise the place's name. Unread chats: the rail's #messagesLink badge (rail.js
+   keeps it up to date) is copied onto Chats, and lights the dot on the button.
+   window.HavocDock = { open(), close(), isOpen(), place, height() }: height() is how much room
+   the bar takes at the bottom of the screen in px (the bar + the home indicator), 0 when there
+   is no menu (computers, pages without it). Styles: css/havoc.css section 5. */
 (function () {
   'use strict';
 
@@ -36,11 +38,15 @@
     'dashboard.html': 'profile', 'profile.html': 'profile', 'achievements.html': 'profile',
     'calendar.html': 'calendar', 'settings.html': 'settings'
   };
-  /* Pages with their own Start button: no play button in the dock. */
-  var NO_PLAY = { home: true, workout: true, calendar: true };
+  /* The button's two drawings: a 2x2 grid and the X it turns into (orange-mocks/menu.js). */
+  var MENU_ICON = '<svg class="vd-ic vd-ic-menu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor">' +
+    '<rect x="4" y="4" width="6.6" height="6.6" rx="2"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="2"/>' +
+    '<rect x="4" y="13.4" width="6.6" height="6.6" rx="2"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="2"/></g></svg>';
+  var CLOSE_ICON = '<svg class="vd-ic vd-ic-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  var DESKTOP_MIN_PX = 1081;
 
   function t(text) { return window.HavocUI ? window.HavocUI.t(text) : text; }
-  function icon(name, cls) { return window.FL_ICON ? window.FL_ICON(name, cls) : ''; }
   function esc(text) { return window.HavocUI ? window.HavocUI.esc(text) : String(text); }
 
   function pageNow() {
@@ -61,13 +67,15 @@
         '<span>' + esc(t(p[1])) + '</span></a></li>';
     }).join('');
     var name = PLACES.filter(function (p) { return p[0] === current; })[0];
+    /* .vd-pill stays the button's box: js/havoc-motion.js's dock-fan looks for .vd-pill + .vd-fan. */
     return '<div class="vd-fan" id="vd-menu" role="group" aria-label="' + esc(t('Go to')) + '"><ul>' + rows + '</ul></div>' +
       '<div class="vd-pill">' +
-        '<button class="vd-name-btn" id="vd-trigger" type="button" aria-expanded="false" aria-controls="vd-menu">' +
-          '<span class="sr-only">' + esc(t('You are on')) + ' </span><b class="vd-name">' + esc(t(document.body.getAttribute('data-dock-name') || (name ? name[1] : 'Tools'))) + '</b>' +
-          '<span class="sr-only" data-vd-hint>. ' + esc(t('Open the menu')) + '</span>' + icon('caretUp', 'vd-caret') + '</button>' +
-        '<span class="vd-divider" aria-hidden="true"></span>' +
-        '<a class="k-play dock-play" href="/html/workout.html" aria-label="' + esc(t('Open today’s workout')) + '">' + icon('play', 'ic-lg') + '</a>' +
+        '<button class="vd-menu-btn" id="vd-trigger" type="button" aria-expanded="false" aria-controls="vd-menu">' +
+          '<span class="sr-only">' + esc(t('You are on')) + ' ' + esc(t(document.body.getAttribute('data-dock-name') || (name ? name[1] : 'Tools'))) + '</span>' +
+          '<span class="sr-only" data-vd-hint>. ' + esc(t('Open the menu')) + '</span>' +
+          MENU_ICON + CLOSE_ICON +
+          '<span class="menu-dot" aria-hidden="true" hidden></span>' +
+        '</button>' +
       '</div>';
   }
 
@@ -77,7 +85,7 @@
     var tracking = false;
     var fired = false;
     el.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0 || e.target.closest('.k-play')) return;
+      if (e.button !== 0) return;
       tracking = true;
       fired = false;
       startY = e.clientY;
@@ -97,7 +105,7 @@
     return function wasSwipe() { var f = fired; fired = false; return f; };
   }
 
-  /* Press the name, slide up the stack, let go on a place. */
+  /* Press the button, slide up the stack, let go on a place. */
   function dragPick(trigger, fan, api) {
     var active = false;
     var moved = false;
@@ -137,15 +145,17 @@
     trigger.addEventListener('pointercancel', function () { active = false; setHot(null); });
   }
 
-  /* The rail's unread count, copied onto Chats (rail.js owns the number). */
+  /* The rail's unread count, copied onto Chats (rail.js owns the number); the button's dot. */
   function mirrorBadge(nav) {
     var source = document.getElementById('messagesLink');
     var row = nav.querySelector('.vd-row[data-place="chats"]');
+    var dot = nav.querySelector('.menu-dot');
     if (!source || !row) return;
     function copy() {
       var b = source.querySelector('.badge');
       var n = b ? parseInt(b.textContent, 10) : 0;
       var mine = row.querySelector('.count-badge');
+      if (dot) dot.hidden = !(n > 0);
       if (!(n > 0)) { if (mine) mine.remove(); return; }
       if (!mine) {
         mine = document.createElement('span');
@@ -180,7 +190,6 @@
     body.appendChild(nav);
     body.setAttribute('data-dockv', '2');
     body.classList.add('has-vdock');
-    if (body.hasAttribute('data-has-start') || NO_PLAY[current] || NO_PLAY[page]) nav.classList.add('k-no-play');
 
     var main = document.querySelector('main');
     var trigger = nav.querySelector('#vd-trigger');
@@ -255,7 +264,18 @@
       if (window.console) console.warn('HAVOC dock: no fan motion', err);
     }
     mirrorBadge(nav);
-    window.HavocDock = { open: api.open, close: api.close, isOpen: isOpen, place: current };
+    /* The room the bar takes at the bottom (px): pages place things above it with this instead
+       of measuring the old .tabbar or .shell > nav. */
+    function height() {
+      if (window.innerWidth >= DESKTOP_MIN_PX || getComputedStyle(nav).display === 'none') return 0;
+      var probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;visibility:hidden;pointer-events:none;height:var(--k-dock-clear)';
+      body.appendChild(probe);
+      var h = probe.getBoundingClientRect().height;
+      probe.remove();
+      return Math.round(h);
+    }
+    window.HavocDock = { open: api.open, close: api.close, isOpen: isOpen, place: current, height: height };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);

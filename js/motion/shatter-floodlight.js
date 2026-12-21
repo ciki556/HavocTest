@@ -1,3 +1,8 @@
+/* The orange look (2026-12): from zz-havoc/orange-mocks/motion/shatter-floodlight.js.
+   Copied as it is; only colour literals changed, amber/cream -> orange/peach:
+     :297-298 rgba(255, 236, 205 -> rgba(255, 219, 205; :312 rgba(255, 226, 170 -> rgba(255, 198, 170;
+     :356 rgba(255, 230, 190 -> rgba(255, 208, 190; :381 '255, 242, 220' -> '255, 230, 220'
+     (line numbers are Floodlight II's) */
 /* HAVOC shatter, Floodlight glass: the geometry, the Canvas 2D path and play(). Registers
    HAVOC_SHATTER 'floodlight' ({ play, budget 2500 }). One of the two personal-best looks: the
    chooser js/motion/shatter-glass.js ('glass') loads it, after js/motion/shatter-floodlight-gl.js
@@ -294,8 +299,8 @@
       if (hot <= 0.001) return;
       ctx.globalCompositeOperation = 'lighter';
       const g = ctx.createRadialGradient(f.impact.x, f.impact.y, 0, f.impact.x, f.impact.y, 140);
-      g.addColorStop(0, 'rgba(255, 236, 205,' + Math.min(1, hot).toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(255, 236, 205, 0)');
+      g.addColorStop(0, 'rgba(255, 219, 205,' + Math.min(1, hot).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255, 219, 205, 0)');
       ctx.fillStyle = g;
       ctx.fillRect(f.impact.x - 140, f.impact.y - 140, 280, 280);
       ctx.globalCompositeOperation = 'source-over';
@@ -309,7 +314,7 @@
       /* bright and thick near the hit, faint far out: cracks, not a wireframe */
       CRACK_BANDS.forEach(([upTo, alpha, width], i) => {
         const from = i ? CRACK_BANDS[i - 1][0] : -1;
-        ctx.strokeStyle = 'rgba(255, 226, 170,' + (alpha * f.crack).toFixed(3) + ')';
+        ctx.strokeStyle = 'rgba(255, 198, 170,' + (alpha * f.crack).toFixed(3) + ')';
         ctx.lineWidth = width;
         ctx.beginPath();
         shards.forEach((s) => {
@@ -353,7 +358,7 @@
       const spec = (Math.pow(Math.max(0, dot(nn, keyHalf)), 24) + beam * 0.3) * clear;
       if (spec > 0.05) {
         ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = 'rgba(255, 230, 190,' + Math.min(0.85, spec).toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(255, 208, 190,' + Math.min(0.85, spec).toFixed(3) + ')';
         ctx.fill();
         ctx.globalCompositeOperation = 'source-over';
       }
@@ -378,7 +383,7 @@
         if (life <= 0 || f.time < d.delay) return;
         const k = 2.4; const m = (1 - Math.exp(-k * pt)) / k;
         const p = project([d.x + d.vx * m, d.y + d.vy * m + 0.35 * GRAVITY * pt * pt, d.vz * m]);
-        const tint = d.tint === 0 ? '255, 242, 220' : (d.tint === 1 ? look.keyRgb : look.fillRgb);
+        const tint = d.tint === 0 ? '255, 230, 220' : (d.tint === 1 ? look.keyRgb : look.fillRgb);
         const size = d.size * p[2];
         ctx.fillStyle = 'rgba(' + tint + ',' + life.toFixed(3) + ')';
         ctx.fillRect(p[0] - size / 2, p[1] - size / 2, size, size);

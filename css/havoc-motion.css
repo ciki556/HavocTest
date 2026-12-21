@@ -125,7 +125,7 @@ html.m-micro .k-skel::after, .m-micro-skel::after {
   background: linear-gradient(100deg,
     rgba(var(--you-rgb), 0) 30%,
     rgba(var(--you-rgb), .16) 44%,
-    color-mix(in srgb, var(--you-hot, #FFE6B8) 26%, transparent) 50%,
+    color-mix(in srgb, var(--you-hot, #FFCEB8) 26%, transparent) 50%,
     rgba(var(--you-rgb), .16) 56%,
     rgba(var(--you-rgb), 0) 70%);
   transform: translateX(-60%);
@@ -162,7 +162,7 @@ html.m-micro .k-sheet.m-micro-dragging { transition: none !important; }
 html.m-micro .k-overlay.m-micro-held { cursor: grabbing; }
 
 /* ==== dock-fan ==== */
-/* dock-fan: dock idea 2 (the floating "HOME ^" pill) fanning the places up.
+/* dock-fan: the menu button (once the floating "HOME ^" pill) fanning the places up.
    Loads after dock-variants.css. Everything is scoped to nav[data-m-dock-fan] (set by dock-fan.js
    when it attaches), so dock ideas 1 and 3 and an unwired dock render exactly as before.
    dock-fan.js drives the rows' rise and the pill's stretch with the Web Animations API; this file
@@ -173,6 +173,9 @@ html.m-micro .k-overlay.m-micro-held { cursor: grabbing; }
 .vdock[data-m-dock-fan] .vd-pill { transform-origin: 50% 100%; }
 .vdock[data-m-dock-fan] .vd-name-btn,
 .vdock[data-m-dock-fan] .vd-pill .k-play { transform-origin: 50% 50%; }
+/* The orange menu: the white button stretches from its bottom edge, its icons counter-scale. */
+.vdock[data-m-dock-fan] .vd-menu-btn { transform-origin: 50% 100%; }
+.vdock[data-m-dock-fan] .vd-menu-btn .vd-ic { transform-origin: 50% 50%; }
 
 /* The JS owns the rows' fade and lift, so the CSS transitions on them step aside (a running CSS
    transition would win over a script animation). Colour and the finger nudge stay in CSS. */
@@ -234,8 +237,9 @@ html[data-motion="off"] body .dock-scrim[data-m-dock-fan-scrim] {
    JS sets --m-pr-p (0 to 1, how far the pull is) and data-phase on .m-pull-refresh-well:
    idle, pull, loading, done, failed. */
 
-/* The page must not do the browser's own pull to refresh (or bounce) while ours is on. */
-html.m-pull-refresh-on, html.m-pull-refresh-on body { overscroll-behavior-y: contain; }
+/* The page never does the browser's own pull to refresh or bounce, also while ours is on: the
+   root stays overscroll-behavior: none (css/havoc.css, section 7). The pull is drawn by the JS
+   above from touch events, at the top only, so the bottom of Home and Chats never bounces. */
 
 .m-pull-refresh-content { will-change: auto; }
 .m-pull-refresh-content.m-pull-refresh-glide { transition: transform 360ms var(--ease-out-expo, cubic-bezier(.16, 1, .3, 1)); }
@@ -413,14 +417,14 @@ body[data-top="workout"]:has(#layer-workout .streak-block) .m-achievement-unlock
 .m-achievement-unlock-text { flex: 1; min-width: 0; }
 .m-achievement-unlock-kicker { display: block; font: 600 12px/16px var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--you); }
 .m-achievement-unlock-title {
-  display: block; margin-top: 2px; font: 400 24px/26px var(--display); text-transform: uppercase; letter-spacing: .01em;
+  display: block; margin-top: 2px; font: 700 24px/26px var(--display); text-transform: none; letter-spacing: -.012em;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .m-achievement-unlock-note { display: block; margin-top: 2px; font: 400 14px/18px var(--body); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* RP chip (reuses .chip .chip-amber) */
 .m-achievement-unlock-chip { flex: none; align-self: center; font-variant-numeric: tabular-nums; }
-.m-achievement-unlock-chip b { font: 400 17px/1 var(--display); letter-spacing: .02em; color: var(--you); }
+.m-achievement-unlock-chip b { font: 700 17px/1 var(--display); letter-spacing: .02em; color: var(--you); }
 .m-achievement-unlock.is-running .m-achievement-unlock-chip {
   animation: m-achievement-unlock-chip 360ms var(--ease-spring, ease-out) var(--m-au-chip-at) both;
 }
@@ -599,13 +603,13 @@ body[data-top="workout"]:has(#layer-workout .streak-block) .m-achievement-unlock
 }
 .m-crack-kicker { margin: 0; color: var(--you); font: 600 13px/18px var(--body); text-transform: uppercase; letter-spacing: .12em; }
 .m-crack-title {
-  margin: 10px 0 0; font: 400 44px/.95 var(--display); text-transform: uppercase; letter-spacing: .01em;
+  margin: 10px 0 0; font: 700 44px/.95 var(--display); text-transform: none; letter-spacing: -.012em;
   color: var(--text); text-wrap: balance; overflow-wrap: anywhere;
 }
 .m-crack-value {
   margin: 6px 0 0; max-width: 100%;
-  font: 400 min(92px, calc((100vw - 2 * var(--pad, 20px)) / (var(--len, 6) * .5))) / .95 var(--display);
-  text-transform: uppercase; letter-spacing: .01em; white-space: nowrap;
+  font: 700 min(92px, calc((100vw - 2 * var(--pad, 20px)) / (var(--len, 6) * .5))) / .95 var(--display);
+  text-transform: none; letter-spacing: -.012em; white-space: nowrap;
   color: var(--you);
   text-shadow: 0 0 34px rgba(var(--you-rgb), .5), 0 0 2px rgba(var(--you-rgb), .6);
   font-variant-numeric: tabular-nums;
@@ -689,7 +693,7 @@ body[data-top="workout"]:has(#layer-workout .streak-block) .m-achievement-unlock
 }
 .m-rank-up-flash {
   width: 180px; height: 180px; margin: -90px 0 0 -90px; z-index: 3; border-radius: 50%;
-  box-shadow: 0 0 0 3px var(--you-glint, #FFF1D6), 0 0 40px 8px rgba(var(--you-rgb), .7), inset 0 0 30px rgba(var(--you-rgb), .6);
+  box-shadow: 0 0 0 3px var(--you-glint, #FFE3D6), 0 0 40px 8px rgba(var(--you-rgb), .7), inset 0 0 30px rgba(var(--you-rgb), .6);
   animation: m-rank-up-flash 560ms var(--ease-out-expo, ease-out) var(--m-ru-impact) both;
   will-change: transform, opacity;
 }
@@ -699,7 +703,7 @@ body[data-top="workout"]:has(#layer-workout .streak-block) .m-achievement-unlock
 .m-rank-up-shard {
   position: absolute; left: 0; top: 0; width: var(--s, 20px); height: var(--s, 20px);
   margin: calc(var(--s, 20px) / -2) 0 0 calc(var(--s, 20px) / -2);
-  background: linear-gradient(135deg, var(--you-glint, #FFF1D6), var(--you, #FFB547) 70%);
+  background: linear-gradient(135deg, var(--you-glint, #FFE3D6), var(--you, #FF5A1F) 70%);
   box-shadow: 0 0 12px rgba(var(--you-rgb), .8);
   opacity: 0;
   animation: m-rank-up-shard var(--t, 820ms) var(--ease-out-expo, ease-out) calc(var(--m-ru-impact) + var(--d, 0ms)) both;
@@ -715,7 +719,7 @@ body[data-top="workout"]:has(#layer-workout .streak-block) .m-achievement-unlock
 .m-rank-up-ray {
   position: absolute; left: -1.5px; bottom: 0; width: 3px; height: var(--l, 150px);
   border-radius: 3px;
-  background: linear-gradient(0deg, rgba(var(--you-rgb), 0), var(--you-hot, #FFE6B8) 60%, rgba(255, 255, 255, .95));
+  background: linear-gradient(0deg, rgba(var(--you-rgb), 0), var(--you-hot, #FFCEB8) 60%, rgba(255, 255, 255, .95));
   transform-origin: 50% 100%;
   opacity: 0;
   animation: m-rank-up-ray 620ms var(--ease-out-expo, ease-out) calc(var(--m-ru-impact) + var(--d, 0ms)) both;
@@ -731,7 +735,7 @@ body[data-top="workout"]:has(#layer-workout .streak-block) .m-achievement-unlock
   animation: m-rank-up-rise var(--dur-3, 420ms) var(--ease-out-expo, ease-out) var(--m-ru-card) both;
 }
 .m-rank-up-card > * { animation: m-rank-up-rise var(--dur-3, 420ms) var(--ease-out-expo, ease-out) calc(var(--m-ru-card) + 40ms + var(--i, 0) * var(--stagger, 40ms)) both; }
-.m-rank-up-kicker { margin: 0; color: var(--amber); font: 600 13px/18px var(--body); text-transform: uppercase; letter-spacing: .08em; }
+.m-rank-up-kicker { margin: 0; color: var(--you); font: 600 13px/18px var(--body); text-transform: uppercase; letter-spacing: .08em; }
 .m-rank-up-title {
   /* one line for every rank, Grandmaster included: --len is the name's length (set by rank-up.js) */
   margin: 4px 0 0; white-space: nowrap; line-height: .9; overflow-wrap: normal;
@@ -857,7 +861,7 @@ html[data-motion="off"] .m-rank-up.is-leaving { animation: none !important; opac
 .m-streak-ignite-ember {
   position: absolute; left: 50%; top: 50%; z-index: 1; width: 10px; height: 10px; margin: -5px 0 0 -5px;
   border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, var(--you-hot, #FFE6B8) 0, var(--you, #FFB547) 45%, rgba(var(--you-rgb, 255, 181, 71), 0) 72%);
+  background: radial-gradient(circle, var(--you-hot, #FFCEB8) 0, var(--you, #FF5A1F) 45%, rgba(var(--you-rgb, 255, 90, 31), 0) 72%);
   animation:
     m-streak-ignite-ember-breathe 240ms var(--ease-in-out, ease-in-out) 0ms 2 alternate both,
     m-streak-ignite-ember-out 200ms linear var(--m-si-light) forwards;
@@ -869,7 +873,7 @@ html[data-motion="off"] .m-rank-up.is-leaving { animation: none !important; opac
 .m-streak-ignite-halo {
   position: absolute; left: 50%; top: 50%; z-index: 1; width: 44px; height: 44px; margin: -22px 0 0 -22px;
   border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, rgba(var(--you-rgb, 255, 181, 71), .75) 0, rgba(var(--you-rgb, 255, 181, 71), 0) 70%);
+  background: radial-gradient(circle, rgba(var(--you-rgb, 255, 90, 31), .75) 0, rgba(var(--you-rgb, 255, 90, 31), 0) 70%);
   animation: m-streak-ignite-halo 640ms var(--ease-out-quart, ease-out) var(--m-si-light) both;
 }
 @keyframes m-streak-ignite-halo {
@@ -882,8 +886,8 @@ html[data-motion="off"] .m-rank-up.is-leaving { animation: none !important; opac
 .m-streak-ignite-spark {
   position: absolute; left: 50%; top: 45%; z-index: 3; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px;
   border-radius: 50%; pointer-events: none;
-  background: var(--you-hot, #FFE6B8);
-  box-shadow: 0 0 6px 1px rgba(var(--you-rgb, 255, 181, 71), .9);
+  background: var(--you-hot, #FFCEB8);
+  box-shadow: 0 0 6px 1px rgba(var(--you-rgb, 255, 90, 31), .9);
   animation: m-streak-ignite-spark 700ms var(--ease-out-quart, ease-out) calc(var(--m-si-light) + var(--m-si-d, 0ms)) both;
 }
 @keyframes m-streak-ignite-spark {
@@ -1015,8 +1019,8 @@ html[data-motion="off"] .m-rank-up.is-leaving { animation: none !important; opac
   position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
   will-change: transform, opacity;
 }
-.m-set-tick-fill { z-index: 1; background: var(--amber); opacity: 0; transform: scale(.2); }
-.m-set-tick-ring { z-index: 0; box-shadow: inset 0 0 0 2px var(--amber), 0 0 12px rgba(var(--you-rgb), .5); opacity: 0; }
+.m-set-tick-fill { z-index: 1; background: var(--you); opacity: 0; transform: scale(.2); }
+.m-set-tick-ring { z-index: 0; box-shadow: inset 0 0 0 2px var(--you), 0 0 12px rgba(var(--you-rgb), .5); opacity: 0; }
 
 /* ---------- the row ---------- */
 .set-row.m-set-tick-row { will-change: transform; }
@@ -1099,7 +1103,7 @@ html.pt-covered::before { content: ""; position: fixed; inset: 0; z-index: 9998;
 .pt-overlay.is-instant, .pt-overlay.is-instant .pt-word { transition: none; }
 .pt-overlay.is-idle { display: none; }
 .pt-word {
-  font: 400 clamp(2.4rem, 8vw, 4.8rem)/1 var(--display); letter-spacing: .3em; text-indent: .3em; text-transform: uppercase;
+  font: 700 clamp(2.4rem, 8vw, 4.8rem)/1 var(--display); letter-spacing: .3em; text-indent: .3em; text-transform: uppercase;
   color: var(--text); text-shadow: 0 0 40px rgba(var(--you-rgb), .45); opacity: 0; transform: scale(.9);
   transition: opacity 300ms ease, transform 420ms var(--ease-out-expo);
 }
@@ -1114,3 +1118,145 @@ html.pt-covered::before { content: ""; position: fixed; inset: 0; z-index: 9998;
 html[data-motion="off"]::view-transition-group(*),
 html[data-motion="off"]::view-transition-old(*),
 html[data-motion="off"]::view-transition-new(*) { animation: none !important; }
+
+
+/* ==== streak-fire (js/motion/streak-fire.js): the streak card, gray -> fire -> orange ==== */
+/* streak-fire: the Home streak card, gray until today's workout is done, then the whole card
+   catches fire and turns orange. Ported from zz-havoc/orange-mocks/motion/streak-fire.css: every
+   rule is under .sf-card (brotein.css also styles .streak-top / .streak-flame), no saver counts,
+   and no endless loops (nothing moves on its own). js/motion/streak-fire.js adds the layers (.sf-heat, .sf-glow, canvas.sf-fire) and the states:
+     .sf-card              gray (the default: today not trained yet)
+     .sf-card.is-burning   the fire is running (the heat layer is masked by the burn front)
+     .sf-card.is-lit       settled orange
+   Each part (.sf-on) turns orange on its own, when the burn front reaches it.
+   Text on the lit card is dark ink (#1f0a03): white on #ff7a30 would fail AA. */
+
+/* ---------- card layout (was in home.html) ---------- */
+.sf-card .streak-top { display: flex; align-items: center; gap: 14px; }
+.sf-card .streak-flame { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.sf-card .streak-flame svg { width: 24px; height: 24px; }
+.sf-card .streak-num { font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: -0.02em; }
+.sf-card .streak-num small { font-family: var(--body); font-size: 14px; font-weight: 500; letter-spacing: .01em; margin-left: 6px; }
+.sf-card .chain { display: grid; grid-template-columns: repeat(10, 1fr); justify-items: center; margin-top: 22px; row-gap: 7px; }
+.sf-card .chain .c { width: min(26px, calc(100% - 6px)); aspect-ratio: 1; height: auto; border-radius: 50%; display: grid; place-items: center; position: relative; }
+.sf-card .chain .c svg.ic { width: min(14px, 62%); height: auto; aspect-ratio: 1; }
+.sf-card .chain .c .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.sf-card .chain .c-d { font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.sf-card .chain .c-d.today { font-weight: 600; }
+
+/* ---------- gray: no orange anywhere on the card (AA on #131315) ---------- */
+.sf-card { position: relative; isolation: isolate; --sf-ink: #1f0a03; }
+.sf-card > :not(.sf-layer) { position: relative; z-index: 1; }
+/* brotein.css sets .streak-flame { background: none !important }, so these two need !important too (higher specificity wins). */
+.sf-card .streak-flame { background: var(--fill) !important; color: #aeaeb2; }
+.sf-card .streak-num { color: #d1d1d6; }
+.sf-card .streak-num small { color: var(--muted); }
+.sf-card [data-sf-sub] { color: var(--muted); }
+.sf-card .chain .c { background: var(--fill); color: #d1d1d6; }
+.sf-card .chain .c.done { background: #8e8e93; color: #131315; }
+.sf-card .chain .c .ring circle { stroke: #aeaeb2; }
+.sf-card .chain .c-d { color: #8e8e93; }
+.sf-card .chain .c-d.today { color: #e5e5ea; }
+/* rest day: no tick, a short calm dash in the same 26 circle (not a check, not a miss) */
+.sf-card .chain .c.rest::before { content: ""; width: 10px; height: 3px; border-radius: 2px; background: currentColor; }
+.sf-card .chain .c.rest { background: transparent; box-shadow: inset 0 0 0 1.5px var(--fill); color: #8e8e93; }
+
+/* each part eases over when the front reaches it */
+.sf-card .streak-flame, .sf-card .streak-num, .sf-card .streak-num small, .sf-card [data-sf-sub],
+.sf-card .chain .c, .sf-card .chain .c-d, .sf-card .pw-band, .sf-card .pw-tag {
+  transition: color 320ms ease-out, background-color 320ms ease-out, box-shadow 320ms ease-out;
+}
+
+/* ---------- lit parts: dark ink on the orange (AA), white chain circles ---------- */
+.sf-card .streak-flame.sf-on { background: var(--sf-ink) !important; color: #ffb15a; box-shadow: 0 0 0 3px rgba(255, 214, 160, .35), 0 0 18px rgba(255, 200, 120, .55); }
+.sf-card .streak-num.sf-on, .sf-card .streak-num.sf-on small { color: var(--sf-ink); }
+.sf-card [data-sf-sub].sf-on { color: var(--sf-ink); }
+.sf-card .chain .c.sf-on { background: rgba(31, 10, 3, .2); color: var(--sf-ink); }
+.sf-card .chain .c.done.sf-on { background: #fff; color: var(--sf-ink); }
+.sf-card .chain .c.sf-today.sf-on { background: var(--sf-ink); color: #ffb15a; box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(255, 236, 200, .9); }
+.sf-card .chain .c-d.sf-on { color: var(--sf-ink); }
+.sf-card .chain .c.rest.sf-on { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(31, 10, 3, .26); color: rgba(31, 10, 3, .6); }
+
+/* ---------- perfect week: every planned workout of a Mon-Sun week done, no saver used ----------
+   A band groups that week's visible days, its rest dashes turn orange and a "Perfect week" tab
+   sits on the band's top right. Both are absolute grid items (grid-column set in the markup), so
+   they take no cell. On the gray card: an orange tint band. On the lit (orange) card: a dark ink
+   band (72 %), so the orange dashes still read (#ff8a3d on it: 4.2:1 or more across the gradient). */
+.sf-card .chain { position: relative; }
+.sf-card .chain .c-d { position: relative; }
+.sf-card .pw-band, .sf-card .pw-tag { position: absolute; grid-row: 1 / 3; pointer-events: none; visibility: hidden; opacity: 0; }
+.sf-card .pw-band { inset: -6px -5px -4px 0; border-radius: 14px; background: rgba(255, 90, 31, .1); box-shadow: inset 0 0 0 1px rgba(255, 90, 31, .42); }
+.sf-card .pw-tag { grid-row: 1; top: -6px; right: 6px; transform: translateY(-50%); height: 17px; padding: 0 7px 0 5px; border-radius: 5px;
+  display: inline-flex; align-items: center; gap: 4px; background: #4a1a0e; color: #ff7a30;
+  font: 600 10px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.sf-card .pw-tag svg.ic { width: 11px; height: 11px; color: var(--orange); }
+.sf-card .pw-band.pw-on, .sf-card .pw-tag.pw-on { visibility: visible; opacity: 1; }
+.sf-card .chain .c.rest.pw-on { box-shadow: inset 0 0 0 1.5px rgba(255, 90, 31, .4); color: #ff7a30; }
+/* on the lit card */
+.sf-card:is(.is-lit, .is-burning) .pw-band { background: rgba(31, 10, 3, .72); box-shadow: inset 0 1px 0 rgba(255, 214, 160, .35), inset 0 0 0 1px rgba(255, 214, 160, .3), 0 4px 14px rgba(110, 20, 0, .22); }
+.sf-card:is(.is-lit, .is-burning) .pw-tag { background: var(--sf-ink); color: #ffb072; box-shadow: 0 0 0 1px rgba(255, 214, 160, .3); }
+.sf-card:is(.is-lit, .is-burning) .pw-tag svg.ic { color: #ff8a3d; }
+.sf-card:is(.is-lit, .is-burning) .chain .c.rest.pw-on { background: rgba(255, 122, 48, .08); box-shadow: inset 0 0 0 1.5px rgba(255, 138, 61, .5); color: #ff8a3d; }
+.sf-card:is(.is-lit, .is-burning) .chain .c-d.pw-on { color: #ffdcc4; }
+.sf-card:is(.is-lit, .is-burning) .chain .c-d.today.pw-on { color: #fff; }
+/* the last beat of the fire: the band sweeps in from today, then the tab drops on */
+/* the week's days change quicker than other parts, so they keep pace with the band's edge */
+.sf-card .chain [data-pw].pw-on { transition-duration: 180ms; }
+/* labels swap at once when the band reaches them: a fade from ink to cream passes through the orange */
+.sf-card .chain .c-d[data-pw].pw-on { transition-duration: 0ms; }
+/* 520 ms ease-out cubic: streak-fire.js times each day's colour change to this sweep */
+.sf-card .pw-band.pw-in { animation: pw-sweep 520ms cubic-bezier(.33, 1, .68, 1) both; }
+.sf-card .pw-tag.pw-in { animation: pw-tag-in 320ms cubic-bezier(.16, 1, .3, 1) 300ms both; }
+@keyframes pw-sweep { from { clip-path: inset(0 0 0 100% round 14px); opacity: .4; } to { clip-path: inset(0 0 0 0 round 14px); opacity: 1; } }
+@keyframes pw-tag-in { from { opacity: 0; transform: translateY(-20%); } to { opacity: 1; transform: translateY(-50%); } }
+
+/* ---------- layers ---------- */
+.sf-card .sf-layer { position: absolute; pointer-events: none; }
+.sf-card .sf-heat { inset: 0; z-index: 0; border-radius: inherit; opacity: 0; overflow: hidden;
+  background: linear-gradient(165deg, #ff8a3d 0%, #ff7a30 22%, #ff5a1f 62%, #f0461b 88%, #e2401a 100%); }
+/* a warm bloom top left and a deeper ember bottom right, so the orange reads as heat, not paint */
+.sf-card .sf-heat::before { content: ""; position: absolute; inset: -30%;
+  background: radial-gradient(40% 50% at 28% 22%, rgba(255, 214, 150, .42), transparent 70%),
+              radial-gradient(45% 45% at 78% 96%, rgba(150, 22, 4, .22), transparent 72%); }
+/* lit: a faint warm shimmer low on the card, so it still reads as warm (under .2, contrast unchanged) */
+.sf-card .sf-heat::after { content: ""; position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(70% 55% at 50% 100%, rgba(255, 214, 150, .18), transparent 75%); }
+.sf-card.is-lit .sf-heat::after { opacity: .8; }
+.sf-card .sf-glow { inset: 0; z-index: -1; border-radius: inherit; opacity: 0;
+  box-shadow: 0 10px 38px rgba(255, 90, 31, .55), 0 0 22px rgba(255, 122, 48, .35); }
+.sf-card .sf-fire { z-index: 2; left: -14px; top: -44px; mix-blend-mode: screen; opacity: 0; }
+.sf-card.is-burning .sf-fire { opacity: 1; }
+
+.sf-card.is-burning .sf-heat { opacity: 1;
+  -webkit-mask-image: radial-gradient(circle at var(--sf-ox, 100%) var(--sf-oy, 100%), #000 calc(var(--sf-r, 0px) - 56px), rgba(0, 0, 0, .55) calc(var(--sf-r, 0px) - 22px), transparent var(--sf-r, 0px));
+          mask-image: radial-gradient(circle at var(--sf-ox, 100%) var(--sf-oy, 100%), #000 calc(var(--sf-r, 0px) - 56px), rgba(0, 0, 0, .55) calc(var(--sf-r, 0px) - 22px), transparent var(--sf-r, 0px)); }
+.sf-card.is-lit .sf-heat { opacity: 1; }
+.sf-card.is-lit .sf-glow { opacity: .5; }
+/* reduced motion or Motion off: a quick crossfade at most (havoc-motion.css cuts it to 1 ms) */
+.sf-card.sf-fade .sf-heat, .sf-card.sf-fade .sf-glow { transition: opacity 220ms ease-out; }
+
+/* settled: a still soft glow (nothing moves on its own in the orange look, STYLE.md Motion) */
+
+/* the number rolls 22 -> 23 */
+.sf-card .sf-roll { display: inline-grid; overflow: hidden; vertical-align: bottom; line-height: 1.05; height: 1.05em; }
+.sf-card .sf-roll > span { grid-area: 1 / 1; }
+.sf-card .sf-roll .sf-old { animation: sf-roll-out 460ms cubic-bezier(.5, 0, .75, 0) both; }
+.sf-card .sf-roll .sf-new { animation: sf-roll-in 560ms cubic-bezier(.16, 1, .3, 1) 260ms both; }
+@keyframes sf-roll-out { 60% { opacity: 0; } to { transform: translateY(-110%); opacity: 0; } }
+@keyframes sf-roll-in { from { transform: translateY(110%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* small pops as a part catches */
+.sf-card .sf-pop { animation: sf-pop 420ms cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes sf-pop { 0% { transform: scale(.7); } 60% { transform: scale(1.14); } 100% { transform: scale(1); } }
+.sf-card .sf-text-in { animation: sf-text-in 320ms ease-out both; }
+/* the flame bubble lands the burn: a bigger pop (sparks burst from it in streak-fire.js) */
+.sf-card .streak-flame.sf-pop { animation: sf-pop-big 520ms cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes sf-pop-big { 0% { transform: scale(.72); } 55% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes sf-text-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-card.is-lit .sf-glow, .sf-card.is-lit .sf-heat::before, .sf-card.is-lit .sf-heat::after, .pw-band.pw-in, .pw-tag.pw-in { animation: none; }
+}
+html[data-motion="off"] .sf-card.is-lit .sf-glow, html[data-motion="off"] .sf-card.is-lit .sf-heat::before,
+html[data-motion="off"] .sf-card.is-lit .sf-heat::after, html[data-motion="off"] .sf-card [data-sf-today] .ring,
+html[data-motion="off"] .pw-band.pw-in, html[data-motion="off"] .pw-tag.pw-in { animation: none; }

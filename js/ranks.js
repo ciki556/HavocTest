@@ -14,7 +14,29 @@
 //                        no other script works these out
 //   rules()              ranked_rules(): one call a page; null on any error
 //   points(n, {plus})    "8 RP" or "+8 RP" ("8 pts" in Spanish and French)
-//   knowRank(username, rank)  a rank the page already knows, shown without asking
+//   knowRank(username, rank, division)  a rank the page already knows, shown
+//                        without asking (division: 'III' | 'II' | 'I', optional)
+//
+// Divisions (the orange design): Bronze to Grandmaster each split their band
+// (their line to the next rank's) into thirds, III at the bottom and I at the
+// top, the cut points rounded to 10 RP. Universal, Olympian and Unranked have
+// none. The rule is the one ranked_division_for() in
+// supabase/orange-migration.sql uses, so both always agree.
+//   DIVISIONS            ['III', 'II', 'I']: Roman numerals, never translated
+//   divisionLines(rank, ladder)   [iii, ii, i] or null
+//   division(rank, rp, ladder)    {index, label, from, to, next: {rank, label}}
+//                        or null; ladder is my_rank()'s ladder (or the rules
+//                        with lines), the copy of ranked_rules() here without one
+//   divisionLabel(rank, label)    "Gold II" (the rank translated, the numeral not)
+//   divisionHtml(rank, label)     the same as markup, the numeral data-no-translate
+//   status() for a rank also gives division, label, labelHtml, next {rank,
+//   label}, nextLabel ("Gold I", "Platinum III", "Universal"), need (RP to the
+//   next division or rank) and band {from, to}; fill is over the division band
+//   rankDivisions(usernames)  rank_divisions() rows {username, rank, division
+//                        ('III'|'II'|'I'|null), place}; before
+//                        orange-migration.sql has run, rank_badges() rows with
+//                        no division (asked once a visit, then never again)
+//   isMissing(error)     a function or column the database does not have yet
 //
 // Every answer that arrives is announced: 'brotein:rank' on document, the
 // answer in detail.mine. While that answer is locked it is announced again
@@ -24,8 +46,10 @@
 // fails announces nothing, so they keep what they show.
 //
 // Any element with data-rank="<username>" is filled in with that member's
-// badge and rank name, the way streak.js fills in flames: the names that
-// appear together are asked for in one rank_badges() call (60 at most).
+// badge and rank name (and division, once the database sends it), the way
+// streak.js fills in flames: the names that appear together are asked for in
+// one rank_divisions() call (60 at most; rank_badges() before the orange
+// migration has run).
 // data-rank-sep (" · ") goes in front once there is a rank to show, so a name
 // never ends on a dangling dot while it loads or when ranks are off. Nothing
 // is kept in browser storage.
@@ -45,6 +69,16 @@
     const LOCK_TICK_MS = 30 * 1000;     // while Ranked is locked, the time left is announced again this often
     const LOCK_RETRY_MS = 1000;         // when the time is up: the least between two asks
     const MIN_FILL = 0.03;              // a ranked member's bar always shows a start
+
+    // ---- divisions ------------------------------------------------------------------
+    const DIVISIONS = ['III', 'II', 'I'];
+    // The ladder and its lines as ranked_rules() has them (supabase/ranked-migration.sql),
+    // used only when an answer brings no ladder of its own.
+    const LADDER = ['bronze', 'silver', 'gold', 'platinum', 'emerald', 'diamond', 'master', 'grandmaster', 'universal'];
+    const LINES = [0, 400, 900, 1800, 2450, 3000, 3350, 3750, 4000];
+    const DIVISION_STEP = 10;           // cut points are rounded to this many RP
+    // ranked_division_for() answers 3 for III and 1 for I.
+    const SERVER_DIVISION = { 3: 'III', 2: 'II', 1: 'I' };
 
     const keyOf = (key) => (KEYS.includes(key) ? key : 'unranked');
     // Text this script composes goes through i18n.js at the time it is drawn
@@ -138,16 +172,21 @@
         return fill('in {n} min', { n: count(Math.max(1, Math.ceil(left / MINUTE_MS))) });
     }
 
+    // The division fields of a status without a rank: the title alone.
+    function noDivision(title) {
+        return { division: null, label: title, labelHtml: escapeHtml(title), next: null, nextLabel: '', need: null, band: null };
+    }
+
     // Ranked opens a week after you join: "Ranked" and the time left, the bar
     // the share of the lock already gone.
     function lockedStatus(mine) {
         const left = lockLeft(mine);
         const span = int(mine.rules && mine.rules.lock_days) * DAY_MS;
         const value = countdown(left);
-        return {
+        return Object.assign(noDivision(t('Ranked')), {
             state: 'locked', rank: 'unranked', title: t('Ranked'), value, valueHtml: escapeHtml(value), left,
             fill: left == null || span <= 0 ? 0 : clamp01(1 - left / span), to: null
-        };
+        });
     }
 
     // No rank yet: "Unranked" and the workouts done of those a rank needs.
@@ -155,10 +194,10 @@
         const needed = Math.max(0, int(mine.rules && mine.rules.placement));
         const done = Math.min(Math.max(0, int(mine.workouts)), needed);
         const value = needed ? fill('{n} of {m} workouts', { n: count(done), m: count(needed) }) : '';
-        return {
+        return Object.assign(noDivision(t('Unranked')), {
             state: 'unplaced', rank: 'unranked', title: t('Unranked'), value, valueHtml: escapeHtml(value), left: null,
             fill: needed ? done / needed : 0, to: null
-        };
+        });
     }
 
     // "1,240 RP" as markup, split around its number so a page can set the
@@ -172,24 +211,106 @@
         return unit(words.slice(0, at)) + '<b>' + escapeHtml(number) + '</b>' + unit(words.slice(at + number.length));
     }
 
-    // How far into your rank's band you are and the rank the bar fills
-    // towards; full, on the rank you hold, for an Olympian or with no rank above.
-    function placedBar(mine, rank) {
-        const next = mine.next;
-        if (rank === 'olympian' || !next || !KEYS.includes(next.rank) || !isNum(next.at)) return { fill: 1, to: rank };
-        const line = int(mine.line);
-        const span = int(next.at) - line;
-        const share = span > 0 ? clamp01((Math.max(0, int(mine.rp)) - line) / span) : 1;
-        return { fill: Math.max(share, MIN_FILL), to: next.rank };
+    // ---- divisions ------------------------------------------------------------------
+    // Each ladder rank's line, from my_rank()'s ladder ([{rank, from}]), from
+    // rules with ladder + lines, or from the copy above for any rank missing.
+    function lineMap(source) {
+        const lines = {};
+        LADDER.forEach((rank, i) => { lines[rank] = LINES[i]; });
+        if (Array.isArray(source)) {
+            source.forEach((step) => {
+                if (step && LADDER.includes(step.rank) && isNum(step.from)) lines[step.rank] = int(step.from);
+            });
+        } else if (source && Array.isArray(source.ladder) && Array.isArray(source.lines)) {
+            source.ladder.forEach((rank, i) => {
+                if (LADDER.includes(rank) && isNum(source.lines[i])) lines[rank] = int(source.lines[i]);
+            });
+        }
+        return lines;
     }
 
-    // A rank: its name and your RP.
+    // [III, II, I]: where each division starts. null for a rank without
+    // divisions (Universal, Olympian, Unranked, anything unknown).
+    function divisionLines(rank, ladder) {
+        const at = LADDER.indexOf(rank);
+        if (at < 0 || at >= LADDER.length - 1) return null;
+        const lines = lineMap(ladder);
+        const line = lines[rank];
+        const span = lines[LADDER[at + 1]] - line;
+        if (!(span > 0)) return null;
+        return DIVISIONS.map((label, k) => line + Math.round(span * k / (DIVISIONS.length * DIVISION_STEP)) * DIVISION_STEP);
+    }
+
+    // The division `rp` sits in within `rank`: its index (0 is III), label,
+    // band (from its line to the next division's, or to the next rank's for
+    // I) and what comes next ({rank, label}: label '' for a rank without
+    // divisions, as Universal after Grandmaster I). null without divisions.
+    function division(rank, rp, ladder) {
+        const cuts = divisionLines(rank, ladder);
+        if (!cuts) return null;
+        const held = Math.max(0, int(rp));
+        let index = 0;
+        cuts.forEach((cut, k) => { if (held >= cut) index = k; });
+        const lines = lineMap(ladder);
+        const above = LADDER[LADDER.indexOf(rank) + 1];
+        const last = index === DIVISIONS.length - 1;
+        const next = !last ? { rank, label: DIVISIONS[index + 1] }
+            : { rank: above, label: divisionLines(above, ladder) ? DIVISIONS[0] : '' };
+        return { index, label: DIVISIONS[index], from: cuts[index], to: last ? lines[above] : cuts[index + 1], next };
+    }
+
+    // "Gold II": the rank's name translated, the numeral as it is.
+    function divisionLabel(rank, label) {
+        const name = t(NAMES[keyOf(rank)]);
+        return label ? fill('{rank} {division}', { rank: name, division: label }) : name;
+    }
+
+    // The same as markup, so i18n.js can translate the name on its own and
+    // never touches the numeral.
+    function divisionHtml(rank, label) {
+        const name = '<span class="rank-name">' + escapeHtml(NAMES[keyOf(rank)]) + '</span>';
+        if (!label) return name;
+        const numeral = '<span class="rank-div" data-no-translate>' + escapeHtml(label) + '</span>';
+        return escapeHtml(t('{rank} {division}')).replace('{rank}', name).replace('{division}', numeral);
+    }
+
+    // How far into your rank's band you are and the rank the bar fills
+    // towards; full, on the rank you hold, for an Olympian or with no rank above.
+    // With divisions the bar is the division's band (Gold II: 1,200 to 1,500).
+    function placedBar(mine, rank, div) {
+        const next = mine.next;
+        const rp = Math.max(0, int(mine.rp));
+        if (div) {
+            const span = div.to - div.from;
+            const share = span > 0 ? clamp01((rp - div.from) / span) : 1;
+            return { fill: Math.max(share, MIN_FILL), to: next && KEYS.includes(next.rank) ? next.rank : div.next.rank,
+                band: { from: div.from, to: div.to }, need: Math.max(0, div.to - rp) };
+        }
+        if (rank === 'olympian' || !next || !KEYS.includes(next.rank) || !isNum(next.at)) {
+            return { fill: 1, to: rank, band: null, need: null };
+        }
+        const line = int(mine.line);
+        const span = int(next.at) - line;
+        const share = span > 0 ? clamp01((rp - line) / span) : 1;
+        return { fill: Math.max(share, MIN_FILL), to: next.rank, band: { from: line, to: int(next.at) }, need: Math.max(0, int(next.at) - rp) };
+    }
+
+    // A rank: its name (with the division) and your RP.
     function placedStatus(mine) {
         const rank = keyOf(mine.rank);
-        const bar = placedBar(mine, rank);
+        const div = division(rank, mine.rp, mine.ladder || mine.rules);
+        const bar = placedBar(mine, rank, div);
+        const next = div ? div.next : (bar.to && bar.to !== rank ? { rank: bar.to, label: '' } : null);
         return {
             state: 'placed', rank, title: t(NAMES[rank]), value: points(Math.max(0, int(mine.rp))), valueHtml: pointsHtml(mine.rp),
-            left: null, fill: bar.fill, to: bar.to
+            left: null, fill: bar.fill, to: bar.to,
+            division: div,
+            label: divisionLabel(rank, div ? div.label : ''),
+            labelHtml: divisionHtml(rank, div ? div.label : ''),
+            next,
+            nextLabel: next ? divisionLabel(next.rank, next.label) : '',
+            need: bar.need,
+            band: bar.band
         };
     }
 
@@ -205,10 +326,31 @@
     }
 
     // ---- your rank and the rules ------------------------------------------------------
-    // Before ranked-migration.sql has run the database answers PGRST202 (or
-    // "... does not exist"): pages then simply show no rank, quietly.
+    // Before ranked-migration.sql (or orange-migration.sql) has run the
+    // database answers PGRST202 for a function, 42703 or PGRST204 for a
+    // column, 42883 or "... does not exist": pages then simply show less,
+    // quietly. Never remembered past the page: the SQL can run at any moment.
+    const MISSING_CODES = ['PGRST202', 'PGRST204', '42703', '42883'];
     function isMissing(error) {
-        return Boolean(error) && (error.code === 'PGRST202' || /Could not find the function|does not exist/i.test(String(error.message || '')));
+        return Boolean(error) && (MISSING_CODES.includes(error.code)
+            || /Could not find the (function|.+ column)|does not exist/i.test(String(error.message || '')));
+    }
+
+    // For a ranked function call: only "this function is not there yet" is
+    // quiet. A 42703 / 42883 raised inside a function that is there is a real
+    // bug, so it is warned about (once per function) even though the page
+    // still shows less.
+    const FUNCTION_MISSING = /Could not find the function|function .* does not exist/i;
+    const warnedInside = new Set();
+    function isMissingFunction(error) {
+        if (!error) return false;
+        if (error.code === 'PGRST202' || FUNCTION_MISSING.test(String(error.message || ''))) return true;
+        if (!isMissing(error)) return false;
+        if (!warnedInside.has(error.code + ':' + error.message)) {
+            warnedInside.add(error.code + ':' + error.message);
+            console.warn('A ranked function answered ' + error.code + ':', error.message);
+        }
+        return true;
     }
 
     async function ask(name, args) {
@@ -217,7 +359,7 @@
         try {
             const { data, error } = await db.rpc(name, args);
             if (error) {
-                if (!isMissing(error)) console.warn('Could not load ' + name + ':', error.message);
+                if (!isMissingFunction(error)) console.warn('Could not load ' + name + ':', error.message);
                 return null;
             }
             return data && typeof data === 'object' ? data : null;
@@ -318,9 +460,11 @@
 
     // ---- the rank beside a name ----------------------------------------------------------
     const ranksOf = new Map();      // username (lower case) -> a rank key, or '' for no such member
+    const divisionsOf = new Map();  // username (lower case) -> 'III' | 'II' | 'I' (none: no division)
     let waiting = new Set();
     let asking = null;
     let stopped = false;            // after one error (no ranks yet, offline) nothing more is asked this visit
+    let noDivisions = false;        // rank_divisions() is not there yet: rank_badges() for this visit
 
     // The separator, the badge and the rank's name (its own text node, for
     // i18n.js), the last two kept on one line; Unranked is the word alone.
@@ -339,37 +483,85 @@
         // chat header does on a narrow phone, where it shows the rank alone).
         const sep = String(el.dataset.rankSep || '').replace(/^ /, '\u00a0');
         el.innerHTML = (sep ? '<span class="rank-sep">' + escapeHtml(sep) + '</span>' : '') + '<span class="rank-tag">' + badgeHtml(rank) +
-            '<span class="rank-name">' + escapeHtml(NAMES[rank]) + '</span></span>';
+            divisionHtml(rank, divisionsOf.get(user) || '') + '</span>';
         // "Gold rank" on hover; "Unranked" needs no more words.
         if (rank === 'unranked') el.removeAttribute('title');
         else el.title = fill('{rank} rank', { rank: t(NAMES[rank]) });
         return true;
     }
 
+    async function call(name, names) {
+        try {
+            return await window.broteinSupabase.rpc(name, { p_usernames: names, p_today: dayKey(new Date()) });
+        } catch (error) {
+            return { data: null, error };
+        }
+    }
+
+    // The ranks (and divisions) of up to BATCH_MAX names: rank_divisions(),
+    // or rank_badges() once that is missing. Rows {username, rank, division,
+    // place}; null when neither answers.
+    async function fetchRanks(names) {
+        if (!window.broteinSupabase || stopped || !names.length) return null;
+        if (!noDivisions) {
+            const answer = await call('rank_divisions', names);
+            if (!answer.error) return cleanRows(answer.data, true);
+            if (!isMissingFunction(answer.error)) {
+                console.warn('Could not load ranks:', answer.error.message);
+                stopped = true;
+                return null;
+            }
+            noDivisions = true;
+        }
+        const answer = await call('rank_badges', names);
+        if (!answer.error) return cleanRows(answer.data, false);
+        stopped = true;
+        if (!isMissingFunction(answer.error)) console.warn('Could not load ranks:', answer.error.message);
+        return null;
+    }
+
+    function cleanRows(data, withDivisions) {
+        return (Array.isArray(data) ? data : []).filter((row) => row && typeof row.username === 'string').map((row) => ({
+            username: row.username,
+            rank: keyOf(row.rank),
+            division: withDivisions && divisionLines(keyOf(row.rank)) ? SERVER_DIVISION[row.division] || null : null,
+            place: isNum(row.place) ? int(row.place) : null
+        }));
+    }
+
+    function remember(names, rows) {
+        names.forEach((name) => { if (!ranksOf.has(name)) ranksOf.set(name, ''); });
+        rows.forEach((row) => {
+            const user = row.username.toLowerCase();
+            ranksOf.set(user, row.rank);
+            if (row.division) divisionsOf.set(user, row.division);
+            else divisionsOf.delete(user);
+        });
+    }
+
     async function askBadges() {
         asking = null;
         const names = [...waiting].slice(0, BATCH_MAX);
         waiting = new Set([...waiting].slice(BATCH_MAX));
-        const db = window.broteinSupabase;
-        if (!names.length || !db || stopped) return;
-        let answer;
-        try {
-            answer = await db.rpc('rank_badges', { p_usernames: names, p_today: dayKey(new Date()) });
-        } catch (error) {
-            answer = { data: null, error };
-        }
-        if (answer.error) {
-            stopped = true;
+        const rows = await fetchRanks(names);
+        if (!rows) {
             waiting = new Set();
-            if (!isMissing(answer.error)) console.warn('Could not load ranks:', answer.error.message);
             return;
         }
-        names.forEach((name) => { if (!ranksOf.has(name)) ranksOf.set(name, ''); });
-        (Array.isArray(answer.data) ? answer.data : []).forEach((row) => {
-            if (row && typeof row.username === 'string') ranksOf.set(row.username.toLowerCase(), keyOf(row.rank));
-        });
+        remember(names, rows);
         document.querySelectorAll('[data-rank]:not([data-rank-done])').forEach(paint);
         if (waiting.size) asking = setTimeout(askBadges, 0);
+    }
+
+    // For a page that wants the rows themselves (a header that shows the
+    // division beside a name): the same calls and fallback as the labels.
+    async function rankDivisions(usernames) {
+        const names = [...new Set([].concat(usernames || []).filter((u) => typeof u === 'string' && u)
+            .map((u) => u.replace(/^@/, '').toLowerCase()))].slice(0, BATCH_MAX);
+        const rows = await fetchRanks(names);
+        if (!rows) return [];
+        remember(names, rows);
+        return rows;
     }
 
     function scan(root) {
@@ -386,10 +578,12 @@
 
     // A rank the page already knows (your own, from my_rank): painted at once,
     // never asked for. Call it before the name goes on the page.
-    function knowRank(username, rank) {
+    function knowRank(username, rank, label) {
         if (!username) return;
         const user = String(username).toLowerCase();
         ranksOf.set(user, keyOf(rank));
+        if (DIVISIONS.includes(label) && divisionLines(keyOf(rank))) divisionsOf.set(user, label);
+        else divisionsOf.delete(user);
         document.querySelectorAll('[data-rank]').forEach((el) => {
             if (String(el.dataset.rank).toLowerCase() === user) paint(el);
         });
@@ -420,6 +614,14 @@
         status,
         rules,
         points,
-        knowRank
+        knowRank,
+        DIVISIONS: Object.freeze(DIVISIONS.slice()),
+        LINES: Object.freeze(LINES.slice()),
+        division,
+        divisionLines,
+        divisionLabel,
+        divisionHtml,
+        rankDivisions,
+        isMissing
     });
 })();

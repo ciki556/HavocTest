@@ -1,3 +1,8 @@
+/* The orange look (2026-12): from zz-havoc/orange-mocks/motion/shatter-floodlight-gl.js.
+   Copied as it is; only colour literals changed, amber/cream -> orange/peach:
+     GLSL warm whites: :37 vec3(1.0, 0.94, 0.82) -> vec3(1.0, 0.88, 0.82); :163 vec3(1.0, 0.93, 0.8) ->
+     vec3(1.0, 0.86, 0.8); :165 vec3(1.0, 0.94, 0.84) -> vec3(1.0, 0.89, 0.84); :214 vec3(1.0, 0.9, 0.74) ->
+     vec3(1.0, 0.82, 0.74); :240 vec3(1.0, 0.95, 0.86) -> vec3(1.0, 0.9, 0.86) (Floodlight II line numbers) */
 /* HAVOC shatter, Floodlight glass: the WebGL path (WebGL 1, GLSL ES 1.00). One canvas the size of
    the screen, three passes a frame (light through the hole, the glass shards, the dust). Every
    shard and speck moves in the vertex shader from one time uniform, so a frame costs the CPU
@@ -34,7 +39,7 @@
     float hw = max(down * uBeam.z, 1.0);
     float dx = abs(q.x - uView.x * 0.5);
     float m = (1.0 - smoothstep(hw * 0.35, hw, dx)) * step(0.0, down) * (1.0 - smoothstep(0.55, 0.9, q.y / uView.y));
-    vec3 warm = mix(uKey, vec3(1.0, 0.94, 0.82), 0.5);
+    vec3 warm = mix(uKey, vec3(1.0, 0.88, 0.82), 0.5);
     vec3 tint = mix(warm, mix(warm, uFill, step(uView.x * 0.5, q.x)), uSplit);
     return vec4(tint, m * uBeam.x);
   }
@@ -160,9 +165,9 @@
     float run = 1.0 - smoothstep(uCrackR * 0.8, uCrackR, vHit);
     float tip = smoothstep(uCrackR * 0.6, uCrackR * 0.95, vHit) * run;
     col += mix(uKey, vec3(1.0), 0.55) * line * uCrack * run * (1.15 + tip * 1.5);
-    col += vec3(1.0, 0.93, 0.8) * uFlash * exp(-vHit * vHit / 9000.0) * (1.0 - isSide);
+    col += vec3(1.0, 0.86, 0.8) * uFlash * exp(-vHit * vHit / 9000.0) * (1.0 - isSide);
     float band = dot(vPos.xy / uView, uSheenDir) - uSheen;
-    col += vec3(1.0, 0.94, 0.84) * 0.34 * exp(-band * band * 140.0) * (1.0 - isSide);
+    col += vec3(1.0, 0.89, 0.84) * 0.34 * exp(-band * band * 140.0) * (1.0 - isSide);
     /* hot glints go white like real glass, instead of clipping to flat yellow */
     float hot = max(col.r, max(col.g, col.b));
     col = mix(col, vec3(hot), smoothstep(0.9, 2.4, hot) * 0.65);
@@ -211,7 +216,7 @@
     float beams = pow(b, 1.4) * smoothstep(8.0, 60.0, r);
     float fall = 1.0 / (1.0 + r * r / (uReach * uReach));
     vec3 tint = mix(uFill, uKey, smoothstep(-0.7, 0.2, sin(ang * 2.0 + uPhase.x)));
-    vec3 col = tint * beams * fall * uRays + vec3(1.0, 0.9, 0.74) * exp(-r * r / 7000.0) * uCore
+    vec3 col = tint * beams * fall * uRays + vec3(1.0, 0.82, 0.74) * exp(-r * r / 7000.0) * uCore
       + uKey * 0.05 * fall * uRays;
     gl_FragColor = vec4(col, max(col.r, max(col.g, col.b)) * 0.85);
   }
@@ -237,7 +242,7 @@
     gl_Position = project(p, s);
     float life = clamp(1.0 - pt / aLife, 0.0, 1.0) * step(0.0001, uTime - aInfo.w);
     float tw = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(pt * 38.0 + aInfo.z), 3.0);
-    vec3 tint = aInfo.y < 0.5 ? vec3(1.0, 0.95, 0.86) : (aInfo.y < 1.5 ? uKey : uFill);
+    vec3 tint = aInfo.y < 0.5 ? vec3(1.0, 0.9, 0.86) : (aInfo.y < 1.5 ? uKey : uFill);
     vSoft = clamp((s - 1.2) * 1.2, 0.0, 1.0);
     float size = aInfo.x * s * (1.0 + vSoft * 5.0);
     vec4 bm = beamAt(gl_Position.xy * vec2(0.5, -0.5) * uView + uView * 0.5);

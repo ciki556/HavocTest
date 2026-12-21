@@ -1,24 +1,23 @@
-/* Page transitions, driven by page-transition.js: the blur dissolve for most
+/* Page transitions, driven by page-transition.js: the dissolve for most
    moves, and the ink (a disc of the accent colour with the wordmark) for
    going to your own profile. Loaded after brotein.css, so it can use its
    tokens. */
 
-/* ---- Blur dissolve for every move that isn't home <-> profile ----
-   The old page goes out of focus as it fades, the new one sharpens in. Only
+/* ---- Dissolve for every move that isn't home <-> profile ----
+   The old page fades out, the new one fades in: opacity only, no blur (the
+   orange look has no blur anywhere). Only
    the content layers take part: the background is fixed to the viewport and
    identical on every page, so leaving it alone makes the site read as one
    surface with the content swapping inside it. */
 @keyframes pfOut {
     to {
         opacity: 0;
-        filter: blur(14px);
     }
 }
 
 @keyframes pfIn {
     from {
         opacity: 0;
-        filter: blur(14px);
     }
 }
 
@@ -63,7 +62,7 @@ html.pt-covered::before {
     position: fixed;
     inset: 0;
     z-index: 9998;
-    background: var(--accent, #b7d83a);
+    background: var(--accent, #FF5A1F);
 }
 
 .pt-overlay {
@@ -72,7 +71,7 @@ html.pt-covered::before {
     z-index: 9999;
     display: grid;
     place-items: center;
-    background: var(--accent, #b7d83a);
+    background: var(--accent, #FF5A1F);
     pointer-events: none;
     clip-path: circle(0 at var(--pt-x, 50%) var(--pt-y, 50%));
     transition: clip-path 520ms cubic-bezier(0.7, 0, 0.3, 1);
@@ -100,10 +99,9 @@ html.pt-covered::before {
 }
 
 .pt-word {
-    font-family: "Archivo", "Geist", system-ui, sans-serif;
-    font-stretch: 118%;
+    font-family: "General Sans", "Work Sans", system-ui, sans-serif;
     font-size: clamp(2.2rem, 7vw, 4.6rem);
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--accent-ink, #1d2a05);
     opacity: 0;
@@ -131,7 +129,7 @@ html.pt-covered::before {
 /* ---- Phones: the browser's own page transitions ----
    Below 1080px both pages take part at once, like a phone app. page-transition.js
    picks the move and puts vt-<move> on <html> for as long as it plays; the bottom
-   bar holds still in all of them. Browsers without these keep the blur above. */
+   bar holds still in all of them. Browsers without these keep the dissolve above. */
 @media (max-width: 1080px) {
     @view-transition { navigation: auto; }
     .tabbar { view-transition-name: vt-tabbar; }

@@ -22,10 +22,10 @@
   var VARIANTS = Object.freeze(['obsidian', 'floodlight']);
   var ALIASES = Object.freeze({ obsidian: 'obsidian', floodlight: 'floodlight', 1: 'obsidian', 4: 'floodlight' });
   var FILES = Object.freeze({
-    obsidian: Object.freeze(['/js/motion/shatter-obsidian-scene.js?v=1', '/js/motion/shatter-obsidian.js?v=1']),
-    floodlight: Object.freeze(['/js/motion/shatter-floodlight.js?v=1'])
+    obsidian: Object.freeze(['/js/motion/shatter-obsidian-scene.js?v=2', '/js/motion/shatter-obsidian.js?v=2']),
+    floodlight: Object.freeze(['/js/motion/shatter-floodlight.js?v=2'])
   });
-  var GL_FILE = '/js/motion/shatter-floodlight-gl.js?v=1';
+  var GL_FILE = '/js/motion/shatter-floodlight-gl.js?v=2';
   var META = Object.freeze({ name: 'glass', budget: BUDGET_MS, centered: false });
 
   function warn(msg, err) { if (window.console && console.warn) console.warn('[shatter glass] ' + msg, err || ''); }

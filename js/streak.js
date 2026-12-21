@@ -1,13 +1,23 @@
 // The streak. streak_for() on the server does all the counting from the logs;
 // this only asks for the result and draws it. Load after supabase-client.js.
 //
-//   render()       the number, shields and eight weeks of days (profiles)
+//   render()       the number and eight weeks of days (profiles)
 //   renderChain()  the number and the last ten days as a chain (Home and the
 //                  finish card of a workout); on Home the card opens a sheet
 //                  with what each mark means and the ten days in words
 //   badge()        the flame beside someone's name: any element carrying
 //                  data-tier="<username>" is filled in with that person's
 //                  flame, the way avatars.js fills in faces
+//   cardHtml(s, {planned})  the orange streak card (gray until today is
+//                  done, then lit), with the last ten days as a chain:
+//                  rest days a dash, a perfect week banded. The markup is
+//                  the one js/motion/streak-fire.js documents, so
+//                  StreakFire.play / lit run on it unchanged. planned(dayKey)
+//                  -> 'plan' | 'rest' | '' (BroteinMonth.planner) lets this
+//                  week turn perfect as soon as its last planned workout is
+//                  done; without it a week is judged on its finished days only
+//   perfectWeeks(history, {planned})  Monday -> {now, ifToday} for every
+//                  week the ten days touch
 //
 // The flame has five stages and a different picture for each (streak-*.png
 // in the site root), so how long someone has kept going shows wherever their
@@ -59,7 +69,7 @@
 
     // Text this script composes is translated through i18n.js (keyed by the
     // English). Text with numbers in it is translated as a whole (i18n.js
-    // matches whole strings, so "2 savers" is built from "{n} savers").
+    // matches whole strings, so "Best 12 days" is built from "Best {n} days").
     const t = (text) => (window.BroteinI18n ? window.BroteinI18n.t(text) : text);
 
     function fill(template, values) {
@@ -116,19 +126,6 @@
             </ul>`;
     }
 
-    // Streak savers held: the free ones earned every ten sessions plus the
-    // ones bought in the shop before 10/11/2026, as "1 saver" or "2 savers".
-    // Nothing at all when there are none; your own count links to the shop.
-    function saversHtml(s, link) {
-        const n = (Number(s.shields) || 0) + (Number(s.savers) || 0);
-        if (!n) return '';
-        const title = 'A saver covers a missed training day by itself.';
-        const inner = `<i class="ph ph-shield-check" aria-hidden="true"></i><span>${escapeHtml(fill(n === 1 ? '{n} saver' : '{n} savers', { n }))}</span>`;
-        return link
-            ? `<a class="streak-savers" href="/html/shop.html" title="${title}">${inner}</a>`
-            : `<span class="streak-savers" title="${title}">${inner}</span>`;
-    }
-
     function holidayEnd(s) {
         if (!s.holiday || !s.holiday.to) return '';
         return dayMonth(parseDay(s.holiday.to));
@@ -171,8 +168,8 @@
         return '';
     }
 
-    // Draws the module into `el`. opts.compact is just the number, the flame
-    // and the shields; opts.quiet leaves out the "train today" line (someone else's
+    // Draws the module into `el`. opts.compact is just the number and the
+    // flame; opts.quiet leaves out the "train today" line (someone else's
     // profile); opts.heading sets the small label under the number.
     function render(el, s, opts = {}) {
         if (!el) return;
@@ -198,7 +195,6 @@
                         <b>${current}</b>
                         <span>${opts.heading || 'day streak'}</span>
                     </div>
-                    ${saversHtml(s, !opts.quiet)}
                 </div>
                 ${opts.compact ? '' : `<p class="streak-tier">${escapeHtml(stage.name)}${noteText(s) ? ' · ' + escapeHtml(noteText(s)) : ''}</p>`}
                 ${opts.compact ? '' : gridHtml(s.history)}
@@ -306,7 +302,7 @@
         return `<p class="tasks-risk streak-saved"><span class="ph ph-shield-check" aria-hidden="true"></span>${escapeHtml(fill('A saver covered {day}’s miss.', { day }))}</p>`;
     }
 
-    // The flame, the number, the savers and the chain. opts.sheet (Home)
+    // The flame, the number and the chain. opts.sheet (Home)
     // makes the whole card a button that opens the sheet, with a chevron and
     // the line about a saver; the today card below already says what today
     // asks for.
@@ -337,7 +333,6 @@
                         <b>${current}</b>
                         <span>day streak</span>
                     </div>
-                    ${saversHtml(s, false)}
                     ${opts.sheet ? '<i class="ph ph-caret-right streak-go" aria-hidden="true"></i>' : ''}
                 </div>
                 ${chainHtml(s.history)}
@@ -375,6 +370,213 @@
                 + `<i class="num" aria-hidden="true">${day.date.getDate()}</i><span class="hide" data-no-translate>${escapeHtml(`${when}: ${t(DAY_WORDS[day.state])}`)}</span></li>`;
         }).join('');
         return `<div class="filmstrip"><ol class="film-frames" aria-label="${escapeHtml(t('The last 10 days'))}">${frames}</ol></div>`;
+    }
+
+    // ---- the orange card (cardHtml) ------------------------------------------
+    // Gray until today's workout is done, lit (orange) once it is; a saved
+    // week is gray with "Saved week". The chain is the last ten days, a
+    // circle each: a tick for a workout, a dash for a rest day, a ring for
+    // today while it is open, a shield where a saver or a saved week kept
+    // it, an x on a miss. A perfect week (every planned workout of a Monday
+    // to Sunday week done, no saver and no saved week) gets a band over its
+    // days with a "Perfect week" tab, and its dashes turn orange.
+    const WEEK_DAYS = 7;
+    const BAND_MIN_DAYS = 4;            // a week with fewer days in view gets no band (the tab would not fit)
+    const SPOILS = ['shield', 'missed', 'holiday', 'pending'];   // a past day like this spoils its week
+
+    function icon(name) {
+        return window.FL_ICON ? window.FL_ICON(name) : '';
+    }
+
+    function shiftKey(key, days) {
+        const date = parseDay(key);
+        date.setDate(date.getDate() + days);
+        return dayKey(date);
+    }
+
+    function mondayOf(key) {
+        const date = parseDay(key);
+        return shiftKey(key, -((date.getDay() + 6) % 7));
+    }
+
+    // The days of one week and whether it is perfect: now (as the days stand)
+    // and ifToday (once today's workout is done). Past days are read from the
+    // streak (with the server's own "was it planned" flag, p, when the SQL
+    // sends it: the layout in force on that day); days still to come from the
+    // plan, so without one (planned missing) the week has to be over first.
+    // A week with no planned workout is never perfect: nothing to complete.
+    function judgeWeek(monday, byDay, todayKey, planned, owedByDay = {}) {
+        let now = true;
+        let ifToday = true;
+        let done = 0;
+        let doneIfToday = 0;
+        let plannedDays = 0;
+        for (let i = 0; i < WEEK_DAYS; i++) {
+            const key = shiftKey(monday, i);
+            const state = byDay[key];
+            const plan = planned ? planned(key) : '';
+            const owed = key < todayKey && typeof owedByDay[key] === 'boolean' ? owedByDay[key] : null;
+            if (owed === null ? plan === 'plan' : owed) plannedDays += 1;
+            if (key > todayKey) {
+                if (plan !== 'rest') { now = false; ifToday = false; }
+            } else if (key === todayKey && state === 'pending') {
+                now = false;
+                doneIfToday += 1;
+            } else if (state === 'done') {
+                done += 1;
+                doneIfToday += 1;
+            } else if (state === 'rest') {
+                // a rest day keeps the week as it is
+            } else if (state === 'none' && owed !== null) {
+                // No streak running: fine only if the layout of that day did not ask for it.
+                if (owed) { now = false; ifToday = false; }
+            } else if (SPOILS.includes(state) || !planned || plan !== 'rest') {
+                // A miss, a saver, a saved week; or a day with no streak running
+                // that the plan asked for (or that no plan can vouch for).
+                now = false;
+                ifToday = false;
+            }
+        }
+        const hasWork = !planned || plannedDays > 0;
+        return { now: now && done > 0 && hasWork, ifToday: ifToday && doneIfToday > 0 && hasWork };
+    }
+
+    function byDayOf(history) {
+        const byDay = Object.create(null);
+        (history || []).forEach((entry) => { if (entry && entry.d) byDay[entry.d] = entry.s; });
+        return byDay;
+    }
+
+    // The server's "the layout of that day asked for a workout" flag, where
+    // it sends one (orange-migration.sql onwards).
+    function owedByDayOf(history) {
+        const owed = Object.create(null);
+        (history || []).forEach((entry) => { if (entry && entry.d && typeof entry.p === 'boolean') owed[entry.d] = entry.p; });
+        return owed;
+    }
+
+    function todayKeyOf(history) {
+        return history && history.length ? history[history.length - 1].d : dayKey(new Date());
+    }
+
+    function perfectWeeks(history, opts = {}) {
+        const byDay = byDayOf(history);
+        const todayKey = todayKeyOf(history);
+        const owedByDay = owedByDayOf(history);
+        const planned = typeof opts.planned === 'function' ? opts.planned : null;
+        const weeks = {};
+        lastDays(history).days.forEach((day) => {
+            const monday = mondayOf(dayKey(day.date));
+            if (!weeks[monday]) weeks[monday] = judgeWeek(monday, byDay, todayKey, planned, owedByDay);
+        });
+        return weeks;
+    }
+
+    const TODAY_RING = '<svg class="ring" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="22 100"/></svg>';
+
+    // One circle of the chain, and its day number under it.
+    function circleHtml(day, isToday, lit, inBand) {
+        const pw = inBand ? ' data-pw' + (inBand === 'now' ? ' data-pw-now' : '') : '';
+        const on = lit ? ' sf-on' : '';
+        const band = inBand === 'now' ? ' pw-on' : '';
+        let cls = 'c';
+        let inner = '';
+        let attrs = '';
+        if (isToday && (day.state === 'pending' || day.state === 'done')) {
+            // streak-fire's today: a ring while open, a tick once done.
+            cls += ' today sf-today' + (day.state === 'done' ? ' done' : '');
+            inner = day.state === 'done' ? icon('check') : TODAY_RING;
+            attrs = ` data-sf-today data-sf-ring="${escapeHtml(TODAY_RING)}"`;
+        } else if (day.state === 'done') {
+            cls += ' done'; inner = icon('check');
+        } else if (day.state === 'rest') {
+            cls += ' rest';
+        } else if (day.state === 'shield' || day.state === 'holiday') {
+            cls += ' saved' + (day.state === 'holiday' ? ' is-holiday' : ''); inner = icon('shield');
+        } else if (day.state === 'missed') {
+            cls += ' missed'; inner = icon('x');
+        } else {
+            cls += ' none';
+        }
+        if (isToday) cls += ' is-today';
+        const circle = `<span class="${cls}${on}${band}"${attrs}${pw}>${inner}</span>`;
+        const label = `<span class="c-d${isToday ? ' today' : ''}${on}${band}"${pw} data-no-translate>${day.date.getDate()}</span>`;
+        return { circle, label };
+    }
+
+    // The band and tab over a perfect week's columns (1-based grid lines).
+    function bandHtml(from, to, now) {
+        const at = `style="grid-column: ${from} / ${to}"`;
+        const on = now ? ' pw-on' : '';
+        const mark = now ? ' data-pw-now' : '';
+        return `<span class="pw-band${on}" data-sf-perfect${mark} aria-hidden="true" ${at}></span>`
+            + `<span class="pw-tag${on}" data-sf-perfect${mark} aria-hidden="true" ${at}>${icon('star')}${escapeHtml(t('Perfect week'))}</span>`;
+    }
+
+    function chainLabel(days, todayState, asLit, perfect) {
+        const done = days.filter((day, i) => day.state === 'done' || (asLit && i === days.length - 1 && todayState === 'pending')).length;
+        const rest = days.filter((day) => day.state === 'rest').length;
+        const today = asLit || todayState === 'done' ? t('Today: trained')
+            : todayState === 'pending' ? t('Today: not trained yet')
+            : todayState === 'rest' ? t('Today: rest day')
+            : todayState === 'holiday' ? t('Today: saved week') : '';
+        return [fill('Last 10 days: {done} trained, {rest} rest', { done, rest }), today, perfect ? t('A perfect week') : '']
+            .filter(Boolean).join('. ');
+    }
+
+    function cardHtml(s, opts = {}) {
+        if (!s) return `<p class="sub">${escapeHtml(t('Your streak is not available right now.'))}</p>`;
+        const current = Math.max(0, Number(s.current) || 0);
+        const best = Math.max(current, Number(s.best) || 0);
+        const lit = s.today === 'done';
+        const history = s.history || [];
+        const { days } = lastDays(history);
+        const weeks = perfectWeeks(history, opts);
+        const thisMonday = mondayOf(todayKeyOf(history));
+        const thisWeek = weeks[thisMonday] || { now: false, ifToday: false };
+        // The card's switch for streak-fire: this week turns perfect with
+        // today's workout (or already is).
+        const weekPerfect = Boolean(s.has_plan) && (s.today === 'pending' || s.today === 'done') && thisWeek.ifToday;
+
+        // Which visible days are in a perfect week, and the bands.
+        const columns = {};
+        days.forEach((day, i) => { (columns[mondayOf(dayKey(day.date))] ||= []).push(i); });
+        const inBand = new Array(days.length).fill('');
+        const bands = [];
+        Object.keys(columns).forEach((monday) => {
+            const week = weeks[monday];
+            const cols = columns[monday];
+            const now = week.now;
+            const later = monday === thisMonday && weekPerfect && !now;
+            if (!s.has_plan || (!now && !later) || cols.length < BAND_MIN_DAYS) return;
+            cols.forEach((i) => { inBand[i] = now ? 'now' : 'later'; });
+            bands.push(bandHtml(cols[0] + 1, cols[cols.length - 1] + 2, now));
+        });
+
+        const parts = days.map((day, i) => circleHtml(day, i === days.length - 1, lit, inBand[i]));
+        const perfectShown = inBand.some((x) => x === 'now');
+        const flame = icon('flame').replace('<svg', '<svg data-streak-flame');
+        const gray = s.today === 'holiday' ? t('Saved week')
+            : !s.has_plan ? t('Build a workout plan to start a streak.')
+            : s.today === 'rest' ? t('Rest day, it counts')
+            : current ? t('Train to keep it') : t('Train today to start a streak.');
+        const litText = fill('Best {n} days', { n: best });
+        const ariaGray = chainLabel(days, s.today, false, perfectShown);
+        const ariaLit = chainLabel(days, s.today, true, perfectShown || weekPerfect);
+        const on = lit ? ' sf-on' : '';
+        const unit = t(current === 1 ? 'day' : 'days');
+        return `<div class="sf-card ${lit ? 'is-lit' : 'is-gray'}"${weekPerfect ? ' data-sf-week-perfect' : ''} data-streak-card>
+            <div class="streak-top">
+                <span class="streak-flame${on}" aria-hidden="true">${flame}</span>
+                <div class="streak-text">
+                    <div class="streak-num${on}"><span data-streak-num>${current}</span><small>${escapeHtml(unit)}</small></div>
+                    <div class="streak-sub${on}" data-sf-sub data-gray="${escapeHtml(gray)}" data-lit="${escapeHtml(litText)}">${escapeHtml(lit ? litText : gray)}</div>
+                </div>
+            </div>
+            <div class="chain" role="img" aria-label="${escapeHtml(lit ? ariaLit : ariaGray)}" data-aria-gray="${escapeHtml(ariaGray)}" data-aria-lit="${escapeHtml(ariaLit)}">
+                ${bands.join('')}${parts.map((p) => p.circle).join('')}${parts.map((p) => p.label).join('')}
+            </div>
+        </div>`;
     }
 
     // ---- the sheet: what the marks mean, and the ten days in words ----------
@@ -428,7 +630,6 @@
                         <b>${current}</b>
                         <span>day streak</span>
                     </div>
-                    ${saversHtml(s, false)}
                 </div>
                 <p class="streak-tier"><span>${escapeHtml(stage.name)}</span>${note ? ` · ${escapeHtml(note)}` : ''}</p>
             </div>
@@ -554,5 +755,5 @@
     else document.addEventListener('DOMContentLoaded', watch);
 
     // openSheet() also serves the streak chip in Home's compact bar.
-    window.BroteinStreak = { mine, render, renderChain, filmHtml, openSheet, tier, tierIcon, badge, know, gridHtml, noteText, riskText, dayKey };
+    window.BroteinStreak = { mine, render, renderChain, filmHtml, cardHtml, perfectWeeks, openSheet, tier, tierIcon, badge, know, gridHtml, noteText, riskText, dayKey };
 })();

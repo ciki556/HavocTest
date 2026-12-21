@@ -16,8 +16,8 @@
 // stylesheet it asks for is stored too. If one is missing (new versions, or a
 // page never opened since the worker was installed) the page comes from the
 // network instead, so a page never runs with scripts it was not built for.
-const ASSETS = 'brotein-assets-v19';
-const PAGES = 'brotein-pages-v17';
+const ASSETS = 'brotein-assets-v22';
+const PAGES = 'brotein-pages-v19';
 const OFFLINE = '/html/offline';
 const OFFLINE_ICON = '/photos/havoc-icon-192.png?v=1';
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
@@ -73,7 +73,7 @@ function pageAssets(html, pageUrl) {
     let tag;
     while ((tag = tags.exec(html))) {
         const text = tag[0];
-        if (tag[1].toLowerCase() === 'link' && !/\brel=["']?stylesheet/i.test(text)) continue;
+        if (tag[1].toLowerCase() === 'link' && !/\brel=["']?(stylesheet|preload)/i.test(text)) continue;
         const ref = (text.match(/\b(?:src|href)=["']([^"']+)["']/i) || [])[1];
         if (!ref || !/[?&]v=/.test(ref)) continue;
         const url = new URL(ref.replace(/&amp;/g, '&'), pageUrl);

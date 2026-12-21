@@ -1,3 +1,9 @@
+/* The orange look (2026-12): from zz-havoc/orange-mocks/motion/shatter-obsidian.js.
+   Copied as it is; only colour literals changed, amber/cream -> orange/peach:
+     :60 rgba(255, 236, 214,  -> rgba(255, 222, 214, ; :113 rgba(255, 248, 236, .22) -> rgba(255, 242, 236, .22);
+     :130 rgba(255, 250, 240, 1) -> rgba(255, 245, 240, 1); LOOK_VARS fallbacks :303-308 follow the
+     orange --obsidian-* values of motion/orange-motion.css (Floodlight II line numbers).
+     Kept: :38 #262225 (neutral glass). */
 /* HAVOC shatter, Obsidian punch (part 2 of 2): the glass, the particles and play(). Registers
    HAVOC_SHATTER 'obsidian' ({ play, budget 2500 }). One of the two personal-best looks: the chooser
    js/motion/shatter-glass.js ('glass') loads this after shatter-obsidian-scene.js.
@@ -57,7 +63,7 @@
     g.globalCompositeOperation = 'lighter';
     g.lineWidth = 1.1;
     for (let r = 16, n = 0; r < R * 0.7; r += RIPPLE_GAP + n * 0.6, n += 1) {
-      g.strokeStyle = 'rgba(255, 236, 214, ' + (0.07 * (1 - r / (R * 0.7))).toFixed(3) + ')';
+      g.strokeStyle = 'rgba(255, 222, 214, ' + (0.07 * (1 - r / (R * 0.7))).toFixed(3) + ')';
       g.beginPath();
       g.arc(lx, ly, r, 0, Math.PI * 2);
       g.stroke();
@@ -110,7 +116,7 @@
       g.drawImage(glass, rect.left + dx, rect.top + dy, rect.width, rect.height);
       g.lineJoin = 'round';
       g.lineWidth = 2.2;
-      g.strokeStyle = 'rgba(255, 248, 236, .22)';
+      g.strokeStyle = 'rgba(255, 242, 236, .22)';
       g.stroke();
       g.restore();
       return {
@@ -127,7 +133,7 @@
     const g = cv.getContext('2d');
     const h = GLOW_SIZE / 2;
     const grad = g.createRadialGradient(h, h, 0, h, h, h);
-    grad.addColorStop(0, 'rgba(255, 250, 240, 1)');
+    grad.addColorStop(0, 'rgba(255, 245, 240, 1)');
     grad.addColorStop(0.18, 'rgba(' + rgb + ', .9)');
     grad.addColorStop(0.5, 'rgba(' + rgb + ', .25)');
     grad.addColorStop(1, 'rgba(' + rgb + ', 0)');
@@ -300,12 +306,12 @@
   /* the personal-best look (the prototype's pb look), read from the CSS variables at play time so a
      theme can change it: css/havoc-shatter.css, the glass section */
   const LOOK_VARS = Object.freeze({
-    molten: ['--obsidian-molten-rgb', '255, 146, 44'],
-    tint: ['--obsidian-tint-rgb', '255, 160, 70'],
-    flash: ['--obsidian-flash-rgb', '255, 214, 160'],
-    glint: ['--obsidian-glint-rgb', '255, 238, 214'],
-    white: ['--obsidian-white-rgb', '255, 238, 210'],
-    dust: ['--obsidian-dust-rgb', '255, 226, 180']
+    molten: ['--obsidian-molten-rgb', '255, 106, 40'],
+    tint: ['--obsidian-tint-rgb', '255, 128, 72'],
+    flash: ['--obsidian-flash-rgb', '255, 182, 160'],
+    glint: ['--obsidian-glint-rgb', '255, 224, 214'],
+    white: ['--obsidian-white-rgb', '255, 223, 210'],
+    dust: ['--obsidian-dust-rgb', '255, 201, 180']
   });
   const EMBER_GRAVITY = 240;        // px/s2: the embers fall a little
 
