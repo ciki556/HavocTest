@@ -158,11 +158,15 @@
   --menu-btn-size: 58px;
   --menu-btn-left: 16px;
   --menu-bar-h: 104px;
-  --menu-btn-bottom: 28px;          /* from the bar's bottom (the safe area is added) */
+  --menu-btn-bottom: 28px;          /* from the screen's bottom, as in the mocks */
+  /* The button sits 28px from the screen's bottom on every phone: the home indicator lives inside
+     those 28px, so the safe area is not added on top (that put it 34px too high on iPhones). */
+  --menu-btn-y: max(var(--menu-btn-bottom), calc(var(--safe-bottom) - 6px));
+  --menu-bar-total: calc(var(--menu-btn-y) + var(--menu-btn-size) + 18px);
   /* Older names the pages read: the button stands in for the pill. */
   --vd-pill-h: var(--menu-btn-size);
   --vd-gap: var(--menu-btn-bottom);
-  --k-dock-clear: calc(var(--menu-bar-h) + var(--safe-bottom));
+  --k-dock-clear: var(--menu-bar-total);
   color-scheme: dark;
 }
 
@@ -259,6 +263,7 @@
     content: ""; display: block; position: fixed; top: 0; left: 0; right: 0; z-index: var(--edge-z);
     height: var(--edge-h); background: var(--edge-bg); pointer-events: none;
   }
+  :root[data-look="violet"]:root:root:has(.vdock.is-open)::after { background: #010101; }
   /* brotein.css pads the body by the status bar in the home-screen app. Every HAVOC bar, hero
      and page head already starts at var(--safe-top) itself, so that padding put the whole page
      a status bar lower (and a status bar taller than the screen). The sides stay padded. */
@@ -294,8 +299,11 @@
     :root[data-look="violet"].has-k-edge:root:root::after { content: none; display: none; }
     .k-edge {
       display: block; position: fixed; top: 0; left: 0; right: 0; z-index: var(--edge-z);
-      height: var(--edge-h); background: var(--edge-bg);
+      height: var(--edge-h); background: var(--edge-bg); transition: background-color 160ms linear;
     }
+    /* With the menu open the page goes almost black (the scrim): the strip behind the clock goes
+       with it, or it stays a gray band on top. */
+    body:has(> .vdock.is-open) > .k-edge { background: #010101; }
     body:has(> .vdock) > .k-edge-foot {
       display: block; position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
       height: var(--edge-foot-h); background: var(--edge-bg);
@@ -387,7 +395,7 @@
 /* ---- the toast (toast.js): a card with an orange tick, above the menu bar ---- */
 :root[data-look="violet"] .app-toast {
   --toast-tick: var(--you);
-  bottom: calc(var(--menu-bar-h) + var(--safe-bottom) + 12px);
+  bottom: calc(var(--menu-bar-total) + 12px);
   min-height: 48px; border-radius: var(--radius); background: var(--card); color: var(--text);
   font-family: var(--body); box-shadow: inset 0 0 0 1px var(--k-line), 0 10px 30px rgba(0, 0, 0, .5);
 }
@@ -575,7 +583,7 @@ html.is-screen-locked body { height: 100dvh; }
 }
 /* HavocUI.toast's own bar, on pages without toast.js: a card above the menu bar. */
 .k-toast {
-  position: fixed; left: 16px; right: 16px; bottom: calc(var(--menu-bar-h) + var(--safe-bottom) + 12px); z-index: 1400;
+  position: fixed; left: 16px; right: 16px; bottom: calc(var(--menu-bar-total) + 12px); z-index: 1400;
   max-width: calc(var(--frame) - 32px); min-height: 48px; margin: 0 auto; padding: 14px 16px; border-radius: var(--radius);
   background: var(--card); color: var(--text); font: 500 15px/20px var(--body);
   box-shadow: inset 0 0 0 1px var(--k-line), 0 10px 30px rgba(0, 0, 0, .5);
@@ -989,7 +997,7 @@ body[data-dockv="2"] .dock-scrim { background: rgba(0, 0, 0, .97); transition: o
 /* The button's box (kept as .vd-pill: the dock-fan motion in js/havoc-motion.js looks for it). */
 .vd-pill {
   position: absolute; z-index: 2;
-  left: var(--menu-btn-left); bottom: calc(var(--menu-btn-bottom) + var(--safe-bottom));
+  left: var(--menu-btn-left); bottom: var(--menu-btn-y);
   width: var(--menu-btn-size); height: var(--menu-btn-size);
   touch-action: none;
   transition: transform var(--slow) var(--ease);
@@ -1017,7 +1025,7 @@ body[data-dockv="2"] .dock-scrim { background: rgba(0, 0, 0, .97); transition: o
 .vdock.is-open .vd-menu-btn .menu-dot { opacity: 0; }
 .vd-fan {
   position: absolute; z-index: 1;
-  left: var(--vd-edge); right: var(--vd-edge); bottom: calc(var(--menu-bar-h) + var(--safe-bottom) + 6px);
+  left: var(--vd-edge); right: var(--vd-edge); bottom: calc(var(--menu-bar-total) + 6px);
   visibility: hidden; transition: visibility 0s linear 380ms;
   touch-action: none;
 }
@@ -1028,7 +1036,7 @@ body[data-dockv="2"] .dock-scrim { background: rgba(0, 0, 0, .97); transition: o
 .vd-fan::before {
   content: ''; position: absolute; pointer-events: none;
   left: -200px; right: -200px; height: 640px;
-  bottom: calc(-1 * (var(--menu-bar-h) + var(--safe-bottom) + 6px));
+  bottom: calc(-1 * (var(--menu-bar-total) + 6px));
   background: radial-gradient(260px 440px at calc(200px + 29px) 100%,
     rgba(var(--you-rgb), .22) 0, rgba(var(--you-rgb), .1) 34%, rgba(var(--you-rgb), .035) 58%, rgba(var(--you-rgb), 0) 74%);
   opacity: 0; transition: opacity 380ms linear;
@@ -1054,7 +1062,7 @@ body[data-dockv="2"] .dock-scrim { background: rgba(0, 0, 0, .97); transition: o
 .vd-row .count-badge { position: static; align-self: center; }
 /* The bar: the page fades out under the button, so text never sits beside it (orange.css .tabbar). */
 .vdock::before {
-  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--menu-bar-h) + var(--safe-bottom));
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--menu-bar-total);
   background: linear-gradient(180deg, rgba(14, 14, 16, 0) 0%, rgba(14, 14, 16, .92) 22%, #0E0E10 38%);
   pointer-events: none; transition: opacity var(--slow) var(--ease);
 }
