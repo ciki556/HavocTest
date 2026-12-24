@@ -1957,6 +1957,7 @@
             'Set {n} reps': 'Serie {n}, repeticiones',
             'Set {n} seconds': 'Serie {n}, segundos',
             'Set {n} weight in kilograms': 'Serie {n}, peso en kilos',
+            'Enter weight': 'Introduce el peso',
             // The feed's activity lines (social-feed.js builds them from these templates)
             'ticked off {weekday}’s workout': 'marcó el entrenamiento del {weekday}',
             'rated a gym 1 star': 'valoró un gimnasio con 1 estrella',
@@ -4961,6 +4962,7 @@
             'Set {n} reps': 'Série {n}, répétitions',
             'Set {n} seconds': 'Série {n}, secondes',
             'Set {n} weight in kilograms': 'Série {n}, poids en kilos',
+            'Enter weight': 'Saisissez le poids',
             // The feed's activity lines (social-feed.js builds them from these templates)
             'ticked off {weekday}’s workout': 'a coché la séance de {weekday}',
             'rated a gym 1 star': 'a donné 1\u00a0étoile à une salle',
@@ -7965,6 +7967,7 @@
             'Set {n} reps': 'Satz {n}, Wiederholungen',
             'Set {n} seconds': 'Satz {n}, Sekunden',
             'Set {n} weight in kilograms': 'Satz {n}, Gewicht in Kilo',
+            'Enter weight': 'Gewicht eingeben',
             // The feed's activity lines (social-feed.js builds them from these templates)
             'ticked off {weekday}’s workout': 'hat das Training vom {weekday} abgehakt',
             'rated a gym 1 star': 'hat ein Studio mit 1 Stern bewertet',

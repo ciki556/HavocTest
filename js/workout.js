@@ -22,6 +22,10 @@
     const SECONDS_STEP = 5;
     const MAX_WEIGHT = 1000;
     const MAX_REPS = 999;
+    // Kit that needs no weight in the field: an empty or 0 weight logs as
+    // bodyweight. plan-engine.js says 'bodyweight', the exercise library 'body weight'.
+    const NO_LOAD_EQUIP = ['bodyweight', 'body weight', 'band', 'resistance band', 'assisted'];
+    const WEIGHT_PROBLEM = 'Enter weight';
     const MOVE_ON_MS = 450;               // the last set of an exercise ticked: the next one comes up
     const TICK_MOTION_MS = 600;           // the set tick's moment (forge-combo and set-tick both)
     const REST_HOLD_MS = 500;             // the rest clock waits this long after the tick's moment
@@ -483,7 +487,7 @@
             }
             const from = ex.last[i] || ex.last[ex.last.length - 1];
             const row = from
-                ? { w: kg(from.w), r: String(from.r), done: false, edited: false }
+                ? { w: from.w > 0 ? kg(from.w) : '', r: String(from.r), done: false, edited: false }
                 : { w: '', r: ex.lowReps == null ? '' : String(ex.lowReps), done: false, edited: false };
             if (todaysWeight !== null) row.w = todaysWeight;
             ex.rows.push(row);
@@ -796,10 +800,18 @@
         if (input) input.classList.toggle('is-long', input.value.length >= LONG_FIELD);
     }
 
+    // The weight field: "BW" as its placeholder for a bodyweight exercise (no
+    // "kg" after it while empty), "kg" only for one that needs a weight.
+    function weightCellHtml(ex, ei, row, si) {
+        const bodyweight = isBodyweight(ex);
+        const label = fill('Set {n} weight in kilograms', { n: si + 1 });
+        return `<label class="wo-cell"><input class="${fieldClass(row.w)}${bodyweight ? ' is-bw' : ''}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-f="w" value="${escapeHtml(row.w)}" placeholder="${bodyweight ? 'BW' : ''}" aria-label="${escapeHtml(label)}"><small>kg</small></label>`;
+    }
+
     function rowHtml(ex, ei, row, si) {
         const weight = ex.timed
             ? '<span class="wo-cell" aria-hidden="true"></span>'
-            : `<label class="wo-cell"><input class="${fieldClass(row.w)}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-f="w" value="${escapeHtml(row.w)}" placeholder="0" aria-label="${escapeHtml(fill('Set {n} weight in kilograms', { n: si + 1 }))}"><small>kg</small></label>`;
+            : weightCellHtml(ex, ei, row, si);
         return `<div class="wo-set${ex.timed ? ' is-timed' : ''}${row.done ? ' is-done' : ''}" data-e="${ei}" data-s="${si}">
             <span class="wo-set-n">${si + 1}</span>
             ${weight}
@@ -1003,8 +1015,45 @@
         el.querySelector('.wo-tick').setAttribute('aria-pressed', String(row.done));
         // Under the row: what it beat last time by, then any error.
         while (el.nextElementSibling?.matches('.wo-gain, .wo-err')) el.nextElementSibling.remove();
-        if (message) el.insertAdjacentHTML('afterend', `<p class="wo-err" role="alert">${message}</p>`);
+        if (message) el.insertAdjacentHTML('afterend', `<p class="wo-err" id="woErr${ei}-${si}" role="alert">${message}</p>`);
         if (state !== 'saving') el.insertAdjacentHTML('afterend', gainHtml(ex, row, si));
+        if (state !== 'failed') markInvalid(el, null);
+    }
+
+    // A set that can't be ticked: the message under it and the field it is
+    // about outlined (aria-invalid), focused with its text selected, and a
+    // small shake when the weight is missing.
+    function showProblem(ei, si, problem, focus = true) {
+        paintRow(ei, si, 'failed', escapeHtml(fill(problem.message)));
+        const el = rowEl(ei, si);
+        const input = el?.querySelector(`[data-f="${problem.field}"]`);
+        if (!input) return;
+        markInvalid(el, input);
+        if (problem.message === WEIGHT_PROBLEM) shake(input);
+        if (!focus) return;
+        input.focus();
+        input.select();
+    }
+
+    function shake(input) {
+        input.classList.remove('is-shake');
+        void input.offsetWidth;   // starts the shake again on a second tap
+        input.classList.add('is-shake');
+    }
+
+    function markInvalid(el, input) {
+        el.querySelectorAll('input[data-f]').forEach((field) => {
+            const bad = field === input;
+            field.classList.toggle('is-invalid', bad);
+            if (!bad) field.classList.remove('is-shake');
+            if (bad) {
+                field.setAttribute('aria-invalid', 'true');
+                field.setAttribute('aria-describedby', `woErr${el.dataset.e}-${el.dataset.s}`);
+            } else {
+                field.removeAttribute('aria-invalid');
+                field.removeAttribute('aria-describedby');
+            }
+        });
     }
 
     // ---- the workout bar --------------------------------------------------
@@ -1160,8 +1209,10 @@
         const row = ex.rows[next.si];
         const by = field === 'w' ? KG_STEP : ex.timed ? SECONDS_STEP : 1;
         const top = field === 'w' ? MAX_WEIGHT : MAX_REPS;
-        const bottom = field === 'w' ? 0 : 1;
+        // A weight that is needed never steps down to 0.
+        const bottom = field === 'w' ? (isBodyweight(ex) ? 0 : KG_STEP) : 1;
         const current = toNumber(row[field]) || 0;
+        if (dir < 0 && current <= bottom) return;
         const value = Math.min(top, Math.max(bottom, Math.round((current + dir * by) * 100) / 100));
         setValue(next.ei, next.si, field, field === 'w' ? kg(value) : String(Math.round(value)));
         paintBar();
@@ -1188,15 +1239,25 @@
 
     // ---- saving -----------------------------------------------------------
     function check(ex, row) {
+        const weightProblem = checkWeight(ex, row);
+        if (weightProblem) return weightProblem;
         const reps = toNumber(row.r);
         if (reps == null || reps < 1 || reps > MAX_REPS || !Number.isInteger(reps)) {
             return { field: 'r', message: ex.timed ? 'Add the seconds you held it.' : 'Add how many reps you did.' };
         }
-        if (!ex.timed) {
-            const weight = toNumber(row.w);
-            if (String(row.w).trim() !== '' && (weight == null || weight < 0 || weight > MAX_WEIGHT)) {
-                return { field: 'w', message: 'That weight doesn’t look right.' };
-            }
+        return null;
+    }
+
+    // The weight first (it is left of the reps): a lift needs more than 0 kg,
+    // a bodyweight exercise may leave it empty or 0.
+    function checkWeight(ex, row) {
+        if (ex.timed) return null;
+        const text = String(row.w ?? '').trim();
+        const weight = toNumber(text);
+        const logged = weight == null ? null : Math.round(weight * 100) / 100;
+        if (!isBodyweight(ex) && (logged == null || logged <= 0)) return { field: 'w', message: WEIGHT_PROBLEM };
+        if (text !== '' && (logged == null || logged < 0 || logged > MAX_WEIGHT)) {
+            return { field: 'w', message: 'That weight doesn’t look right.' };
         }
         return null;
     }
@@ -1211,7 +1272,7 @@
             log_date: today,
             exercise: ex.name,
             set_number: si + 1,
-            weight_kg: ex.timed ? null : toNumber(row.w),
+            weight_kg: ex.timed || !(toNumber(row.w) > 0) ? null : toNumber(row.w),   // no weight = bodyweight
             reps: Math.round(toNumber(row.r))
         }, { onConflict: 'user_id,log_date,exercise,set_number' });
         return error ? 'Not saved. Check your connection and tap again.' : null;
@@ -1234,8 +1295,7 @@
         if (!row.done) {
             const problem = check(ex, row);
             if (problem) {
-                paintRow(ei, si, 'failed', problem.message);
-                el.querySelector(`[data-f="${problem.field}"]`)?.focus();
+                showProblem(ei, si, problem);
                 return;
             }
         }
@@ -1303,6 +1363,20 @@
         } catch (error) {
             return null;
         }
+    }
+
+    // Whether a set may be logged with no weight (empty or 0 = bodyweight).
+    // plan-engine.js's own exercise list first (it is loaded with the page),
+    // then the exercise library's kit; with neither known, last time decides:
+    // a set logged with no weight before means bodyweight.
+    function isBodyweight(ex) {
+        if (ex.timed) return true;
+        const planned = typeof EXERCISES !== 'undefined' && Array.isArray(EXERCISES)
+            ? EXERCISES.find((e) => e.name === ex.name) : null;
+        if (planned) return NO_LOAD_EQUIP.includes(planned.equip);
+        const item = libraryItem(ex.name);
+        if (item) return NO_LOAD_EQUIP.includes(String(item.equip || '').toLowerCase());
+        return ex.last.length > 0 && ex.last.some((s) => !(s.w > 0));
     }
 
     // The card's new target, worked out as plan-engine does for what it saves:
@@ -1599,7 +1673,7 @@
         if (!row.done || ex.swapping) return;
         const problem = check(ex, row);
         if (problem) {
-            paintRow(ei, si, 'failed', problem.message);
+            showProblem(ei, si, problem, false);   // the field was just left: no pulling focus back
             return;
         }
         paintRow(ei, si, 'saving');
@@ -2094,6 +2168,16 @@
             return;
         }
         if (finishing) return;
+        // A ticked set edited to a bad value (0 kg, or cleared) was not saved,
+        // so the database still holds the old weight: the finish stops on it
+        // until it is fixed (the change handler saves it) or unticked.
+        const unfixed = document.querySelector('#woBody .wo-set.is-done.is-failed input[aria-invalid="true"]');
+        if (unfixed) {
+            unfixed.focus();
+            unfixed.select();
+            shake(unfixed);
+            return;
+        }
         finishing = true;
         finishError = '';
         paintBar();
